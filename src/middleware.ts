@@ -1,4 +1,5 @@
 import { auth } from '@/lib/auth/auth-options';
+import { createClient } from '@/utils/supabase/middleware';
 import { NextResponse } from 'next/server';
 
 const publicRoutes = ['/', '/login', '/register', '/teachers', '/teachers/[id]', '/api/auth', '/api/google'];
@@ -11,7 +12,10 @@ const roleRoutes: Record<string, string[]> = {
   PARENT: ['/parent', '/api/parent'],
 };
 
-export default auth((req) => {
+export default auth(async (req) => {
+  // Refresh Supabase session
+  const supabaseResponse = createClient(req);
+  
   const { nextUrl } = req;
   const isLoggedIn = !!req.auth;
   const userRole = req.auth?.user?.role;
@@ -59,7 +63,7 @@ export default auth((req) => {
     }
   }
 
-  return NextResponse.next();
+  return supabaseResponse;
 });
 
 function getDashboardUrl(role: string): string {

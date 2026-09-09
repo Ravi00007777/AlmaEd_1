@@ -21,6 +21,7 @@ import {
   MapPin,
   ChevronDown,
   X,
+  Globe,
 } from "lucide-react";
 
 const mockTeachers = [
@@ -136,7 +137,7 @@ export default function TeachersPage() {
   const [maxRate, setMaxRate] = useState("");
   const [minRating, setMinRating] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
-  const [sortBy, setSortBy] = useState<"rating" | "hourlyRate" | "experience" | "reviewCount">("rating");
+  const [sortBy, setSortBy] = useState<string>("rating");
 
   const filteredTeachers = mockTeachers
     .filter((teacher) => {
@@ -387,7 +388,7 @@ export default function TeachersPage() {
               <p className="text-neutral-600 dark:text-neutral-400">
                 Showing <span className="font-semibold text-neutral-900 dark:text-white">{filteredTeachers.length}</span> of {mockTeachers.length} teachers
               </p>
-              <Select value={sortBy} onValueChange={setSortBy} className="w-auto">
+              <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Sort by..." />
                 </SelectTrigger>
