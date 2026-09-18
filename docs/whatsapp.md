@@ -84,10 +84,31 @@ set `WHATSAPP_WEBHOOK_URL` to the public URL — gowa must be able to reach it.
 
 ## Running gowa in production
 
-It needs a small always-on server with HTTPS (a $5/month VPS is enough) and a
-persistent disk for `storages/`. `docker-compose.yml` in this folder runs the
-same version under Docker; put a reverse proxy in front for TLS, and set
-`GOWA_BASE_URL` to that HTTPS address.
+gowa needs a small always-on server with HTTPS — a 1 GB VPS is enough.
+`scripts/setup-gowa-server.sh` does the whole setup on a fresh Debian/Ubuntu
+machine: it installs gowa as a service, puts Caddy in front for automatic
+HTTPS, generates the shared secrets and prints the settings to paste into
+AlmaEd.
+
+1. Create the server, and point a domain (e.g. `wa.example.com`) at its IP
+   address. **Do the DNS first**, or the certificate cannot be issued.
+2. On the server, as root:
+
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/Ravi00007777/AlmaEd_1/main/scripts/setup-gowa-server.sh
+   DOMAIN=wa.example.com bash setup-gowa-server.sh
+   ```
+
+3. Follow the three steps it prints: copy the settings into `.env.local` and
+   Vercel, set `WHATSAPP_WEBHOOK_URL` to the deployed AlmaEd, and pair the two
+   phones by scanning their QR codes.
+
+Re-running the script updates and restarts gowa without touching the paired
+sessions. Back up `/opt/gowa/storages`: losing it means pairing both phones
+again. `docker-compose.yml` runs the same version under Docker if you would
+rather use containers, but then TLS is yours to arrange.
+
+Logs: `journalctl -u gowa -f`.
 
 ## Testing without WhatsApp
 
