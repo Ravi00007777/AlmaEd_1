@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth';
 import { supabaseAdmin, RESOURCES_BUCKET } from '@/lib/supabase';
 import { createDoubtMessage } from '@/lib/doubts';
 import { containsContactInfo } from '@/lib/contact-filter';
+import { mirrorDoubtMessage } from '@/lib/whatsapp/notify';
 import { revalidatePath } from 'next/cache';
 
 const postDoubtSchema = z.object({
@@ -76,7 +77,11 @@ export async function postDoubtMessage(_: unknown, formData: FormData) {
     return { error: 'Write a message or attach an image.' };
   }
 
-  await createDoubtMessage({ batchId, studentId, senderId: session.user.id, body, imageUrl });
+  const messageId = await createDoubtMessage({ batchId, studentId, senderId: session.user.id, body, imageUrl });
+
+  // Same conversation, other channel: a reply typed here reaches the other
+  // side's WhatsApp too.
+  await mirrorDoubtMessage(messageId);
 
   revalidatePath(`/teacher/batches/${batchId}`);
   revalidatePath(`/student/batches/${batchId}`);

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getResend, EMAIL_FROM } from '@/lib/resend';
+import { wa } from '@/lib/whatsapp/config';
+import * as gowa from '@/lib/whatsapp/gowa';
 
 // Vercel Cron hits this on a schedule (see vercel.json). Finds classes
 // starting in the next 30 minutes that haven't been reminded about yet,
@@ -42,6 +44,26 @@ export async function GET(request: Request) {
         })
       )
     );
+
+    // Same reminder on WhatsApp, for the people who live in WhatsApp rather
+    // than email. Never let a WhatsApp failure stop the email run.
+    try {
+      const when = cls.scheduledAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      await gowa.sendText(
+        wa.teacherDevice,
+        cls.batch.teacher.waJid,
+        `Class "${cls.batch.name}" starts at ${when} IST.\n${cls.batch.meetLink}`,
+      );
+      for (const member of cls.batch.students) {
+        await gowa.sendText(
+          wa.studentDevice,
+          member.student.waJid,
+          `Class "${cls.batch.name}" for ${member.student.name} starts at ${when} IST.\n${cls.batch.meetLink}`,
+        );
+      }
+    } catch (err) {
+      console.error('[whatsapp] class reminder failed:', err);
+    }
 
     await prisma.class.update({ where: { id: cls.id }, data: { reminderSentAt: now } });
   }

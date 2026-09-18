@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth';
 import { supabaseAdmin, RESOURCES_BUCKET } from '@/lib/supabase';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
+import { notifyResource } from '@/lib/whatsapp/notify';
 
 const uploadSchema = z.object({
   batchId: z.string().min(1),
@@ -85,6 +86,13 @@ export async function uploadResource(_: unknown, formData: FormData) {
      <p><strong>${parsed.data.title}</strong></p>
      ${parsed.data.dueAt ? `<p>Deadline: ${new Date(parsed.data.dueAt).toLocaleString()}</p>` : ''}
      <p><a href="${publicUrl.publicUrl}">View / download</a></p>`,
+  );
+
+  await notifyResource(
+    parsed.data.batchId,
+    parsed.data.title,
+    typeLabel,
+    parsed.data.dueAt ? new Date(parsed.data.dueAt) : null,
   );
 
   revalidatePath(`/teacher/batches/${parsed.data.batchId}`);

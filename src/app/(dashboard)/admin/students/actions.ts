@@ -3,6 +3,7 @@
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { toJid } from '@/lib/whatsapp/redact';
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -46,7 +47,8 @@ export async function createStudent(_: unknown, formData: FormData) {
   const passwordHash = password ? await bcrypt.hash(password, 10) : null;
 
   await prisma.user.create({
-    data: { name, email, phone, passwordHash, role: 'STUDENT', createdById: session.user.id },
+    // waJid is what WhatsApp is addressed by; keep it in step with phone.
+    data: { name, email, phone, waJid: toJid(phone), passwordHash, role: 'STUDENT', createdById: session.user.id },
   });
 
   redirect('/admin/students');

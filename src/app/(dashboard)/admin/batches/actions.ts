@@ -6,6 +6,8 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
+import { assignTag } from '@/lib/whatsapp/notify';
+import { normalizeTag } from '@/lib/whatsapp/routing';
 
 async function requireAdmin() {
   const session = await auth();
@@ -46,7 +48,22 @@ export async function createBatch(_: unknown, formData: FormData) {
       scheduleNote,
       students: { create: studentIds.map((studentId) => ({ studentId })) },
     },
+    include: { students: { select: { id: true } } },
   });
+
+  // WhatsApp tags: #batchtag addresses everyone, #studenttag one student.
+  // A clash only stops tagging, never batch creation — admin can edit them.
+  const base = normalizeTag('', name) ?? 'batch';
+  for (let n = 1; n < 20; n += 1) {
+    const tag = n === 1 ? base : `${base}-${n}`;
+    try {
+      await prisma.batch.update({ where: { id: batch.id }, data: { tag } });
+      break;
+    } catch {
+      // taken by another batch of this teacher; try the next suffix
+    }
+  }
+  for (const member of batch.students) await assignTag(member.id);
 
   const recipients = await prisma.user.findMany({
     where: { id: { in: [teacherId, ...studentIds] } },

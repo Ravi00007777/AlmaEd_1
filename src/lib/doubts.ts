@@ -47,10 +47,11 @@ export async function createDoubtMessage(data: {
   senderId: string;
   body: string | null;
   imageUrl: string | null;
-}): Promise<void> {
+}): Promise<string> {
   const id = crypto.randomUUID();
   await prisma.$executeRaw`
     INSERT INTO "DoubtMessage" (id, "batchId", "studentId", "senderId", body, "imageUrl", "createdAt")
     VALUES (${id}, ${data.batchId}, ${data.studentId}, ${data.senderId}, ${data.body}, ${data.imageUrl}, now())
   `;
+  return id;
 }

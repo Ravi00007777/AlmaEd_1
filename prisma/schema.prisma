@@ -39,6 +39,9 @@ model User {
   name         String
   email        String   @unique
   phone        String?
+  // WhatsApp JID derived from phone ("91XXXXXXXXXX@s.whatsapp.net"), kept in
+  // sync whenever phone is saved. Not unique: siblings share a parent's number.
+  waJid        String?
   // Null for a student account created via Google sign-in that has never
   // set a password — credentials login must reject those, not crash.
   passwordHash String?
@@ -63,6 +66,7 @@ model User {
   sentDoubtMessages DoubtMessage[]  @relation("DoubtMessageSender")
 
   @@index([role])
+  @@index([waJid])
 }
 
 // One teacher, one or more students, one shared recurring Meet link.
@@ -75,6 +79,8 @@ model Batch {
   teacher      User     @relation("TeacherBatches", fields: [teacherId], references: [id])
   meetLink     String
   scheduleNote String? // free-text schedule description for v1, e.g. "Tue/Thu 5:00pm IST"
+  // WhatsApp #tag the teacher uses to message the whole batch, e.g. "math8".
+  tag          String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -84,6 +90,7 @@ model Batch {
   doubtMessages DoubtMessage[]
 
   @@index([teacherId])
+  @@unique([teacherId, tag])
 }
 
 model BatchStudent {
@@ -92,9 +99,14 @@ model BatchStudent {
   batch     Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
   studentId String
   student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  // WhatsApp #tag for this student's thread in this batch, e.g. "diya".
+  // Must also be unique across the teacher's batches and the parent's
+  // children; that cross-table rule is checked in app code.
+  tag       String?
   createdAt DateTime @default(now())
 
   @@unique([batchId, studentId])
+  @@unique([batchId, tag])
   @@index([studentId])
 }
 
@@ -106,6 +118,12 @@ model Class {
   scheduledAt DateTime
   status      ClassStatus @default(SCHEDULED)
   reminderSentAt DateTime?
+  // WhatsApp follow-up chasing. Notes count as sent once any Resource is
+  // shared in the batch after scheduledAt, so there is no notesSentAt column.
+  resultSentAt        DateTime?
+  notesReminderCount  Int       @default(0)
+  resultReminderCount Int       @default(0)
+  needsFollowup       Boolean   @default(false)
   createdAt   DateTime    @default(now())
 
   @@index([batchId, scheduledAt])
@@ -177,7 +195,13 @@ model DoubtMessage {
   sender    User     @relation("DoubtMessageSender", fields: [senderId], references: [id])
   body      String?
   imageUrl  String?
+  // WhatsApp message ids: the inbound message this row came from (unique, so
+  // webhook retries are idempotent) and the copy the relay sent on. A
+  // swipe-reply to either one finds this thread.
+  waInId    String?  @unique
+  waOutId   String?
   createdAt DateTime @default(now())
 
   @@index([batchId, studentId, createdAt])
+  @@index([waOutId])
 }
