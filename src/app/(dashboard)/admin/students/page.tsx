@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Avatar } from '@/components/ui/avatar';
 import { buttonVariants } from '@/components/ui/button';
 import { GraduationCapIcon, PlusIcon } from '@/components/ui/icons';
+import { AdminPhoneCell } from '@/components/whatsapp-number';
 
 export default async function StudentsPage() {
   const allStudents = await prisma.user.findMany({
@@ -46,7 +47,7 @@ export default async function StudentsPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
-                  <TableHead>Phone</TableHead>
+                  <TableHead>Parent WhatsApp</TableHead>
                   <TableHead>Batches</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
@@ -61,7 +62,9 @@ export default async function StudentsPage() {
                       </div>
                     </TableCell>
                     <TableCell>{student.email}</TableCell>
-                    <TableCell>{student.phone ?? '—'}</TableCell>
+                    <TableCell>
+                      <AdminPhoneCell userId={student.id} phone={student.phone} linked={Boolean(student.waJid)} />
+                    </TableCell>
                     <TableCell>{student._count.batchMemberships}</TableCell>
                     <TableCell>
                       <form action={removeStudent}>

@@ -6,10 +6,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, VideoIcon } from '@/components/ui/icons';
+import { MyWhatsAppNumber } from '@/components/whatsapp-number';
 
 export default async function StudentHomePage() {
   const session = await auth();
   const studentId = session!.user.id;
+
+  const me = await prisma.user.findUnique({ where: { id: studentId }, select: { phone: true, waJid: true } });
 
   const memberships = await prisma.batchStudent.findMany({
     where: { studentId },
@@ -30,6 +33,13 @@ export default async function StudentHomePage() {
   return (
     <div>
       <PageHeader title="My classes" />
+      <div className="mb-4">
+        <MyWhatsAppNumber
+          phone={me?.phone ?? null}
+          linked={Boolean(me?.waJid)}
+          hint="The parent's WhatsApp number. Class reminders and your teacher's messages go here; the teacher never sees this number."
+        />
+      </div>
       {memberships.length === 0 ? (
         <Card>
           <div className="p-5">
