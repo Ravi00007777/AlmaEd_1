@@ -47,3 +47,6 @@ logs
 
 # Turbo
 .turbo
+
+# gowa binary + WhatsApp sessions (never commit these)
+gowa/

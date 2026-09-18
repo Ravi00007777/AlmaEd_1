@@ -46,6 +46,12 @@ npm run db:studio        # Prisma Studio GUI
 npm run db:push           # push schema changes (no migration history yet)
 ```
 
+## WhatsApp relay
+
+Teachers and parents talk on WhatsApp; AlmaEd relays between them and keeps the
+record. See `docs/whatsapp.md` for how messages are routed, the settings, and
+how to run and pair gowa. The relay is off unless `GOWA_BASE_URL` is set.
+
 ## Project docs
 
 - `ARCHITECTURE.md` — design decisions: scope, roles, domain glossary, data model, tech stack, what's deliberately out of scope for v1.

@@ -1,0 +1,29 @@
+# gowa (WhatsApp) for production or a Docker-based local run. AlmaEd itself
+# runs on Vercel; only this piece needs an always-on machine.
+services:
+  gowa:
+    # v9.x is multi-device. Pinned so an upstream API change can't silently
+    # break the relay.
+    image: aldinokemal2104/go-whatsapp-web-multidevice:v9.3.1
+    restart: unless-stopped
+    ports:
+      - "3002:3000" # host 3002 -> container 3000
+    volumes:
+      - gowa_storages:/app/storages # WhatsApp sessions for both paired numbers
+      - gowa_statics:/app/statics # downloaded media + QR codes
+    # Values come from .env.local (compose reads --env-file, see below):
+    #   docker compose --env-file .env.local up -d
+    command:
+      - rest
+      - --port=3000
+      - --os=Chrome
+      - --basic-auth=${GOWA_BASIC_AUTH}
+      - --webhook=${WHATSAPP_WEBHOOK_URL}
+      - --webhook-secret=${WHATSAPP_WEBHOOK_SECRET}
+      - --webhook-events=message
+      - --webhook-ignore-jids=@g.us
+      - --auto-download-media=true
+
+volumes:
+  gowa_storages:
+  gowa_statics:
