@@ -89,6 +89,21 @@ persistent disk for `storages/`. `docker-compose.yml` in this folder runs the
 same version under Docker; put a reverse proxy in front for TLS, and set
 `GOWA_BASE_URL` to that HTTPS address.
 
+## Testing without WhatsApp
+
+`test/whatsapp-relay.e2e.test.ts` runs a message through the real relay code
+against a throwaway database and a stubbed gowa, so routing, redaction and the
+doubt thread can be checked without pairing a phone:
+
+```bash
+createdb relaytest
+npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script | psql relaytest
+TEST_DATABASE_URL=postgresql://localhost:5432/relaytest npm test
+```
+
+It truncates every table it uses, so never point it at the real database.
+Without `TEST_DATABASE_URL` it is skipped and only the pure-logic tests run.
+
 ## Before going live
 
 - Fill in a WhatsApp number for every teacher and student (admin lists, or each

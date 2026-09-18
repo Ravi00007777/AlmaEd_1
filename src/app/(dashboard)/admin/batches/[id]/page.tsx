@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ClassStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { UsersIcon, CalendarIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
+import { BatchTagForm, StudentTagForm } from '@/components/whatsapp-tag';
 
 export default async function BatchDetailPage({
   params,
@@ -48,6 +49,10 @@ export default async function BatchDetailPage({
             <p className="mt-1 text-sm text-slate-500">
               Teacher: {batch.teacher.name} · {batch.scheduleNote ?? 'No schedule note'}
             </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-sm text-slate-500">WhatsApp tag for the whole batch:</span>
+              <BatchTagForm batchId={batch.id} tag={batch.tag} />
+            </div>
           </div>
           <a
             href={batch.meetLink}
@@ -65,6 +70,10 @@ export default async function BatchDetailPage({
       <Card>
         <CardHeader>
           <CardTitle>Students</CardTitle>
+          <CardDescription>
+            A tag is what the teacher types in WhatsApp to reach one student, e.g. #diya. It must be
+            unique for this teacher and for the student&apos;s parent.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {batch.students.length === 0 ? (
@@ -72,12 +81,16 @@ export default async function BatchDetailPage({
           ) : (
             <ul className="flex flex-col gap-3">
               {batch.students.map((membership) => (
-                <li key={membership.id} className="flex items-center gap-3 text-sm">
+                <li key={membership.id} className="flex flex-wrap items-center gap-3 text-sm">
                   <Avatar name={membership.student.name} />
-                  <div>
+                  <div className="min-w-48">
                     <p className="font-medium text-slate-900">{membership.student.name}</p>
-                    <p className="text-slate-500">{membership.student.email}</p>
+                    <p className="text-slate-500">
+                      {membership.student.email}
+                      {membership.student.waJid ? '' : ' · no WhatsApp number'}
+                    </p>
                   </div>
+                  <StudentTagForm membershipId={membership.id} tag={membership.tag} />
                 </li>
               ))}
             </ul>
