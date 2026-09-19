@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/components/ui/cn';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Logo } from '@/components/ui/logo';
 import { SignOutButton } from '@/components/sign-out-button';
 import {
   HomeIcon,
@@ -75,8 +76,8 @@ export function DashboardShell({
   return (
     <div className="min-h-screen bg-slate-50">
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-white px-4 py-6 md:flex">
-        <Link href="/" className="mb-8 px-2 text-lg font-bold text-slate-900">
-          Alma<span className="text-indigo-600">Ed</span>
+        <Link href="/" className="mb-8 px-2">
+          <Logo tagline className="text-lg" />
         </Link>
         <NavLinks items={items} pathname={pathname} />
       </aside>
@@ -86,9 +87,7 @@ export function DashboardShell({
           <div className="absolute inset-0 bg-slate-900/40" onClick={() => setMobileOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-64 flex-col bg-white px-4 py-6 shadow-xl">
             <div className="mb-8 flex items-center justify-between px-2">
-              <span className="text-lg font-bold text-slate-900">
-                Alma<span className="text-indigo-600">Ed</span>
-              </span>
+              <Logo tagline className="text-lg" />
               <button
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
@@ -111,7 +110,7 @@ export function DashboardShell({
           >
             <MenuIcon className="h-5 w-5" />
           </button>
-          <span className="text-sm font-semibold text-slate-900 md:hidden">AlmaEd</span>
+          <Logo className="text-base md:hidden" />
           <div className="flex items-center gap-3">
             <Avatar name={name} />
             <div className="hidden text-sm sm:block">

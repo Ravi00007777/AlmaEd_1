@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { CalendarIcon, BookOpenIcon, CreditCardIcon } from '@/components/ui/icons';
+import { Logo } from '@/components/ui/logo';
 
 const features = [
   {
@@ -28,8 +29,8 @@ export default function HomePage() {
         <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
           For teachers, students & parents
         </span>
-        <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-          Alma<span className="text-indigo-600">Ed</span>
+        <h1 className="text-4xl sm:text-5xl">
+          <Logo tagline />
         </h1>
         <p className="max-w-md text-lg text-slate-600">
           One dashboard for scheduled classes, assignments, and tests — no more juggling links.

@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
+import { Logo } from '@/components/ui/logo';
 
 export default function RegisterPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6">
-      <Link href="/" className="mb-6 text-lg font-bold text-slate-900">
-        Alma<span className="text-indigo-600">Ed</span>
+      <Link href="/" className="mb-6">
+        <Logo tagline className="text-2xl" />
       </Link>
       <Card className="w-full max-w-sm">
         <CardContent className="flex flex-col items-center gap-4 text-center">
