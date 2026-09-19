@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
+import { whatsappInstructions } from '@/lib/wa-relay';
 
 async function requireAdmin() {
   const session = await auth();
@@ -50,16 +51,21 @@ export async function createBatch(_: unknown, formData: FormData) {
 
   const recipients = await prisma.user.findMany({
     where: { id: { in: [teacherId, ...studentIds] } },
-    select: { email: true },
+    select: { email: true, role: true },
   });
 
-  await sendEmails(
-    recipients,
-    `You've been added to ${name}`,
-    `<p>You've been added to the batch <strong>${name}</strong>${scheduleNote ? ` (${scheduleNote})` : ''}.</p>
+  const body = `<p>You've been added to the batch <strong>${name}</strong>${scheduleNote ? ` (${scheduleNote})` : ''}.</p>
      <p>Join every class for this batch using the same link:</p>
-     <p><a href="${meetLink}">${meetLink}</a></p>`,
-  );
+     <p><a href="${meetLink}">${meetLink}</a></p>`;
+
+  // Teachers and students are told different numbers: each side only ever sees its own.
+  for (const role of ['TEACHER', 'STUDENT'] as const) {
+    await sendEmails(
+      recipients.filter((r) => r.role === role),
+      `You've been added to ${name}`,
+      body + whatsappInstructions(role),
+    );
+  }
 
   redirect(`/admin/batches/${batch.id}`);
 }

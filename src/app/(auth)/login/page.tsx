@@ -6,6 +6,7 @@ import { signIn } from 'next-auth/react';
 import { Field, Input, SubmitButton, ErrorText } from '@/components/form';
 import { Card, CardContent } from '@/components/ui/card';
 import { GoogleLogoIcon } from '@/components/ui/icons';
+import { Logo } from '@/components/ui/logo';
 
 export default function LoginPage() {
   const [error, setError] = useState<string>();
@@ -42,8 +43,8 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6">
-      <Link href="/" className="mb-6 text-lg font-bold text-slate-900">
-        Alma<span className="text-indigo-600">Ed</span>
+      <Link href="/" className="mb-6">
+        <Logo tagline className="text-2xl" />
       </Link>
       <Card className="w-full max-w-sm">
         <CardContent className="flex flex-col gap-4">

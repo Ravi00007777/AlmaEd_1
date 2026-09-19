@@ -46,6 +46,10 @@ model User {
   // be blocked by FKs (batches, payments, resources) or destroy real
   // history. false means: can't log in, hidden from lists/dropdowns.
   isActive     Boolean  @default(true)
+  // How this person is addressed over WhatsApp: a teacher with several students writes
+  // "#rahul ..." to pick one. Globally unique rather than unique per teacher, so a tag can
+  // never be ambiguous no matter how batches are reassigned. Null = not on WhatsApp yet.
+  waTag        String?  @unique
   createdById  String?
   createdBy    User?    @relation("CreatedUsers", fields: [createdById], references: [id])
   createdUsers User[]   @relation("CreatedUsers")
@@ -61,6 +65,8 @@ model User {
   notifications     Notification[]
   doubtThreads      DoubtMessage[]  @relation("DoubtThreadStudent")
   sentDoubtMessages DoubtMessage[]  @relation("DoubtMessageSender")
+  waAsTeacher       WaMessage[]     @relation("WaTeacher")
+  waAsStudent       WaMessage[]     @relation("WaStudent")
 
   @@index([role])
 }
@@ -180,4 +186,36 @@ model DoubtMessage {
   createdAt DateTime @default(now())
 
   @@index([batchId, studentId, createdAt])
+}
+
+enum WaDirection {
+  TEACHER_TO_STUDENT
+  STUDENT_TO_TEACHER
+}
+
+enum WaStatus {
+  RELAYED
+  FLAGGED // held back because it contained contact details
+  DROPPED // media the relay does not forward
+}
+
+// Audit log of everything the WhatsApp relay carried between a teacher and a student.
+// content is ALWAYS the redacted text, never what the sender actually typed.
+model WaMessage {
+  id          String      @id @default(cuid())
+  teacherId   String
+  teacher     User        @relation("WaTeacher", fields: [teacherId], references: [id])
+  studentId   String
+  student     User        @relation("WaStudent", fields: [studentId], references: [id])
+  direction   WaDirection
+  // The inbound WhatsApp id. Unique so a webhook retry cannot relay the same message twice.
+  waMessageId String?     @unique
+  // The relayed copy's id, so a swipe-reply to either copy resolves to this conversation.
+  outMessageId String?
+  content     String
+  status      WaStatus
+  sentAt      DateTime    @default(now())
+
+  @@index([teacherId, studentId, sentAt])
+  @@index([outMessageId])
 }

@@ -46,7 +46,8 @@ export default async function StudentsPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
-                  <TableHead>Phone</TableHead>
+                  <TableHead>WhatsApp</TableHead>
+                  <TableHead>Tag</TableHead>
                   <TableHead>Batches</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
@@ -62,6 +63,7 @@ export default async function StudentsPage() {
                     </TableCell>
                     <TableCell>{student.email}</TableCell>
                     <TableCell>{student.phone ?? '—'}</TableCell>
+                    <TableCell className="font-mono text-xs">{student.waTag ? `#${student.waTag}` : '—'}</TableCell>
                     <TableCell>{student._count.batchMemberships}</TableCell>
                     <TableCell>
                       <form action={removeStudent}>

@@ -22,9 +22,16 @@ export default function NewStudentPage() {
             <Field label="Email">
               <Input name="email" type="email" required />
             </Field>
-            <Field label="Phone (optional)">
-              <Input name="phone" type="tel" />
+            <Field label="WhatsApp number (optional)">
+              <Input name="phone" type="tel" placeholder="+91 98765 43210" />
             </Field>
+            <Field label="WhatsApp tag (optional)">
+              <Input name="waTag" placeholder="auto: first name" />
+            </Field>
+            <p className="-mt-1 text-xs text-slate-500">
+              How a teacher picks this student on WhatsApp, e.g. &ldquo;#rahul homework done?&rdquo;. Must be
+              unique across the whole school.
+            </p>
             <Field label="Password (optional)">
               <Input name="password" type="password" minLength={8} />
             </Field>

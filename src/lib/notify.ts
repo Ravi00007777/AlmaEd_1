@@ -1,4 +1,4 @@
-import { getResend, EMAIL_FROM } from '@/lib/resend';
+import { getResend, EMAIL_FROM, emailConfigProblem } from '@/lib/resend';
 
 // Centralizes the try/catch so a Resend outage or bad API key never breaks
 // the Server Action it's called from (batch creation, resource upload,
@@ -10,6 +10,15 @@ import { getResend, EMAIL_FROM } from '@/lib/resend';
 // each result's `error` is checked and logged explicitly too.
 export async function sendEmails(recipients: { email: string }[], subject: string, html: string) {
   if (recipients.length === 0) return;
+
+  const problem = emailConfigProblem();
+  if (problem) {
+    // Not an error: the caller (batch creation, resource upload) must still succeed. Named
+    // recipients are logged so you can see who was meant to hear about it and tell them.
+    console.warn(`[email] not sent - ${problem}. Would have sent "${subject}" to ` +
+      recipients.map((r) => r.email).join(', '));
+    return;
+  }
 
   try {
     const resend = getResend();
