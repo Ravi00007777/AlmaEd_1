@@ -65,8 +65,10 @@ model User {
   notifications     Notification[]
   doubtThreads      DoubtMessage[]  @relation("DoubtThreadStudent")
   sentDoubtMessages DoubtMessage[]  @relation("DoubtMessageSender")
-  waAsTeacher       WaMessage[]     @relation("WaTeacher")
-  waAsStudent       WaMessage[]     @relation("WaStudent")
+  waAsTeacher       WaMessage[]      @relation("WaTeacher")
+  waAsStudent       WaMessage[]      @relation("WaStudent")
+  waConvAsTeacher   WaConversation[] @relation("WaConvTeacher")
+  waConvAsStudent   WaConversation[] @relation("WaConvStudent")
 
   @@index([role])
 }
@@ -218,4 +220,32 @@ model WaMessage {
 
   @@index([teacherId, studentId, sentAt])
   @@index([outMessageId])
+}
+
+// The two WhatsApp groups that carry one teacher-student conversation. Each holds that one
+// person, the admin, and the relay number for their side; the teacher and the student are
+// never in the same group, so neither ever sees the other's number, while admin reads both.
+//
+// The group itself identifies the conversation, which is why no #tag is needed: a message
+// arriving in a known group already says who it is from and who it is for.
+//
+// The relay creates the groups and fills the ids in, because AlmaEd cannot reach gowa once
+// it is deployed - gowa holds a WhatsApp session on a machine at home.
+model WaConversation {
+  id              String   @id @default(cuid())
+  teacherId       String
+  teacher         User     @relation("WaConvTeacher", fields: [teacherId], references: [id])
+  studentId       String
+  student         User     @relation("WaConvStudent", fields: [studentId], references: [id])
+  teacherGroupJid String?  @unique
+  studentGroupJid String?  @unique
+  // The batch name the groups were last named after, so a rename on the site can be noticed
+  // and pushed to WhatsApp instead of the two drifting apart.
+  groupName       String?
+  // Set when WhatsApp would not let the relay add someone, so admin knows to invite by hand.
+  note            String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([teacherId, studentId])
 }
