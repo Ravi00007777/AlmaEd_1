@@ -22,9 +22,13 @@ export default function NewTeacherPage() {
             <Field label="Email">
               <Input name="email" type="email" required />
             </Field>
-            <Field label="Phone (optional)">
-              <Input name="phone" type="tel" />
+            <Field label="WhatsApp number">
+              <Input name="phone" type="tel" placeholder="+91 98765 43210" />
             </Field>
+            <p className="-mt-1 text-xs text-slate-500">
+              The number this teacher messages from. Without it the WhatsApp relay cannot recognise
+              them and their messages are ignored.
+            </p>
             <Field label="Temporary password">
               <Input name="password" type="password" required minLength={8} />
             </Field>

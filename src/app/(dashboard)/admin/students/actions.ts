@@ -7,15 +7,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { deactivateUser } from '@/lib/user-status';
-
-// Typed by teachers as "#tag", so it is lowercase, short, and free of the relay's own keywords.
-const TAG_RESERVED = ['result', 'list'];
-export function normaliseTag(raw: string | undefined, name: string): string {
-  const tag = (raw || name.split(/\s+/)[0]).toLowerCase().replace(/^#/, '');
-  if (!/^[a-z0-9_-]{1,20}$/.test(tag)) throw new Error('Tag must be 1-20 letters, digits, - or _');
-  if (TAG_RESERVED.includes(tag)) throw new Error(`#${tag} is reserved; pick another tag`);
-  return tag;
-}
+import { normaliseTag } from '@/lib/wa-tag';
 
 const createStudentSchema = z.object({
   name: z.string().min(1, 'Name is required'),

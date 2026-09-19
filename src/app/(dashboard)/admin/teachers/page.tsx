@@ -45,6 +45,7 @@ export default async function TeachersPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
+                  <TableHead>WhatsApp</TableHead>
                   <TableHead>Batches</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
@@ -59,6 +60,7 @@ export default async function TeachersPage() {
                       </div>
                     </TableCell>
                     <TableCell>{teacher.email}</TableCell>
+                    <TableCell>{teacher.phone ?? '—'}</TableCell>
                     <TableCell>{teacher._count.teachingBatches}</TableCell>
                     <TableCell>
                       <form action={removeTeacher}>
