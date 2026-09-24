@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { uploadProfilePicture } from '@/lib/profile-actions';
 import { Avatar } from '@/components/ui/avatar';
@@ -29,7 +29,6 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const viewer = useRef<HTMLDialogElement>(null);
 
   function discardDraft() {
     if (draft) URL.revokeObjectURL(draft.url);
@@ -67,23 +66,23 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-4">
+      {/* Preview section: the photo shown large right here on the page. */}
+      <section className="flex flex-col items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <p className="text-sm font-medium text-slate-900">
+          {draft ? 'Preview (not saved yet)' : saved ? 'Your profile picture' : 'No profile picture yet'}
+        </p>
         {shown ? (
-          <button type="button" onClick={() => viewer.current?.showModal()} title="View larger" className="rounded-full">
-            <Avatar name={name} image={shown} className="h-28 w-28 text-2xl ring-2 ring-slate-100" />
-          </button>
+          // eslint-disable-next-line @next/next/no-img-element -- our own 256px JPEG or a local preview blob
+          <img src={shown} alt={name} className="h-64 w-64 max-w-full rounded-xl object-cover shadow-sm" />
         ) : (
-          <Avatar name={name} className="h-28 w-28 text-2xl" />
+          <Avatar name={name} className="h-64 w-64 max-w-full rounded-xl text-6xl" />
         )}
-        <div className="flex flex-col gap-1 text-sm">
-          <p className="font-medium text-slate-900">
-            {draft ? 'Preview' : saved ? 'Your profile picture' : 'No profile picture yet'}
-          </p>
-          <p className="text-slate-500">
-            {draft ? 'This is how it will look. Save it, or pick another.' : 'Click the photo to see it larger.'}
-          </p>
+        <div className="flex items-center gap-3 text-sm text-slate-500">
+          <span>How it looks next to your name:</span>
+          <Avatar name={name} image={shown} className="h-8 w-8" />
         </div>
-      </div>
+        {draft && <p className="text-sm text-slate-500">This is how it will look. Save it, or pick another.</p>}
+      </section>
 
       <div className="flex flex-wrap items-center gap-2">
         {draft ? (
@@ -113,27 +112,6 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
         )}
       </div>
       {error && <p className="text-sm font-medium text-rose-600">{error}</p>}
-
-      {/* Native <dialog>: Esc closes it; a click on the dimmed backdrop hits the dialog itself. */}
-      <dialog
-        ref={viewer}
-        onClick={(e) => e.target === e.currentTarget && viewer.current?.close()}
-        className="rounded-2xl bg-white p-3 shadow-2xl backdrop:bg-slate-900/70"
-      >
-        {shown && (
-          <div className="flex flex-col items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element -- our own 256px JPEG or a local preview blob */}
-            <img src={shown} alt={name} className="h-80 w-80 max-w-[80vw] rounded-xl object-cover" />
-            <button
-              type="button"
-              onClick={() => viewer.current?.close()}
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
-            >
-              Close
-            </button>
-          </div>
-        )}
-      </dialog>
     </div>
   );
 }
