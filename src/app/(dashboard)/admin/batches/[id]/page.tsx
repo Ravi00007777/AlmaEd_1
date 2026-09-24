@@ -92,7 +92,7 @@ export default async function BatchDetailPage({
           <CardDescription>Teacher and students are emailed when it changes.</CardDescription>
         </CardHeader>
         <CardContent>
-          <MeetLinkForm batchId={batch.id} meetLink={batch.meetLink} />
+          <MeetLinkForm key={batch.meetLink} batchId={batch.id} meetLink={batch.meetLink} />
         </CardContent>
       </Card>
 
@@ -101,7 +101,8 @@ export default async function BatchDetailPage({
           <CardTitle>Schedule a class</CardTitle>
         </CardHeader>
         <CardContent>
-          <AddClassForm batchId={batch.id} />
+          {/* keyed on the link so both forms show the new one after either changes it */}
+          <AddClassForm key={batch.meetLink} batchId={batch.id} meetLink={batch.meetLink} />
         </CardContent>
       </Card>
 

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { addClass } from '../actions';
 import { Input, SubmitButton, ErrorText } from '@/components/form';
 
-export function AddClassForm({ batchId }: { batchId: string }) {
+export function AddClassForm({ batchId, meetLink }: { batchId: string; meetLink: string }) {
   const [state, formAction] = useFormState(addClass, undefined);
   const router = useRouter();
 
@@ -20,7 +20,16 @@ export function AddClassForm({ batchId }: { batchId: string }) {
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="batchId" value={batchId} />
-      <Input name="scheduledAt" type="datetime-local" required />
+      <Input name="scheduledAt" type="datetime-local" aria-label="Class date and time" required />
+      <Input
+        name="meetLink"
+        type="url"
+        defaultValue={meetLink}
+        placeholder="https://meet.google.com/..."
+        aria-label="Google Meet link"
+        className="w-80"
+        required
+      />
       <SubmitButton>Schedule class</SubmitButton>
       <ErrorText>{state?.error}</ErrorText>
     </form>
