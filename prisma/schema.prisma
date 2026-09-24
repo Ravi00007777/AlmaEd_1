@@ -134,6 +134,8 @@ model Resource {
   // NOTE has no deadline, and even assignments/tests aren't required to set
   // one.
   dueAt      DateTime?
+  // Set by the WhatsApp relay once the file is posted to the students' groups.
+  waMessageId String?     @unique
   createdAt  DateTime     @default(now())
 
   @@index([batchId, createdAt])
@@ -185,6 +187,9 @@ model DoubtMessage {
   sender    User     @relation("DoubtMessageSender", fields: [senderId], references: [id])
   body      String?
   imageUrl  String?
+  // WhatsApp message this row was relayed as (or came from). Written by the
+  // relay: null on a teacher's message means not sent to WhatsApp yet.
+  waMessageId String?  @unique
   createdAt DateTime @default(now())
 
   @@index([batchId, studentId, createdAt])
