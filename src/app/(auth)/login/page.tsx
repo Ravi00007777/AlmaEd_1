@@ -17,7 +17,7 @@ export default function LoginPage() {
   // boundary otherwise) just to show one optional error message.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('error') === 'AccessDenied') {
-      setError('That Google account isn’t a student account on this platform.');
+      setError('That Google account isn’t a student or admin account on this platform.');
     }
   }, []);
 
@@ -62,7 +62,7 @@ export default function LoginPage() {
 
           <div className="flex items-center gap-3 text-xs text-slate-400">
             <div className="h-px flex-1 bg-slate-200" />
-            or, students only
+            or, students and admin
             <div className="h-px flex-1 bg-slate-200" />
           </div>
 

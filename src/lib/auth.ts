@@ -43,14 +43,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     ...authConfig.callbacks,
     // All accounts (teacher and student alike) are created by admin — there
     // is no public signup. Google sign-in is just an alternative login for
-    // an existing student account matching that email; an unrecognized
-    // email or a teacher/admin email must be rejected, never auto-created.
+    // an existing student or admin account matching that email; an
+    // unrecognized email or a teacher email must be rejected, never
+    // auto-created.
     signIn: async ({ user, account }) => {
       if (account?.provider !== 'google') return true;
       if (!user.email) return false;
 
       const existing = await prisma.user.findUnique({ where: { email: user.email } });
-      if (existing?.role !== 'STUDENT') return false;
+      if (existing?.role !== 'STUDENT' && existing?.role !== 'ADMIN') return false;
       return isUserActive(existing.id);
     },
     jwt: async ({ token, user, account }) => {
