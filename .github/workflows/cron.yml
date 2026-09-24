@@ -1,0 +1,20 @@
+# Vercel Hobby only allows daily crons, so GitHub triggers the 15-minute ones.
+# Repo secrets: APP_URL (e.g. https://almaed.vercel.app) and CRON_SECRET (same
+# value as in Vercel). GitHub may start a scheduled run a few minutes late.
+name: cron
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  class-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - run: >
+          curl --fail-with-body -sS -H "Authorization: Bearer $CRON_SECRET"
+          "$APP_URL/api/cron/class-reminders"
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

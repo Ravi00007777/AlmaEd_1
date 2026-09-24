@@ -1,9 +1,3 @@
 {
-  "regions": ["hnd1"],
-  "crons": [
-    {
-      "path": "/api/cron/class-reminders",
-      "schedule": "*/15 * * * *"
-    }
-  ]
+  "regions": ["hnd1"]
 }

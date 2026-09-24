@@ -41,7 +41,7 @@ The config is split in two: `src/lib/auth.config.ts` (no providers, Edge-safe) a
 
 **File uploads** go straight from a Server Action to Supabase Storage using the service-role client in `src/lib/supabase.ts` (`supabaseAdmin` — never expose that key to the browser). The bucket (`resources`, from `RESOURCES_BUCKET`) must exist and be public before uploads/downloads will work — it is not created by code.
 
-**Class reminders**: `src/app/api/cron/class-reminders/route.ts`, triggered by Vercel Cron every 15 minutes (`vercel.json`), guarded by a `CRON_SECRET` bearer token — not by NextAuth, since Vercel's scheduler isn't a logged-in user. It emails everyone in a batch when a `Class` is starting within 3 hours, and stamps `Class.reminderSentAt` so it never double-sends.
+**Class reminders**: `src/app/api/cron/class-reminders/route.ts`, triggered every 15 minutes by a GitHub Actions schedule (`.github/workflows/cron.yml`; Vercel Hobby only allows daily crons), guarded by a `CRON_SECRET` bearer token — not by NextAuth, since the scheduler isn't a logged-in user. The workflow needs repo secrets `APP_URL` and `CRON_SECRET`. It emails everyone in a batch when a `Class` is starting within 3 hours, and stamps `Class.reminderSentAt` so it never double-sends.
 
 **Prisma schema** (`prisma/schema.prisma`) is the source of truth for the domain — `ARCHITECTURE.md`'s "Domain glossary" section explains the naming choices (`Resource` instead of separate `Assignment`/`Test` tables, `Batch`/`BatchStudent` instead of a separate `Enrollment` table) before you go looking for entities that don't exist under those names.
 

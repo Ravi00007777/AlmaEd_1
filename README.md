@@ -8,7 +8,7 @@ Connects teachers (college students) with learners (school students, whose accou
 - **DB**: PostgreSQL via Supabase, accessed through Prisma
 - **File storage**: Supabase Storage (assignment/test PDFs)
 - **Auth**: NextAuth (Auth.js v5), credentials-based
-- **Email**: Resend (class reminders, via a Vercel Cron job)
+- **Email**: Resend (class reminders, triggered every 15 minutes by GitHub Actions)
 - **Hosting**: Vercel
 
 ## Getting started

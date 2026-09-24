@@ -2,12 +2,13 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getResend, EMAIL_FROM } from '@/lib/resend';
 
-// Vercel Cron hits this on a schedule (see vercel.json). Finds classes
+// GitHub Actions hits this every 15 minutes (.github/workflows/cron.yml). Finds classes
 // starting in the next 3 hours that haven't been reminded about yet,
 // and emails the teacher and students in that batch.
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  // An unset secret must not let "Bearer undefined" through.
+  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
