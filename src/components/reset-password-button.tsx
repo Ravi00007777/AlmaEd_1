@@ -1,69 +1,90 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { adminResetPassword } from '@/lib/admin-reset-actions';
+import { adminSetPassword } from '@/lib/admin-reset-actions';
 import { buttonVariants } from '@/components/ui/button';
 
-// Admin's "Reset password" for one teacher or student: asks first, then shows
-// the new password once so admin can pass it on.
+const inputClass =
+  'h-8 w-40 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
+
+// Admin's "Reset password" for one teacher or student: admin types the new
+// password twice, and it replaces the old one.
 export function ResetPasswordButton({ userId, name }: { userId: string; name: string }) {
-  const [step, setStep] = useState<'idle' | 'confirm' | 'done'>('idle');
+  const [step, setStep] = useState<'idle' | 'form' | 'done'>('idle');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string>();
-  const [copied, setCopied] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  function reset() {
+  function close() {
+    setPassword('');
+    setConfirm('');
+    setError(undefined);
+    setStep('idle');
+  }
+
+  function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (password.length < 8) return setError('Use at least 8 characters.');
+    if (password !== confirm) return setError('The two passwords do not match.');
     setError(undefined);
     startTransition(async () => {
-      const res = await adminResetPassword(userId);
-      if (res.error || !res.password) return setError(res.error ?? 'Something went wrong.');
-      setPassword(res.password);
+      const res = await adminSetPassword(userId, password);
+      if (res.error) return setError(res.error);
+      setPassword('');
+      setConfirm('');
       setStep('done');
     });
   }
 
-  async function copy() {
-    await navigator.clipboard.writeText(password);
-    setCopied(true);
-  }
-
   if (step === 'done') {
     return (
-      <div className="flex flex-col gap-1 rounded-md bg-emerald-50 p-2 text-xs text-emerald-800">
-        <span>New password for {name} (shown only once):</span>
-        <div className="flex items-center gap-2">
-          <code className="rounded bg-white px-2 py-1 font-mono text-sm text-slate-900">{password}</code>
-          <button type="button" onClick={copy} className="font-medium text-emerald-700 hover:underline">
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-          <button type="button" onClick={() => setStep('idle')} className="text-slate-500 hover:underline">
-            Done
-          </button>
-        </div>
+      <div className="flex items-center gap-2 rounded-md bg-emerald-50 px-2 py-1 text-xs text-emerald-800">
+        Password changed for {name}.
+        <button type="button" onClick={close} className="font-medium hover:underline">
+          OK
+        </button>
       </div>
     );
   }
 
-  if (step === 'confirm') {
+  if (step === 'form') {
     return (
-      <div className="flex flex-col gap-1 text-xs">
-        <span className="text-slate-600">Reset {name}&rsquo;s password? Their old one stops working.</span>
+      <form onSubmit={save} className="flex flex-col gap-1 text-xs">
+        <span className="text-slate-600">New password for {name} (their old one stops working):</span>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="New password"
+          autoComplete="new-password"
+          aria-label={`New password for ${name}`}
+          className={inputClass}
+        />
+        <input
+          type="password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          placeholder="Repeat it"
+          autoComplete="new-password"
+          aria-label="Repeat the new password"
+          className={inputClass}
+        />
         <div className="flex gap-2">
-          <button type="button" onClick={reset} disabled={pending} className={buttonVariants({ size: 'sm' })}>
-            {pending ? 'Resetting…' : 'Yes, reset'}
+          <button type="submit" disabled={pending} className={buttonVariants({ size: 'sm' })}>
+            {pending ? 'Saving…' : 'Save password'}
           </button>
-          <button type="button" onClick={() => setStep('idle')} disabled={pending} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+          <button type="button" onClick={close} disabled={pending} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
             Cancel
           </button>
         </div>
         {error && <span className="font-medium text-rose-600">{error}</span>}
-      </div>
+      </form>
     );
   }
 
   return (
-    <button type="button" onClick={() => setStep('confirm')} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+    <button type="button" onClick={() => setStep('form')} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
       Reset password
     </button>
   );
