@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { uploadProfilePicture } from '@/lib/profile-actions';
 import { Avatar } from '@/components/ui/avatar';
@@ -29,6 +29,7 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+  const viewer = useRef<HTMLDialogElement>(null);
 
   function discardDraft() {
     if (draft) URL.revokeObjectURL(draft.url);
@@ -68,9 +69,9 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-4">
         {shown ? (
-          <a href={shown} target="_blank" rel="noreferrer" title="Open full size">
+          <button type="button" onClick={() => viewer.current?.showModal()} title="View larger" className="rounded-full">
             <Avatar name={name} image={shown} className="h-28 w-28 text-2xl ring-2 ring-slate-100" />
-          </a>
+          </button>
         ) : (
           <Avatar name={name} className="h-28 w-28 text-2xl" />
         )}
@@ -79,7 +80,7 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
             {draft ? 'Preview' : saved ? 'Your profile picture' : 'No profile picture yet'}
           </p>
           <p className="text-slate-500">
-            {draft ? 'This is how it will look. Save it, or pick another.' : 'Click the photo to see it full size.'}
+            {draft ? 'This is how it will look. Save it, or pick another.' : 'Click the photo to see it larger.'}
           </p>
         </div>
       </div>
@@ -112,6 +113,27 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
         )}
       </div>
       {error && <p className="text-sm font-medium text-rose-600">{error}</p>}
+
+      {/* Native <dialog>: Esc closes it; a click on the dimmed backdrop hits the dialog itself. */}
+      <dialog
+        ref={viewer}
+        onClick={(e) => e.target === e.currentTarget && viewer.current?.close()}
+        className="rounded-2xl bg-white p-3 shadow-2xl backdrop:bg-slate-900/70"
+      >
+        {shown && (
+          <div className="flex flex-col items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- our own 256px JPEG or a local preview blob */}
+            <img src={shown} alt={name} className="h-80 w-80 max-w-[80vw] rounded-xl object-cover" />
+            <button
+              type="button"
+              onClick={() => viewer.current?.close()}
+              className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
+            >
+              Close
+            </button>
+          </div>
+        )}
+      </dialog>
     </div>
   );
 }
