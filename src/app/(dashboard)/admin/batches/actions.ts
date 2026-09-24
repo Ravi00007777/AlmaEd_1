@@ -124,6 +124,8 @@ const addClassSchema = z.object({
   batchId: z.string().min(1),
   // datetime-local gives "2026-09-24T17:30" with no zone; admins mean IST.
   scheduledAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Pick a date and time'),
+  // Pre-filled with the batch's link; a different value replaces it for every class.
+  meetLink: meetLinkSchema,
 });
 
 export async function addClass(_: unknown, formData: FormData) {
@@ -132,25 +134,29 @@ export async function addClass(_: unknown, formData: FormData) {
   const parsed = addClassSchema.safeParse({
     batchId: formData.get('batchId'),
     scheduledAt: formData.get('scheduledAt'),
+    meetLink: formData.get('meetLink'),
   });
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
   }
 
-  const { batchId } = parsed.data;
+  const { batchId, meetLink } = parsed.data;
   const scheduledAt = new Date(`${parsed.data.scheduledAt}:00+05:30`);
   const batch = await prisma.batch.findUnique({ where: { id: batchId }, select: { name: true, meetLink: true } });
   if (!batch) return { error: 'Batch not found.' };
 
+  const linkChanged = meetLink !== batch.meetLink;
   await prisma.class.create({ data: { batchId, scheduledAt } });
+  if (linkChanged) await prisma.batch.update({ where: { id: batchId }, data: { meetLink } });
 
   const when = ist(scheduledAt);
   await emailBatch(
     batchId,
     `Class scheduled: ${batch.name}, ${when} IST`,
     `<p>A class for <strong>${batch.name}</strong> is scheduled for ${when} IST.</p>
-     <p><a href="${batch.meetLink}">Join on Google Meet</a></p>`,
+     ${linkChanged ? '<p>The Google Meet link has changed. Use this link from now on:</p>' : ''}
+     <p><a href="${meetLink}">${linkChanged ? meetLink : 'Join on Google Meet'}</a></p>`,
   );
 
   revalidatePath(`/admin/batches/${batchId}`);
