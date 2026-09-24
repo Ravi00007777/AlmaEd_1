@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth';
 import { supabaseAdmin, RESOURCES_BUCKET } from '@/lib/supabase';
 import { createDoubtMessage } from '@/lib/doubts';
 import { containsContactInfo } from '@/lib/contact-filter';
+import { withoutDriveLinks } from '@/lib/drive-link';
 import { revalidatePath } from 'next/cache';
 
 const postDoubtSchema = z.object({
@@ -33,7 +34,7 @@ export async function postDoubtMessage(_: unknown, formData: FormData) {
   const { batchId, studentId } = parsed.data;
   const body = parsed.data.body?.trim() || null;
 
-  if (body && containsContactInfo(body)) {
+  if (body && containsContactInfo(withoutDriveLinks(body))) {
     return { error: 'Message blocked: please keep contact details (email, phone) off the platform.' };
   }
 
@@ -58,6 +59,10 @@ export async function postDoubtMessage(_: unknown, formData: FormData) {
 
   const file = formData.get('image');
   let imageUrl: string | null = null;
+  // Teachers' files go on Google Drive, not in the platform's storage.
+  if (session.user.role === 'TEACHER' && file instanceof File && file.size > 0) {
+    return { error: 'Upload the PDF or photo to Google Drive and paste the share link in your message.' };
+  }
   if (file instanceof File && file.size > 0) {
     const path = `doubts/${batchId}/${studentId}/${Date.now()}-${file.name}`;
     const { error: uploadError } = await supabaseAdmin.storage

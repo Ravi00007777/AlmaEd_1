@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
-import { supabaseAdmin, RESOURCES_BUCKET } from '@/lib/supabase';
+import { isDriveLink } from '@/lib/drive-link';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
 
@@ -12,6 +12,8 @@ const uploadSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   type: z.enum(['ASSIGNMENT', 'TEST', 'NOTE']),
   dueAt: z.string().optional(),
+  // Files live on Google Drive, so the platform's storage stays empty.
+  link: z.string().trim().refine(isDriveLink, 'Paste a Google Drive link (https://drive.google.com/…)'),
 });
 
 export async function uploadResource(_: unknown, formData: FormData) {
@@ -25,6 +27,7 @@ export async function uploadResource(_: unknown, formData: FormData) {
     title: formData.get('title'),
     type: formData.get('type'),
     dueAt: formData.get('dueAt') || undefined,
+    link: formData.get('link') ?? '',
   });
 
   if (!parsed.success) {
@@ -36,29 +39,13 @@ export async function uploadResource(_: unknown, formData: FormData) {
     return { error: 'Not authorized for this batch.' };
   }
 
-  const file = formData.get('file');
-  if (!(file instanceof File) || file.size === 0) {
-    return { error: 'Choose a file to upload.' };
-  }
-
-  const path = `${parsed.data.batchId}/${Date.now()}-${file.name}`;
-  const { error: uploadError } = await supabaseAdmin.storage
-    .from(RESOURCES_BUCKET)
-    .upload(path, await file.arrayBuffer(), { contentType: file.type });
-
-  if (uploadError) {
-    return { error: `Upload failed: ${uploadError.message}` };
-  }
-
-  const { data: publicUrl } = supabaseAdmin.storage.from(RESOURCES_BUCKET).getPublicUrl(path);
-
   const resource = await prisma.resource.create({
     data: {
       batchId: parsed.data.batchId,
       uploadedById: session.user.id,
       title: parsed.data.title,
       type: parsed.data.type,
-      fileUrl: publicUrl.publicUrl,
+      fileUrl: parsed.data.link,
     },
   });
 
@@ -84,7 +71,7 @@ export async function uploadResource(_: unknown, formData: FormData) {
     `<p>A new ${typeLabel.toLowerCase()} was shared in <strong>${batch.name}</strong>:</p>
      <p><strong>${parsed.data.title}</strong></p>
      ${parsed.data.dueAt ? `<p>Deadline: ${new Date(parsed.data.dueAt).toLocaleString()}</p>` : ''}
-     <p><a href="${publicUrl.publicUrl}">View / download</a></p>`,
+     <p><a href="${parsed.data.link}">View / download</a></p>`,
   );
 
   revalidatePath(`/teacher/batches/${parsed.data.batchId}`);

@@ -30,12 +30,14 @@ export function DoubtChat({
   currentUserId,
   messages,
   readOnly,
+  allowAttachments = true,
 }: {
   batchId: string;
   studentId: string;
   currentUserId: string;
   messages: DoubtMessageRow[];
   readOnly: boolean;
+  allowAttachments?: boolean;
 }) {
   const [state, formAction] = useFormState(postDoubtMessage, undefined);
   const router = useRouter();
@@ -108,13 +110,20 @@ export function DoubtChat({
             placeholder="Type a message…"
             className="h-10 min-w-[200px] flex-1 rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
           />
-          <input
-            type="file"
-            name="image"
-            accept="image/*"
-            className="max-w-[10rem] text-xs text-slate-600 file:mr-2 file:h-9 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:text-xs file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
-          />
+          {allowAttachments && (
+            <input
+              type="file"
+              name="image"
+              accept="image/*"
+              className="max-w-[10rem] text-xs text-slate-600 file:mr-2 file:h-9 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:text-xs file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
+            />
+          )}
           <SendButton />
+          {!allowAttachments && (
+            <p className="w-full text-xs text-slate-500">
+              To share a PDF or photo, upload it to Google Drive (&ldquo;Anyone with the link&rdquo;) and paste the link.
+            </p>
+          )}
           {state?.error && <p className="w-full text-sm font-medium text-rose-600">{state.error}</p>}
         </form>
       )}

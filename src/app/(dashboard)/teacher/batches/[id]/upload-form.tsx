@@ -32,17 +32,20 @@ export function UploadResourceForm({ batchId }: { batchId: string }) {
       <Field label="Deadline (optional)">
         <Input name="dueAt" type="datetime-local" />
       </Field>
-      <Field label="File (PDF)">
-        <input
-          type="file"
-          name="file"
-          accept="application/pdf"
+      <Field label="Google Drive link">
+        <Input
+          name="link"
+          type="url"
+          placeholder="https://drive.google.com/…"
           required
-          className="block text-sm text-slate-600 file:mr-3 file:h-10 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
+          className="w-72"
         />
       </Field>
       <SubmitButton>Share with batch</SubmitButton>
       <ErrorText>{state?.error}</ErrorText>
+      <p className="w-full text-xs text-slate-500">
+        Upload the PDF to Google Drive, set sharing to &ldquo;Anyone with the link&rdquo;, and paste the link here.
+      </p>
     </form>
   );
 }

@@ -140,6 +140,7 @@ export default async function TeacherBatchPage({
                 currentUserId={session!.user.id}
                 messages={doubtMessages}
                 readOnly={false}
+                allowAttachments={false}
               />
             </>
           )}
