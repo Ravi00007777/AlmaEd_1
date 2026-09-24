@@ -55,7 +55,7 @@ export default async function TeachersPage() {
                   <TableRow key={teacher.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <Avatar name={teacher.name} />
+                        <Avatar name={teacher.name} image={teacher.image} />
                         <span className="font-medium text-slate-900">{teacher.name}</span>
                       </div>
                     </TableCell>

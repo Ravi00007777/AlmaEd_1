@@ -72,7 +72,7 @@ export default async function TeacherBatchPage({
             <ul className="flex flex-col gap-3">
               {batch.students.map((m) => (
                 <li key={m.id} className="flex items-center gap-3 text-sm">
-                  <Avatar name={m.student.name} />
+                  <Avatar name={m.student.name} image={m.student.image} />
                   <span className="font-medium text-slate-900">{m.student.name}</span>
                 </li>
               ))}

@@ -74,7 +74,7 @@ export default async function BatchDetailPage({
             <ul className="flex flex-col gap-3">
               {batch.students.map((membership) => (
                 <li key={membership.id} className="flex items-center gap-3 text-sm">
-                  <Avatar name={membership.student.name} />
+                  <Avatar name={membership.student.name} image={membership.student.image} />
                   <div>
                     <p className="font-medium text-slate-900">{membership.student.name}</p>
                     <p className="text-slate-500">{membership.student.email}</p>

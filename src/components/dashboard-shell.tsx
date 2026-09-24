@@ -31,8 +31,14 @@ const navByRole: Record<Role, NavItem[]> = {
     { href: '/admin/batches', label: 'Batches', icon: BookOpenIcon },
     { href: '/admin/payments', label: 'Payments', icon: CreditCardIcon },
   ],
-  TEACHER: [{ href: '/teacher', label: 'My batches', icon: BookOpenIcon }],
-  STUDENT: [{ href: '/student', label: 'My classes', icon: BookOpenIcon }],
+  TEACHER: [
+    { href: '/teacher', label: 'My batches', icon: BookOpenIcon },
+    { href: '/teacher/profile', label: 'Profile', icon: UsersIcon },
+  ],
+  STUDENT: [
+    { href: '/student', label: 'My classes', icon: BookOpenIcon },
+    { href: '/student/profile', label: 'Profile', icon: UsersIcon },
+  ],
 };
 
 function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
@@ -62,10 +68,12 @@ function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname:
 
 export function DashboardShell({
   name,
+  image,
   role,
   children,
 }: {
   name: string;
+  image?: string | null;
   role: Role;
   children: React.ReactNode;
 }) {
@@ -112,7 +120,7 @@ export function DashboardShell({
           </button>
           <Logo className="text-base md:hidden" />
           <div className="flex items-center gap-3">
-            <Avatar name={name} />
+            <Avatar name={name} image={image} />
             <div className="hidden text-sm sm:block">
               <p className="font-medium text-slate-900">{name}</p>
             </div>

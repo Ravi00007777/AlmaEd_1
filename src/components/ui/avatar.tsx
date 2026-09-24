@@ -22,7 +22,17 @@ function colorFor(name: string) {
   return palette[hash % palette.length];
 }
 
-export function Avatar({ name, className }: { name: string; className?: string }) {
+export function Avatar({ name, image, className }: { name: string; image?: string | null; className?: string }) {
+  if (image) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a 256px JPEG from our own bucket; next/image adds nothing here
+      <img
+        src={image}
+        alt={name}
+        className={cn('inline-block h-8 w-8 flex-none rounded-full object-cover', className)}
+      />
+    );
+  }
   return (
     <span
       className={cn(
