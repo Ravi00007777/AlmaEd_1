@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { AddClassForm } from './add-class-form';
+import { MeetLinkForm } from './meet-link-form';
 import { CancelClassButton } from './cancel-class-button';
 import { ResourcesTable } from '@/components/resources-table';
 import { attachResourceDueDates } from '@/lib/resource-due-dates';
@@ -95,6 +96,16 @@ export default async function BatchDetailPage({
               ))}
             </ul>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Google Meet link</CardTitle>
+          <CardDescription>Teacher and students are emailed when it changes.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MeetLinkForm batchId={batch.id} meetLink={batch.meetLink} />
         </CardContent>
       </Card>
 

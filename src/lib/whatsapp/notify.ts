@@ -46,23 +46,39 @@ export async function mirrorDoubtMessage(messageId: string): Promise<void> {
   });
 }
 
-/** Tells a batch's parents on WhatsApp that a teacher shared a new file. */
-export async function notifyResource(batchId: string, title: string, type: string, dueAt: Date | null): Promise<void> {
-  await quietly('resource notice', async () => {
+/**
+ * Sends one WhatsApp notice to every parent in a batch (worded per child,
+ * since a parent may have several) and, when `teacherText` is given, to the
+ * teacher. Best-effort like everything here.
+ */
+export async function notifyBatch(
+  batchId: string,
+  what: string,
+  parentText: (studentName: string, batchName: string) => string,
+  teacherText?: (batchName: string) => string,
+): Promise<void> {
+  await quietly(what, async () => {
     const batch = await prisma.batch.findUnique({
       where: { id: batchId },
-      include: { students: { include: { student: true } } },
+      include: { teacher: true, students: { include: { student: true } } },
     });
     if (!batch) return;
-    const due = dueAt ? `\nDue: ${dueAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}` : '';
+    if (teacherText) await gowa.sendText(wa.teacherDevice, batch.teacher.waJid, teacherText(batch.name));
     for (const member of batch.students) {
-      await gowa.sendText(
-        wa.studentDevice,
-        member.student.waJid,
-        `New ${type.toLowerCase()} for ${member.student.name} in ${batch.name}:\n${title}${due}\nOpen it on the AlmaEd dashboard.`,
-      );
+      await gowa.sendText(wa.studentDevice, member.student.waJid, parentText(member.student.name, batch.name));
     }
   });
+}
+
+/** Tells a batch's parents on WhatsApp that a teacher shared a new file. */
+export async function notifyResource(batchId: string, title: string, type: string, dueAt: Date | null): Promise<void> {
+  const due = dueAt ? `\nDue: ${dueAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}` : '';
+  await notifyBatch(
+    batchId,
+    'resource notice',
+    (student, batch) =>
+      `New ${type.toLowerCase()} for ${student} in ${batch}:\n${title}${due}\nOpen it on the AlmaEd dashboard.`,
+  );
 }
 
 /** Keeps User.waJid in step with a phone number the admin typed. */
