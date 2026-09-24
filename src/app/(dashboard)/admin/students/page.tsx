@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { removeStudent } from './actions';
+import { ResetPasswordButton } from '@/components/reset-password-button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
@@ -66,12 +67,15 @@ export default async function StudentsPage() {
                     <TableCell className="font-mono text-xs">{student.waTag ? `#${student.waTag}` : '—'}</TableCell>
                     <TableCell>{student._count.batchMemberships}</TableCell>
                     <TableCell>
-                      <form action={removeStudent}>
-                        <input type="hidden" name="studentId" value={student.id} />
-                        <button type="submit" className={buttonVariants({ variant: 'danger', size: 'sm' })}>
-                          Remove
-                        </button>
-                      </form>
+                      <div className="flex flex-wrap items-start justify-end gap-2">
+                        <ResetPasswordButton userId={student.id} name={student.name} />
+                        <form action={removeStudent}>
+                          <input type="hidden" name="studentId" value={student.id} />
+                          <button type="submit" className={buttonVariants({ variant: 'danger', size: 'sm' })}>
+                            Remove
+                          </button>
+                        </form>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

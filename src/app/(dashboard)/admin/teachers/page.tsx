@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { removeTeacher } from './actions';
+import { ResetPasswordButton } from '@/components/reset-password-button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
@@ -63,12 +64,15 @@ export default async function TeachersPage() {
                     <TableCell>{teacher.phone ?? '—'}</TableCell>
                     <TableCell>{teacher._count.teachingBatches}</TableCell>
                     <TableCell>
-                      <form action={removeTeacher}>
-                        <input type="hidden" name="teacherId" value={teacher.id} />
-                        <button type="submit" className={buttonVariants({ variant: 'danger', size: 'sm' })}>
-                          Remove
-                        </button>
-                      </form>
+                      <div className="flex flex-wrap items-start justify-end gap-2">
+                        <ResetPasswordButton userId={teacher.id} name={teacher.name} />
+                        <form action={removeTeacher}>
+                          <input type="hidden" name="teacherId" value={teacher.id} />
+                          <button type="submit" className={buttonVariants({ variant: 'danger', size: 'sm' })}>
+                            Remove
+                          </button>
+                        </form>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
