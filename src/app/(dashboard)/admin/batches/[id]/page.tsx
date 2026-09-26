@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { AddClassForm } from './add-class-form';
 import { MeetLinkForm } from './meet-link-form';
+import { ExistingGroupForm } from './existing-group-form';
 import { CancelClassButton } from './cancel-class-button';
 import { ResourcesTable } from '@/components/resources-table';
 import { attachResourceDueDates } from '@/lib/resource-due-dates';
@@ -35,6 +36,25 @@ export default async function BatchDetailPage({
   if (!batch) notFound();
 
   const resources = await attachResourceDueDates(batch.resources);
+
+  // Each student's WhatsApp group, as the relay reports it.
+  const groups = new Map(
+    (
+      await prisma.waConversation.findMany({
+        where: { teacherId: batch.teacherId, studentId: { in: batch.students.map((m) => m.studentId) } },
+        select: { studentId: true, studentGroupJid: true, studentGroupInvite: true, existingGroup: true, note: true },
+      })
+    ).map((c) => [c.studentId, c]),
+  );
+  const groupStatus = (studentId: string) => {
+    const c = groups.get(studentId);
+    if (c?.studentGroupInvite) return { text: 'Joining the existing WhatsApp group (within a minute)…', tone: 'text-amber-700' };
+    if (c?.note) return { text: c.note, tone: 'text-amber-700' };
+    if (c?.studentGroupJid) {
+      return { text: c.existingGroup ? 'Existing WhatsApp group linked ✓' : 'WhatsApp group created ✓', tone: 'text-emerald-700' };
+    }
+    return { text: 'WhatsApp group not set up yet (needs phone number and WhatsApp tag)', tone: 'text-slate-500' };
+  };
 
   const selectedStudentId = searchParams.student ?? batch.students[0]?.student.id;
   const doubtCounts = await getDoubtCounts(batch.id);
@@ -73,11 +93,13 @@ export default async function BatchDetailPage({
           ) : (
             <ul className="flex flex-col gap-3">
               {batch.students.map((membership) => (
-                <li key={membership.id} className="flex items-center gap-3 text-sm">
+                <li key={membership.id} className="flex items-start gap-3 text-sm">
                   <Avatar name={membership.student.name} image={membership.student.image} />
-                  <div>
+                  <div className="flex flex-col gap-1">
                     <p className="font-medium text-slate-900">{membership.student.name}</p>
                     <p className="text-slate-500">{membership.student.email}</p>
+                    <p className={`text-xs ${groupStatus(membership.studentId).tone}`}>{groupStatus(membership.studentId).text}</p>
+                    <ExistingGroupForm batchId={batch.id} studentId={membership.studentId} />
                   </div>
                 </li>
               ))}

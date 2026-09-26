@@ -255,6 +255,11 @@ model WaConversation {
   groupName       String?
   // Set when WhatsApp would not let the relay add someone, so admin knows to invite by hand.
   note            String?
+  // Admin pasted the invite link of a WhatsApp group the student already has. The relay joins
+  // it with the student-facing number, uses it instead of making a new group, and clears this.
+  studentGroupInvite String?
+  // The student group was one that already existed: the relay never renames it.
+  existingGroup   Boolean  @default(false)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
