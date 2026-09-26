@@ -21,6 +21,7 @@ export function AddClassForm({ batchId, meetLink }: { batchId: string; meetLink:
     <form action={formAction} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="batchId" value={batchId} />
       <Input name="scheduledAt" type="datetime-local" aria-label="Class date and time" required />
+      <Input name="topic" placeholder="Topic (optional)" aria-label="Topic" className="w-56" maxLength={200} />
       <Input
         name="meetLink"
         type="url"

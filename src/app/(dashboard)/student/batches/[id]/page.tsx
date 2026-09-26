@@ -84,6 +84,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
               {batch.classes.map((cls) => (
                 <li key={cls.id} className="flex items-center gap-3 py-2.5 text-sm">
                   <span className="text-slate-700">{formatIst(cls.scheduledAt)}</span>
+                  {cls.topic && <span className="text-slate-500">· {cls.topic}</span>}
                   <ClassStatusBadge status={cls.status} />
                 </li>
               ))}

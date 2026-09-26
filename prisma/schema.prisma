@@ -91,6 +91,8 @@ model Batch {
   scheduleNote String? // free-text schedule description for v1, e.g. "Tue/Thu 5:00pm IST"
   // Google Drive folder where this batch's assignments are shared and submitted; set by admin.
   driveLink    String?
+  // Google Sheet (Date, Time, Topic) that admin syncs this batch's classes from.
+  scheduleSheetLink String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -128,6 +130,8 @@ model Class {
   slot        WeeklySlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
   // When the WhatsApp relay sent the teacher their "class in ~3 hours" reminder.
   teacherWaRemindedAt DateTime?
+  // What the class covers: typed by admin, or synced from the batch's schedule sheet.
+  topic       String?
   createdAt   DateTime    @default(now())
 
   @@unique([slotId, scheduledAt])

@@ -5,7 +5,8 @@ import { MeetLinkForm } from './meet-link-form';
 import { ExistingGroupForm } from './existing-group-form';
 import { DriveLinkForm } from './drive-link-form';
 import { WeeklySlotForm } from './weekly-slot-form';
-import { removeWeeklySlot } from '../actions';
+import { SheetSyncForm } from './sheet-sync-form';
+import { removeWeeklySlot, updateClassTopic } from '../actions';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
 import { createStudentGroup } from '../actions';
@@ -197,6 +198,21 @@ export default async function BatchDetailPage({
 
       <Card>
         <CardHeader>
+          <CardTitle>Class plan (Google Sheet)</CardTitle>
+          <CardDescription>
+            A sheet with columns <strong>Date</strong> (DD/MM/YYYY), <strong>Time</strong> (17:30 or 5:30 PM, IST) and{' '}
+            <strong>Topic</strong>, shared as &ldquo;Anyone with the link&rdquo; (Viewer). Sync adds its future classes and
+            sets topics; a row at the same time as an existing class just gives it that topic. Sync again after editing
+            the sheet.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SheetSyncForm batchId={batch.id} sheetLink={batch.scheduleSheetLink} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Emergency / one-off class</CardTitle>
           <CardDescription>For an extra class outside the weekly schedule.</CardDescription>
         </CardHeader>
@@ -222,6 +238,21 @@ export default async function BatchDetailPage({
                       {new Date(cls.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
                     </span>
                     <span className="text-xs text-slate-400">{cls.slotId ? 'Weekly' : 'One-off'}</span>
+                    {/* Admin can set or fix any class's topic by hand. */}
+                    <form action={updateClassTopic} className="flex items-center gap-1">
+                      <input type="hidden" name="classId" value={cls.id} />
+                      <input
+                        name="topic"
+                        defaultValue={cls.topic ?? ''}
+                        placeholder="Topic"
+                        aria-label="Class topic"
+                        maxLength={200}
+                        className="h-7 w-44 rounded border border-slate-200 px-2 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                      />
+                      <button type="submit" className="text-xs font-medium text-indigo-600 hover:underline">
+                        Save
+                      </button>
+                    </form>
                     <ClassStatusBadge status={cls.status} />
                   </div>
                   {cls.status === 'SCHEDULED' && <CancelClassButton classId={cls.id} batchId={batch.id} />}

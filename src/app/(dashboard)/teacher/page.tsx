@@ -58,6 +58,7 @@ export default async function TeacherHomePage() {
                     {batch.classes.map((cls) => (
                       <li key={cls.id} className="flex items-center justify-between py-2 text-sm">
                         <span className="text-slate-700">{formatIst(cls.scheduledAt)}</span>
+                        {cls.topic && <span className="text-slate-500">· {cls.topic}</span>}
                         <a href={batch.meetLink} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
                           <VideoIcon className="h-4 w-4" />
                           Join

@@ -112,6 +112,7 @@ export default async function TeacherBatchPage({
                     <span className="text-slate-700">
                       {new Date(cls.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
                     </span>
+                    {cls.topic && <span className="text-slate-500">· {cls.topic}</span>}
                     <ClassStatusBadge status={cls.status} />
                     {joinable && (
                       <a

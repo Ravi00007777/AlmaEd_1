@@ -11,6 +11,7 @@ import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-
 import { isDriveLink } from '@/lib/drive-link';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
+import { parseSchedule, sheetCsvUrl } from '@/lib/schedule-sheet';
 
 async function requireAdmin() {
   const session = await auth();
@@ -212,6 +213,7 @@ const addClassSchema = z.object({
   scheduledAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Pick a date and time'),
   // Pre-filled with the batch's link; a different value replaces it for every class.
   meetLink: meetLinkSchema,
+  topic: z.string().trim().max(200).optional(),
 });
 
 export async function addClass(_: unknown, formData: FormData) {
@@ -221,19 +223,20 @@ export async function addClass(_: unknown, formData: FormData) {
     batchId: formData.get('batchId'),
     scheduledAt: formData.get('scheduledAt'),
     meetLink: formData.get('meetLink'),
+    topic: formData.get('topic') || undefined,
   });
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
   }
 
-  const { batchId, meetLink } = parsed.data;
+  const { batchId, meetLink, topic } = parsed.data;
   const scheduledAt = new Date(`${parsed.data.scheduledAt}:00+05:30`);
   const batch = await prisma.batch.findUnique({ where: { id: batchId }, select: { name: true, meetLink: true } });
   if (!batch) return { error: 'Batch not found.' };
 
   const linkChanged = meetLink !== batch.meetLink;
-  await prisma.class.create({ data: { batchId, scheduledAt } });
+  await prisma.class.create({ data: { batchId, scheduledAt, topic: topic || null } });
   if (linkChanged) await prisma.batch.update({ where: { id: batchId }, data: { meetLink } });
 
   const when = ist(scheduledAt);
@@ -241,12 +244,76 @@ export async function addClass(_: unknown, formData: FormData) {
     batchId,
     `Class scheduled: ${batch.name}, ${when} IST`,
     `<p>A class for <strong>${batch.name}</strong> is scheduled for ${when} IST.</p>
+     ${topic ? `<p>Topic: ${topic}</p>` : ''}
      ${linkChanged ? '<p>The Google Meet link has changed. Use this link from now on:</p>' : ''}
      <p><a href="${meetLink}">${linkChanged ? meetLink : 'Join on Google Meet'}</a></p>`,
   );
 
   revalidatePath(`/admin/batches/${batchId}`);
   return { error: undefined };
+}
+
+/** Admin: set or clear the topic of one class (weekly, one-off or from the sheet). */
+export async function updateClassTopic(formData: FormData) {
+  await requireAdmin();
+  const classId = String(formData.get('classId') ?? '');
+  const topic = String(formData.get('topic') ?? '').trim().slice(0, 200);
+  const cls = await prisma.class.update({ where: { id: classId }, data: { topic: topic || null }, select: { batchId: true } });
+  revalidatePath(`/admin/batches/${cls.batchId}`);
+}
+
+export type SheetSyncResult = {
+  error?: string;
+  added?: number;
+  updated?: number;
+  skippedPast?: number;
+  rowErrors?: { row: number; message: string }[];
+};
+
+/**
+ * Admin: read the batch's Google Sheet (Date, Time, Topic) and bring its classes in line.
+ * A row at the same time as an existing class (weekly or not) sets that class's topic; any
+ * other future row becomes a class. Rows in the past are skipped, nothing is deleted, and no
+ * per-class email goes out: a whole term at once would flood everyone's inbox.
+ */
+export async function syncScheduleSheet(_: unknown, formData: FormData): Promise<SheetSyncResult> {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const link = String(formData.get('sheetLink') ?? '').trim();
+  const csvUrl = sheetCsvUrl(link);
+  if (!csvUrl) return { error: 'Paste a Google Sheets link (https://docs.google.com/spreadsheets/d/…).' };
+
+  const res = await fetch(csvUrl, { cache: 'no-store' });
+  const type = res.headers.get('content-type') ?? '';
+  if (!res.ok || !type.includes('text/csv')) {
+    return { error: 'Could not read the sheet. In Google Sheets: Share → General access → "Anyone with the link" (Viewer).' };
+  }
+  const { classes, errors } = parseSchedule(await res.text());
+
+  await prisma.batch.update({ where: { id: batchId }, data: { scheduleSheetLink: link } });
+  const now = Date.now();
+  let added = 0;
+  let updated = 0;
+  let skippedPast = 0;
+  for (const row of classes) {
+    if (row.scheduledAt.getTime() <= now) {
+      skippedPast++;
+      continue;
+    }
+    const existing = await prisma.class.findFirst({ where: { batchId, scheduledAt: row.scheduledAt } });
+    if (existing) {
+      if ((existing.topic ?? '') !== row.topic) {
+        await prisma.class.update({ where: { id: existing.id }, data: { topic: row.topic || null } });
+        updated++;
+      }
+    } else {
+      await prisma.class.create({ data: { batchId, scheduledAt: row.scheduledAt, topic: row.topic || null } });
+      added++;
+    }
+  }
+
+  revalidatePath(`/admin/batches/${batchId}`);
+  return { added, updated, skippedPast, rowErrors: errors.slice(0, 10) };
 }
 
 const cancelClassSchema = z.object({
