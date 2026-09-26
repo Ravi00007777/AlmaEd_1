@@ -7,7 +7,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
 import { whatsappInstructions } from '@/lib/wa-relay';
-import { isGroupInviteLink, linkExistingGroup } from '@/lib/wa-group-link';
+import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-group-link';
 
 async function requireAdmin() {
   const session = await auth();
@@ -57,38 +57,15 @@ export async function createBatch(_: unknown, formData: FormData) {
 
   const { name, teacherId, meetLink, scheduleNote, studentIds } = parsed.data;
 
-  // Students who already have a WhatsApp group: admin pasted its invite link instead of
-  // letting the relay make a new one.
-  const existingLinks: { studentId: string; link: string }[] = [];
-  for (const studentId of studentIds) {
-    const link = String(formData.get(`groupLink_${studentId}`) ?? '').trim();
-    if (!link) continue;
-    if (!isGroupInviteLink(link)) {
-      return { error: 'A WhatsApp group link must look like https://chat.whatsapp.com/… (Group info → Invite via link).' };
-    }
-    existingLinks.push({ studentId, link });
-  }
-
-  // One transaction, so the relay can never see the new batch without the links and make a
-  // fresh group for a student who already has one.
-  const [batch] = await prisma.$transaction([
-    prisma.batch.create({
-      data: {
-        name,
-        teacherId,
-        meetLink,
-        scheduleNote,
-        students: { create: studentIds.map((studentId) => ({ studentId })) },
-      },
-    }),
-    ...existingLinks.map(({ studentId, link }) =>
-      prisma.waConversation.upsert({
-        where: { teacherId_studentId: { teacherId, studentId } },
-        create: { teacherId, studentId, studentGroupInvite: link, existingGroup: true },
-        update: { studentGroupInvite: link, note: null },
-      }),
-    ),
-  ]);
+  const batch = await prisma.batch.create({
+    data: {
+      name,
+      teacherId,
+      meetLink,
+      scheduleNote,
+      students: { create: studentIds.map((studentId) => ({ studentId })) },
+    },
+  });
 
   const recipients = await prisma.user.findMany({
     where: { id: { in: [teacherId, ...studentIds] } },
@@ -109,6 +86,17 @@ export async function createBatch(_: unknown, formData: FormData) {
   }
 
   redirect(`/admin/batches/${batch.id}`);
+}
+
+/** Admin batch page: ask the relay to make a new WhatsApp group for one student. */
+export async function createStudentGroup(formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const studentId = String(formData.get('studentId') ?? '');
+  const batch = await prisma.batch.findUnique({ where: { id: batchId }, select: { teacherId: true } });
+  if (!batch) return;
+  await requestNewGroup(batch.teacherId, studentId);
+  revalidatePath(`/admin/batches/${batchId}`);
 }
 
 /** Admin batch page: switch one student's WhatsApp group to one they already have. */

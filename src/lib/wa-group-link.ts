@@ -15,6 +15,15 @@ export async function linkExistingGroup(teacherId: string, studentId: string, li
   await prisma.waConversation.upsert({
     where: { teacherId_studentId: { teacherId, studentId } },
     create: { teacherId, studentId, studentGroupInvite, existingGroup: true },
-    update: { studentGroupInvite, note: null },
+    update: { studentGroupInvite, wantsNewGroup: false, note: null },
+  });
+}
+
+/** Tells the relay to make a new WhatsApp group (student + admin + student number) for this pair. */
+export async function requestNewGroup(teacherId: string, studentId: string) {
+  await prisma.waConversation.upsert({
+    where: { teacherId_studentId: { teacherId, studentId } },
+    create: { teacherId, studentId, wantsNewGroup: true },
+    update: { wantsNewGroup: true, note: null },
   });
 }

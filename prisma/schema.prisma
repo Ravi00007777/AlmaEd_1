@@ -260,6 +260,9 @@ model WaConversation {
   studentGroupInvite String?
   // The student group was one that already existed: the relay never renames it.
   existingGroup   Boolean  @default(false)
+  // Admin asked (on the batch page) for a new group to be made. Groups are only ever made on
+  // request, never just because a batch was created; the relay clears this once it's done.
+  wantsNewGroup   Boolean  @default(false)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

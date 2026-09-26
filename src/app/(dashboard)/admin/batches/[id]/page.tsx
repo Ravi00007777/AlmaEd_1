@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { AddClassForm } from './add-class-form';
 import { MeetLinkForm } from './meet-link-form';
 import { ExistingGroupForm } from './existing-group-form';
+import { createStudentGroup } from '../actions';
 import { CancelClassButton } from './cancel-class-button';
 import { ResourcesTable } from '@/components/resources-table';
 import { attachResourceDueDates } from '@/lib/resource-due-dates';
@@ -42,18 +43,28 @@ export default async function BatchDetailPage({
     (
       await prisma.waConversation.findMany({
         where: { teacherId: batch.teacherId, studentId: { in: batch.students.map((m) => m.studentId) } },
-        select: { studentId: true, studentGroupJid: true, studentGroupInvite: true, existingGroup: true, note: true },
+        select: {
+          studentId: true,
+          studentGroupJid: true,
+          studentGroupInvite: true,
+          existingGroup: true,
+          wantsNewGroup: true,
+          note: true,
+        },
       })
     ).map((c) => [c.studentId, c]),
   );
   const groupStatus = (studentId: string) => {
     const c = groups.get(studentId);
     if (c?.studentGroupInvite) return { text: 'Joining the existing WhatsApp group (within a minute)…', tone: 'text-amber-700' };
+    if (c?.wantsNewGroup && !c.studentGroupJid && !c.note) {
+      return { text: 'Creating the WhatsApp group (within a minute)…', tone: 'text-amber-700' };
+    }
     if (c?.note) return { text: c.note, tone: 'text-amber-700' };
     if (c?.studentGroupJid) {
       return { text: c.existingGroup ? 'Existing WhatsApp group linked ✓' : 'WhatsApp group created ✓', tone: 'text-emerald-700' };
     }
-    return { text: 'WhatsApp group not set up yet (needs phone number and WhatsApp tag)', tone: 'text-slate-500' };
+    return { text: 'No WhatsApp group yet', tone: 'text-slate-500' };
   };
 
   const selectedStudentId = searchParams.student ?? batch.students[0]?.student.id;
@@ -99,7 +110,21 @@ export default async function BatchDetailPage({
                     <p className="font-medium text-slate-900">{membership.student.name}</p>
                     <p className="text-slate-500">{membership.student.email}</p>
                     <p className={`text-xs ${groupStatus(membership.studentId).tone}`}>{groupStatus(membership.studentId).text}</p>
-                    <ExistingGroupForm batchId={batch.id} studentId={membership.studentId} />
+                    <div className="flex flex-wrap items-center gap-3">
+                      {/* Groups are made only on request, never just because the batch exists. */}
+                      {!groups.get(membership.studentId)?.studentGroupJid &&
+                        !groups.get(membership.studentId)?.wantsNewGroup &&
+                        !groups.get(membership.studentId)?.studentGroupInvite && (
+                          <form action={createStudentGroup}>
+                            <input type="hidden" name="batchId" value={batch.id} />
+                            <input type="hidden" name="studentId" value={membership.studentId} />
+                            <button type="submit" className="text-xs font-medium text-indigo-600 hover:underline">
+                              Create new WhatsApp group
+                            </button>
+                          </form>
+                        )}
+                      <ExistingGroupForm batchId={batch.id} studentId={membership.studentId} />
+                    </div>
                   </div>
                 </li>
               ))}
