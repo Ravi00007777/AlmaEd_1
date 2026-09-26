@@ -200,9 +200,9 @@ export default async function BatchDetailPage({
         <CardHeader>
           <CardTitle>Class plan (Google Sheet)</CardTitle>
           <CardDescription>
-            A sheet with columns <strong>Date</strong> (DD/MM/YYYY), <strong>Time</strong> (17:30 or 5:30 PM, IST) and{' '}
-            <strong>Topic</strong>, shared as &ldquo;Anyone with the link&rdquo; (Viewer). Sync adds its future classes and
-            sets topics; a row at the same time as an existing class just gives it that topic. Sync again after editing
+            A sheet with columns <strong>Date</strong> (DD/MM/YYYY), <strong>Time</strong> (17:30 or 5:30 PM, IST),{' '}
+            <strong>Topic</strong> and <strong>Meet link</strong> (optional; blank uses the batch link), shared as &ldquo;Anyone with the link&rdquo; (Viewer). Sync adds its future classes and
+            sets topics and links; a row at the same time as an existing class just gives it that topic. Sync again after editing
             the sheet.
           </CardDescription>
         </CardHeader>
@@ -248,6 +248,14 @@ export default async function BatchDetailPage({
                         aria-label="Class topic"
                         maxLength={200}
                         className="h-7 w-44 rounded border border-slate-200 px-2 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                      />
+                      <input
+                        name="meetLink"
+                        type="url"
+                        defaultValue={cls.meetLink ?? ''}
+                        placeholder="Meet link (blank = batch link)"
+                        aria-label="Class Meet link"
+                        className="h-7 w-56 rounded border border-slate-200 px-2 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
                       />
                       <button type="submit" className="text-xs font-medium text-indigo-600 hover:underline">
                         Save

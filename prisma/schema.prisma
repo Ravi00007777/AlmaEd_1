@@ -132,6 +132,8 @@ model Class {
   teacherWaRemindedAt DateTime?
   // What the class covers: typed by admin, or synced from the batch's schedule sheet.
   topic       String?
+  // This class's own Google Meet link (from the sheet or typed by admin); null uses the batch's.
+  meetLink    String?
   createdAt   DateTime    @default(now())
 
   @@unique([slotId, scheduledAt])

@@ -1,5 +1,5 @@
-// A batch's class plan kept in a Google Sheet: one row per class with Date, Time and Topic
-// (IST). Pure parsing, so it can be tested without the network.
+// A batch's class plan kept in a Google Sheet: one row per class with Date, Time, Topic and
+// Meet link (IST). Pure parsing, so it can be tested without the network.
 
 const IST_MS = 330 * 60 * 1000;
 
@@ -56,14 +56,15 @@ function parseTime(s: string): [number, number] | null {
   return [h, min];
 }
 
-export type SheetClass = { scheduledAt: Date; topic: string };
+export type SheetClass = { scheduledAt: Date; topic: string; meetLink: string | null };
 export type SheetError = { row: number; message: string };
 
-/** Classes from the sheet's CSV. The header row names the columns (Date, Time, Topic). */
+/** Classes from the sheet's CSV. The header row names the columns (Date, Time, Topic, Meet link). */
 export function parseSchedule(csv: string): { classes: SheetClass[]; errors: SheetError[] } {
   const [header, ...rows] = parseCsv(csv);
   const col = (name: string) => (header ?? []).findIndex((h) => h.trim().toLowerCase().startsWith(name));
   const [iDate, iTime, iTopic] = [col('date'), col('time'), col('topic')];
+  const iLink = col('meet') >= 0 ? col('meet') : col('link');
   if (iDate < 0 || iTime < 0) {
     return { classes: [], errors: [{ row: 1, message: 'The first row must have "Date" and "Time" columns (and "Topic").' }] };
   }
@@ -72,8 +73,9 @@ export function parseSchedule(csv: string): { classes: SheetClass[]; errors: She
   const errors: SheetError[] = [];
   rows.forEach((cells, i) => {
     const row = i + 2; // as the sheet numbers it
-    const [date, time, topic] = [cells[iDate]?.trim() ?? '', cells[iTime]?.trim() ?? '', iTopic >= 0 ? cells[iTopic]?.trim() ?? '' : ''];
-    if (!date && !time && !topic) return; // blank row
+    const cell = (i: number) => (i >= 0 ? cells[i]?.trim() ?? '' : '');
+    const [date, time, topic, link] = [cell(iDate), cell(iTime), cell(iTopic), cell(iLink)];
+    if (!date && !time && !topic && !link) return; // blank row
     const d = parseDate(date);
     const t = parseTime(time);
     if (!d) return errors.push({ row, message: `"${date}" is not a date (use DD/MM/YYYY)` });
@@ -83,7 +85,9 @@ export function parseSchedule(csv: string): { classes: SheetClass[]; errors: She
     if (check.getUTCDate() !== d[2] || check.getUTCMonth() !== d[1] - 1) {
       return errors.push({ row, message: `"${date}" is not a real date` });
     }
-    classes.push({ scheduledAt: new Date(at), topic });
+    // https only: the link becomes an href on the site.
+    if (link && !/^https:\/\/\S+$/.test(link)) return errors.push({ row, message: `"${link}" is not a https:// link` });
+    classes.push({ scheduledAt: new Date(at), topic, meetLink: link || null });
   });
   return { classes, errors };
 }

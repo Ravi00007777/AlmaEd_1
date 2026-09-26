@@ -33,7 +33,7 @@ export function SheetSyncForm({ batchId, sheetLink }: { batchId: string; sheetLi
       {state && !state.error && (
         <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
           <p>
-            <strong>{state.added}</strong> classes added, <strong>{state.updated}</strong> topics updated
+            <strong>{state.added}</strong> classes added, <strong>{state.updated}</strong> classes updated
             {state.skippedPast ? `, ${state.skippedPast} past rows skipped` : ''}.
           </p>
           {state.rowErrors && state.rowErrors.length > 0 && (

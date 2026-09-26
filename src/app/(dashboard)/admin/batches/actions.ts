@@ -253,19 +253,28 @@ export async function addClass(_: unknown, formData: FormData) {
   return { error: undefined };
 }
 
-/** Admin: set or clear the topic of one class (weekly, one-off or from the sheet). */
+/**
+ * Admin: set or clear the topic and own Meet link of one class (weekly, one-off or from the
+ * sheet). An empty link means the class uses the batch's Meet link.
+ */
 export async function updateClassTopic(formData: FormData) {
   await requireAdmin();
   const classId = String(formData.get('classId') ?? '');
   const topic = String(formData.get('topic') ?? '').trim().slice(0, 200);
-  const cls = await prisma.class.update({ where: { id: classId }, data: { topic: topic || null }, select: { batchId: true } });
+  const link = String(formData.get('meetLink') ?? '').trim();
+  if (link && !meetLinkSchema.safeParse(link).success) return; // https only, as everywhere
+  const cls = await prisma.class.update({
+    where: { id: classId },
+    data: { topic: topic || null, meetLink: link || null },
+    select: { batchId: true },
+  });
   revalidatePath(`/admin/batches/${cls.batchId}`);
 }
 
 export type SheetSyncResult = {
   error?: string;
   added?: number;
-  updated?: number;
+  updated?: number; // classes whose topic or Meet link changed
   skippedPast?: number;
   rowErrors?: { row: number; message: string }[];
 };
@@ -301,13 +310,14 @@ export async function syncScheduleSheet(_: unknown, formData: FormData): Promise
       continue;
     }
     const existing = await prisma.class.findFirst({ where: { batchId, scheduledAt: row.scheduledAt } });
+    const data = { topic: row.topic || null, meetLink: row.meetLink };
     if (existing) {
-      if ((existing.topic ?? '') !== row.topic) {
-        await prisma.class.update({ where: { id: existing.id }, data: { topic: row.topic || null } });
+      if ((existing.topic ?? null) !== data.topic || (existing.meetLink ?? null) !== data.meetLink) {
+        await prisma.class.update({ where: { id: existing.id }, data });
         updated++;
       }
     } else {
-      await prisma.class.create({ data: { batchId, scheduledAt: row.scheduledAt, topic: row.topic || null } });
+      await prisma.class.create({ data: { batchId, scheduledAt: row.scheduledAt, ...data } });
       added++;
     }
   }

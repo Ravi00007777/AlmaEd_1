@@ -116,7 +116,7 @@ export default async function TeacherBatchPage({
                     <ClassStatusBadge status={cls.status} />
                     {joinable && (
                       <a
-                        href={batch.meetLink}
+                        href={cls.meetLink ?? batch.meetLink}
                         target="_blank"
                         rel="noreferrer"
                         className={buttonVariants({ size: 'sm', className: 'ml-auto' })}

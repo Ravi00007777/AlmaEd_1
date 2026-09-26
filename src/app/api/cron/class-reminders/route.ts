@@ -47,7 +47,7 @@ export async function GET(request: Request) {
           from: EMAIL_FROM,
           to,
           subject: `Class at ${when} IST: ${cls.batch.name}`,
-          html: `<p>Your class "${cls.batch.name}" starts at ${when} IST.</p>${cls.topic ? `<p>Topic: ${cls.topic}</p>` : ''}<p><a href="${cls.batch.meetLink}">Join on Google Meet</a></p>`,
+          html: `<p>Your class "${cls.batch.name}" starts at ${when} IST.</p>${cls.topic ? `<p>Topic: ${cls.topic}</p>` : ''}<p><a href="${cls.meetLink ?? cls.batch.meetLink}">Join on Google Meet</a></p>`,
         })
       )
     );

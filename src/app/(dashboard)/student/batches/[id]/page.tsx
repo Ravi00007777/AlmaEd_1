@@ -81,13 +81,29 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
             <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes yet" />
           ) : (
             <ul className="flex flex-col divide-y divide-slate-100">
-              {batch.classes.map((cls) => (
-                <li key={cls.id} className="flex items-center gap-3 py-2.5 text-sm">
-                  <span className="text-slate-700">{formatIst(cls.scheduledAt)}</span>
-                  {cls.topic && <span className="text-slate-500">· {cls.topic}</span>}
-                  <ClassStatusBadge status={cls.status} />
-                </li>
-              ))}
+              {batch.classes.map((cls) => {
+                // Joinable while scheduled, from upcoming until 2 hours after the start.
+                const joinable =
+                  cls.status === 'SCHEDULED' && new Date(cls.scheduledAt).getTime() > Date.now() - 2 * 60 * 60 * 1000;
+                return (
+                  <li key={cls.id} className="flex items-center gap-3 py-2.5 text-sm">
+                    <span className="text-slate-700">{formatIst(cls.scheduledAt)}</span>
+                    {cls.topic && <span className="text-slate-500">· {cls.topic}</span>}
+                    <ClassStatusBadge status={cls.status} />
+                    {joinable && (
+                      <a
+                        href={cls.meetLink ?? batch.meetLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={buttonVariants({ size: 'sm', className: 'ml-auto' })}
+                      >
+                        <VideoIcon className="h-4 w-4" />
+                        Join
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </CardContent>

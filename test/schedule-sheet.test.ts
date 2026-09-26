@@ -38,3 +38,10 @@ test('bad rows are reported with their sheet row number, good ones still come th
 test('a sheet without Date/Time headers is refused clearly', () => {
   assert.match(parseSchedule('When,What\n1,2').errors[0]!.message, /"Date" and "Time"/);
 });
+
+test('the 4th column gives each class its own Meet link; empty means the batch link', () => {
+  const { classes, errors } = parseSchedule(
+    'Date,Time,Topic,Meet link\n29/09/2026,17:30,Algebra,https://meet.google.com/aaa-bbbb-ccc\n30/09/2026,17:30,Geometry,\n01/10/2026,17:30,Bad,meet.google.com/x');
+  assert.deepEqual(classes.map((c) => c.meetLink), ['https://meet.google.com/aaa-bbbb-ccc', null]);
+  assert.deepEqual(errors, [{ row: 4, message: '"meet.google.com/x" is not a https:// link' }]);
+});
