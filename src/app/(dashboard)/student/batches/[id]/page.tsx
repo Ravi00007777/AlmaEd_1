@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ClassStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, CalendarIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
+import { formatIst } from '@/lib/ist';
 
 export default async function StudentBatchPage({ params }: { params: { id: string } }) {
   const session = await auth();
@@ -82,7 +83,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
             <ul className="flex flex-col divide-y divide-slate-100">
               {batch.classes.map((cls) => (
                 <li key={cls.id} className="flex items-center gap-3 py-2.5 text-sm">
-                  <span className="text-slate-700">{new Date(cls.scheduledAt).toLocaleString()}</span>
+                  <span className="text-slate-700">{formatIst(cls.scheduledAt)}</span>
                   <ClassStatusBadge status={cls.status} />
                 </li>
               ))}

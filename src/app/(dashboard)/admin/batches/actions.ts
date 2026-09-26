@@ -9,6 +9,8 @@ import { sendEmails } from '@/lib/notify';
 import { whatsappInstructions } from '@/lib/wa-relay';
 import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-group-link';
 import { isDriveLink } from '@/lib/drive-link';
+import { topUpWeeklyClasses } from '@/lib/weekly-classes';
+import { WEEKDAYS } from '@/lib/weekly-occurrences';
 
 async function requireAdmin() {
   const session = await auth();
@@ -127,6 +129,45 @@ export async function updateDriveLink(_: unknown, formData: FormData) {
   revalidatePath(`/teacher/batches/${batchId}`);
   revalidatePath(`/student/batches/${batchId}`);
   return { error: undefined };
+}
+
+const weeklySlotSchema = z.object({
+  batchId: z.string().min(1),
+  weekday: z.coerce.number().int().min(0).max(6),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Pick a time'),
+});
+
+/** Admin batch page: add a repeating weekly class; its next few weeks are created at once. */
+export async function addWeeklySlot(_: unknown, formData: FormData) {
+  await requireAdmin();
+  const parsed = weeklySlotSchema.safeParse({
+    batchId: formData.get('batchId'),
+    weekday: formData.get('weekday'),
+    time: formData.get('time'),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+  const { batchId, weekday, time } = parsed.data;
+
+  const exists = await prisma.weeklySlot.findUnique({ where: { batchId_weekday_time: { batchId, weekday, time } } });
+  if (exists) return { error: `This batch already has a class every ${WEEKDAYS[weekday]} at ${time}.` };
+
+  await prisma.weeklySlot.create({ data: { batchId, weekday, time } });
+  await topUpWeeklyClasses(batchId);
+  revalidatePath(`/admin/batches/${batchId}`);
+  return { error: undefined };
+}
+
+/** Stops a weekly class: its upcoming classes are removed; past ones stay in the history. */
+export async function removeWeeklySlot(formData: FormData) {
+  await requireAdmin();
+  const slotId = String(formData.get('slotId') ?? '');
+  const slot = await prisma.weeklySlot.findUnique({ where: { id: slotId }, select: { batchId: true } });
+  if (!slot) return;
+  await prisma.$transaction([
+    prisma.class.deleteMany({ where: { slotId, scheduledAt: { gt: new Date() }, status: 'SCHEDULED' } }),
+    prisma.weeklySlot.delete({ where: { id: slotId } }),
+  ]);
+  revalidatePath(`/admin/batches/${slot.batchId}`);
 }
 
 const updateMeetLinkSchema = z.object({

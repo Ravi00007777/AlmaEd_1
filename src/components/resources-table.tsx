@@ -2,6 +2,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@
 import { EmptyState } from '@/components/ui/empty-state';
 import { ResourceTypeBadge, Badge } from '@/components/ui/badge';
 import { BookOpenIcon, ExternalLinkIcon } from '@/components/ui/icons';
+import { formatIst } from '@/lib/ist';
 
 type ResourceRow = {
   id: string;
@@ -56,7 +57,7 @@ export function ResourcesTable({ resources }: { resources: ResourceRow[] }) {
               <TableCell>
                 {resource.dueAt ? (
                   <span className={`inline-flex items-center gap-2 ${overdue ? 'text-rose-600 font-medium' : ''}`}>
-                    {new Date(resource.dueAt).toLocaleString()}
+                    {formatIst(resource.dueAt)}
                     {overdue && <Badge variant="danger">Overdue</Badge>}
                   </span>
                 ) : (

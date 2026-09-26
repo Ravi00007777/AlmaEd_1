@@ -4,6 +4,10 @@ import { AddClassForm } from './add-class-form';
 import { MeetLinkForm } from './meet-link-form';
 import { ExistingGroupForm } from './existing-group-form';
 import { DriveLinkForm } from './drive-link-form';
+import { WeeklySlotForm } from './weekly-slot-form';
+import { removeWeeklySlot } from '../actions';
+import { topUpWeeklyClasses } from '@/lib/weekly-classes';
+import { WEEKDAYS } from '@/lib/weekly-occurrences';
 import { createStudentGroup } from '../actions';
 import { CancelClassButton } from './cancel-class-button';
 import { ResourcesTable } from '@/components/resources-table';
@@ -25,12 +29,16 @@ export default async function BatchDetailPage({
   params: { id: string };
   searchParams: { student?: string };
 }) {
+  // Keeps the next few weeks of weekly classes in place whenever admin looks at the batch.
+  await topUpWeeklyClasses(params.id);
+
   const batch = await prisma.batch.findUnique({
     where: { id: params.id },
     include: {
       teacher: true,
       students: { include: { student: true } },
       classes: { orderBy: { scheduledAt: 'desc' }, take: 20 },
+      weeklySlots: { orderBy: [{ weekday: 'asc' }, { time: 'asc' }] },
       resources: { orderBy: { createdAt: 'desc' }, take: 20 },
     },
   });
@@ -159,7 +167,38 @@ export default async function BatchDetailPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Schedule a class</CardTitle>
+          <CardTitle>Weekly schedule</CardTitle>
+          <CardDescription>
+            Classes repeat every week at these times, created 4 weeks ahead and rolling forward. Cancel a single
+            week&rsquo;s class below; removing a weekly class removes its upcoming classes.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {batch.weeklySlots.length > 0 && (
+            <ul className="flex flex-col gap-2 text-sm">
+              {batch.weeklySlots.map((slot) => (
+                <li key={slot.id} className="flex items-center gap-3">
+                  <span className="font-medium text-slate-900">
+                    Every {WEEKDAYS[slot.weekday]} at {slot.time} IST
+                  </span>
+                  <form action={removeWeeklySlot}>
+                    <input type="hidden" name="slotId" value={slot.id} />
+                    <button type="submit" className="text-xs font-medium text-rose-600 hover:underline">
+                      Remove
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          <WeeklySlotForm batchId={batch.id} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Emergency / one-off class</CardTitle>
+          <CardDescription>For an extra class outside the weekly schedule.</CardDescription>
         </CardHeader>
         <CardContent>
           {/* keyed on the link so both forms show the new one after either changes it */}
@@ -179,7 +218,10 @@ export default async function BatchDetailPage({
               {batch.classes.map((cls) => (
                 <li key={cls.id} className="flex items-center justify-between py-2.5 text-sm">
                   <div className="flex items-center gap-3">
-                    <span className="text-slate-700">{new Date(cls.scheduledAt).toLocaleString()}</span>
+                    <span className="text-slate-700">
+                      {new Date(cls.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+                    </span>
+                    <span className="text-xs text-slate-400">{cls.slotId ? 'Weekly' : 'One-off'}</span>
                     <ClassStatusBadge status={cls.status} />
                   </div>
                   {cls.status === 'SCHEDULED' && <CancelClassButton classId={cls.id} batchId={batch.id} />}

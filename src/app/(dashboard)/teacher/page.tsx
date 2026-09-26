@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, UsersIcon, VideoIcon } from '@/components/ui/icons';
+import { formatIst } from '@/lib/ist';
 
 export default async function TeacherHomePage() {
   const session = await auth();
@@ -56,7 +57,7 @@ export default async function TeacherHomePage() {
                   <ul className="flex flex-col divide-y divide-slate-100">
                     {batch.classes.map((cls) => (
                       <li key={cls.id} className="flex items-center justify-between py-2 text-sm">
-                        <span className="text-slate-700">{new Date(cls.scheduledAt).toLocaleString()}</span>
+                        <span className="text-slate-700">{formatIst(cls.scheduledAt)}</span>
                         <a href={batch.meetLink} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
                           <VideoIcon className="h-4 w-4" />
                           Join

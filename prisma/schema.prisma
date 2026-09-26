@@ -96,6 +96,7 @@ model Batch {
 
   students      BatchStudent[]
   classes       Class[]
+  weeklySlots   WeeklySlot[]
   resources     Resource[]
   doubtMessages DoubtMessage[]
 
@@ -122,9 +123,29 @@ model Class {
   scheduledAt DateTime
   status      ClassStatus @default(SCHEDULED)
   reminderSentAt DateTime?
+  // Set when the class was generated from a weekly slot; null for a one-off (emergency) class.
+  slotId      String?
+  slot        WeeklySlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  // When the WhatsApp relay sent the teacher their "class in ~3 hours" reminder.
+  teacherWaRemindedAt DateTime?
   createdAt   DateTime    @default(now())
 
+  @@unique([slotId, scheduledAt])
   @@index([batchId, scheduledAt])
+}
+
+// A batch's repeating weekly class, e.g. every Tuesday at 17:30 IST. Classes for the next few
+// weeks are generated from it, so admin doesn't add each one by hand.
+model WeeklySlot {
+  id        String   @id @default(cuid())
+  batchId   String
+  batch     Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  weekday   Int // 0 = Sunday ... 6 = Saturday, in IST
+  time      String // "HH:MM", IST
+  createdAt DateTime @default(now())
+  classes   Class[]
+
+  @@unique([batchId, weekday, time])
 }
 
 // A file a teacher shares with a batch: assignment, test, or note.

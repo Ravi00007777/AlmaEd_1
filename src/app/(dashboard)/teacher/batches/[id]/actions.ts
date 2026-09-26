@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { isDriveLink } from '@/lib/drive-link';
+import { formatIst } from '@/lib/ist';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
 
@@ -70,7 +71,7 @@ export async function uploadResource(_: unknown, formData: FormData) {
     `New ${typeLabel.toLowerCase()} shared: ${parsed.data.title}`,
     `<p>A new ${typeLabel.toLowerCase()} was shared in <strong>${batch.name}</strong>:</p>
      <p><strong>${parsed.data.title}</strong></p>
-     ${parsed.data.dueAt ? `<p>Deadline: ${new Date(parsed.data.dueAt).toLocaleString()}</p>` : ''}
+     ${parsed.data.dueAt ? `<p>Deadline: ${formatIst(parsed.data.dueAt)}</p>` : ''}
      <p><a href="${parsed.data.link}">View / download</a></p>`,
   );
 

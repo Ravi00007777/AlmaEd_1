@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getResend, EMAIL_FROM } from '@/lib/resend';
+import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 
-// GitHub Actions hits this every 15 minutes (.github/workflows/cron.yml). Finds classes
+// The WhatsApp relay (almaed repo) calls this every 5 minutes; the GitHub Actions workflow is a
+// backup. Tops up weekly classes, then finds classes
 // starting in the next 3 hours that haven't been reminded about yet,
 // and emails the teacher and students in that batch.
 export async function GET(request: Request) {
@@ -11,6 +13,9 @@ export async function GET(request: Request) {
   if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  // Weekly classes roll forward here too, so they keep coming even if nobody opens the batch.
+  const classesAdded = await topUpWeeklyClasses();
 
   const resend = getResend();
   const now = new Date();
@@ -50,5 +55,5 @@ export async function GET(request: Request) {
     await prisma.class.update({ where: { id: cls.id }, data: { reminderSentAt: now } });
   }
 
-  return NextResponse.json({ remindersSent: upcomingClasses.length });
+  return NextResponse.json({ remindersSent: upcomingClasses.length, classesAdded });
 }
