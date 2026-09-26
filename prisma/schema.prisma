@@ -265,6 +265,9 @@ model WaConversation {
   // Admin asked (on the batch page) for a new group to be made. Groups are only ever made on
   // request, never just because a batch was created; the relay clears this once it's done.
   wantsNewGroup   Boolean  @default(false)
+  // The batch's Drive folder link as last written into the student group's description, so the
+  // relay updates the description once whenever admin changes the link.
+  groupTopicLink  String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
