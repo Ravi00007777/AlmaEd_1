@@ -51,11 +51,20 @@ export function DoubtChat({
     }
   }, [state, router]);
 
+  // Messages from WhatsApp (saved by the relay) and from the other side appear without a
+  // reload: re-fetch every few seconds while the tab is visible, and at once on coming back
+  // to it. A hidden tab doesn't poll.
   useEffect(() => {
-    if (readOnly) return;
-    const interval = setInterval(() => router.refresh(), 15000);
-    return () => clearInterval(interval);
-  }, [readOnly, router]);
+    const refresh = () => {
+      if (document.visibilityState === 'visible') router.refresh();
+    };
+    const interval = setInterval(refresh, 4000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [router]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
