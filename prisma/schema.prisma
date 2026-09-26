@@ -45,6 +45,9 @@ model User {
   // Public URL of the profile picture (a small JPEG in the resources bucket
   // under avatars/<id>.jpg); null shows initials instead.
   image        String?
+  // Up to 3 extra addresses that also get every notification email (e.g. a
+  // second parent). Login and password reset use only `email`.
+  altEmails    String[] @default([])
   // Soft delete for admin's "Remove" action — a hard delete would either
   // be blocked by FKs (batches, payments, resources) or destroy real
   // history. false means: can't log in, hidden from lists/dropdowns.

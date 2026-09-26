@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { removeTeacher } from './actions';
 import { ResetPasswordButton } from '@/components/reset-password-button';
+import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
@@ -60,7 +61,9 @@ export default async function TeachersPage() {
                         <span className="font-medium text-slate-900">{teacher.name}</span>
                       </div>
                     </TableCell>
-                    <TableCell>{teacher.email}</TableCell>
+                    <TableCell>
+                      <AltEmailsEditor userId={teacher.id} mainEmail={teacher.email} altEmails={teacher.altEmails} compact />
+                    </TableCell>
                     <TableCell>{teacher.phone ?? '—'}</TableCell>
                     <TableCell>{teacher._count.teachingBatches}</TableCell>
                     <TableCell>

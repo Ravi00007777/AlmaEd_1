@@ -61,7 +61,7 @@ export async function uploadResource(_: unknown, formData: FormData) {
 
   const members = await prisma.batchStudent.findMany({
     where: { batchId: parsed.data.batchId },
-    include: { student: { select: { email: true } } },
+    include: { student: { select: { email: true, altEmails: true } } },
   });
 
   const typeLabel = parsed.data.type.charAt(0) + parsed.data.type.slice(1).toLowerCase();

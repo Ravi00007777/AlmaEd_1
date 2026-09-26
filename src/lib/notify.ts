@@ -8,7 +8,16 @@ import { getResend, EMAIL_FROM, emailConfigProblem } from '@/lib/resend';
 // sender restricted to the account's own address) — it resolves with
 // { data, error } instead. A try/catch alone silently swallows that, so
 // each result's `error` is checked and logged explicitly too.
-export async function sendEmails(recipients: { email: string }[], subject: string, html: string) {
+//
+// A person's extra emails (User.altEmails) get every notification too, so
+// callers pass them along with the main one. The password-reset email passes
+// only the main address on purpose: an extra address must never be a way in.
+export async function sendEmails(
+  people: { email: string; altEmails?: string[] }[],
+  subject: string,
+  html: string,
+) {
+  const recipients = [...new Set(people.flatMap((p) => [p.email, ...(p.altEmails ?? [])]))].map((email) => ({ email }));
   if (recipients.length === 0) return;
 
   const problem = emailConfigProblem();

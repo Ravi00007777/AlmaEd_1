@@ -20,7 +20,10 @@ const ist = (d: Date) => d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
 async function emailBatch(batchId: string, subject: string, html: string) {
   const batch = await prisma.batch.findUnique({
     where: { id: batchId },
-    select: { teacher: { select: { email: true } }, students: { select: { student: { select: { email: true } } } } },
+    select: {
+      teacher: { select: { email: true, altEmails: true } },
+      students: { select: { student: { select: { email: true, altEmails: true } } } },
+    },
   });
   if (batch) await sendEmails([batch.teacher, ...batch.students.map((s) => s.student)], subject, html);
 }
@@ -65,7 +68,7 @@ export async function createBatch(_: unknown, formData: FormData) {
 
   const recipients = await prisma.user.findMany({
     where: { id: { in: [teacherId, ...studentIds] } },
-    select: { email: true, role: true },
+    select: { email: true, altEmails: true, role: true },
   });
 
   const body = `<p>You've been added to the batch <strong>${name}</strong>${scheduleNote ? ` (${scheduleNote})` : ''}.</p>

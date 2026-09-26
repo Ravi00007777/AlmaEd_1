@@ -33,11 +33,14 @@ export async function GET(request: Request) {
     const recipients = [cls.batch.teacher, ...cls.batch.students.map((s) => s.student)];
     const when = cls.scheduledAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
 
+    // Extra notification emails (User.altEmails) get the reminder too.
+    const addresses = [...new Set(recipients.flatMap((r) => [r.email, ...r.altEmails]))];
+
     await Promise.all(
-      recipients.map((recipient) =>
+      addresses.map((to) =>
         resend.emails.send({
           from: EMAIL_FROM,
-          to: recipient.email,
+          to,
           subject: `Class at ${when} IST: ${cls.batch.name}`,
           html: `<p>Your class "${cls.batch.name}" starts at ${when} IST.</p><p><a href="${cls.batch.meetLink}">Join on Google Meet</a></p>`,
         })
