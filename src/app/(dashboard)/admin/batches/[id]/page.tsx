@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { AddClassForm } from './add-class-form';
 import { MeetLinkForm } from './meet-link-form';
 import { ExistingGroupForm } from './existing-group-form';
+import { DriveLinkForm } from './drive-link-form';
 import { createStudentGroup } from '../actions';
 import { CancelClassButton } from './cancel-class-button';
 import { ResourcesTable } from '@/components/resources-table';
@@ -140,6 +141,19 @@ export default async function BatchDetailPage({
         </CardHeader>
         <CardContent>
           <MeetLinkForm key={batch.meetLink} batchId={batch.id} meetLink={batch.meetLink} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Assignments Drive folder</CardTitle>
+          <CardDescription>
+            Teacher and students get an &ldquo;Open assignments folder&rdquo; button to this link. Share the folder
+            so they can add files (&ldquo;Anyone with the link&rdquo; as Editor, or add them by email).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DriveLinkForm key={batch.driveLink ?? ''} batchId={batch.id} driveLink={batch.driveLink} />
         </CardContent>
       </Card>
 

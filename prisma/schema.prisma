@@ -89,6 +89,8 @@ model Batch {
   teacher      User     @relation("TeacherBatches", fields: [teacherId], references: [id])
   meetLink     String
   scheduleNote String? // free-text schedule description for v1, e.g. "Tue/Thu 5:00pm IST"
+  // Google Drive folder where this batch's assignments are shared and submitted; set by admin.
+  driveLink    String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

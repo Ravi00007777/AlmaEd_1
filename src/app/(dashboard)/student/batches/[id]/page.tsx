@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ClassStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { CalendarIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
+import { BookOpenIcon, CalendarIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
 
 export default async function StudentBatchPage({ params }: { params: { id: string } }) {
   const session = await auth();
@@ -44,16 +44,30 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
               Teacher: {batch.teacher.name} · {batch.scheduleNote ?? 'No schedule note'}
             </p>
           </div>
-          <a
-            href={batch.meetLink}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonVariants({ variant: 'secondary' })}
-          >
-            <VideoIcon className="h-4 w-4" />
-            Open Meet link
-            <ExternalLinkIcon className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex flex-wrap gap-2">
+            {batch.driveLink && (
+              <a
+                href={batch.driveLink}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonVariants({ variant: 'secondary' })}
+              >
+                <BookOpenIcon className="h-4 w-4" />
+                Open assignments folder
+                <ExternalLinkIcon className="h-3.5 w-3.5" />
+              </a>
+            )}
+            <a
+              href={batch.meetLink}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ variant: 'secondary' })}
+            >
+              <VideoIcon className="h-4 w-4" />
+              Open Meet link
+              <ExternalLinkIcon className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </CardContent>
       </Card>
 

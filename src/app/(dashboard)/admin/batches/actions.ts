@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
 import { whatsappInstructions } from '@/lib/wa-relay';
 import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-group-link';
+import { isDriveLink } from '@/lib/drive-link';
 
 async function requireAdmin() {
   const session = await auth();
@@ -113,6 +114,19 @@ export async function linkStudentGroup(_: unknown, formData: FormData) {
   await linkExistingGroup(batch.teacherId, studentId, link);
   revalidatePath(`/admin/batches/${batchId}`);
   return { error: undefined, saved: true };
+}
+
+/** Admin batch page: the Google Drive folder for this batch's assignments (empty clears it). */
+export async function updateDriveLink(_: unknown, formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const link = String(formData.get('driveLink') ?? '').trim();
+  if (link && !isDriveLink(link)) return { error: 'Paste a Google Drive link (https://drive.google.com/…).' };
+  await prisma.batch.update({ where: { id: batchId }, data: { driveLink: link || null } });
+  revalidatePath(`/admin/batches/${batchId}`);
+  revalidatePath(`/teacher/batches/${batchId}`);
+  revalidatePath(`/student/batches/${batchId}`);
+  return { error: undefined };
 }
 
 const updateMeetLinkSchema = z.object({

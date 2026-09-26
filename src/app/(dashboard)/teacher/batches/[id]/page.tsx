@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { UploadResourceForm } from './upload-form';
 import { ResourcesTable } from '@/components/resources-table';
 import { attachResourceDueDates } from '@/lib/resource-due-dates';
 import { getDoubtThread, getDoubtCounts } from '@/lib/doubts';
@@ -12,7 +11,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ClassStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { UsersIcon, CalendarIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
+import { BookOpenIcon, UsersIcon, CalendarIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
 
 export default async function TeacherBatchPage({
   params,
@@ -48,16 +47,30 @@ export default async function TeacherBatchPage({
             <h1 className="text-xl font-semibold text-slate-900">{batch.name}</h1>
             <p className="mt-1 text-sm text-slate-500">{batch.scheduleNote ?? 'No schedule note'}</p>
           </div>
-          <a
-            href={batch.meetLink}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonVariants({ variant: 'secondary' })}
-          >
-            <VideoIcon className="h-4 w-4" />
-            Open Meet link
-            <ExternalLinkIcon className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex flex-wrap gap-2">
+            {batch.driveLink && (
+              <a
+                href={batch.driveLink}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonVariants({ variant: 'secondary' })}
+              >
+                <BookOpenIcon className="h-4 w-4" />
+                Open assignments folder
+                <ExternalLinkIcon className="h-3.5 w-3.5" />
+              </a>
+            )}
+            <a
+              href={batch.meetLink}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ variant: 'secondary' })}
+            >
+              <VideoIcon className="h-4 w-4" />
+              Open Meet link
+              <ExternalLinkIcon className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </CardContent>
       </Card>
 
@@ -101,12 +114,23 @@ export default async function TeacherBatchPage({
         </CardContent>
       </Card>
 
+      {/* Uploading resources is hidden for now: assignments go through the batch's Drive folder
+          (set by admin). Put <UploadResourceForm batchId={batch.id} /> back here to restore it. */}
       <Card>
         <CardHeader>
-          <CardTitle>Share an assignment or test</CardTitle>
+          <CardTitle>Assignments</CardTitle>
         </CardHeader>
-        <CardContent>
-          <UploadResourceForm batchId={batch.id} />
+        <CardContent className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+          {batch.driveLink ? (
+            <>
+              <span>Share assignments and collect submissions in this batch&rsquo;s Google Drive folder.</span>
+              <a href={batch.driveLink} target="_blank" rel="noreferrer" className={buttonVariants({ size: 'sm' })}>
+                Open assignments folder
+              </a>
+            </>
+          ) : (
+            <span>The admin hasn&rsquo;t set this batch&rsquo;s assignments folder yet.</span>
+          )}
         </CardContent>
       </Card>
 
