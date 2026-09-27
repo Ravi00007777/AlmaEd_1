@@ -18,7 +18,7 @@ export function WeeklySlotForm({ batchId }: { batchId: string }) {
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="batchId" value={batchId} />
-      <span className="self-center text-sm text-slate-600">Every</span>
+      <span className="self-center text-sm text-ink-muted">Every</span>
       <Select name="weekday" defaultValue="1" aria-label="Day of the week">
         {WEEKDAYS.map((day, i) => (
           <option key={day} value={i}>
@@ -26,9 +26,9 @@ export function WeeklySlotForm({ batchId }: { batchId: string }) {
           </option>
         ))}
       </Select>
-      <span className="self-center text-sm text-slate-600">at</span>
+      <span className="self-center text-sm text-ink-muted">at</span>
       <Input name="time" type="time" required defaultValue="17:00" aria-label="Time (IST)" />
-      <span className="self-center text-sm text-slate-600">IST</span>
+      <span className="self-center text-sm text-ink-muted">IST</span>
       <SubmitButton>Add weekly class</SubmitButton>
       <ErrorText>{state?.error}</ErrorText>
     </form>

@@ -42,8 +42,8 @@ export function GroupLinksForm({ batchId, initial }: { batchId: string; initial:
       </Field>
 
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-slate-500">WhatsApp group description will read:</span>
-        <pre className="whitespace-pre-wrap rounded-md bg-slate-50 p-3 font-sans text-xs text-slate-700">
+        <span className="text-xs font-medium text-ink-subtle">WhatsApp group description will read:</span>
+        <pre className="whitespace-pre-wrap rounded-md bg-canvas p-3 font-sans text-xs text-ink-muted">
           {groupDescription(links) || '—'}
         </pre>
       </div>
@@ -51,7 +51,7 @@ export function GroupLinksForm({ batchId, initial }: { batchId: string; initial:
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton>Save</SubmitButton>
         {state?.saved && (
-          <span className="text-sm text-emerald-700">Saved. The WhatsApp group descriptions update within a minute.</span>
+          <span className="text-sm text-success">Saved. The WhatsApp group descriptions update within a minute.</span>
         )}
         <ErrorText>{state?.error}</ErrorText>
       </div>

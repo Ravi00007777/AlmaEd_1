@@ -60,7 +60,7 @@ export default async function StudentsPage() {
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar name={student.name} image={student.image} />
-                        <span className="font-medium text-slate-900">{student.name}</span>
+                        <span className="font-medium text-ink">{student.name}</span>
                       </div>
                     </TableCell>
                     <TableCell>

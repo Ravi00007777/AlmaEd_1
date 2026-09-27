@@ -31,13 +31,13 @@ export function SheetSyncForm({ batchId, sheetLink }: { batchId: string; sheetLi
         <ErrorText>{state?.error}</ErrorText>
       </form>
       {state && !state.error && (
-        <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+        <div className="rounded-md bg-canvas p-3 text-sm text-ink-muted">
           <p>
             <strong>{state.added}</strong> classes added, <strong>{state.updated}</strong> classes updated
             {state.skippedPast ? `, ${state.skippedPast} past rows skipped` : ''}.
           </p>
           {state.rowErrors && state.rowErrors.length > 0 && (
-            <ul className="mt-2 list-disc pl-5 text-xs text-rose-700">
+            <ul className="mt-2 list-disc pl-5 text-xs text-danger">
               {state.rowErrors.map((e) => (
                 <li key={e.row}>
                   Row {e.row}: {e.message}

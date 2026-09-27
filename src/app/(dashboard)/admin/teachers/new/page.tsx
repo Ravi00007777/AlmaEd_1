@@ -25,7 +25,7 @@ export default function NewTeacherPage() {
             <Field label="WhatsApp number">
               <Input name="phone" type="tel" placeholder="+91 98765 43210" />
             </Field>
-            <p className="-mt-1 text-xs text-slate-500">
+            <p className="-mt-1 text-xs text-ink-subtle">
               The number this teacher messages from. Without it the WhatsApp relay cannot recognise
               them and their messages are ignored.
             </p>

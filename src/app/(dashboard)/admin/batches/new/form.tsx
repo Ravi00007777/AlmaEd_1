@@ -45,21 +45,21 @@ export function NewBatchForm({
       </Field>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium text-slate-700">Students</legend>
-        <div className="flex max-h-48 flex-col gap-1 overflow-y-auto rounded-md border border-slate-300 p-2">
+        <legend className="text-sm font-medium text-ink-muted">Students</legend>
+        <div className="flex max-h-48 flex-col gap-1 overflow-y-auto rounded-md border border-line-strong p-2">
           {students.map((student) => (
-            <label key={student.id} className="flex items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-slate-50">
+            <label key={student.id} className="flex items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-canvas">
               <input
                 type="checkbox"
                 name="studentIds"
                 value={student.id}
-                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                className="h-4 w-4 rounded border-line-strong text-primary-600 focus:ring-primary-500"
               />
               {student.name} ({student.email})
             </label>
           ))}
           {students.length === 0 && (
-            <p className="text-sm text-slate-500">No students registered yet.</p>
+            <p className="text-sm text-ink-subtle">No students registered yet.</p>
           )}
         </div>
       </fieldset>

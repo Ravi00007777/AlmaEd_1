@@ -20,7 +20,7 @@ export function ExistingGroupForm({ batchId, studentId }: { batchId: string; stu
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-indigo-600 hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-primary-600 hover:underline">
         Use an existing WhatsApp group
       </button>
     );
@@ -35,15 +35,15 @@ export function ExistingGroupForm({ batchId, studentId }: { batchId: string; stu
         type="url"
         required
         placeholder="https://chat.whatsapp.com/… (Group info → Invite via link)"
-        className="h-8 w-72 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+        className="h-8 w-72 rounded-md border border-line-strong bg-surface px-2 text-xs text-ink placeholder:text-ink-subtle focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30"
       />
-      <button type="submit" className="font-medium text-indigo-600 hover:underline">
+      <button type="submit" className="font-medium text-primary-600 hover:underline">
         Link group
       </button>
-      <button type="button" onClick={() => setOpen(false)} className="text-slate-500 hover:underline">
+      <button type="button" onClick={() => setOpen(false)} className="text-ink-subtle hover:underline">
         Cancel
       </button>
-      {state?.error && <span className="w-full font-medium text-rose-600">{state.error}</span>}
+      {state?.error && <span className="w-full font-medium text-danger">{state.error}</span>}
     </form>
   );
 }

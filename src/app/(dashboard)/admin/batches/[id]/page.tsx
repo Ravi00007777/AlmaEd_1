@@ -65,15 +65,15 @@ export default async function BatchDetailPage({
   );
   const groupStatus = (studentId: string) => {
     const c = groups.get(studentId);
-    if (c?.studentGroupInvite) return { text: 'Joining the existing WhatsApp group (within a minute)…', tone: 'text-amber-700' };
+    if (c?.studentGroupInvite) return { text: 'Joining the existing WhatsApp group (within a minute)…', tone: 'text-warning' };
     if (c?.wantsNewGroup && !c.studentGroupJid && !c.note) {
-      return { text: 'Creating the WhatsApp group (within a minute)…', tone: 'text-amber-700' };
+      return { text: 'Creating the WhatsApp group (within a minute)…', tone: 'text-warning' };
     }
-    if (c?.note) return { text: c.note, tone: 'text-amber-700' };
+    if (c?.note) return { text: c.note, tone: 'text-warning' };
     if (c?.studentGroupJid) {
-      return { text: c.existingGroup ? 'Existing WhatsApp group linked ✓' : 'WhatsApp group created ✓', tone: 'text-emerald-700' };
+      return { text: c.existingGroup ? 'Existing WhatsApp group linked ✓' : 'WhatsApp group created ✓', tone: 'text-success' };
     }
-    return { text: 'No WhatsApp group yet', tone: 'text-slate-500' };
+    return { text: 'No WhatsApp group yet', tone: 'text-ink-subtle' };
   };
 
   const selectedStudentId = searchParams.student ?? batch.students[0]?.student.id;
@@ -85,8 +85,8 @@ export default async function BatchDetailPage({
       <Card>
         <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">{batch.name}</h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-ink">{batch.name}</h1>
+            <p className="mt-1 text-sm text-ink-subtle">
               Teacher: {batch.teacher.name} · {batch.scheduleNote ?? 'No schedule note'}
             </p>
           </div>
@@ -116,8 +116,8 @@ export default async function BatchDetailPage({
                 <li key={membership.id} className="flex items-start gap-3 text-sm">
                   <Avatar name={membership.student.name} image={membership.student.image} />
                   <div className="flex flex-col gap-1">
-                    <p className="font-medium text-slate-900">{membership.student.name}</p>
-                    <p className="text-slate-500">{membership.student.email}</p>
+                    <p className="font-medium text-ink">{membership.student.name}</p>
+                    <p className="text-ink-subtle">{membership.student.email}</p>
                     <p className={`text-xs ${groupStatus(membership.studentId).tone}`}>{groupStatus(membership.studentId).text}</p>
                     <div className="flex flex-wrap items-center gap-3">
                       {/* Groups are made only on request, never just because the batch exists. */}
@@ -127,7 +127,7 @@ export default async function BatchDetailPage({
                           <form action={createStudentGroup}>
                             <input type="hidden" name="batchId" value={batch.id} />
                             <input type="hidden" name="studentId" value={membership.studentId} />
-                            <button type="submit" className="text-xs font-medium text-indigo-600 hover:underline">
+                            <button type="submit" className="text-xs font-medium text-primary-600 hover:underline">
                               Create new WhatsApp group
                             </button>
                           </form>
@@ -177,12 +177,12 @@ export default async function BatchDetailPage({
             <ul className="flex flex-col gap-2 text-sm">
               {batch.weeklySlots.map((slot) => (
                 <li key={slot.id} className="flex items-center gap-3">
-                  <span className="font-medium text-slate-900">
+                  <span className="font-medium text-ink">
                     Every {WEEKDAYS[slot.weekday]} at {slot.time} IST
                   </span>
                   <form action={removeWeeklySlot}>
                     <input type="hidden" name="slotId" value={slot.id} />
-                    <button type="submit" className="text-xs font-medium text-rose-600 hover:underline">
+                    <button type="submit" className="text-xs font-medium text-danger hover:underline">
                       Remove
                     </button>
                   </form>
@@ -228,14 +228,14 @@ export default async function BatchDetailPage({
           {batch.classes.length === 0 ? (
             <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes scheduled yet" />
           ) : (
-            <ul className="flex flex-col divide-y divide-slate-100">
+            <ul className="flex flex-col divide-y divide-line">
               {batch.classes.map((cls) => (
                 <li key={cls.id} className="flex items-center justify-between py-2.5 text-sm">
                   <div className="flex items-center gap-3">
-                    <span className="text-slate-700">
+                    <span className="text-ink-muted">
                       {new Date(cls.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
                     </span>
-                    <span className="text-xs text-slate-400">{cls.slotId ? 'Weekly' : 'One-off'}</span>
+                    <span className="text-xs text-ink-subtle">{cls.slotId ? 'Weekly' : 'One-off'}</span>
                     {/* Admin can set or fix any class's topic by hand. */}
                     <form action={updateClassTopic} className="flex items-center gap-1">
                       <input type="hidden" name="classId" value={cls.id} />
@@ -245,7 +245,7 @@ export default async function BatchDetailPage({
                         placeholder="Topic"
                         aria-label="Class topic"
                         maxLength={200}
-                        className="h-7 w-44 rounded border border-slate-200 px-2 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                        className="h-7 w-44 rounded border border-line px-2 text-xs text-ink-muted placeholder:text-ink-subtle focus:border-primary-500 focus:outline-none"
                       />
                       <input
                         name="meetLink"
@@ -253,9 +253,9 @@ export default async function BatchDetailPage({
                         defaultValue={cls.meetLink ?? ''}
                         placeholder="Meet link (blank = batch link)"
                         aria-label="Class Meet link"
-                        className="h-7 w-56 rounded border border-slate-200 px-2 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                        className="h-7 w-56 rounded border border-line px-2 text-xs text-ink-muted placeholder:text-ink-subtle focus:border-primary-500 focus:outline-none"
                       />
-                      <button type="submit" className="text-xs font-medium text-indigo-600 hover:underline">
+                      <button type="submit" className="text-xs font-medium text-primary-600 hover:underline">
                         Save
                       </button>
                     </form>

@@ -28,14 +28,14 @@ export default function NewStudentPage() {
             <Field label="WhatsApp tag (optional)">
               <Input name="waTag" placeholder="auto: first name" />
             </Field>
-            <p className="-mt-1 text-xs text-slate-500">
+            <p className="-mt-1 text-xs text-ink-subtle">
               How a teacher picks this student on WhatsApp, e.g. &ldquo;#rahul homework done?&rdquo;. Must be
               unique across the whole school.
             </p>
             <Field label="Password (optional)">
               <Input name="password" type="password" minLength={8} />
             </Field>
-            <p className="-mt-1 text-xs text-slate-500">
+            <p className="-mt-1 text-xs text-ink-subtle">
               Leave blank if this student will only sign in with &ldquo;Continue with Google&rdquo; using the
               same email.
             </p>

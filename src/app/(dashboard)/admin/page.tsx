@@ -18,10 +18,10 @@ export default async function AdminHomePage() {
   const studentCount = allStudentIds.filter((s) => !inactiveIds.has(s.id)).length;
 
   const cards = [
-    { label: 'Teachers', value: teacherCount, href: '/admin/teachers', icon: UsersIcon, tint: 'bg-indigo-50 text-indigo-600' },
-    { label: 'Students', value: studentCount, href: '/admin/students', icon: GraduationCapIcon, tint: 'bg-teal-50 text-teal-600' },
-    { label: 'Batches', value: batchCount, href: '/admin/batches', icon: BookOpenIcon, tint: 'bg-amber-50 text-amber-600' },
-    { label: 'Pending payments', value: pendingPayments, href: '/admin/payments', icon: CreditCardIcon, tint: 'bg-rose-50 text-rose-600' },
+    { label: 'Teachers', value: teacherCount, href: '/admin/teachers', icon: UsersIcon, tint: 'bg-primary-50 text-primary-600' },
+    { label: 'Students', value: studentCount, href: '/admin/students', icon: GraduationCapIcon, tint: 'bg-accent-soft text-accent' },
+    { label: 'Batches', value: batchCount, href: '/admin/batches', icon: BookOpenIcon, tint: 'bg-warning-soft text-warning' },
+    { label: 'Pending payments', value: pendingPayments, href: '/admin/payments', icon: CreditCardIcon, tint: 'bg-danger-soft text-danger' },
   ];
 
   return (
@@ -29,13 +29,13 @@ export default async function AdminHomePage() {
       <PageHeader title="Admin overview" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {cards.map((card) => (
-          <Link key={card.href} href={card.href}>
-            <Card className="p-5 transition-shadow hover:shadow-md">
+          <Link key={card.href} href={card.href} className="rounded-lg">
+            <Card className="p-5 transition duration-200 ease-out hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md">
               <div className={`mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg ${card.tint}`}>
                 <card.icon className="h-5 w-5" />
               </div>
-              <p className="text-2xl font-semibold text-slate-900">{card.value}</p>
-              <p className="text-sm text-slate-500">{card.label}</p>
+              <p className="text-3xl font-bold tracking-tight text-ink">{card.value}</p>
+              <p className="text-sm font-medium text-ink-subtle">{card.label}</p>
             </Card>
           </Link>
         ))}

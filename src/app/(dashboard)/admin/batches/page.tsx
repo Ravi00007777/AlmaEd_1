@@ -43,7 +43,7 @@ export default async function BatchesPage() {
                   <CardTitle>{batch.name}</CardTitle>
                   <CardDescription>{batch.teacher.name}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex items-center gap-1.5 text-sm text-slate-500">
+                <CardContent className="flex items-center gap-1.5 text-sm text-ink-subtle">
                   <UsersIcon className="h-4 w-4" />
                   {batch._count.students} student{batch._count.students === 1 ? '' : 's'}
                 </CardContent>
