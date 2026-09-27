@@ -56,7 +56,7 @@ export default async function TeacherBatchPage({
                 className={buttonVariants({ variant: 'secondary' })}
               >
                 <BookOpenIcon className="h-4 w-4" />
-                Open assignments folder
+                Assignment and notes docs
                 <ExternalLinkIcon className="h-3.5 w-3.5" />
               </a>
             )}
@@ -142,13 +142,13 @@ export default async function TeacherBatchPage({
         <CardContent className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
           {batch.driveLink ? (
             <>
-              <span>Share assignments and collect submissions in this batch&rsquo;s Google Drive folder.</span>
+              <span>Share assignments and notes, and collect submissions, in this batch&rsquo;s docs.</span>
               <a href={batch.driveLink} target="_blank" rel="noreferrer" className={buttonVariants({ size: 'sm' })}>
-                Open assignments folder
+                Assignment and notes docs
               </a>
             </>
           ) : (
-            <span>The admin hasn&rsquo;t set this batch&rsquo;s assignments folder yet.</span>
+            <span>The admin hasn&rsquo;t added this batch&rsquo;s assignment and notes docs yet.</span>
           )}
         </CardContent>
       </Card>

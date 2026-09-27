@@ -119,18 +119,6 @@ export async function linkStudentGroup(_: unknown, formData: FormData) {
   return { error: undefined, saved: true };
 }
 
-/** Admin batch page: the Google Drive folder for this batch's assignments (empty clears it). */
-export async function updateDriveLink(_: unknown, formData: FormData) {
-  await requireAdmin();
-  const batchId = String(formData.get('batchId') ?? '');
-  const link = String(formData.get('driveLink') ?? '').trim();
-  if (link && !isDriveLink(link)) return { error: 'Paste a Google Drive link (https://drive.google.com/…).' };
-  await prisma.batch.update({ where: { id: batchId }, data: { driveLink: link || null } });
-  revalidatePath(`/admin/batches/${batchId}`);
-  revalidatePath(`/teacher/batches/${batchId}`);
-  revalidatePath(`/student/batches/${batchId}`);
-  return { error: undefined };
-}
 
 const weeklySlotSchema = z.object({
   batchId: z.string().min(1),
@@ -171,40 +159,57 @@ export async function removeWeeklySlot(formData: FormData) {
   revalidatePath(`/admin/batches/${slot.batchId}`);
 }
 
-const updateMeetLinkSchema = z.object({
+const groupLinksSchema = z.object({
   batchId: z.string().min(1),
   meetLink: meetLinkSchema,
+  scheduleSheetLink: z
+    .string()
+    .trim()
+    .refine((v) => !v || sheetCsvUrl(v) !== null, 'The schedule must be a Google Sheets link (https://docs.google.com/spreadsheets/d/…).'),
+  driveLink: z
+    .string()
+    .trim()
+    .refine((v) => !v || isDriveLink(v), 'Assignment and notes docs must be a Google Drive/Docs link.'),
 });
 
-export async function updateMeetLink(_: unknown, formData: FormData) {
+/**
+ * Admin batch page: the batch's three links - Google Meet, class & assignment schedule sheet,
+ * and assignment/notes docs. They make up the student WhatsApp group's description, which the
+ * relay (almaed repo) rewrites within a minute of a change.
+ */
+export async function updateGroupLinks(_: unknown, formData: FormData) {
   await requireAdmin();
-
-  const parsed = updateMeetLinkSchema.safeParse({
+  const parsed = groupLinksSchema.safeParse({
     batchId: formData.get('batchId'),
     meetLink: formData.get('meetLink'),
+    scheduleSheetLink: formData.get('scheduleSheetLink') ?? '',
+    driveLink: formData.get('driveLink') ?? '',
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input', saved: false };
+
+  const { batchId, meetLink, scheduleSheetLink, driveLink } = parsed.data;
+  const before = await prisma.batch.findUnique({ where: { id: batchId }, select: { meetLink: true, name: true } });
+  if (!before) return { error: 'Batch not found.', saved: false };
+
+  await prisma.batch.update({
+    where: { id: batchId },
+    data: { meetLink, scheduleSheetLink: scheduleSheetLink || null, driveLink: driveLink || null },
   });
 
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+  // Everyone joins by the Meet link, so an unannounced change means missed classes.
+  if (before.meetLink !== meetLink) {
+    await emailBatch(
+      batchId,
+      `New class link for ${before.name}`,
+      `<p>The Google Meet link for <strong>${before.name}</strong> has changed. Use this link from now on:</p>
+       <p><a href="${meetLink}">${meetLink}</a></p>`,
+    );
   }
 
-  const { batchId, meetLink } = parsed.data;
-  const before = await prisma.batch.findUnique({ where: { id: batchId }, select: { meetLink: true, name: true } });
-  if (!before) return { error: 'Batch not found.' };
-  if (before.meetLink === meetLink) return { error: undefined };
-
-  await prisma.batch.update({ where: { id: batchId }, data: { meetLink } });
-
-  // Everyone joins by this link, so an unannounced change means missed classes.
-  await emailBatch(
-    batchId,
-    `New class link for ${before.name}`,
-    `<p>The Google Meet link for <strong>${before.name}</strong> has changed. Use this link from now on:</p>
-     <p><a href="${meetLink}">${meetLink}</a></p>`,
-  );
-
   revalidatePath(`/admin/batches/${batchId}`);
-  return { error: undefined };
+  revalidatePath(`/teacher/batches/${batchId}`);
+  revalidatePath(`/student/batches/${batchId}`);
+  return { error: undefined, saved: true };
 }
 
 const addClassSchema = z.object({

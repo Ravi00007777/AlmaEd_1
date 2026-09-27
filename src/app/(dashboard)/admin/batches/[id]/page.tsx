@@ -1,9 +1,8 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { AddClassForm } from './add-class-form';
-import { MeetLinkForm } from './meet-link-form';
 import { ExistingGroupForm } from './existing-group-form';
-import { DriveLinkForm } from './drive-link-form';
+import { GroupLinksForm } from './group-links-form';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
 import { removeWeeklySlot, updateClassTopic } from '../actions';
@@ -145,24 +144,23 @@ export default async function BatchDetailPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Google Meet link</CardTitle>
-          <CardDescription>Teacher and students are emailed when it changes.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <MeetLinkForm key={batch.meetLink} batchId={batch.id} meetLink={batch.meetLink} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Assignments Drive folder</CardTitle>
+          <CardTitle>Batch links &amp; WhatsApp group description</CardTitle>
           <CardDescription>
-            Teacher and students get an &ldquo;Open assignments folder&rdquo; button to this link. Share the folder
-            so they can add files (&ldquo;Anyone with the link&rdquo; as Editor, or add them by email).
+            These links show on the teacher and student pages and make up the student WhatsApp group&rsquo;s description.
+            Save, and the relay updates the group descriptions within a minute. Teacher and students are emailed if the
+            Meet link changes.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <DriveLinkForm key={batch.driveLink ?? ''} batchId={batch.id} driveLink={batch.driveLink} />
+          <GroupLinksForm
+            key={`${batch.meetLink}|${batch.scheduleSheetLink ?? ''}|${batch.driveLink ?? ''}`}
+            batchId={batch.id}
+            initial={{
+              meetLink: batch.meetLink,
+              scheduleSheetLink: batch.scheduleSheetLink ?? '',
+              driveLink: batch.driveLink ?? '',
+            }}
+          />
         </CardContent>
       </Card>
 

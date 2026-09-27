@@ -54,7 +54,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
                 className={buttonVariants({ variant: 'secondary' })}
               >
                 <BookOpenIcon className="h-4 w-4" />
-                Open assignments folder
+                Assignment and notes docs
                 <ExternalLinkIcon className="h-3.5 w-3.5" />
               </a>
             )}
