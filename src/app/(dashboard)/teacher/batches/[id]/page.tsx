@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ClassStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, UsersIcon, CalendarIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
+import { formatIstDay, formatIstTime } from '@/lib/ist';
 
 export default async function TeacherBatchPage({
   params,
@@ -108,11 +109,16 @@ export default async function TeacherBatchPage({
                 const joinable =
                   cls.status === 'SCHEDULED' && new Date(cls.scheduledAt).getTime() > Date.now() - 2 * 60 * 60 * 1000;
                 return (
-                  <li key={cls.id} className="flex items-center gap-3 py-2.5 text-sm">
-                    <span className="text-ink-muted">
-                      {new Date(cls.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+                  <li key={cls.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-sm">
+                    <span className="flex min-w-[9.5rem] items-baseline gap-2">
+                      <span className="font-semibold text-ink">{formatIstDay(cls.scheduledAt)}</span>
+                      <span className="text-ink-subtle">{formatIstTime(cls.scheduledAt)} IST</span>
                     </span>
-                    {cls.topic && <span className="text-ink-subtle">· {cls.topic}</span>}
+                    {cls.topic && (
+                      <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent ring-1 ring-inset ring-accent/20">
+                        {cls.topic}
+                      </span>
+                    )}
                     <ClassStatusBadge status={cls.status} />
                     {joinable && (
                       <a
