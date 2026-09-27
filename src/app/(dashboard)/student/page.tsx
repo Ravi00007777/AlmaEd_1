@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, VideoIcon } from '@/components/ui/icons';
-import { formatIst } from '@/lib/ist';
+import { formatIstDay, formatIstTime } from '@/lib/ist';
 
 export default async function StudentHomePage() {
   const session = await auth();
@@ -44,23 +44,30 @@ export default async function StudentHomePage() {
       ) : (
         <div className="flex flex-col gap-4">
           {memberships.map(({ batch }) => (
-            <Card key={batch.id}>
-              <CardContent className="flex flex-col gap-3">
+            <Card key={batch.id} className="border-l-4 border-l-accent-bright">
+              <CardContent className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
-                  <Link href={`/student/batches/${batch.id}`} className="font-semibold text-ink hover:text-primary-600">
+                  <Link href={`/student/batches/${batch.id}`} className="text-base font-semibold tracking-tight text-ink transition-colors hover:text-primary-600">
                     {batch.name}
                   </Link>
                   <span className="text-sm text-ink-subtle">with {batch.teacher.name}</span>
                 </div>
                 {batch.classes.length === 0 ? (
-                  <p className="text-sm text-ink-subtle">No upcoming classes scheduled.</p>
+                  <p className="rounded-md border border-dashed border-line bg-canvas px-3 py-3 text-center text-sm text-ink-subtle">No upcoming classes scheduled.</p>
                 ) : (
-                  <ul className="flex flex-col divide-y divide-line">
+                  <ul className="-mb-2 flex flex-col divide-y divide-line">
                     {batch.classes.map((cls) => (
-                      <li key={cls.id} className="flex items-center justify-between py-2 text-sm">
-                        <span className="text-ink-muted">{formatIst(cls.scheduledAt)}</span>
-                        {cls.topic && <span className="text-ink-subtle">· {cls.topic}</span>}
-                        <a href={cls.meetLink ?? batch.meetLink} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                      <li key={cls.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-sm">
+                        <span className="flex min-w-[9.5rem] items-baseline gap-2">
+                          <span className="font-semibold text-ink">{formatIstDay(cls.scheduledAt)}</span>
+                          <span className="text-ink-subtle">{formatIstTime(cls.scheduledAt)} IST</span>
+                        </span>
+                        {cls.topic && (
+                          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent ring-1 ring-inset ring-accent/20">
+                            {cls.topic}
+                          </span>
+                        )}
+                        <a href={cls.meetLink ?? batch.meetLink} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'primary', size: 'sm', className: 'ml-auto' })}>
                           <VideoIcon className="h-4 w-4" />
                           Join
                         </a>
