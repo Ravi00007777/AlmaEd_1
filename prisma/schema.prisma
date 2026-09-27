@@ -39,6 +39,9 @@ model User {
   name         String
   email        String   @unique
   phone        String?
+  // Students only: the parent's WhatsApp number. The parent is added to the student's WhatsApp
+  // group to follow along, but their messages never reach the teacher's doubt chat.
+  parentPhone  String?
   // Null for a student account created via Google sign-in that has never
   // set a password — credentials login must reject those, not crash.
   passwordHash String?
@@ -295,6 +298,9 @@ model WaConversation {
   // The batch's Drive folder link as last written into the student group's description, so the
   // relay updates the description once whenever admin changes the link.
   groupTopicLink  String?
+  // The parent number the relay last added to the student group, so a new or changed parent
+  // number on the site is added once (and a replaced one removed).
+  parentJidAdded  String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

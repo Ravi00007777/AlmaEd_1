@@ -25,6 +25,9 @@ export default function NewStudentPage() {
             <Field label="WhatsApp number (optional)">
               <Input name="phone" type="tel" placeholder="+91 98765 43210" />
             </Field>
+            <Field label="Parent's WhatsApp number (optional)">
+              <Input name="parentPhone" type="tel" placeholder="+91 98765 43210" />
+            </Field>
             <Field label="WhatsApp tag (optional)">
               <Input name="waTag" placeholder="auto: first name" />
             </Field>

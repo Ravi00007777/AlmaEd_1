@@ -4,6 +4,7 @@ import { getInactiveUserIds } from '@/lib/user-status';
 import { removeStudent } from './actions';
 import { ResetPasswordButton } from '@/components/reset-password-button';
 import { AltEmailsEditor } from '@/components/alt-emails-editor';
+import { ParentPhoneForm } from './parent-phone-form';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
@@ -49,6 +50,7 @@ export default async function StudentsPage() {
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>WhatsApp</TableHead>
+                  <TableHead>Parent number</TableHead>
                   <TableHead>Tag</TableHead>
                   <TableHead>Batches</TableHead>
                   <TableHead></TableHead>
@@ -67,6 +69,9 @@ export default async function StudentsPage() {
                       <AltEmailsEditor userId={student.id} mainEmail={student.email} altEmails={student.altEmails} compact />
                     </TableCell>
                     <TableCell>{student.phone ?? '—'}</TableCell>
+                    <TableCell>
+                      <ParentPhoneForm key={student.parentPhone ?? ''} studentId={student.id} parentPhone={student.parentPhone} />
+                    </TableCell>
                     <TableCell className="font-mono text-xs font-medium text-ink-muted">{student.waTag ? `#${student.waTag}` : '—'}</TableCell>
                     <TableCell>{student._count.batchMemberships}</TableCell>
                     <TableCell>
