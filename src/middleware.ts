@@ -18,10 +18,13 @@ export default auth((req) => {
   const role = req.auth?.user?.role;
 
   const isPublicRoute = publicRoutes.includes(nextUrl.pathname);
-  // The home page stays open to logged-in users too (the dashboard logo links to it).
-  // /dashboard is where login lands: it forwards to the user's own dashboard.
+  // /dashboard is where login lands: it forwards to the user's own dashboard. The home page
+  // is open to visitors and admin only for now; teachers and students go to their dashboard.
   const isRouteToLeaveOnLogin =
-    nextUrl.pathname === '/dashboard' || nextUrl.pathname === '/login' || nextUrl.pathname === '/register';
+    nextUrl.pathname === '/dashboard' ||
+    nextUrl.pathname === '/login' ||
+    nextUrl.pathname === '/register' ||
+    (nextUrl.pathname === '/' && role !== 'ADMIN');
 
   if (!isLoggedIn && !isPublicRoute) {
     return NextResponse.redirect(new URL('/login', nextUrl));
