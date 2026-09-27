@@ -44,8 +44,8 @@ export default async function TeacherBatchPage({
       <Card>
         <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">{batch.name}</h1>
-            <p className="mt-1 text-sm text-slate-500">{batch.scheduleNote ?? 'No schedule note'}</p>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-ink">{batch.name}</h1>
+            <p className="mt-1 text-sm text-ink-subtle">{batch.scheduleNote ?? 'No schedule note'}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {batch.driveLink && (
@@ -86,7 +86,7 @@ export default async function TeacherBatchPage({
               {batch.students.map((m) => (
                 <li key={m.id} className="flex items-center gap-3 text-sm">
                   <Avatar name={m.student.name} image={m.student.image} />
-                  <span className="font-medium text-slate-900">{m.student.name}</span>
+                  <span className="font-medium text-ink">{m.student.name}</span>
                 </li>
               ))}
             </ul>
@@ -102,17 +102,17 @@ export default async function TeacherBatchPage({
           {batch.classes.length === 0 ? (
             <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes yet" />
           ) : (
-            <ul className="flex flex-col divide-y divide-slate-100">
+            <ul className="flex flex-col divide-y divide-line">
               {batch.classes.map((cls) => {
                 // Joinable while scheduled, from upcoming until 2 hours after the start.
                 const joinable =
                   cls.status === 'SCHEDULED' && new Date(cls.scheduledAt).getTime() > Date.now() - 2 * 60 * 60 * 1000;
                 return (
                   <li key={cls.id} className="flex items-center gap-3 py-2.5 text-sm">
-                    <span className="text-slate-700">
+                    <span className="text-ink-muted">
                       {new Date(cls.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
                     </span>
-                    {cls.topic && <span className="text-slate-500">· {cls.topic}</span>}
+                    {cls.topic && <span className="text-ink-subtle">· {cls.topic}</span>}
                     <ClassStatusBadge status={cls.status} />
                     {joinable && (
                       <a
@@ -139,7 +139,7 @@ export default async function TeacherBatchPage({
         <CardHeader>
           <CardTitle>Assignments</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+        <CardContent className="flex flex-wrap items-center gap-3 text-sm text-ink-muted">
           {batch.driveLink ? (
             <>
               <span>Share assignments and notes, and collect submissions, in this batch&rsquo;s docs.</span>

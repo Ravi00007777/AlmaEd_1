@@ -43,7 +43,7 @@ export function UploadResourceForm({ batchId }: { batchId: string }) {
       </Field>
       <SubmitButton>Share with batch</SubmitButton>
       <ErrorText>{state?.error}</ErrorText>
-      <p className="w-full text-xs text-slate-500">
+      <p className="w-full text-xs text-ink-subtle">
         Upload the PDF to Google Drive, set sharing to &ldquo;Anyone with the link&rdquo;, and paste the link here.
       </p>
     </form>
