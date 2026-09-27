@@ -10,26 +10,26 @@ export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>)
 }
 
 export function TableHeader({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn('border-b border-line', className)} {...props} />;
+  return <thead className={cn('border-b border-line-strong', className)} {...props} />;
 }
 
 export function TableBody({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={cn('divide-y divide-line/70', className)} {...props} />;
+  return <tbody className={cn('divide-y divide-line', className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn('transition-colors duration-150 hover:bg-canvas', className)} {...props} />;
+  return <tr className={cn('transition-colors duration-150 hover:bg-primary-50/40', className)} {...props} />;
 }
 
 export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn('py-3 pr-4 text-left text-xs font-semibold uppercase tracking-wider text-ink-subtle', className)}
+      className={cn('whitespace-nowrap pb-3 pr-6 pt-1 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-subtle', className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('py-3.5 pr-4 align-middle text-ink-muted', className)} {...props} />;
+  return <td className={cn('py-4 pr-6 align-middle text-ink-muted', className)} {...props} />;
 }

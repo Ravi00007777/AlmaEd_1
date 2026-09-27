@@ -1,12 +1,12 @@
 import { cn } from './cn';
 
 const palette = [
-  'bg-indigo-100 text-indigo-700',
-  'bg-teal-100 text-teal-700',
-  'bg-amber-100 text-amber-700',
-  'bg-rose-100 text-rose-700',
-  'bg-emerald-100 text-emerald-700',
-  'bg-sky-100 text-sky-700',
+  'bg-primary-100 text-primary-800',
+  'bg-accent-soft text-accent',
+  'bg-sky-100 text-sky-800',
+  'bg-violet-100 text-violet-800',
+  'bg-teal-100 text-teal-800',
+  'bg-amber-100 text-amber-800',
 ];
 
 function initials(name: string) {
@@ -29,14 +29,14 @@ export function Avatar({ name, image, className }: { name: string; image?: strin
       <img
         src={image}
         alt={name}
-        className={cn('inline-block h-8 w-8 flex-none rounded-full object-cover', className)}
+        className={cn('inline-block h-8 w-8 flex-none rounded-full object-cover ring-2 ring-surface shadow-xs', className)}
       />
     );
   }
   return (
     <span
       className={cn(
-        'inline-flex h-8 w-8 flex-none items-center justify-center rounded-full text-xs font-semibold',
+        'inline-flex h-8 w-8 flex-none items-center justify-center rounded-full text-xs font-semibold ring-2 ring-surface shadow-xs',
         colorFor(name),
         className,
       )}

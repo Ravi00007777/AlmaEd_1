@@ -67,7 +67,7 @@ export default async function StudentsPage() {
                       <AltEmailsEditor userId={student.id} mainEmail={student.email} altEmails={student.altEmails} compact />
                     </TableCell>
                     <TableCell>{student.phone ?? '—'}</TableCell>
-                    <TableCell className="font-mono text-xs">{student.waTag ? `#${student.waTag}` : '—'}</TableCell>
+                    <TableCell className="font-mono text-xs font-medium text-ink-muted">{student.waTag ? `#${student.waTag}` : '—'}</TableCell>
                     <TableCell>{student._count.batchMemberships}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap items-start justify-end gap-2">
