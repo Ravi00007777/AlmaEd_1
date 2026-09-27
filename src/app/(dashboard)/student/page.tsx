@@ -47,19 +47,19 @@ export default async function StudentHomePage() {
             <Card key={batch.id}>
               <CardContent className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                  <Link href={`/student/batches/${batch.id}`} className="font-semibold text-slate-900 hover:text-indigo-600">
+                  <Link href={`/student/batches/${batch.id}`} className="font-semibold text-ink hover:text-primary-600">
                     {batch.name}
                   </Link>
-                  <span className="text-sm text-slate-500">with {batch.teacher.name}</span>
+                  <span className="text-sm text-ink-subtle">with {batch.teacher.name}</span>
                 </div>
                 {batch.classes.length === 0 ? (
-                  <p className="text-sm text-slate-500">No upcoming classes scheduled.</p>
+                  <p className="text-sm text-ink-subtle">No upcoming classes scheduled.</p>
                 ) : (
-                  <ul className="flex flex-col divide-y divide-slate-100">
+                  <ul className="flex flex-col divide-y divide-line">
                     {batch.classes.map((cls) => (
                       <li key={cls.id} className="flex items-center justify-between py-2 text-sm">
-                        <span className="text-slate-700">{formatIst(cls.scheduledAt)}</span>
-                        {cls.topic && <span className="text-slate-500">· {cls.topic}</span>}
+                        <span className="text-ink-muted">{formatIst(cls.scheduledAt)}</span>
+                        {cls.topic && <span className="text-ink-subtle">· {cls.topic}</span>}
                         <a href={cls.meetLink ?? batch.meetLink} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
                           <VideoIcon className="h-4 w-4" />
                           Join

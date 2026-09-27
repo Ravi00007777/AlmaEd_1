@@ -40,8 +40,8 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
       <Card>
         <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">{batch.name}</h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-ink">{batch.name}</h1>
+            <p className="mt-1 text-sm text-ink-subtle">
               Teacher: {batch.teacher.name} · {batch.scheduleNote ?? 'No schedule note'}
             </p>
           </div>
@@ -80,15 +80,15 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
           {batch.classes.length === 0 ? (
             <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes yet" />
           ) : (
-            <ul className="flex flex-col divide-y divide-slate-100">
+            <ul className="flex flex-col divide-y divide-line">
               {batch.classes.map((cls) => {
                 // Joinable while scheduled, from upcoming until 2 hours after the start.
                 const joinable =
                   cls.status === 'SCHEDULED' && new Date(cls.scheduledAt).getTime() > Date.now() - 2 * 60 * 60 * 1000;
                 return (
                   <li key={cls.id} className="flex items-center gap-3 py-2.5 text-sm">
-                    <span className="text-slate-700">{formatIst(cls.scheduledAt)}</span>
-                    {cls.topic && <span className="text-slate-500">· {cls.topic}</span>}
+                    <span className="text-ink-muted">{formatIst(cls.scheduledAt)}</span>
+                    {cls.topic && <span className="text-ink-subtle">· {cls.topic}</span>}
                     <ClassStatusBadge status={cls.status} />
                     {joinable && (
                       <a
