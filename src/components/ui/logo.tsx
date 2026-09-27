@@ -17,13 +17,13 @@ export function Logo({
   return (
     <span className={`inline-flex flex-col leading-none ${className}`}>
       <span className="font-extrabold tracking-tight">
-        <span className={onDark ? 'text-white' : 'text-slate-900'}>Alma</span>
-        <span className={onDark ? 'text-[#d6e64f]' : 'text-[#6b8500]'}>ED</span>
+        <span className={onDark ? 'text-white' : 'text-ink'}>Alma</span>
+        <span className={onDark ? 'text-accent-bright' : 'text-accent'}>ED</span>
       </span>
       {tagline && (
         <span
           className={`mt-1 text-[9px] font-semibold uppercase tracking-[0.12em] ${
-            onDark ? 'text-slate-300' : 'text-slate-500'
+            onDark ? 'text-ink-faint' : 'text-ink-subtle'
           }`}
         >
           JEE · NEET · Board exams

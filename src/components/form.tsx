@@ -13,7 +13,7 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+    <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
       {label}
       {children}
     </label>
@@ -21,7 +21,7 @@ export function Field({
 }
 
 const fieldControlClasses =
-  'h-10 rounded-md border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
+  'h-10 rounded-md border border-line-strong bg-surface px-3 text-sm font-normal text-ink shadow-xs transition-[border-color,box-shadow] duration-150 placeholder:text-ink-subtle hover:border-ink-subtle/60 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-subtle aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/20';
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cn(fieldControlClasses, className)} />;
@@ -47,5 +47,5 @@ export function SubmitButton({ children }: { children: React.ReactNode }) {
 
 export function ErrorText({ children }: { children?: string }) {
   if (!children) return null;
-  return <p className="text-sm font-medium text-rose-600">{children}</p>;
+  return <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{children}</p>;
 }

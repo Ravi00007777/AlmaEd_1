@@ -4,11 +4,11 @@ import { cn } from './cn';
 export type BadgeVariant = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
 
 const variantClasses: Record<BadgeVariant, string> = {
-  success: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200',
-  warning: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200',
-  danger: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200',
-  neutral: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200',
-  info: 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200',
+  success: 'bg-success-soft text-success ring-1 ring-inset ring-success-line',
+  warning: 'bg-warning-soft text-warning ring-1 ring-inset ring-warning-line',
+  danger: 'bg-danger-soft text-danger ring-1 ring-inset ring-danger-line',
+  neutral: 'bg-surface-muted text-ink-muted ring-1 ring-inset ring-line',
+  info: 'bg-info-soft text-info ring-1 ring-inset ring-info-line',
 };
 
 type BadgeProps = { variant?: BadgeVariant } & HTMLAttributes<HTMLSpanElement>;
@@ -17,7 +17,7 @@ export function Badge({ variant = 'neutral', className, ...props }: BadgeProps) 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold',
         variantClasses[variant],
         className,
       )}

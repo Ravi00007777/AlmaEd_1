@@ -53,8 +53,10 @@ function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname:
             href={item.href}
             onClick={onNavigate}
             className={cn(
-              'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-              active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+              'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150',
+              active
+                ? 'bg-role-soft text-role shadow-[inset_3px_0_0_rgb(var(--role))]'
+                : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
             )}
           >
             <Icon className="h-5 w-5 flex-none" />
@@ -82,8 +84,8 @@ export function DashboardShell({
   const items = navByRole[role];
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-white px-4 py-6 md:flex">
+    <div className={cn('min-h-screen bg-canvas', `role-${role.toLowerCase()}`)}>
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line bg-surface px-4 py-6 md:flex">
         <Link href="/" className="mb-8 px-2">
           <Logo tagline className="text-lg" />
         </Link>
@@ -92,14 +94,14 @@ export function DashboardShell({
 
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-64 flex-col bg-white px-4 py-6 shadow-xl">
+          <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-surface px-4 py-6 shadow-lg">
             <div className="mb-8 flex items-center justify-between px-2">
               <Logo tagline className="text-lg" />
               <button
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
-                className="rounded-md p-1 text-slate-500 hover:bg-slate-100"
+                className="rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
               >
                 <XIcon className="h-5 w-5" />
               </button>
@@ -110,11 +112,11 @@ export function DashboardShell({
       )}
 
       <div className="flex min-h-screen flex-col md:pl-64">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/90 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
           <button
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
-            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 md:hidden"
+            className="rounded-md p-1.5 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink md:hidden"
           >
             <MenuIcon className="h-5 w-5" />
           </button>
@@ -122,13 +124,13 @@ export function DashboardShell({
           <div className="flex items-center gap-3">
             <Avatar name={name} image={image} />
             <div className="hidden text-sm sm:block">
-              <p className="font-medium text-slate-900">{name}</p>
+              <p className="font-semibold text-ink">{name}</p>
             </div>
-            <Badge variant="info">{role}</Badge>
+            <Badge variant="info" className="!bg-role-soft !text-role !ring-role/25">{role}</Badge>
             <SignOutButton />
           </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );
