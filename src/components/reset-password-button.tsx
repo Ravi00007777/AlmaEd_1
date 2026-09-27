@@ -5,7 +5,7 @@ import { adminSetPassword } from '@/lib/admin-reset-actions';
 import { buttonVariants } from '@/components/ui/button';
 
 const inputClass =
-  'h-8 w-40 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
+  'h-8 w-40 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30';
 
 // Admin's "Reset password" for one teacher or student: admin types the new
 // password twice, and it replaces the old one.
@@ -39,7 +39,7 @@ export function ResetPasswordButton({ userId, name }: { userId: string; name: st
 
   if (step === 'done') {
     return (
-      <div className="flex items-center gap-2 rounded-md bg-emerald-50 px-2 py-1 text-xs text-emerald-800">
+      <div className="flex items-center gap-2 rounded-md bg-success-soft px-2 py-1 text-xs text-success">
         Password changed for {name}.
         <button type="button" onClick={close} className="font-medium hover:underline">
           OK
@@ -51,7 +51,7 @@ export function ResetPasswordButton({ userId, name }: { userId: string; name: st
   if (step === 'form') {
     return (
       <form onSubmit={save} className="flex flex-col gap-1 text-xs">
-        <span className="text-slate-600">New password for {name} (their old one stops working):</span>
+        <span className="text-ink-muted">New password for {name} (their old one stops working):</span>
         <input
           type="password"
           value={password}
@@ -78,7 +78,7 @@ export function ResetPasswordButton({ userId, name }: { userId: string; name: st
             Cancel
           </button>
         </div>
-        {error && <span className="font-medium text-rose-600">{error}</span>}
+        {error && <span className="font-medium text-danger">{error}</span>}
       </form>
     );
   }

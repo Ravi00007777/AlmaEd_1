@@ -36,17 +36,17 @@ export function AltEmailsEditor({
   return (
     <div className={compact ? 'flex flex-col gap-1 text-xs' : 'flex flex-col gap-2 text-sm'}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-slate-900">{mainEmail}</span>
-        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700">Main</span>
+        <span className="font-medium text-ink">{mainEmail}</span>
+        <span className="rounded bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">Main</span>
       </div>
       {emails.map((e) => (
-        <div key={e} className="flex flex-wrap items-center gap-2 text-slate-600">
+        <div key={e} className="flex flex-wrap items-center gap-2 text-ink-muted">
           <span>{e}</span>
           <button
             type="button"
             onClick={() => save(emails.filter((x) => x !== e))}
             disabled={pending}
-            className="text-xs font-medium text-rose-600 hover:underline"
+            className="text-xs font-medium text-danger hover:underline"
             aria-label={`Remove ${e}`}
           >
             Remove
@@ -67,14 +67,14 @@ export function AltEmailsEditor({
             onChange={(ev) => setDraft(ev.target.value)}
             placeholder="Add another email (optional)"
             aria-label="Add another email"
-            className="h-8 w-56 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+            className="h-8 w-56 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30"
           />
-          <button type="submit" disabled={pending || !draft.trim()} className="text-xs font-medium text-indigo-600 hover:underline disabled:opacity-50">
+          <button type="submit" disabled={pending || !draft.trim()} className="text-xs font-medium text-primary-600 hover:underline disabled:opacity-50">
             {pending ? 'Saving…' : 'Add'}
           </button>
         </form>
       )}
-      {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+      {error && <p className="text-xs font-medium text-danger">{error}</p>}
     </div>
   );
 }

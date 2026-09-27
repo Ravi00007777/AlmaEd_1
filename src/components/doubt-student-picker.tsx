@@ -23,7 +23,7 @@ export function DoubtStudentPicker({
             href={`${basePath}?student=${student.id}`}
             className={cn(
               'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-              active ? 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200' : 'text-slate-600 hover:bg-slate-100',
+              active ? 'bg-primary-50 text-primary-700 ring-1 ring-inset ring-primary-200' : 'text-ink-muted hover:bg-surface-muted',
             )}
           >
             {student.name}

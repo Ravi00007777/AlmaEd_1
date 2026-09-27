@@ -67,8 +67,8 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
   return (
     <div className="flex flex-col gap-4">
       {/* Preview section: the photo shown large right here on the page. */}
-      <section className="flex flex-col items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <p className="text-sm font-medium text-slate-900">
+      <section className="flex flex-col items-start gap-3 rounded-xl border border-line bg-canvas p-4">
+        <p className="text-sm font-medium text-ink">
           {draft ? 'Preview (not saved yet)' : saved ? 'Your profile picture' : 'No profile picture yet'}
         </p>
         {shown ? (
@@ -77,11 +77,11 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
         ) : (
           <Avatar name={name} className="h-64 w-64 max-w-full rounded-xl text-6xl" />
         )}
-        <div className="flex items-center gap-3 text-sm text-slate-500">
+        <div className="flex items-center gap-3 text-sm text-ink-subtle">
           <span>How it looks next to your name:</span>
           <Avatar name={name} image={shown} className="h-8 w-8" />
         </div>
-        {draft && <p className="text-sm text-slate-500">This is how it will look. Save it, or pick another.</p>}
+        {draft && <p className="text-sm text-ink-subtle">This is how it will look. Save it, or pick another.</p>}
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -91,7 +91,7 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
               type="button"
               onClick={save}
               disabled={pending}
-              className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+              className="rounded-md bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60"
             >
               {pending ? 'Saving…' : 'Save photo'}
             </button>
@@ -99,19 +99,19 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
               type="button"
               onClick={discardDraft}
               disabled={pending}
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+              className="rounded-md px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-muted"
             >
               Cancel
             </button>
           </>
         ) : (
-          <label className="cursor-pointer rounded-md bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
+          <label className="cursor-pointer rounded-md bg-primary-50 px-3 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100">
             {saved ? 'Change photo' : 'Upload photo'}
             <input type="file" accept="image/*" className="sr-only" onChange={onPick} />
           </label>
         )}
       </div>
-      {error && <p className="text-sm font-medium text-rose-600">{error}</p>}
+      {error && <p className="text-sm font-medium text-danger">{error}</p>}
     </div>
   );
 }
