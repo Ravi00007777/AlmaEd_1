@@ -46,14 +46,14 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-canvas p-6">
       <Link href="/" className="mb-6">
         <Logo tagline className="text-2xl" />
       </Link>
       <Card className="w-full max-w-sm">
         <CardContent className="flex flex-col gap-4">
-          <h1 className="text-xl font-semibold text-slate-900">Log in</h1>
-          {notice && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-ink">Log in</h1>
+          {notice && <p className="rounded-md bg-success-soft px-3 py-2 text-sm text-success">{notice}</p>}
           <form action={handleSubmit} className="flex flex-col gap-3">
             <Field label="Email">
               <Input name="email" type="email" required autoComplete="email" />
@@ -63,20 +63,20 @@ export default function LoginPage() {
             </Field>
             <ErrorText>{error}</ErrorText>
             <SubmitButton>{loading ? 'Logging in...' : 'Log in'}</SubmitButton>
-            <Link href="/forgot-password" className="text-center text-sm font-medium text-indigo-600 hover:text-indigo-700">
+            <Link href="/forgot-password" className="text-center text-sm font-medium text-primary-600 hover:text-primary-700">
               Forgot password?
             </Link>
           </form>
 
-          <div className="flex items-center gap-3 text-xs text-slate-400">
-            <div className="h-px flex-1 bg-slate-200" />
+          <div className="flex items-center gap-3 text-xs text-ink-subtle">
+            <div className="h-px flex-1 bg-line" />
             or, students and admin
-            <div className="h-px flex-1 bg-slate-200" />
+            <div className="h-px flex-1 bg-line" />
           </div>
 
           <button
             onClick={() => signIn('google', { callbackUrl: '/' })}
-            className="flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+            className="flex items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink-muted shadow-sm transition-colors hover:bg-canvas"
           >
             <GoogleLogoIcon className="h-4 w-4" />
             Continue with Google

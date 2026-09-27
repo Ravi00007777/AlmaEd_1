@@ -24,15 +24,15 @@ const features = [
 
 export default function HomePage() {
   return (
-    <main className="flex min-h-screen flex-col items-center bg-gradient-to-b from-indigo-50 via-slate-50 to-slate-50 px-6 py-20">
+    <main className="flex min-h-screen flex-col items-center bg-gradient-to-b from-primary-50 via-slate-50 to-canvas px-6 py-20">
       <div className="flex max-w-2xl flex-col items-center gap-6 text-center">
-        <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
+        <span className="rounded-full bg-primary-100 px-3 py-1 text-xs font-semibold text-primary-700">
           For teachers, students & parents
         </span>
         <h1 className="text-4xl sm:text-5xl">
           <Logo tagline />
         </h1>
-        <p className="max-w-md text-lg text-slate-600">
+        <p className="max-w-md text-lg text-ink-muted">
           One dashboard for scheduled classes, assignments, and tests — no more juggling links.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -40,16 +40,16 @@ export default function HomePage() {
             Log in
           </Link>
         </div>
-        <p className="text-sm text-slate-500">Accounts are added by your school admin — no public sign-up.</p>
+        <p className="text-sm text-ink-subtle">Accounts are added by your school admin — no public sign-up.</p>
       </div>
 
       <div className="mt-16 grid w-full max-w-4xl grid-cols-1 gap-4 sm:grid-cols-3">
         {features.map((feature) => (
           <Card key={feature.title}>
             <CardContent className="flex flex-col items-center gap-2 text-center">
-              <feature.icon className="h-8 w-8 text-indigo-600" />
-              <p className="font-semibold text-slate-900">{feature.title}</p>
-              <p className="text-sm text-slate-500">{feature.description}</p>
+              <feature.icon className="h-8 w-8 text-primary-600" />
+              <p className="font-semibold text-ink">{feature.title}</p>
+              <p className="text-sm text-ink-subtle">{feature.description}</p>
             </CardContent>
           </Card>
         ))}

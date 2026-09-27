@@ -18,13 +18,13 @@ export default function ResetPasswordPage() {
   }, []);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-canvas p-6">
       <Link href="/" className="mb-6">
         <Logo tagline className="text-2xl" />
       </Link>
       <Card className="w-full max-w-sm">
         <CardContent className="flex flex-col gap-4">
-          <h1 className="text-xl font-semibold text-slate-900">Choose a new password</h1>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-ink">Choose a new password</h1>
           <form action={formAction} className="flex flex-col gap-3">
             <input type="hidden" name="token" value={token} />
             <Field label="New password">
@@ -36,7 +36,7 @@ export default function ResetPasswordPage() {
             <ErrorText>{state?.error}</ErrorText>
             <SubmitButton>Save new password</SubmitButton>
           </form>
-          <Link href="/forgot-password" className="text-center text-sm font-medium text-indigo-600 hover:text-indigo-700">
+          <Link href="/forgot-password" className="text-center text-sm font-medium text-primary-600 hover:text-primary-700">
             Link not working? Get a new one
           </Link>
         </CardContent>

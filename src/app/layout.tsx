@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={manrope.variable}>
-      <body className="min-h-screen bg-slate-50 font-[family-name:var(--font-sans)] text-slate-900 antialiased">
+      <body className="min-h-screen bg-canvas font-[family-name:var(--font-sans)] text-ink antialiased">
         {children}
       </body>
     </html>
