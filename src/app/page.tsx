@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { auth } from '@/lib/auth';
 import { buttonVariants } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import {
@@ -12,8 +13,8 @@ import {
   VideoIcon,
 } from '@/components/ui/icons';
 
-// Public home page for anyone not logged in (the middleware sends logged-in users to their
-// dashboard). Everything here describes what the platform actually does.
+// Public home page. Logged-in users can open it too (the dashboard logo links here), and get
+// "Go to dashboard" instead of "Log in". Everything here describes what the platform actually does.
 
 const steps = [
   {
@@ -51,10 +52,14 @@ const chat = [
   { from: 'Teacher', text: 'Great question! We’ll start today’s class with it.', own: false, tone: 'teacher' },
 ] as const;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const session = await auth();
+  // /dashboard forwards to the user's own dashboard (see middleware).
+  const cta = session ? { href: '/dashboard', label: 'Go to dashboard' } : { href: '/login', label: 'Log in' };
+
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      {/* Top bar: logo left, Log in top right */}
+      {/* Top bar: logo left, Log in (or Go to dashboard) top right */}
       <header className="sticky top-0 z-40 border-b border-line/80 bg-surface/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="rounded-md" aria-label="AlmaEd home">
@@ -70,8 +75,8 @@ export default function HomePage() {
             <a href="#parents" className="hidden rounded-md px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink md:inline-block">
               For parents
             </a>
-            <Link href="/login" className={buttonVariants({ size: 'md', className: 'ml-1' })}>
-              Log in
+            <Link href={cta.href} className={buttonVariants({ size: 'md', className: 'ml-1' })}>
+              {cta.label}
             </Link>
           </nav>
         </div>
@@ -99,8 +104,8 @@ export default function HomePage() {
                 reminders and assignments flowing on WhatsApp, where students already are.
               </p>
               <div className="flex flex-wrap items-center gap-3">
-                <Link href="/login" className={buttonVariants({ size: 'lg' })}>
-                  Log in
+                <Link href={cta.href} className={buttonVariants({ size: 'lg' })}>
+                  {cta.label}
                 </Link>
                 <a href="#how-it-works" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
                   See how it works
@@ -238,13 +243,13 @@ export default function HomePage() {
               Already learning with AlmaEd?
             </h2>
             <p className="max-w-xl text-primary-100">
-              Log in to see your classes, join with one tap and keep your assignments in one place.
+              See your classes, join with one tap and keep your assignments in one place.
             </p>
             <Link
-              href="/login"
+              href={cta.href}
               className="inline-flex h-11 items-center justify-center rounded-md bg-white px-6 text-base font-semibold text-primary-700 shadow-sm transition-colors duration-200 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-700"
             >
-              Log in
+              {cta.label}
             </Link>
             <p className="text-sm text-primary-200">New here? Accounts are created by the AlmaEd team when you enrol.</p>
           </div>

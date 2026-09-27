@@ -42,7 +42,7 @@ export default function LoginPage() {
       return;
     }
 
-    window.location.href = '/';
+    window.location.href = '/dashboard';
   }
 
   return (
@@ -75,7 +75,7 @@ export default function LoginPage() {
           </div>
 
           <button
-            onClick={() => signIn('google', { callbackUrl: '/' })}
+            onClick={() => signIn('google', { callbackUrl: '/dashboard' })}
             className="flex items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink-muted shadow-sm transition-colors hover:bg-canvas"
           >
             <GoogleLogoIcon className="h-4 w-4" />

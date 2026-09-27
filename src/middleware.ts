@@ -18,10 +18,10 @@ export default auth((req) => {
   const role = req.auth?.user?.role;
 
   const isPublicRoute = publicRoutes.includes(nextUrl.pathname);
-  // '/' included here too: a logged-in user has no reason to see the
-  // marketing landing page — send them straight to their dashboard.
+  // The home page stays open to logged-in users too (the dashboard logo links to it).
+  // /dashboard is where login lands: it forwards to the user's own dashboard.
   const isRouteToLeaveOnLogin =
-    nextUrl.pathname === '/' || nextUrl.pathname === '/login' || nextUrl.pathname === '/register';
+    nextUrl.pathname === '/dashboard' || nextUrl.pathname === '/login' || nextUrl.pathname === '/register';
 
   if (!isLoggedIn && !isPublicRoute) {
     return NextResponse.redirect(new URL('/login', nextUrl));
