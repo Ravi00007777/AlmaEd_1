@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { AddClassForm } from './add-class-form';
 import { ExistingGroupForm } from './existing-group-form';
 import { GroupLinksForm } from './group-links-form';
+import { RenameBatchForm } from './rename-batch-form';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
 import { removeWeeklySlot, updateClassTopic } from '../actions';
@@ -85,7 +86,7 @@ export default async function BatchDetailPage({
       <Card>
         <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-ink">{batch.name}</h1>
+            <RenameBatchForm batchId={batch.id} name={batch.name} />
             <p className="mt-1 text-sm text-ink-subtle">
               Teacher: {batch.teacher.name} · {batch.scheduleNote ?? 'No schedule note'}
             </p>

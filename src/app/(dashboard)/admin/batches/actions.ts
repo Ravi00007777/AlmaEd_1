@@ -119,6 +119,27 @@ export async function linkStudentGroup(_: unknown, formData: FormData) {
   return { error: undefined, saved: true };
 }
 
+/**
+ * Admin batch page: rename the batch. The relay (almaed repo) notices the name no longer matches
+ * WaConversation.groupName and renames the WhatsApp groups it made (never an existing group).
+ */
+export async function renameBatch(_: unknown, formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const name = String(formData.get('name') ?? '').trim();
+  if (!name) return { error: 'Name is required', saved: false };
+  // WhatsApp caps a group subject at 100 characters.
+  if (name.length > 100) return { error: 'Keep the name to 100 characters (WhatsApp group name limit).', saved: false };
+
+  const updated = await prisma.batch.updateMany({ where: { id: batchId }, data: { name } });
+  if (updated.count === 0) return { error: 'Batch not found.', saved: false };
+
+  revalidatePath('/admin/batches');
+  revalidatePath(`/admin/batches/${batchId}`);
+  revalidatePath('/teacher', 'layout');
+  revalidatePath('/student', 'layout');
+  return { error: undefined, saved: true };
+}
 
 const weeklySlotSchema = z.object({
   batchId: z.string().min(1),
