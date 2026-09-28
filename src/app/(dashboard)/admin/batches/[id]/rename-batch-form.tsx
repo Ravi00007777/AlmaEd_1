@@ -25,7 +25,7 @@ export function RenameBatchForm({ batchId, name }: { batchId: string; name: stri
         <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-primary-600 hover:underline">
           Edit name
         </button>
-        {state?.saved && <span className="text-xs text-success">Saved. WhatsApp group names update within a minute.</span>}
+        {state?.saved && <span className="text-xs text-success">Saved. WhatsApp groups are renamed one a minute; each student&rsquo;s status below shows progress.</span>}
       </div>
     );
   }

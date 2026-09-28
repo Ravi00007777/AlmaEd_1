@@ -60,6 +60,7 @@ export default async function BatchDetailPage({
           existingGroup: true,
           wantsNewGroup: true,
           note: true,
+          groupName: true,
         },
       })
     ).map((c) => [c.studentId, c]),
@@ -69,6 +70,10 @@ export default async function BatchDetailPage({
     if (c?.studentGroupInvite) return { text: 'Joining the existing WhatsApp group (within a minute)…', tone: 'text-warning' };
     if (c?.wantsNewGroup && !c.studentGroupJid && !c.note) {
       return { text: 'Creating the WhatsApp group (within a minute)…', tone: 'text-warning' };
+    }
+    // The relay renames one group a minute, so a big batch takes a while to catch up.
+    if (c?.studentGroupJid && !c.existingGroup && c.groupName !== batch.name) {
+      return { text: `Renaming the WhatsApp group to "${batch.name}"…`, tone: 'text-warning' };
     }
     if (c?.note) return { text: c.note, tone: 'text-warning' };
     if (c?.studentGroupJid) {
