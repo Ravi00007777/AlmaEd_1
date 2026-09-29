@@ -12,7 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ClassStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, UsersIcon, CalendarIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
-import { formatIstDay, formatIstTime } from '@/lib/ist';
+import { formatIstDay, formatIstTime, startOfTodayIst } from '@/lib/ist';
 
 export default async function TeacherBatchPage({
   params,
@@ -27,7 +27,7 @@ export default async function TeacherBatchPage({
     where: { id: params.id },
     include: {
       students: { include: { student: true } },
-      classes: { where: { scheduledAt: { gte: new Date(Date.now() - 7 * 24 * 3600e3) } }, orderBy: { scheduledAt: 'asc' } },
+      classes: { where: { scheduledAt: { gte: startOfTodayIst() } }, orderBy: { scheduledAt: 'asc' } },
       resources: { orderBy: { createdAt: 'desc' }, take: 20 },
     },
   });
@@ -97,7 +97,7 @@ export default async function TeacherBatchPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Upcoming and past classes</CardTitle>
+          <CardTitle>Upcoming classes</CardTitle>
         </CardHeader>
         <CardContent>
           {batch.classes.length === 0 ? (

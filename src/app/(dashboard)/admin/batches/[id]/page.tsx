@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { startOfTodayIst } from '@/lib/ist';
 import { AddClassForm } from './add-class-form';
 import { ExistingGroupForm } from './existing-group-form';
 import { GroupLinksForm } from './group-links-form';
@@ -39,9 +40,8 @@ export default async function BatchDetailPage({
     include: {
       teacher: true,
       students: { include: { student: true } },
-      // From a week ago onward, earliest first: a term synced from a sheet is dozens of classes,
-      // and the ones that matter are the next few, not the last few.
-      classes: { where: { scheduledAt: { gte: new Date(Date.now() - 7 * 24 * 3600e3) } }, orderBy: { scheduledAt: 'asc' } },
+      // From today (IST) to the end of the course, earliest first: past classes are done with.
+      classes: { where: { scheduledAt: { gte: startOfTodayIst() } }, orderBy: { scheduledAt: 'asc' } },
       weeklySlots: { orderBy: [{ weekday: 'asc' }, { time: 'asc' }] },
       resources: { orderBy: { createdAt: 'desc' }, take: 20 },
     },
