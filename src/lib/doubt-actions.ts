@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { supabaseAdmin, RESOURCES_BUCKET } from '@/lib/supabase';
 import { createDoubtMessage } from '@/lib/doubts';
-import { containsContactInfo } from '@/lib/contact-filter';
+import { containsContactInfo, containsPaymentTalk } from '@/lib/contact-filter';
 import { withoutDriveLinks } from '@/lib/drive-link';
 import { revalidatePath } from 'next/cache';
 
@@ -36,6 +36,9 @@ export async function postDoubtMessage(_: unknown, formData: FormData) {
 
   if (body && containsContactInfo(withoutDriveLinks(body))) {
     return { error: 'Message blocked: please keep contact details (email, phone) off the platform.' };
+  }
+  if (body && containsPaymentTalk(body)) {
+    return { error: 'Message blocked: fees and payments are handled by the AlmaEd team, not in doubt chat.' };
   }
 
   if (session.user.role === 'STUDENT') {
