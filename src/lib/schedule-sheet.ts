@@ -1,5 +1,10 @@
 // A batch's class plan kept in a Google Sheet: one row per class with Date, Time, Topic and
 // Meet link (IST). Pure parsing, so it can be tested without the network.
+//
+// Sheets made for parents carry more than classes: a block of details above the table, and
+// assignment and test rows mixed in. So the header row is looked for rather than assumed to be
+// row 1, "Task Description" counts as the topic, and when there is a "Task Type" column only its
+// "Class" and "Revision" rows are classes.
 
 const IST_MS = 330 * 60 * 1000;
 
@@ -43,7 +48,9 @@ function parseDate(s: string): [number, number, number] | null {
 }
 
 function parseTime(s: string): [number, number] | null {
-  const m = s.trim().toLowerCase().match(/^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/);
+  // "7:00 PM - 8:00 PM" is a class slot: it starts at the first time.
+  const start = s.split(/\s*(?:[-–—]|\bto\b)\s*/i)[0] ?? '';
+  const m = start.trim().toLowerCase().match(/^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/);
   if (!m) return null;
   let h = +m[1]!;
   const min = m[2] ? +m[2] : 0;
@@ -61,33 +68,42 @@ export type SheetError = { row: number; message: string };
 
 /** Classes from the sheet's CSV. The header row names the columns (Date, Time, Topic, Meet link). */
 export function parseSchedule(csv: string): { classes: SheetClass[]; errors: SheetError[] } {
-  const [header, ...rows] = parseCsv(csv);
-  const col = (name: string) => (header ?? []).findIndex((h) => h.trim().toLowerCase().startsWith(name));
-  const [iDate, iTime, iTopic] = [col('date'), col('time'), col('topic')];
-  const iLink = col('meet') >= 0 ? col('meet') : col('link');
-  if (iDate < 0 || iTime < 0) {
-    return { classes: [], errors: [{ row: 1, message: 'The first row must have "Date" and "Time" columns (and "Topic").' }] };
+  const all = parseCsv(csv);
+  const named = (cells: string[], name: string) => cells.findIndex((h) => h.trim().toLowerCase().startsWith(name));
+  const at = all.findIndex((cells) => named(cells, 'date') >= 0 && named(cells, 'time') >= 0);
+  if (at < 0) {
+    return { classes: [], errors: [{ row: 1, message: 'No header row with "Date" and "Time" columns (and "Topic").' }] };
   }
+  const header = all[at]!;
+  const rows = all.slice(at + 1);
+  const col = (name: string) => named(header, name);
+  const firstOf = (...names: string[]) => names.map(col).find((i) => i >= 0) ?? -1;
+  const [iDate, iTime] = [col('date'), col('time')];
+  const iTopic = firstOf('topic', 'task description', 'description');
+  const iLink = firstOf('meet', 'link');
+  const iType = firstOf('task type', 'type');
 
   const classes: SheetClass[] = [];
   const errors: SheetError[] = [];
   rows.forEach((cells, i) => {
-    const row = i + 2; // as the sheet numbers it
+    const row = at + i + 2; // as the sheet numbers it
     const cell = (i: number) => (i >= 0 ? cells[i]?.trim() ?? '' : '');
     const [date, time, topic, link] = [cell(iDate), cell(iTime), cell(iTopic), cell(iLink)];
     if (!date && !time && !topic && !link) return; // blank row
+    // Classes and revision sessions are taught live; assignment and test rows are not classes.
+    if (iType >= 0 && !['class', 'revision'].includes(cell(iType).toLowerCase())) return;
     const d = parseDate(date);
     const t = parseTime(time);
     if (!d) return errors.push({ row, message: `"${date}" is not a date (use DD/MM/YYYY)` });
     if (!t) return errors.push({ row, message: `"${time}" is not a time (use 17:30 or 5:30 PM)` });
-    const at = Date.UTC(d[0], d[1] - 1, d[2], t[0], t[1]) - IST_MS;
-    const check = new Date(at + IST_MS);
+    const when = Date.UTC(d[0], d[1] - 1, d[2], t[0], t[1]) - IST_MS;
+    const check = new Date(when + IST_MS);
     if (check.getUTCDate() !== d[2] || check.getUTCMonth() !== d[1] - 1) {
       return errors.push({ row, message: `"${date}" is not a real date` });
     }
     // https only: the link becomes an href on the site.
     if (link && !/^https:\/\/\S+$/.test(link)) return errors.push({ row, message: `"${link}" is not a https:// link` });
-    classes.push({ scheduledAt: new Date(at), topic, meetLink: link || null });
+    classes.push({ scheduledAt: new Date(when), topic, meetLink: link || null });
   });
   return { classes, errors };
 }

@@ -34,7 +34,9 @@ export function SheetSyncForm({ batchId, sheetLink }: { batchId: string; sheetLi
         <div className="rounded-md bg-canvas p-3 text-sm text-ink-muted">
           <p>
             <strong>{state.added}</strong> classes added, <strong>{state.updated}</strong> classes updated
+            {state.removed ? `, ${state.removed} classes not in the sheet removed` : ''}
             {state.skippedPast ? `, ${state.skippedPast} past rows skipped` : ''}.
+            {state.keptBecauseOfErrors && ' Nothing was removed, because some rows could not be read (below).'}
           </p>
           {state.rowErrors && state.rowErrors.length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-xs text-danger">

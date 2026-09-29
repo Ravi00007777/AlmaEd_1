@@ -327,14 +327,18 @@ export type SheetSyncResult = {
   added?: number;
   updated?: number; // classes whose topic or Meet link changed
   skippedPast?: number;
+  removed?: number; // upcoming classes that were not in the sheet
+  keptBecauseOfErrors?: boolean; // nothing removed: some rows could not be read
   rowErrors?: { row: number; message: string }[];
 };
 
 /**
- * Admin: read the batch's Google Sheet (Date, Time, Topic) and bring its classes in line.
+ * Admin: read the batch's Google Sheet (Date, Time, Topic) and make its upcoming classes match.
  * A row at the same time as an existing class (weekly or not) sets that class's topic; any
- * other future row becomes a class. Rows in the past are skipped, nothing is deleted, and no
- * per-class email goes out: a whole term at once would flood everyone's inbox.
+ * other future row becomes a class; an upcoming scheduled class the sheet no longer has is
+ * removed. Past, cancelled and weekly-slot classes are never removed, and nothing is removed
+ * when rows could not be read or the sheet has no classes, so a broken sheet can't wipe the
+ * schedule. No per-class email goes out: a whole term at once would flood everyone's inbox.
  */
 export async function syncScheduleSheet(_: unknown, formData: FormData): Promise<SheetSyncResult> {
   await requireAdmin();
@@ -373,8 +377,21 @@ export async function syncScheduleSheet(_: unknown, formData: FormData): Promise
     }
   }
 
+  let removed = 0;
+  const keptBecauseOfErrors = errors.length > 0;
+  if (!keptBecauseOfErrors && classes.length > 0) {
+    ({ count: removed } = await prisma.class.deleteMany({
+      where: {
+        batchId,
+        status: 'SCHEDULED',
+        slotId: null,
+        scheduledAt: { gt: new Date(now), notIn: classes.map((c) => c.scheduledAt) },
+      },
+    }));
+  }
+
   revalidatePath(`/admin/batches/${batchId}`);
-  return { added, updated, skippedPast, rowErrors: errors.slice(0, 10) };
+  return { added, updated, skippedPast, removed, keptBecauseOfErrors, rowErrors: errors.slice(0, 10) };
 }
 
 const cancelClassSchema = z.object({
