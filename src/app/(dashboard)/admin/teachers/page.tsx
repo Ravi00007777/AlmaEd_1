@@ -16,7 +16,7 @@ export default async function TeachersPage() {
   const allTeachers = await prisma.user.findMany({
     where: { role: 'TEACHER' },
     orderBy: { createdAt: 'desc' },
-    include: { _count: { select: { teachingBatches: true } } },
+    include: { _count: { select: { teachingBatches: { where: { archivedAt: null } } } } },
   });
 
   const inactiveIds = await getInactiveUserIds(allTeachers.map((t) => t.id));

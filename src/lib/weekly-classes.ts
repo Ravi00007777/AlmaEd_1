@@ -7,7 +7,10 @@ import { weeklyOccurrences } from '@/lib/weekly-occurrences';
  * it is, because (slotId, scheduledAt) is unique. Returns how many classes were added.
  */
 export async function topUpWeeklyClasses(batchId?: string): Promise<number> {
-  const slots = await prisma.weeklySlot.findMany({ where: batchId ? { batchId } : {} });
+  // A removed (archived) batch gets no new classes.
+  const slots = await prisma.weeklySlot.findMany({
+    where: { ...(batchId ? { batchId } : {}), batch: { archivedAt: null } },
+  });
   const now = new Date();
   const rows = slots.flatMap((slot) =>
     weeklyOccurrences(slot.weekday, slot.time, now).map((scheduledAt) => ({

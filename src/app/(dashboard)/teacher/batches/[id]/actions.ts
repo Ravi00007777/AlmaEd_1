@@ -36,7 +36,7 @@ export async function uploadResource(_: unknown, formData: FormData) {
   }
 
   const batch = await prisma.batch.findUnique({ where: { id: parsed.data.batchId } });
-  if (!batch || batch.teacherId !== session.user.id) {
+  if (!batch || batch.archivedAt || batch.teacherId !== session.user.id) {
     return { error: 'Not authorized for this batch.' };
   }
 

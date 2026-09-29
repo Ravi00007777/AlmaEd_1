@@ -26,6 +26,7 @@ export async function GET(request: Request) {
       status: 'SCHEDULED',
       scheduledAt: { gte: now, lte: soon },
       reminderSentAt: null,
+      batch: { archivedAt: null },
     },
     include: {
       batch: {

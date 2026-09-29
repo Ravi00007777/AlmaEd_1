@@ -9,6 +9,7 @@ import { PlusIcon, BookOpenIcon, UsersIcon } from '@/components/ui/icons';
 
 export default async function BatchesPage() {
   const batches = await prisma.batch.findMany({
+    where: { archivedAt: null },
     orderBy: { createdAt: 'desc' },
     include: { teacher: true, _count: { select: { students: true } } },
   });

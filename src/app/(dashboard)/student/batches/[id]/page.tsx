@@ -29,7 +29,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
     },
   });
 
-  if (!membership) notFound();
+  if (!membership || membership.batch.archivedAt) notFound();
   const { batch } = membership;
 
   const resources = await attachResourceDueDates(batch.resources);

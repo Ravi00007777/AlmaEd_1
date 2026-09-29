@@ -17,7 +17,7 @@ export default async function StudentsPage() {
   const allStudents = await prisma.user.findMany({
     where: { role: 'STUDENT' },
     orderBy: { createdAt: 'desc' },
-    include: { _count: { select: { batchMemberships: true } } },
+    include: { _count: { select: { batchMemberships: { where: { batch: { archivedAt: null } } } } } },
   });
 
   const inactiveIds = await getInactiveUserIds(allStudents.map((s) => s.id));

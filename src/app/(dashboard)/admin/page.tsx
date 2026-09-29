@@ -9,7 +9,7 @@ export default async function AdminHomePage() {
   const [allTeacherIds, allStudentIds, batchCount, pendingPayments] = await Promise.all([
     prisma.user.findMany({ where: { role: 'TEACHER' }, select: { id: true } }),
     prisma.user.findMany({ where: { role: 'STUDENT' }, select: { id: true } }),
-    prisma.batch.count(),
+    prisma.batch.count({ where: { archivedAt: null } }),
     prisma.payment.count({ where: { status: 'PENDING' } }),
   ]);
 

@@ -141,6 +141,31 @@ export async function renameBatch(_: unknown, formData: FormData) {
   return { error: undefined, saved: true };
 }
 
+/**
+ * Admin batch page: remove the batch. It is archived, not deleted (hidden everywhere, data kept),
+ * and its students' WhatsApp groups are flagged for the relay to empty and leave.
+ */
+export async function removeBatch(formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const batch = await prisma.batch.findUnique({
+    where: { id: batchId },
+    select: { teacherId: true, students: { select: { studentId: true } } },
+  });
+  if (!batch) return;
+  await prisma.$transaction([
+    prisma.batch.update({ where: { id: batchId }, data: { archivedAt: new Date() } }),
+    prisma.waConversation.updateMany({
+      where: { teacherId: batch.teacherId, studentId: { in: batch.students.map((s) => s.studentId) } },
+      data: { removeGroup: true },
+    }),
+  ]);
+  revalidatePath('/admin', 'layout');
+  revalidatePath('/teacher', 'layout');
+  revalidatePath('/student', 'layout');
+  redirect('/admin/batches');
+}
+
 const weeklySlotSchema = z.object({
   batchId: z.string().min(1),
   weekday: z.coerce.number().int().min(0).max(6),

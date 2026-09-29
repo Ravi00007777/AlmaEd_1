@@ -13,7 +13,7 @@ export default async function StudentHomePage() {
   const studentId = session!.user.id;
 
   const memberships = await prisma.batchStudent.findMany({
-    where: { studentId },
+    where: { studentId, batch: { archivedAt: null } },
     include: {
       batch: {
         include: {

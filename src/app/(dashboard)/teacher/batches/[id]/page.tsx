@@ -32,7 +32,7 @@ export default async function TeacherBatchPage({
     },
   });
 
-  if (!batch || batch.teacherId !== session?.user.id) notFound();
+  if (!batch || batch.archivedAt || batch.teacherId !== session?.user.id) notFound();
 
   const resources = await attachResourceDueDates(batch.resources);
 

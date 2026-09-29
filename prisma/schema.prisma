@@ -96,6 +96,9 @@ model Batch {
   driveLink    String?
   // Google Sheet (Date, Time, Topic) that admin syncs this batch's classes from.
   scheduleSheetLink String?
+  // Set when admin removes the batch: it is hidden everywhere (lists, pages, reminders, the
+  // WhatsApp relay) but nothing is deleted, so it can be restored by clearing this.
+  archivedAt   DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -301,6 +304,9 @@ model WaConversation {
   // The parent number the relay last added to the student group, so a new or changed parent
   // number on the site is added once (and a replaced one removed).
   parentJidAdded  String?
+  // Admin removed the batch: the relay empties the group (removes the student and parent; a
+  // family's own linked group is only left) and leaves it, then clears the group ids and this.
+  removeGroup     Boolean  @default(false)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

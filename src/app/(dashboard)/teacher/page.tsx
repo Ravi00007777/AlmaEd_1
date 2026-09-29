@@ -13,7 +13,7 @@ export default async function TeacherHomePage() {
   const teacherId = session!.user.id;
 
   const batches = await prisma.batch.findMany({
-    where: { teacherId },
+    where: { teacherId, archivedAt: null },
     include: {
       students: true,
       classes: {

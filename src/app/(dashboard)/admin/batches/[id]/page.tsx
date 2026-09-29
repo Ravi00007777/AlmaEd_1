@@ -4,6 +4,7 @@ import { AddClassForm } from './add-class-form';
 import { ExistingGroupForm } from './existing-group-form';
 import { GroupLinksForm } from './group-links-form';
 import { RenameBatchForm } from './rename-batch-form';
+import { RemoveBatchButton } from './remove-batch-button';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
 import { removeWeeklySlot, updateClassTopic } from '../actions';
@@ -44,7 +45,7 @@ export default async function BatchDetailPage({
     },
   });
 
-  if (!batch) notFound();
+  if (!batch || batch.archivedAt) notFound();
 
   const resources = await attachResourceDueDates(batch.resources);
 
@@ -106,6 +107,9 @@ export default async function BatchDetailPage({
             Open Meet link
             <ExternalLinkIcon className="h-3.5 w-3.5" />
           </a>
+        </CardContent>
+        <CardContent className="flex justify-end border-t border-line pt-4">
+          <RemoveBatchButton batchId={batch.id} />
         </CardContent>
       </Card>
 

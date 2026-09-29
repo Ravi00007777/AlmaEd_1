@@ -47,11 +47,12 @@ export async function postDoubtMessage(_: unknown, formData: FormData) {
     }
     const membership = await prisma.batchStudent.findUnique({
       where: { batchId_studentId: { batchId, studentId } },
+      include: { batch: { select: { archivedAt: true } } },
     });
-    if (!membership) return { error: 'Not authorized for this batch.' };
+    if (!membership || membership.batch.archivedAt) return { error: 'Not authorized for this batch.' };
   } else {
     const batch = await prisma.batch.findUnique({ where: { id: batchId } });
-    if (!batch || batch.teacherId !== session.user.id) {
+    if (!batch || batch.archivedAt || batch.teacherId !== session.user.id) {
       return { error: 'Not authorized for this batch.' };
     }
     const membership = await prisma.batchStudent.findUnique({
