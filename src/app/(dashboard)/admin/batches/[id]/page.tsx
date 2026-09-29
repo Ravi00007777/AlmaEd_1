@@ -242,46 +242,49 @@ export default async function BatchDetailPage({
           ) : (
             <ul className="flex flex-col divide-y divide-line">
               {batch.classes.map((cls) => (
-                <li key={cls.id} className="flex items-center justify-between py-2.5 text-sm">
-                  <div className="flex items-center gap-3">
-                    <span className="text-ink-muted">
-                      {new Date(cls.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
-                    </span>
-                    <span className="text-xs text-ink-subtle">{cls.slotId ? 'Weekly' : 'One-off'}</span>
-                    {/* Admin can move any class, and set or fix its topic and Meet link, by hand. */}
-                    <form action={updateClassTopic} className="flex flex-wrap items-center gap-1">
-                      <input type="hidden" name="classId" value={cls.id} />
-                      <input
-                        name="scheduledAt"
-                        type="datetime-local"
-                        // IST wall-clock time, which is what datetime-local shows and admins mean.
-                        defaultValue={new Date(new Date(cls.scheduledAt).getTime() + 330 * 60000).toISOString().slice(0, 16)}
-                        aria-label="Class date and time (IST)"
-                        className="h-7 w-44 rounded border border-line px-2 text-xs text-ink-muted focus:border-primary-500 focus:outline-none"
-                      />
-                      <input
-                        name="topic"
-                        defaultValue={cls.topic ?? ''}
-                        placeholder="Topic"
-                        aria-label="Class topic"
-                        maxLength={200}
-                        className="h-7 w-44 rounded border border-line px-2 text-xs text-ink-muted placeholder:text-ink-subtle focus:border-primary-500 focus:outline-none"
-                      />
-                      <input
-                        name="meetLink"
-                        type="url"
-                        defaultValue={cls.meetLink ?? ''}
-                        placeholder="Meet link (blank = batch link)"
-                        aria-label="Class Meet link"
-                        className="h-7 w-56 rounded border border-line px-2 text-xs text-ink-muted placeholder:text-ink-subtle focus:border-primary-500 focus:outline-none"
-                      />
-                      <button type="submit" className="text-xs font-medium text-primary-600 hover:underline">
-                        Save
-                      </button>
-                    </form>
-                    <ClassStatusBadge status={cls.status} />
+                // Two lines, so the edit form always has the full width and its Save never gets pushed out.
+                <li key={cls.id} className="flex flex-col gap-2 py-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-medium text-ink">
+                        {new Date(cls.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+                      </span>
+                      <span className="text-xs text-ink-subtle">{cls.slotId ? 'Weekly' : 'One-off'}</span>
+                      <ClassStatusBadge status={cls.status} />
+                    </div>
+                    {cls.status === 'SCHEDULED' && <CancelClassButton classId={cls.id} batchId={batch.id} />}
                   </div>
-                  {cls.status === 'SCHEDULED' && <CancelClassButton classId={cls.id} batchId={batch.id} />}
+                  {/* Admin can move any class, and set or fix its topic and Meet link, by hand. */}
+                  <form action={updateClassTopic} className="grid gap-2 sm:grid-cols-[11rem_1fr_1fr_auto] sm:items-center">
+                    <input type="hidden" name="classId" value={cls.id} />
+                    <input
+                      name="scheduledAt"
+                      type="datetime-local"
+                      // IST wall-clock time, which is what datetime-local shows and admins mean.
+                      defaultValue={new Date(new Date(cls.scheduledAt).getTime() + 330 * 60000).toISOString().slice(0, 16)}
+                      aria-label="Class date and time (IST)"
+                      className="h-8 rounded border border-line px-2 text-xs text-ink focus:border-primary-500 focus:outline-none"
+                    />
+                    <input
+                      name="topic"
+                      defaultValue={cls.topic ?? ''}
+                      placeholder="Topic"
+                      aria-label="Class topic"
+                      maxLength={200}
+                      className="h-8 rounded border border-line px-2 text-xs text-ink focus:border-primary-500 focus:outline-none placeholder:text-ink-subtle"
+                    />
+                    <input
+                      name="meetLink"
+                      type="url"
+                      defaultValue={cls.meetLink ?? ''}
+                      placeholder="Meet link (blank = batch link)"
+                      aria-label="Class Meet link"
+                      className="h-8 rounded border border-line px-2 text-xs text-ink focus:border-primary-500 focus:outline-none placeholder:text-ink-subtle"
+                    />
+                    <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                      Save
+                    </button>
+                  </form>
                 </li>
               ))}
             </ul>
