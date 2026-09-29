@@ -247,9 +247,17 @@ export default async function BatchDetailPage({
                       {new Date(cls.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
                     </span>
                     <span className="text-xs text-ink-subtle">{cls.slotId ? 'Weekly' : 'One-off'}</span>
-                    {/* Admin can set or fix any class's topic by hand. */}
-                    <form action={updateClassTopic} className="flex items-center gap-1">
+                    {/* Admin can move any class, and set or fix its topic and Meet link, by hand. */}
+                    <form action={updateClassTopic} className="flex flex-wrap items-center gap-1">
                       <input type="hidden" name="classId" value={cls.id} />
+                      <input
+                        name="scheduledAt"
+                        type="datetime-local"
+                        // IST wall-clock time, which is what datetime-local shows and admins mean.
+                        defaultValue={new Date(new Date(cls.scheduledAt).getTime() + 330 * 60000).toISOString().slice(0, 16)}
+                        aria-label="Class date and time (IST)"
+                        className="h-7 w-44 rounded border border-line px-2 text-xs text-ink-muted focus:border-primary-500 focus:outline-none"
+                      />
                       <input
                         name="topic"
                         defaultValue={cls.topic ?? ''}

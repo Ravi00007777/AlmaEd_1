@@ -305,8 +305,9 @@ export async function addClass(_: unknown, formData: FormData) {
 }
 
 /**
- * Admin: set or clear the topic and own Meet link of one class (weekly, one-off or from the
- * sheet). An empty link means the class uses the batch's Meet link.
+ * Admin: edit one class (weekly, one-off or from the sheet): move it to another date and time,
+ * and set or clear its topic and own Meet link. An empty link means the batch's Meet link.
+ * A move emails the batch, as adding a class does.
  */
 export async function updateClassTopic(formData: FormData) {
   await requireAdmin();
@@ -314,11 +315,43 @@ export async function updateClassTopic(formData: FormData) {
   const topic = String(formData.get('topic') ?? '').trim().slice(0, 200);
   const link = String(formData.get('meetLink') ?? '').trim();
   if (link && !meetLinkSchema.safeParse(link).success) return; // https only, as everywhere
-  const cls = await prisma.class.update({
+  // datetime-local gives "2026-09-24T17:30" with no zone; admins mean IST.
+  const when = String(formData.get('scheduledAt') ?? '');
+  const movedTo = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when) ? new Date(`${when}:00+05:30`) : null;
+
+  const cls = await prisma.class.findUnique({
     where: { id: classId },
-    data: { topic: topic || null, meetLink: link || null },
-    select: { batchId: true },
+    select: { batchId: true, scheduledAt: true, slotId: true, status: true, batch: { select: { name: true } } },
   });
+  if (!cls) return;
+  const data = { topic: topic || null, meetLink: link || null };
+  const moved = movedTo && movedTo.getTime() !== cls.scheduledAt.getTime() ? movedTo : null;
+
+  if (!moved) {
+    await prisma.class.update({ where: { id: classId }, data });
+  } else if (cls.slotId) {
+    // A weekly class keeps its slot's time as cancelled, or the weekly top-up would bring it back;
+    // the moved class is a one-off at the new time.
+    await prisma.$transaction([
+      prisma.class.update({ where: { id: classId }, data: { status: 'CANCELLED' } }),
+      prisma.class.create({ data: { batchId: cls.batchId, scheduledAt: moved, ...data } }),
+    ]);
+  } else {
+    // Reminders were for the old time.
+    await prisma.class.update({
+      where: { id: classId },
+      data: { ...data, scheduledAt: moved, reminderSentAt: null, teacherWaRemindedAt: null },
+    });
+  }
+
+  if (moved && cls.status === 'SCHEDULED') {
+    await emailBatch(
+      cls.batchId,
+      `Class moved: ${cls.batch.name}, now ${ist(moved)} IST`,
+      `<p>The <strong>${cls.batch.name}</strong> class on ${ist(cls.scheduledAt)} IST has moved to <strong>${ist(moved)} IST</strong>.</p>
+       ${topic ? `<p>Topic: ${topic}</p>` : ''}`,
+    );
+  }
   revalidatePath(`/admin/batches/${cls.batchId}`);
 }
 
