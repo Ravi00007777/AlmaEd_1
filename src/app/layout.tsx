@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swa
 
 export const metadata: Metadata = {
   title: 'AlmaEd',
-  description: 'Connecting teachers and learners.',
+  description: 'One-on-one coaching by IITians and Ivy League students.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
