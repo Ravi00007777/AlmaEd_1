@@ -37,7 +37,7 @@ export async function postDoubtMessage(_: unknown, formData: FormData) {
   if (body && containsContactInfo(withoutDriveLinks(body))) {
     return { error: 'Message blocked: please keep contact details (email, phone) off the platform.' };
   }
-  if (body && containsPaymentTalk(body)) {
+  if (body && containsPaymentTalk(body, { strict: session.user.role === 'TEACHER' })) {
     return { error: 'Message blocked: fees and payments are handled by the AlmaEd team, not in doubt chat.' };
   }
 
