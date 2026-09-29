@@ -1,5 +1,7 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
+import heroBanner from '@/assets/hero-banner.jpg';
 import { buttonVariants } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import {
@@ -83,6 +85,15 @@ export default async function HomePage() {
       </header>
 
       <main>
+        {/* Brand banner. On phones it is cropped (not shrunk) so the headline stays readable. */}
+        <Image
+          src={heroBanner}
+          alt="1-on-1 classes, weekly tests, regular mentoring. Learn from those who've cracked it."
+          priority
+          sizes="100vw"
+          className="h-32 w-full object-cover object-[62%_50%] sm:h-auto"
+        />
+
         {/* Hero */}
         <section className="relative overflow-hidden">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[36rem] bg-gradient-to-b from-primary-50 via-canvas to-canvas" />
@@ -262,7 +273,7 @@ export default async function HomePage() {
 
         {/* Contact */}
         <section id="contact" className="scroll-mt-20 px-4 pb-20 sm:px-6">
-          <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 rounded-2xl bg-primary-700 px-6 py-14 text-center shadow-lg sm:px-12">
+          <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 rounded-2xl bg-gradient-to-r from-primary-900 to-primary-600 px-6 py-14 text-center shadow-lg sm:px-12">
             <PhoneIcon className="h-10 w-10 text-accent-bright" />
             <h2 className="max-w-2xl text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Let&rsquo;s talk about your child&rsquo;s goals
