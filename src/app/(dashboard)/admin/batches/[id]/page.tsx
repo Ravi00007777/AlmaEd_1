@@ -39,8 +39,9 @@ export default async function BatchDetailPage({
     include: {
       teacher: true,
       students: { include: { student: true } },
-      // The 20 latest classes (mostly upcoming ones); shown earliest first below.
-      classes: { orderBy: { scheduledAt: 'desc' }, take: 20 },
+      // From a week ago onward, earliest first: a term synced from a sheet is dozens of classes,
+      // and the ones that matter are the next few, not the last few.
+      classes: { where: { scheduledAt: { gte: new Date(Date.now() - 7 * 24 * 3600e3) } }, orderBy: { scheduledAt: 'asc' } },
       weeklySlots: { orderBy: [{ weekday: 'asc' }, { time: 'asc' }] },
       resources: { orderBy: { createdAt: 'desc' }, take: 20 },
     },
@@ -240,7 +241,7 @@ export default async function BatchDetailPage({
             <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes scheduled yet" />
           ) : (
             <ul className="flex flex-col divide-y divide-line">
-              {[...batch.classes].reverse().map((cls) => (
+              {batch.classes.map((cls) => (
                 <li key={cls.id} className="flex items-center justify-between py-2.5 text-sm">
                   <div className="flex items-center gap-3">
                     <span className="text-ink-muted">

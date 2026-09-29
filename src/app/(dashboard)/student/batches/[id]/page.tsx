@@ -22,7 +22,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
       batch: {
         include: {
           teacher: true,
-          classes: { orderBy: { scheduledAt: 'desc' }, take: 20 },
+          classes: { where: { scheduledAt: { gte: new Date(Date.now() - 7 * 24 * 3600e3) } }, orderBy: { scheduledAt: 'asc' } },
           resources: { orderBy: { createdAt: 'desc' }, take: 20 },
         },
       },
