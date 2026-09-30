@@ -68,6 +68,11 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
               Open Meet link
               <ExternalLinkIcon className="h-3.5 w-3.5" />
             </a>
+            {/* The next 30 days as a .ics file to import into Google/Apple Calendar or Outlook. */}
+            <a href={`/api/batches/${batch.id}/calendar`} download className={buttonVariants({ variant: 'secondary' })}>
+              <CalendarIcon className="h-4 w-4" />
+              Add next 30 days to calendar
+            </a>
           </div>
         </CardContent>
       </Card>

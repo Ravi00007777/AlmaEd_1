@@ -99,16 +99,23 @@ export default async function BatchDetailPage({
               Teacher: {batch.teacher.name} · {batch.scheduleNote ?? 'No schedule note'}
             </p>
           </div>
-          <a
-            href={batch.meetLink}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonVariants({ variant: 'secondary' })}
-          >
-            <VideoIcon className="h-4 w-4" />
-            Open Meet link
-            <ExternalLinkIcon className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={batch.meetLink}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ variant: 'secondary' })}
+            >
+              <VideoIcon className="h-4 w-4" />
+              Open Meet link
+              <ExternalLinkIcon className="h-3.5 w-3.5" />
+            </a>
+            {/* The next 30 days as a .ics file to import into Google/Apple Calendar or Outlook. */}
+            <a href={`/api/batches/${batch.id}/calendar`} download className={buttonVariants({ variant: 'secondary' })}>
+              <CalendarIcon className="h-4 w-4" />
+              Add next 30 days to calendar
+            </a>
+          </div>
         </CardContent>
         <CardContent className="flex justify-end border-t border-line pt-4">
           <RemoveBatchButton batchId={batch.id} />
