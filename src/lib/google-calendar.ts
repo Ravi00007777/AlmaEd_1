@@ -6,8 +6,8 @@ import { prisma } from '@/lib/prisma';
 //
 // Classes as Google Calendar invites:
 // Each person gets their own event (the teacher; each student with their extra emails, e.g. a
-// parent), so the invite never shows one side's email address to the other. Google then reminds
-// each person with their own calendar notification settings.
+// parent), so the invite never shows one side's email address to the other. No invite emails are
+// sent (sendUpdates=none); Google reminds each person with their own calendar notification settings.
 //
 // Kept in sync by syncCalendar(), which the cron route runs every few minutes: it compares the
 // classes of the next few weeks with the events already sent, so every way a class changes
@@ -239,8 +239,9 @@ export async function syncCalendar({ budget = 30, batchId }: { budget?: number; 
   let calls = 0;
   const done = { removed: 0, updated: 0, added: 0, pending: 0 };
   const spend = () => (calls < budget ? (calls++, true) : false);
-  // Everyone is told about new, moved and cancelled classes by Google itself.
-  const notify = '?sendUpdates=all';
+  // Silent on purpose: the only email anyone gets about a class is the reminder 3 hours before it
+  // (cron route). Events still appear in, and stay correct in, each person's calendar.
+  const notify = '?sendUpdates=none';
 
   for (const row of have) {
     if (want.has(`${row.classId}:${row.userId}`)) continue;

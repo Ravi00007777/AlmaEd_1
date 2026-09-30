@@ -5,8 +5,8 @@ import { sendBatchInvites, type InvitesResult } from '../actions';
 import { buttonVariants } from '@/components/ui/button';
 import { BellIcon } from '@/components/ui/icons';
 
-// One click puts every class of the next 30 days in each person's Google Calendar, and Google
-// emails them one invite per class.
+// One click puts every class of the next 30 days in each person's Google Calendar, without
+// emailing anyone; the reminder 3 hours before each class is the only email.
 export function SendInvitesForm({ batchId }: { batchId: string }) {
   const [state, action] = useFormState<InvitesResult | undefined, FormData>(sendBatchInvites, undefined);
   return (
@@ -16,7 +16,7 @@ export function SendInvitesForm({ batchId }: { batchId: string }) {
       {state?.error && <p className="text-xs font-medium text-danger">{state.error}</p>}
       {state && !state.error && (
         <p className="text-xs text-success">
-          {state.added} invites sent, {state.updated} updated, {state.removed} removed
+          {state.added} calendar events added, {state.updated} updated, {state.removed} removed
           {state.pending ? `; ${state.pending} more go out within a few minutes` : ''}.
         </p>
       )}
@@ -29,7 +29,7 @@ function Submit() {
   return (
     <button type="submit" disabled={pending} className={buttonVariants({ variant: 'secondary' })}>
       <BellIcon className="h-4 w-4" />
-      {pending ? 'Sending invites…' : 'Send calendar invites (next 30 days)'}
+      {pending ? 'Adding to calendars…' : 'Add to Google Calendars (next 30 days)'}
     </button>
   );
 }

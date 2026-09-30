@@ -467,8 +467,8 @@ export async function cancelClass(formData: FormData) {
 export type InvitesResult = { error?: string; added?: number; updated?: number; removed?: number; pending?: number };
 
 /**
- * Admin batch page: send this batch's Google Calendar invites for the next 30 days now, instead
- * of waiting for the cron. Google emails each person one invite per class, in Team AlmaED's words.
+ * Admin batch page: put this batch's next 30 days in everyone's Google Calendar now, instead of
+ * waiting for the cron. Silent: no email goes out; the reminder 3 hours before each class is the only one.
  */
 export async function sendBatchInvites(_: unknown, formData: FormData): Promise<InvitesResult> {
   await requireAdmin();

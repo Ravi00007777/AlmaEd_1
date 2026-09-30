@@ -17,7 +17,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
 
   const calendarEmail = await connectedEmail();
   const calendarNote = {
-    connected: 'Google Calendar connected. Invites go out within a few minutes.',
+    connected: 'Google Calendar connected. Classes appear in calendars within a few minutes.',
     failed: 'Could not connect Google Calendar. Try again, with the AlmaEd Google account.',
     'not-configured': 'Google Calendar is not set up on the server yet (GOOGLE_CLIENT_ID/SECRET).',
   }[searchParams.calendar ?? ''];
@@ -60,7 +60,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
             <p className="font-semibold text-ink">Google Calendar invites</p>
             <p className="text-sm text-ink-muted">
               {calendarEmail
-                ? `Connected as ${calendarEmail}. The next 30 days of classes are sent as invites to each teacher and student, with the guest list hidden.`
+                ? `Connected as ${calendarEmail}. The next 30 days of classes are kept in each teacher's and student's Google Calendar (guest list hidden, no invite emails), and class reminders are emailed from this account 3 hours before.`
                 : 'Not connected. Connect the AlmaEd Google account to send every class as a calendar invite.'}
             </p>
             {calendarNote && <p className="mt-1 text-sm font-medium text-ink">{calendarNote}</p>}
