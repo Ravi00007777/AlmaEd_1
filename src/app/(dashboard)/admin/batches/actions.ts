@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
+import { studentWelcome, teacherWelcome } from '@/lib/email-templates';
 import { whatsappInstructions } from '@/lib/wa-relay';
 import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-group-link';
 import { isDriveLink } from '@/lib/drive-link';
@@ -73,20 +74,18 @@ export async function createBatch(_: unknown, formData: FormData) {
 
   const recipients = await prisma.user.findMany({
     where: { id: { in: [teacherId, ...studentIds] } },
-    select: { email: true, altEmails: true, role: true },
+    select: { name: true, email: true, altEmails: true, role: true },
   });
+  const students = recipients.filter((r) => r.role === 'STUDENT');
 
-  const body = `<p>You've been added to the batch <strong>${name}</strong>${scheduleNote ? ` (${scheduleNote})` : ''}.</p>
-     <p>Join every class for this batch using the same link:</p>
-     <p><a href="${meetLink}">${meetLink}</a></p>`;
-
-  // Teachers and students are told different numbers: each side only ever sees its own.
-  for (const role of ['TEACHER', 'STUDENT'] as const) {
-    await sendEmails(
-      recipients.filter((r) => r.role === role),
-      `You've been added to ${name}`,
-      body + whatsappInstructions(role),
-    );
+  // A welcome in the team's own words, one per reader. Teachers and students are told different
+  // WhatsApp numbers: each side only ever sees its own.
+  for (const person of recipients) {
+    const mail =
+      person.role === 'TEACHER'
+        ? teacherWelcome(person.name, students.map((s) => s.name), name, scheduleNote ?? null, meetLink)
+        : studentWelcome(person.name, name, scheduleNote ?? null, meetLink);
+    await sendEmails([person], mail.subject, mail.html + whatsappInstructions(person.role === 'TEACHER' ? 'TEACHER' : 'STUDENT'));
   }
 
   redirect(`/admin/batches/${batch.id}`);
