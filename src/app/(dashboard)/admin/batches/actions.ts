@@ -467,7 +467,7 @@ export async function cancelClass(formData: FormData) {
 export type InvitesResult = { error?: string; added?: number; updated?: number; removed?: number; pending?: number };
 
 const pausedMessage = (until: string) =>
-  `Google has paused new calendar events for this account until about ${new Date(until).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })} IST (its limit for new accounts). Classes already added are fine; the rest go in automatically after that. Reminder emails are not affected.`;
+  `Google is still refusing new calendar events for this account (its limit for new accounts), so it will try again automatically after about ${new Date(until).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })} IST. You can also press the button again later. Classes already added are fine, and reminder emails are not affected.`;
 
 /**
  * Admin batch page: put this batch's next 30 days in everyone's Google Calendar now, instead of
@@ -480,7 +480,7 @@ export async function sendBatchInvites(_: unknown, formData: FormData): Promise<
     return { error: 'Connect Google Calendar first (Admin overview → Connect Google Calendar).' };
   }
   try {
-    const result = await syncCalendar({ batchId, budget: 30 });
+    const result = await syncCalendar({ batchId, budget: 30, ignorePause: true });
     if ('skipped' in result) return { error: `Not sent: ${result.skipped}.` };
     if ('paused' in result) return { error: pausedMessage(result.paused!) };
     return result;

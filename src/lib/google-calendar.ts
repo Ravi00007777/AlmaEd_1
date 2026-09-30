@@ -207,10 +207,11 @@ const hashOf = (event: unknown) => createHash('sha256').update(JSON.stringify(ev
  * `budget` Google calls per run, so a first sync of a whole schedule spreads over a few runs
  * instead of timing out; cancellations go first, then changes, then new classes, soonest first.
  */
-export async function syncCalendar({ budget = 10, batchId }: { budget?: number; batchId?: string } = {}) {
+// ignorePause: admin pressing the button tries Google right away; only the cron waits out a pause.
+export async function syncCalendar({ budget = 10, batchId, ignorePause = false }: { budget?: number; batchId?: string; ignorePause?: boolean } = {}) {
   if (!calendarConfigured()) return { skipped: 'GOOGLE_CALENDAR_CLIENT_ID/SECRET not set' };
   const paused = (await prisma.appSetting.findUnique({ where: { key: PAUSE_KEY } }))?.value;
-  if (paused && new Date(paused) > new Date()) return { paused };
+  if (!ignorePause && paused && new Date(paused) > new Date()) return { paused };
   const access = await accessToken();
   if (!access) return { skipped: 'not connected' };
 
@@ -288,5 +289,7 @@ export async function syncCalendar({ budget = 10, batchId }: { budget?: number; 
     await prisma.calendarEvent.create({ data: { classId: w.classId, userId: w.userId, eventId: made!.id, hash: w.hash } });
     done.added++;
   }
+  // Google took every change: whatever pause there was is over.
+  if (paused && done.pending === 0) await prisma.appSetting.delete({ where: { key: PAUSE_KEY } }).catch(() => {});
   return done;
 }
