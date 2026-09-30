@@ -131,14 +131,47 @@ async function call(access: string, method: string, path: string, body?: unknown
 
 type Person = { id: string; email: string; altEmails: string[] };
 
-function eventFor(cls: { scheduledAt: Date; topic: string | null; meetLink: string | null }, batch: { name: string; meetLink: string }, person: Person) {
+type Reader = { isTeacher: boolean; name: string; studentNames: string[] };
+const first = (n: string) => n.trim().split(/\s+/)[0] ?? n;
+const istWhen = (d: Date) =>
+  `${d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })}, ` +
+  d.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }).toUpperCase();
+
+// The invite Google emails each person is written in Team AlmaED's own voice, for that reader.
+function eventFor(
+  cls: { scheduledAt: Date; topic: string | null; meetLink: string | null },
+  batch: { name: string; meetLink: string },
+  person: Person,
+  reader: Reader,
+) {
   const link = cls.meetLink ?? batch.meetLink;
   const start = cls.scheduledAt;
   const end = new Date(start.getTime() + CLASS_MINUTES * 60e3);
   const emails = [...new Set([person.email, ...person.altEmails].map((e) => e.trim().toLowerCase()).filter(Boolean))].sort();
+  const isTest = cls.topic?.startsWith('Test:') ?? false;
+  const topic = cls.topic?.replace(/^Test:\s*/, '') || null;
+  const what = isTest ? 'test' : 'class';
+  const who = reader.isTeacher ? reader.studentNames.map(first).join(', ') : first(reader.name);
+  const lines = reader.isTeacher
+    ? [
+        `Dear ${first(reader.name)},`,
+        'Greetings of the day! 🌸',
+        `This is your ${what}${who ? ` with ${who}` : ''} on ${istWhen(start)} (IST).`,
+        ...(topic ? [`Topic: ${topic}`] : []),
+        `Google Meet: ${link}`,
+        'Thank you for your time and guidance! 📚✨',
+      ]
+    : [
+        'Dear Sir/Ma’am,',
+        'Greetings of the day! 🌸',
+        `This is ${who}’s ${what} on ${istWhen(start)} (IST).`,
+        ...(topic ? [`Topic: ${topic}`] : []),
+        `Google Meet: ${link}`,
+        isTest ? `Please make sure ${who} joins on time with a pen and paper. All the best! 🍀` : `Looking forward to seeing ${who} in the session! 📚✨`,
+      ];
   return {
-    summary: `${batch.name}${cls.topic ? `: ${cls.topic}` : ''}`,
-    description: `${cls.topic ? `Topic: ${cls.topic}\n` : ''}Join on Google Meet: ${link}\n\nAlmaEd class. Your schedule is also on your AlmaEd dashboard.`,
+    summary: `AlmaED ${isTest ? 'Test' : 'Class'} · ${who || batch.name}${topic ? `: ${topic}` : ''}`,
+    description: [...lines, '', 'Regards,', 'Team AlmaED'].join('\n\n').replace(/\n\n\n\n/g, '\n\n'),
     location: link,
     start: { dateTime: start.toISOString(), timeZone: 'Asia/Kolkata' },
     end: { dateTime: end.toISOString(), timeZone: 'Asia/Kolkata' },
@@ -146,7 +179,9 @@ function eventFor(cls: { scheduledAt: Date; topic: string | null; meetLink: stri
     guestsCanSeeOtherGuests: false,
     guestsCanInviteOthers: false,
     guestsCanModify: false,
-    reminders: { useDefault: true },
+    // Pop-up 30 minutes before and an email 3 hours before, in the organizer's copy; each guest's
+    // own copy follows their calendar's default notifications (Google does not let the sender set them).
+    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }, { method: 'email', minutes: 180 }] },
   };
 }
 
@@ -157,7 +192,7 @@ const hashOf = (event: unknown) => createHash('sha256').update(JSON.stringify(ev
  * `budget` Google calls per run, so a first sync of a whole schedule spreads over a few runs
  * instead of timing out; cancellations go first, then changes, then new classes, soonest first.
  */
-export async function syncCalendar(budget = 30) {
+export async function syncCalendar({ budget = 30, batchId }: { budget?: number; batchId?: string } = {}) {
   if (!calendarConfigured()) return { skipped: 'GOOGLE_CALENDAR_CLIENT_ID/SECRET not set' };
   const access = await accessToken();
   if (!access) return { skipped: 'not connected' };
@@ -168,6 +203,7 @@ export async function syncCalendar(budget = 30) {
       status: 'SCHEDULED',
       scheduledAt: { gt: now, lte: new Date(now.getTime() + WINDOW_DAYS * 24 * 3600e3) },
       batch: { archivedAt: null },
+      ...(batchId ? { batchId } : {}),
     },
     orderBy: { scheduledAt: 'asc' },
     include: {
@@ -175,8 +211,8 @@ export async function syncCalendar(budget = 30) {
         select: {
           name: true,
           meetLink: true,
-          teacher: { select: { id: true, email: true, altEmails: true, isActive: true } },
-          students: { select: { student: { select: { id: true, email: true, altEmails: true, isActive: true } } } },
+          teacher: { select: { id: true, name: true, email: true, altEmails: true, isActive: true } },
+          students: { select: { student: { select: { id: true, name: true, email: true, altEmails: true, isActive: true } } } },
         },
       },
     },
@@ -184,13 +220,20 @@ export async function syncCalendar(budget = 30) {
 
   const want = new Map<string, { classId: string; userId: string; event: ReturnType<typeof eventFor>; hash: string }>();
   for (const cls of classes) {
-    const people = [cls.batch.teacher, ...cls.batch.students.map((s) => s.student)].filter((p) => p.isActive);
+    const students = cls.batch.students.map((s) => s.student).filter((p) => p.isActive);
+    const people = [cls.batch.teacher, ...students].filter((p) => p.isActive);
     for (const person of people) {
-      const event = eventFor(cls, cls.batch, person);
+      const isTeacher = person.id === cls.batch.teacher.id;
+      const event = eventFor(cls, cls.batch, person, { isTeacher, name: person.name, studentNames: students.map((s) => s.name) });
       want.set(`${cls.id}:${person.id}`, { classId: cls.id, userId: person.id, event, hash: hashOf(event) });
     }
   }
-  const have = await prisma.calendarEvent.findMany();
+  // For one batch, only its own events are touched; the cron's full run tidies everything else.
+  const have = batchId
+    ? await prisma.calendarEvent.findMany({
+        where: { classId: { in: (await prisma.class.findMany({ where: { batchId }, select: { id: true } })).map((c) => c.id) } },
+      })
+    : await prisma.calendarEvent.findMany();
   const haveKey = new Map(have.map((row) => [`${row.classId}:${row.userId}`, row]));
 
   let calls = 0;

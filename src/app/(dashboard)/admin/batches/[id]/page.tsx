@@ -6,6 +6,7 @@ import { ExistingGroupForm } from './existing-group-form';
 import { GroupLinksForm } from './group-links-form';
 import { RenameBatchForm } from './rename-batch-form';
 import { RemoveBatchButton } from './remove-batch-button';
+import { SendInvitesForm } from './send-invites-form';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
 import { removeWeeklySlot, updateClassTopic } from '../actions';
@@ -24,6 +25,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ClassStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { UsersIcon, CalendarIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
+
+// Room for sending a batch's calendar invites from this page.
+export const maxDuration = 60;
 
 export default async function BatchDetailPage({
   params,
@@ -117,7 +121,8 @@ export default async function BatchDetailPage({
             </a>
           </div>
         </CardContent>
-        <CardContent className="flex justify-end border-t border-line pt-4">
+        <CardContent className="flex flex-wrap items-start justify-between gap-3 border-t border-line pt-4">
+          <SendInvitesForm batchId={batch.id} />
           <RemoveBatchButton batchId={batch.id} />
         </CardContent>
       </Card>

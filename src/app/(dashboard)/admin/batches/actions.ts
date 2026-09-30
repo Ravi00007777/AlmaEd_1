@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
+import { connectedEmail, syncCalendar } from '@/lib/google-calendar';
 import { studentWelcome, teacherWelcome } from '@/lib/email-templates';
 import { whatsappInstructions } from '@/lib/wa-relay';
 import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-group-link';
@@ -461,4 +462,26 @@ export async function cancelClass(formData: FormData) {
   }
 
   revalidatePath(`/admin/batches/${batchId}`);
+}
+
+export type InvitesResult = { error?: string; added?: number; updated?: number; removed?: number; pending?: number };
+
+/**
+ * Admin batch page: send this batch's Google Calendar invites for the next 30 days now, instead
+ * of waiting for the cron. Google emails each person one invite per class, in Team AlmaED's words.
+ */
+export async function sendBatchInvites(_: unknown, formData: FormData): Promise<InvitesResult> {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  if (!(await connectedEmail())) {
+    return { error: 'Connect Google Calendar first (Admin overview → Connect Google Calendar).' };
+  }
+  try {
+    const result = await syncCalendar({ batchId, budget: 60 });
+    if ('skipped' in result) return { error: `Not sent: ${result.skipped}.` };
+    return result;
+  } catch (err) {
+    console.error('[google-calendar] batch invites failed:', err);
+    return { error: 'Google did not accept the invites. Try Reconnect on the Admin overview.' };
+  }
 }
