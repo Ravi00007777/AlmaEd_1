@@ -6,7 +6,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
-import { connectedEmail, syncCalendar } from '@/lib/google-calendar';
+import { CalendarLimitError, connectedEmail, syncCalendar } from '@/lib/google-calendar';
 import { studentWelcome, teacherWelcome } from '@/lib/email-templates';
 import { whatsappInstructions } from '@/lib/wa-relay';
 import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-group-link';
@@ -466,6 +466,9 @@ export async function cancelClass(formData: FormData) {
 
 export type InvitesResult = { error?: string; added?: number; updated?: number; removed?: number; pending?: number };
 
+const pausedMessage = (until: string) =>
+  `Google has paused new calendar events for this account until about ${new Date(until).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })} IST (its limit for new accounts). Classes already added are fine; the rest go in automatically after that. Reminder emails are not affected.`;
+
 /**
  * Admin batch page: put this batch's next 30 days in everyone's Google Calendar now, instead of
  * waiting for the cron. Silent: no email goes out; the reminder 3 hours before each class is the only one.
@@ -477,10 +480,12 @@ export async function sendBatchInvites(_: unknown, formData: FormData): Promise<
     return { error: 'Connect Google Calendar first (Admin overview → Connect Google Calendar).' };
   }
   try {
-    const result = await syncCalendar({ batchId, budget: 60 });
+    const result = await syncCalendar({ batchId, budget: 30 });
     if ('skipped' in result) return { error: `Not sent: ${result.skipped}.` };
+    if ('paused' in result) return { error: pausedMessage(result.paused!) };
     return result;
   } catch (err) {
+    if (err instanceof CalendarLimitError) return { error: pausedMessage(err.message) };
     console.error('[google-calendar] batch invites failed:', err);
     return { error: 'Google did not accept the invites. Try Reconnect on the Admin overview.' };
   }

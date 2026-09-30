@@ -117,6 +117,13 @@ export async function sendGmail(to: string, subject: string, html: string): Prom
   return true;
 }
 
+// Google limits how many events with outside guests one account may create or change; a new or
+// personal Gmail account hits it sooner. Past that it answers 403 "usageLimits"/"rateLimitExceeded"
+// for hours, and retrying every few minutes only keeps it blocked, so calendar work pauses instead.
+const PAUSE_KEY = 'googleCalendarPausedUntil';
+const PAUSE_HOURS = 6;
+export class CalendarLimitError extends Error {}
+
 async function call(access: string, method: string, path: string, body?: unknown) {
   const res = await fetch(`${API}${path}`, {
     method,
@@ -125,7 +132,15 @@ async function call(access: string, method: string, path: string, body?: unknown
     cache: 'no-store',
   });
   if (res.status === 404 || res.status === 410) return null; // already gone on Google's side
-  if (!res.ok) throw new Error(`Google Calendar ${method}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 300);
+    if (res.status === 403 && /usageLimits|rateLimitExceeded|usage limits/i.test(detail)) {
+      const until = new Date(Date.now() + PAUSE_HOURS * 3600e3).toISOString();
+      await prisma.appSetting.upsert({ where: { key: PAUSE_KEY }, create: { key: PAUSE_KEY, value: until }, update: { value: until } });
+      throw new CalendarLimitError(until);
+    }
+    throw new Error(`Google Calendar ${method}: HTTP ${res.status} ${detail}`);
+  }
   return res.status === 204 ? null : ((await res.json()) as { id: string });
 }
 
@@ -192,8 +207,10 @@ const hashOf = (event: unknown) => createHash('sha256').update(JSON.stringify(ev
  * `budget` Google calls per run, so a first sync of a whole schedule spreads over a few runs
  * instead of timing out; cancellations go first, then changes, then new classes, soonest first.
  */
-export async function syncCalendar({ budget = 30, batchId }: { budget?: number; batchId?: string } = {}) {
+export async function syncCalendar({ budget = 10, batchId }: { budget?: number; batchId?: string } = {}) {
   if (!calendarConfigured()) return { skipped: 'GOOGLE_CALENDAR_CLIENT_ID/SECRET not set' };
+  const paused = (await prisma.appSetting.findUnique({ where: { key: PAUSE_KEY } }))?.value;
+  if (paused && new Date(paused) > new Date()) return { paused };
   const access = await accessToken();
   if (!access) return { skipped: 'not connected' };
 
