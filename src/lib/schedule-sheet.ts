@@ -4,7 +4,7 @@
 // Sheets made for parents carry more than classes: a block of details above the table, and
 // assignment and test rows mixed in. So the header row is looked for rather than assumed to be
 // row 1, "Task Description" counts as the topic, and when there is a "Task Type" column only its
-// "Class" and "Revision" rows are classes.
+// "Class", "Revision" and test rows are scheduled.
 
 const IST_MS = 330 * 60 * 1000;
 
@@ -90,8 +90,11 @@ export function parseSchedule(csv: string): { classes: SheetClass[]; errors: She
     const cell = (i: number) => (i >= 0 ? cells[i]?.trim() ?? '' : '');
     const [date, time, topic, link] = [cell(iDate), cell(iTime), cell(iTopic), cell(iLink)];
     if (!date && !time && !topic && !link) return; // blank row
-    // Classes and revision sessions are taught live; assignment and test rows are not classes.
-    if (iType >= 0 && !['class', 'revision'].includes(cell(iType).toLowerCase())) return;
+    // Classes, revision sessions and tests happen at a set time, so they are scheduled (and
+    // reminded) the same way; assignments are not. A test is labelled so nobody mistakes it for a class.
+    const type = iType >= 0 ? cell(iType).toLowerCase() : 'class';
+    const isTest = /\b(test|exam)\b/.test(type);
+    if (!isTest && !['class', 'revision'].includes(type)) return;
     const d = parseDate(date);
     const t = parseTime(time);
     if (!d) return errors.push({ row, message: `"${date}" is not a date (use DD/MM/YYYY)` });
@@ -103,7 +106,7 @@ export function parseSchedule(csv: string): { classes: SheetClass[]; errors: She
     }
     // https only: the link becomes an href on the site.
     if (link && !/^https:\/\/\S+$/.test(link)) return errors.push({ row, message: `"${link}" is not a https:// link` });
-    classes.push({ scheduledAt: new Date(when), topic, meetLink: link || null });
+    classes.push({ scheduledAt: new Date(when), topic: isTest ? `Test: ${topic || cell(iType)}` : topic, meetLink: link || null });
   });
   return { classes, errors };
 }
