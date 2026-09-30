@@ -11,8 +11,10 @@ import { prisma } from '@/lib/prisma';
 // (added, moved, cancelled, synced from a sheet, batch removed) is covered in one place.
 // Plain fetch against Google's REST endpoints; no SDK for four calls.
 
-const CLIENT_ID = process.env.GOOGLE_CALENDAR_CLIENT_ID ?? '';
-const CLIENT_SECRET = process.env.GOOGLE_CALENDAR_CLIENT_SECRET ?? '';
+// The Google sign-in client works for this too (same Google Cloud project, one more redirect URI);
+// GOOGLE_CALENDAR_* only exist to use a separate client.
+const CLIENT_ID = process.env.GOOGLE_CALENDAR_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || '';
+const CLIENT_SECRET = process.env.GOOGLE_CALENDAR_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || '';
 const SCOPES = 'openid email https://www.googleapis.com/auth/calendar.events';
 const TOKEN_KEY = 'googleCalendarRefreshToken';
 const EMAIL_KEY = 'googleCalendarEmail';

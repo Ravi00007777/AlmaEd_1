@@ -19,7 +19,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
   const calendarNote = {
     connected: 'Google Calendar connected. Invites go out within a few minutes.',
     failed: 'Could not connect Google Calendar. Try again, with the AlmaEd Google account.',
-    'not-configured': 'Google Calendar is not set up on the server yet (GOOGLE_CALENDAR_CLIENT_ID/SECRET).',
+    'not-configured': 'Google Calendar is not set up on the server yet (GOOGLE_CLIENT_ID/SECRET).',
   }[searchParams.calendar ?? ''];
 
   const inactiveIds = await getInactiveUserIds([...allTeacherIds, ...allStudentIds].map((u) => u.id));
