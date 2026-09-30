@@ -1,6 +1,7 @@
 import { getResend, EMAIL_FROM, emailConfigProblem } from '@/lib/resend';
+import { sendGmail } from '@/lib/google-calendar';
 
-// Centralizes the try/catch so a Resend outage or bad API key never breaks
+// Centralizes the try/catch so a mail outage or bad API key never breaks
 // the Server Action it's called from (batch creation, resource upload,
 // etc. must still succeed even if the notification email fails to send).
 //
@@ -20,29 +21,28 @@ export async function sendEmails(
   const recipients = [...new Set(people.flatMap((p) => [p.email, ...(p.altEmails ?? [])]))].map((email) => ({ email }));
   if (recipients.length === 0) return;
 
-  const problem = emailConfigProblem();
-  if (problem) {
-    // Not an error: the caller (batch creation, resource upload) must still succeed. Named
-    // recipients are logged so you can see who was meant to hear about it and tell them.
-    console.warn(`[email] not sent - ${problem}. Would have sent "${subject}" to ` +
-      recipients.map((r) => r.email).join(', '));
-    return;
-  }
-
-  try {
-    const resend = getResend();
-    const results = await Promise.all(
-      recipients.map((recipient) =>
-        resend.emails.send({ from: EMAIL_FROM, to: recipient.email, subject, html }),
-      ),
-    );
-
-    results.forEach((result, i) => {
-      if (result.error) {
-        console.error(`Email to ${recipients[i]!.email} rejected by Resend:`, result.error);
+  // Gmail first (the connected AlmaEd account, see lib/google-calendar.ts), Resend otherwise.
+  // One email per address, so nobody sees anyone else's.
+  await Promise.all(
+    recipients.map(async ({ email }) => {
+      try {
+        if (await sendGmail(email, subject, html)) return;
+      } catch (err) {
+        console.error(`Email to ${email} via Gmail failed, trying Resend:`, err);
       }
-    });
-  } catch (err) {
-    console.error('Failed to send email notification:', err);
-  }
+      const problem = emailConfigProblem();
+      if (problem) {
+        // Not an error: the caller (batch creation, resource upload) must still succeed. Named
+        // recipients are logged so you can see who was meant to hear about it and tell them.
+        console.warn(`[email] not sent - ${problem}. Would have sent "${subject}" to ${email}`);
+        return;
+      }
+      try {
+        const result = await getResend().emails.send({ from: EMAIL_FROM, to: email, subject, html });
+        if (result.error) console.error(`Email to ${email} rejected by Resend:`, result.error);
+      } catch (err) {
+        console.error(`Email to ${email} failed:`, err);
+      }
+    }),
+  );
 }

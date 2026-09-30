@@ -314,7 +314,11 @@ export default async function HomePage() {
             <a href={`tel:+91${PHONE}`} className="hover:text-ink">+91 {PHONE}</a>
             <a href={`mailto:${EMAIL}`} className="hover:text-ink">{EMAIL}</a>
           </p>
-          <p>© {new Date().getFullYear()} AlmaEd · 1-on-1 coaching by IITians</p>
+          <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <a href="/privacy" className="hover:text-ink">Privacy</a>
+            <a href="/terms" className="hover:text-ink">Terms</a>
+            <span>© {new Date().getFullYear()} AlmaEd · 1-on-1 coaching by IITians</span>
+          </p>
         </div>
       </footer>
     </div>

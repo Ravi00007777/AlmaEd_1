@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 
-// Classes as Google Calendar invites, sent from the AlmaEd Google account admin connected once.
+// The AlmaEd Google account admin connected once, used for two things: classes as Google Calendar
+// invites (below), and site emails sent from its Gmail (sendGmail) instead of a bulk-mail service.
+//
+// Classes as Google Calendar invites:
 // Each person gets their own event (the teacher; each student with their extra emails, e.g. a
 // parent), so the invite never shows one side's email address to the other. Google then reminds
 // each person with their own calendar notification settings.
@@ -13,7 +16,7 @@ import { prisma } from '@/lib/prisma';
 
 const CLIENT_ID = process.env.GOOGLE_CALENDAR_CLIENT_ID ?? '';
 const CLIENT_SECRET = process.env.GOOGLE_CALENDAR_CLIENT_SECRET ?? '';
-const SCOPES = 'openid email https://www.googleapis.com/auth/calendar.events';
+const SCOPES = 'openid email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send';
 const TOKEN_KEY = 'googleCalendarRefreshToken';
 const EMAIL_KEY = 'googleCalendarEmail';
 const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
@@ -70,10 +73,46 @@ export async function connectedEmail() {
   return tokenRow ? emailRow?.value || 'connected' : null;
 }
 
+// An access token lasts an hour; reused for 50 minutes so a batch of emails costs one refresh.
+let cached: { value: string; until: number } | null = null;
 async function accessToken() {
+  if (cached && cached.until > Date.now()) return cached.value;
   const row = await prisma.appSetting.findUnique({ where: { key: TOKEN_KEY } });
   if (!row) return null;
-  return (await token({ refresh_token: row.value, grant_type: 'refresh_token' })).access_token;
+  const value = (await token({ refresh_token: row.value, grant_type: 'refresh_token' })).access_token;
+  cached = { value, until: Date.now() + 50 * 60e3 };
+  return value;
+}
+
+const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
+
+/**
+ * Sends one email from the connected AlmaEd Gmail. Returns false when no Google account is
+ * connected (the caller falls back to Resend); throws if Gmail refused it.
+ */
+export async function sendGmail(to: string, subject: string, html: string): Promise<boolean> {
+  if (!calendarConfigured()) return false;
+  const access = await accessToken();
+  if (!access) return false;
+  const from = (await prisma.appSetting.findUnique({ where: { key: EMAIL_KEY } }))?.value;
+  const mime = [
+    ...(from ? [`From: AlmaEd <${from}>`] : []),
+    `To: ${to}`,
+    `Subject: =?UTF-8?B?${b64(subject)}?=`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/html; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    b64(html),
+  ].join('\r\n');
+  const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ raw: Buffer.from(mime, 'utf8').toString('base64url') }),
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`Gmail send: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+  return true;
 }
 
 async function call(access: string, method: string, path: string, body?: unknown) {

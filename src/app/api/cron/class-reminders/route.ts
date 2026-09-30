@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getResend, EMAIL_FROM } from '@/lib/resend';
+import { sendEmails } from '@/lib/notify';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { syncCalendar } from '@/lib/google-calendar';
 
@@ -21,7 +21,6 @@ export async function GET(request: Request) {
   // Weekly classes roll forward here too, so they keep coming even if nobody opens the batch.
   const classesAdded = await topUpWeeklyClasses();
 
-  const resend = getResend();
   const now = new Date();
   const soon = new Date(now.getTime() + 3 * 60 * 60 * 1000);
 
@@ -43,18 +42,12 @@ export async function GET(request: Request) {
     const recipients = [cls.batch.teacher, ...cls.batch.students.map((s) => s.student)];
     const when = cls.scheduledAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
 
-    // Extra notification emails (User.altEmails) get the reminder too.
-    const addresses = [...new Set(recipients.flatMap((r) => [r.email, ...r.altEmails]))];
-
-    await Promise.all(
-      addresses.map((to) =>
-        resend.emails.send({
-          from: EMAIL_FROM,
-          to,
-          subject: `Class at ${when} IST: ${cls.batch.name}`,
-          html: `<p>Your class "${cls.batch.name}" starts at ${when} IST.</p>${cls.topic ? `<p>Topic: ${cls.topic}</p>` : ''}<p><a href="${cls.meetLink ?? cls.batch.meetLink}">Join on Google Meet</a></p>`,
-        })
-      )
+    // Extra notification emails (User.altEmails) get the reminder too; sendEmails sends one per
+    // address, from the AlmaEd Gmail when it is connected.
+    await sendEmails(
+      recipients,
+      `Class at ${when} IST: ${cls.batch.name}`,
+      `<p>Your class "${cls.batch.name}" starts at ${when} IST.</p>${cls.topic ? `<p>Topic: ${cls.topic}</p>` : ''}<p><a href="${cls.meetLink ?? cls.batch.meetLink}">Join on Google Meet</a></p>`,
     );
 
     await prisma.class.update({ where: { id: cls.id }, data: { reminderSentAt: now } });

@@ -10,7 +10,7 @@ const roleHome: Record<string, string> = {
   STUDENT: '/student',
 };
 
-const publicRoutes = ['/', '/login', '/register', '/forgot-password', '/reset-password'];
+const publicRoutes = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/privacy', '/terms'];
 
 export default auth((req) => {
   const { nextUrl } = req;
