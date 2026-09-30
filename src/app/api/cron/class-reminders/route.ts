@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getResend, EMAIL_FROM } from '@/lib/resend';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
+import { syncCalendar } from '@/lib/google-calendar';
+
+// Room for the Google Calendar sync's batch of API calls.
+export const maxDuration = 60;
 
 // The WhatsApp relay (almaed repo) calls this every 5 minutes; the GitHub Actions workflow is a
 // backup. Tops up weekly classes, then finds classes
@@ -56,5 +60,8 @@ export async function GET(request: Request) {
     await prisma.class.update({ where: { id: cls.id }, data: { reminderSentAt: now } });
   }
 
-  return NextResponse.json({ remindersSent: upcomingClasses.length, classesAdded });
+  // Google Calendar invites follow the classes; a failure there must not undo the reminders above.
+  const calendar = await syncCalendar().catch((err) => ({ error: String(err instanceof Error ? err.message : err) }));
+
+  return NextResponse.json({ remindersSent: upcomingClasses.length, classesAdded, calendar });
 }

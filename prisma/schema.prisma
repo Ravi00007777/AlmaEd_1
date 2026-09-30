@@ -312,3 +312,26 @@ model WaConversation {
 
   @@unique([teacherId, studentId])
 }
+
+// Small site-wide values that aren't worth a table each, e.g. the Google Calendar connection.
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// One Google Calendar event per class per person (the teacher, and each student with their extra
+// emails), so nobody's address is shown to the other side. classId is not a relation on purpose:
+// when a class is deleted (e.g. by a sheet sync) the row must outlive it until its event is deleted.
+// hash is of what was last sent, so an unchanged class costs no API call.
+model CalendarEvent {
+  id        String   @id @default(cuid())
+  classId   String
+  userId    String
+  eventId   String
+  hash      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([classId, userId])
+}

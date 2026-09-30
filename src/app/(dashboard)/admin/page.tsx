@@ -3,15 +3,24 @@ import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
-import { UsersIcon, GraduationCapIcon, BookOpenIcon, CreditCardIcon } from '@/components/ui/icons';
+import { UsersIcon, GraduationCapIcon, BookOpenIcon, CreditCardIcon, CalendarIcon } from '@/components/ui/icons';
+import { buttonVariants } from '@/components/ui/button';
+import { calendarConfigured, connectedEmail } from '@/lib/google-calendar';
 
-export default async function AdminHomePage() {
+export default async function AdminHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
   const [allTeacherIds, allStudentIds, batchCount, pendingPayments] = await Promise.all([
     prisma.user.findMany({ where: { role: 'TEACHER' }, select: { id: true } }),
     prisma.user.findMany({ where: { role: 'STUDENT' }, select: { id: true } }),
     prisma.batch.count({ where: { archivedAt: null } }),
     prisma.payment.count({ where: { status: 'PENDING' } }),
   ]);
+
+  const calendarEmail = await connectedEmail();
+  const calendarNote = {
+    connected: 'Google Calendar connected. Invites go out within a few minutes.',
+    failed: 'Could not connect Google Calendar. Try again, with the AlmaEd Google account.',
+    'not-configured': 'Google Calendar is not set up on the server yet (GOOGLE_CALENDAR_CLIENT_ID/SECRET).',
+  }[searchParams.calendar ?? ''];
 
   const inactiveIds = await getInactiveUserIds([...allTeacherIds, ...allStudentIds].map((u) => u.id));
   const teacherCount = allTeacherIds.filter((t) => !inactiveIds.has(t.id)).length;
@@ -40,6 +49,29 @@ export default async function AdminHomePage() {
           </Link>
         ))}
       </div>
+
+      {/* Classes go out as Google Calendar invites from this account (see lib/google-calendar.ts). */}
+      <Card className="mt-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+            <CalendarIcon className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="font-semibold text-ink">Google Calendar invites</p>
+            <p className="text-sm text-ink-muted">
+              {calendarEmail
+                ? `Connected as ${calendarEmail}. The next 30 days of classes are sent as invites to each teacher and student, with the guest list hidden.`
+                : 'Not connected. Connect the AlmaEd Google account to send every class as a calendar invite.'}
+            </p>
+            {calendarNote && <p className="mt-1 text-sm font-medium text-ink">{calendarNote}</p>}
+          </div>
+        </div>
+        {calendarConfigured() && (
+          <a href="/api/google-calendar/connect" className={buttonVariants({ variant: calendarEmail ? 'secondary' : 'primary', size: 'sm' })}>
+            {calendarEmail ? 'Reconnect' : 'Connect Google Calendar'}
+          </a>
+        )}
+      </Card>
     </div>
   );
 }
