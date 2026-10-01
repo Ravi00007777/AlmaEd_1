@@ -60,7 +60,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
             <p className="font-semibold text-ink">Google Calendar invites</p>
             <p className="text-sm text-ink-muted">
               {calendarEmail
-                ? `Connected as ${calendarEmail}. Each batch has its own Google Calendar with the next 30 days of classes, shared quietly with its teacher and families (they add it once from their batch page), and class reminders are emailed from this account 3 hours before.`
+                ? `Connected as ${calendarEmail}. Class reminders are emailed from this account 3 hours before each class, and the next 30 days of classes are added to each batch's teacher and family Google Calendars automatically (no invite emails, guest list hidden). If Google limits this account, it retries every 6 hours.`
                 : 'Not connected. Connect the AlmaEd Google account to send every class as a calendar invite.'}
             </p>
             {calendarNote && <p className="mt-1 text-sm font-medium text-ink">{calendarNote}</p>}
