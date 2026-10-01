@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
+import { parseEmails } from '@/lib/batch-emails';
 import { CalendarLimitError, CalendarReconnectError, connectedEmail, syncCalendar } from '@/lib/google-calendar';
 import { studentWelcome, teacherWelcome } from '@/lib/email-templates';
 import { whatsappInstructions } from '@/lib/wa-relay';
@@ -492,4 +493,25 @@ export async function sendBatchInvites(_: unknown, formData: FormData): Promise<
     console.error('[google-calendar] batch invites failed:', err);
     return { error: 'Google did not accept the invites. Try Reconnect on the Admin overview.' };
   }
+}
+
+/**
+ * Admin batch page: the emails this batch's calendar is shared with and its reminders go to.
+ * A blank list means the accounts' own emails. The next calendar update shares with new
+ * addresses (Google emails each one once) and unshares removed ones.
+ */
+export async function saveBatchEmails(_: unknown, formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const teacher = parseEmails(String(formData.get('teacherEmails') ?? ''));
+  const family = parseEmails(String(formData.get('familyEmails') ?? ''));
+  for (const list of [teacher, family]) {
+    if ('bad' in list) return { error: `"${list.bad}" is not an email address.`, saved: false };
+  }
+  await prisma.batch.update({
+    where: { id: batchId },
+    data: { teacherEmails: (teacher as { emails: string[] }).emails, familyEmails: (family as { emails: string[] }).emails },
+  });
+  revalidatePath(`/admin/batches/${batchId}`);
+  return { error: undefined, saved: true };
 }

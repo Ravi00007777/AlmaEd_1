@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
-import { studentReminder, teacherReminder } from '@/lib/email-templates';
+import { familyReminder, teacherReminder } from '@/lib/email-templates';
+import { batchEmails } from '@/lib/batch-emails';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { CalendarLimitError, CalendarReconnectError, syncCalendar } from '@/lib/google-calendar';
 
@@ -41,16 +42,14 @@ export async function GET(request: Request) {
 
   for (const cls of upcomingClasses) {
     const r = { at: cls.scheduledAt, topic: cls.topic, link: cls.meetLink ?? cls.batch.meetLink };
-    const students = cls.batch.students.map((s) => s.student);
-
-    // One email per reader, so each family sees only their own child's name. Extra notification
-    // emails (User.altEmails, e.g. a parent) get it too; sent from the AlmaEd Gmail when connected.
-    const t = teacherReminder(cls.batch.teacher.name, students.map((s) => s.name), r);
-    await sendEmails([cls.batch.teacher], t.subject, t.html);
-    for (const student of students) {
-      const e = studentReminder(student.name, r);
-      await sendEmails([student], e.subject, e.html);
-    }
+    const studentNames = cls.batch.students.filter((s) => s.student.isActive).map((s) => s.student.name);
+    // The batch's reminder emails (as admin set them, else the accounts' own). sendEmails sends one
+    // email per address, from the AlmaEd Gmail when connected, so nobody sees anyone else's.
+    const to = batchEmails(cls.batch);
+    const t = teacherReminder(cls.batch.teacher.name, studentNames, r);
+    await sendEmails(to.teacher.map((email) => ({ email })), t.subject, t.html);
+    const f = familyReminder(studentNames, r);
+    await sendEmails(to.family.map((email) => ({ email })), f.subject, f.html);
 
     await prisma.class.update({ where: { id: cls.id }, data: { reminderSentAt: now } });
   }

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
+import { batchEmails } from '@/lib/batch-emails';
 
 // The AlmaEd Google account admin connected once, used for two things: classes as Google Calendar
 // invites (below), and site emails sent from its Gmail (sendGmail) instead of a bulk-mail service.
@@ -149,14 +150,11 @@ async function call(access: string, method: string, path: string, body?: unknown
 }
 
 type AclRule = { id: string; role: string; scope: { type: string; value?: string } };
-type Person = { email: string; altEmails: string[]; isActive: boolean };
 
 const first = (n: string) => n.trim().split(/\s+/)[0] ?? n;
 const istWhen = (d: Date) =>
   `${d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })}, ` +
   d.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }).toUpperCase();
-const emailsOf = (people: Person[]) =>
-  [...new Set(people.filter((p) => p.isActive).flatMap((p) => [p.email, ...p.altEmails]).map((e) => e.trim().toLowerCase()).filter(Boolean))];
 
 /** Link that opens Google Calendar on "Add this calendar" for someone it is shared with. */
 export const addCalendarUrl = (calendarId: string) =>
@@ -171,12 +169,11 @@ function eventFor(cls: { scheduledAt: Date; topic: string | null; meetLink: stri
   const topic = cls.topic?.replace(/^Test:\s*/, '') || null;
   const who = studentNames.map(first).join(', ');
   const lines = [
-    'Greetings of the day! 🌸',
-    `${who ? `${who}’s` : 'AlmaED'} ${isTest ? 'test' : 'class'} on ${istWhen(start)} (IST).`,
+    `${who ? `${who}’s` : 'AlmaED'} ${isTest ? 'test' : 'class'}: ${istWhen(start)} (IST)`,
     ...(topic ? [`Topic: ${topic}`] : []),
     `Google Meet: ${link}`,
-    isTest ? 'All the best! 🍀' : 'Looking forward to seeing you in the session! 📚✨',
-    'Regards,\nTeam AlmaED',
+    'Please join a few minutes early. For any questions, reply to the reminder email or contact +91 73630 88804.',
+    'Warm regards,\nTeam AlmaED',
   ];
   return {
     summary: `AlmaED ${isTest ? 'Test' : 'Class'}${who ? ` · ${who}` : ''}${topic ? `: ${topic}` : ''}`,
@@ -230,6 +227,8 @@ export async function syncCalendar({ budget = 20, batchId, ignorePause = false }
       name: true,
       meetLink: true,
       googleCalendarId: true,
+      teacherEmails: true,
+      familyEmails: true,
       teacher: { select: { email: true, altEmails: true, isActive: true } },
       students: { select: { student: { select: { name: true, email: true, altEmails: true, isActive: true } } } },
       classes: {
@@ -255,15 +254,18 @@ export async function syncCalendar({ budget = 20, batchId, ignorePause = false }
     }
     const cal = `/calendars/${encodeURIComponent(calendarId)}`;
 
-    // 3. Shared (read-only, no notification) with exactly the batch's teacher and families.
+    // 3. Shared read-only with exactly the batch's emails (as admin set them, else the accounts' own).
+    // Google emails each new address once, "calendar shared with you", with an Add button; readers
+    // never see who else it is shared with.
     if (spend()) {
       const acl = (await call(access, 'GET', `${cal}/acl`))?.items ?? [];
-      const want = new Set(emailsOf([batch.teacher, ...students]));
+      const to = batchEmails(batch);
+      const want = new Set([...to.teacher, ...to.family]);
       const shared = new Map(acl.filter((r) => r.role === 'reader' && r.scope.type === 'user').map((r) => [r.scope.value!.toLowerCase(), r.id]));
       for (const email of want) {
         if (shared.has(email)) continue;
         if (!spend()) { done.pending++; continue; }
-        await call(access, 'POST', `${cal}/acl?sendNotifications=false`, { role: 'reader', scope: { type: 'user', value: email } });
+        await call(access, 'POST', `${cal}/acl?sendNotifications=true`, { role: 'reader', scope: { type: 'user', value: email } });
         done.shared++;
       }
       for (const [email, ruleId] of shared) {

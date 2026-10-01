@@ -8,6 +8,8 @@ import { GroupLinksForm } from './group-links-form';
 import { RenameBatchForm } from './rename-batch-form';
 import { RemoveBatchButton } from './remove-batch-button';
 import { SendInvitesForm } from './send-invites-form';
+import { BatchEmailsForm } from './batch-emails-form';
+import { batchEmails } from '@/lib/batch-emails';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
 import { removeWeeklySlot, updateClassTopic } from '../actions';
@@ -128,6 +130,16 @@ export default async function BatchDetailPage({
               Add next 30 days to calendar
             </a>
           </div>
+        </CardContent>
+        <CardContent className="flex flex-col gap-3 border-t border-line pt-4">
+          <div>
+            <p className="text-sm font-semibold text-ink">Google Calendar and reminder emails</p>
+            <p className="text-xs text-ink-subtle">
+              The batch calendar is shared with these addresses, and they get the reminder email 3 hours before each class.
+              Each address is emailed on its own, so nobody sees the others.
+            </p>
+          </div>
+          <BatchEmailsForm batchId={batch.id} {...batchEmails(batch)} />
         </CardContent>
         <CardContent className="flex flex-wrap items-start justify-between gap-3 border-t border-line pt-4">
           <SendInvitesForm batchId={batch.id} />
