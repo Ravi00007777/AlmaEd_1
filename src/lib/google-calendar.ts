@@ -18,10 +18,11 @@ import { prisma } from '@/lib/prisma';
 // GOOGLE_CALENDAR_* only exist to use a separate client.
 const CLIENT_ID = process.env.GOOGLE_CALENDAR_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || '';
 const CLIENT_SECRET = process.env.GOOGLE_CALENDAR_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || '';
-const SCOPES = 'openid email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send';
+// calendar (not just calendar.events): each batch gets its own calendar, shared with its people.
+const SCOPES = 'openid email https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/gmail.send';
 const TOKEN_KEY = 'googleCalendarRefreshToken';
 const EMAIL_KEY = 'googleCalendarEmail';
-const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+const API = 'https://www.googleapis.com/calendar/v3';
 
 // ponytail: a rolling 30-day window and 60-minute events; widen the window or read the length
 // from the sheet if people want the whole term in their calendar.
@@ -123,6 +124,8 @@ export async function sendGmail(to: string, subject: string, html: string): Prom
 const PAUSE_KEY = 'googleCalendarPausedUntil';
 const PAUSE_HOURS = 6;
 export class CalendarLimitError extends Error {}
+// The connection predates the full calendar permission: admin has to press Reconnect once.
+export class CalendarReconnectError extends Error {}
 
 async function call(access: string, method: string, path: string, body?: unknown) {
   const res = await fetch(`${API}${path}`, {
@@ -134,6 +137,7 @@ async function call(access: string, method: string, path: string, body?: unknown
   if (res.status === 404 || res.status === 410) return null; // already gone on Google's side
   if (!res.ok) {
     const detail = (await res.text()).slice(0, 300);
+    if (res.status === 403 && /insufficient(Permissions| authentication scopes)/i.test(detail)) throw new CalendarReconnectError();
     if (res.status === 403 && /usageLimits|rateLimitExceeded|usage limits/i.test(detail)) {
       const until = new Date(Date.now() + PAUSE_HOURS * 3600e3).toISOString();
       await prisma.appSetting.upsert({ where: { key: PAUSE_KEY }, create: { key: PAUSE_KEY, value: until }, update: { value: until } });
@@ -141,154 +145,173 @@ async function call(access: string, method: string, path: string, body?: unknown
     }
     throw new Error(`Google Calendar ${method}: HTTP ${res.status} ${detail}`);
   }
-  return res.status === 204 ? null : ((await res.json()) as { id: string });
+  return res.status === 204 ? null : ((await res.json()) as { id: string; items?: AclRule[] });
 }
 
-type Person = { id: string; email: string; altEmails: string[] };
+type AclRule = { id: string; role: string; scope: { type: string; value?: string } };
+type Person = { email: string; altEmails: string[]; isActive: boolean };
 
-type Reader = { isTeacher: boolean; name: string; studentNames: string[] };
 const first = (n: string) => n.trim().split(/\s+/)[0] ?? n;
 const istWhen = (d: Date) =>
   `${d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })}, ` +
   d.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }).toUpperCase();
+const emailsOf = (people: Person[]) =>
+  [...new Set(people.filter((p) => p.isActive).flatMap((p) => [p.email, ...p.altEmails]).map((e) => e.trim().toLowerCase()).filter(Boolean))];
 
-// The invite Google emails each person is written in Team AlmaED's own voice, for that reader.
-function eventFor(
-  cls: { scheduledAt: Date; topic: string | null; meetLink: string | null },
-  batch: { name: string; meetLink: string },
-  person: Person,
-  reader: Reader,
-) {
+/** Link that opens Google Calendar on "Add this calendar" for someone it is shared with. */
+export const addCalendarUrl = (calendarId: string) =>
+  `https://calendar.google.com/calendar/u/0?cid=${Buffer.from(calendarId).toString('base64').replace(/=+$/, '')}`;
+
+// One event per class, with no guests: people see it through the batch calendar shared with them,
+// so Google's limit on inviting outside guests never applies, and nobody is emailed.
+function eventFor(cls: { scheduledAt: Date; topic: string | null; meetLink: string | null }, batch: { meetLink: string }, studentNames: string[]) {
   const link = cls.meetLink ?? batch.meetLink;
   const start = cls.scheduledAt;
-  const end = new Date(start.getTime() + CLASS_MINUTES * 60e3);
-  const emails = [...new Set([person.email, ...person.altEmails].map((e) => e.trim().toLowerCase()).filter(Boolean))].sort();
   const isTest = cls.topic?.startsWith('Test:') ?? false;
   const topic = cls.topic?.replace(/^Test:\s*/, '') || null;
-  const what = isTest ? 'test' : 'class';
-  const who = reader.isTeacher ? reader.studentNames.map(first).join(', ') : first(reader.name);
-  const lines = reader.isTeacher
-    ? [
-        `Dear ${first(reader.name)},`,
-        'Greetings of the day! 🌸',
-        `This is your ${what}${who ? ` with ${who}` : ''} on ${istWhen(start)} (IST).`,
-        ...(topic ? [`Topic: ${topic}`] : []),
-        `Google Meet: ${link}`,
-        'Thank you for your time and guidance! 📚✨',
-      ]
-    : [
-        'Dear Sir/Ma’am,',
-        'Greetings of the day! 🌸',
-        `This is ${who}’s ${what} on ${istWhen(start)} (IST).`,
-        ...(topic ? [`Topic: ${topic}`] : []),
-        `Google Meet: ${link}`,
-        isTest ? `Please make sure ${who} joins on time with a pen and paper. All the best! 🍀` : `Looking forward to seeing ${who} in the session! 📚✨`,
-      ];
+  const who = studentNames.map(first).join(', ');
+  const lines = [
+    'Greetings of the day! 🌸',
+    `${who ? `${who}’s` : 'AlmaED'} ${isTest ? 'test' : 'class'} on ${istWhen(start)} (IST).`,
+    ...(topic ? [`Topic: ${topic}`] : []),
+    `Google Meet: ${link}`,
+    isTest ? 'All the best! 🍀' : 'Looking forward to seeing you in the session! 📚✨',
+    'Regards,\nTeam AlmaED',
+  ];
   return {
-    summary: `AlmaED ${isTest ? 'Test' : 'Class'} · ${who || batch.name}${topic ? `: ${topic}` : ''}`,
-    description: [...lines, '', 'Regards,', 'Team AlmaED'].join('\n\n').replace(/\n\n\n\n/g, '\n\n'),
+    summary: `AlmaED ${isTest ? 'Test' : 'Class'}${who ? ` · ${who}` : ''}${topic ? `: ${topic}` : ''}`,
+    description: lines.join('\n\n'),
     location: link,
     start: { dateTime: start.toISOString(), timeZone: 'Asia/Kolkata' },
-    end: { dateTime: end.toISOString(), timeZone: 'Asia/Kolkata' },
-    attendees: emails.map((email) => ({ email })),
-    guestsCanSeeOtherGuests: false,
-    guestsCanInviteOthers: false,
-    guestsCanModify: false,
-    // Pop-up 30 minutes before and an email 3 hours before, in the organizer's copy; each guest's
-    // own copy follows their calendar's default notifications (Google does not let the sender set them).
-    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }, { method: 'email', minutes: 180 }] },
+    end: { dateTime: new Date(start.getTime() + CLASS_MINUTES * 60e3).toISOString(), timeZone: 'Asia/Kolkata' },
+    // A pop-up 30 minutes before; people who added the calendar can change it for themselves.
+    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }] },
   };
 }
 
 const hashOf = (event: unknown) => createHash('sha256').update(JSON.stringify(event)).digest('hex');
+// CalendarEvent rows for events on a batch calendar have userId '' (one per class); older rows with
+// a real userId are per-person invites on the AlmaEd primary calendar, removed as the sync runs.
+const BATCH_ROW = '';
 
 /**
- * Brings the connected calendar in line with the classes of the next WINDOW_DAYS days. At most
- * `budget` Google calls per run, so a first sync of a whole schedule spreads over a few runs
- * instead of timing out; cancellations go first, then changes, then new classes, soonest first.
+ * Brings each batch's Google Calendar in line with its classes of the next WINDOW_DAYS days:
+ * makes the calendar if needed, shares it with the batch's teacher and families (quietly), and
+ * adds, moves or removes events. At most `budget` Google calls per run, so a big first sync spreads
+ * over a few runs; removals first, then changes, then new classes, soonest first.
  */
 // ignorePause: admin pressing the button tries Google right away; only the cron waits out a pause.
-export async function syncCalendar({ budget = 10, batchId, ignorePause = false }: { budget?: number; batchId?: string; ignorePause?: boolean } = {}) {
+export async function syncCalendar({ budget = 20, batchId, ignorePause = false }: { budget?: number; batchId?: string; ignorePause?: boolean } = {}) {
   if (!calendarConfigured()) return { skipped: 'GOOGLE_CALENDAR_CLIENT_ID/SECRET not set' };
   const paused = (await prisma.appSetting.findUnique({ where: { key: PAUSE_KEY } }))?.value;
   if (!ignorePause && paused && new Date(paused) > new Date()) return { paused };
   const access = await accessToken();
   if (!access) return { skipped: 'not connected' };
 
+  let calls = 0;
+  const done = { removed: 0, updated: 0, added: 0, pending: 0, shared: 0 };
+  const spend = () => (calls < budget ? (calls++, true) : false);
+  const quiet = '?sendUpdates=none';
+
+  // 1. Old per-person invites on the primary calendar go first, quietly.
+  const legacy = await prisma.calendarEvent.findMany({ where: { userId: { not: BATCH_ROW } } });
+  for (const row of legacy) {
+    if (!spend()) { done.pending++; continue; }
+    await call(access, 'DELETE', `/calendars/primary/events/${encodeURIComponent(row.eventId)}${quiet}`);
+    await prisma.calendarEvent.delete({ where: { id: row.id } });
+    done.removed++;
+  }
+
   const now = new Date();
-  const classes = await prisma.class.findMany({
-    where: {
-      status: 'SCHEDULED',
-      scheduledAt: { gt: now, lte: new Date(now.getTime() + WINDOW_DAYS * 24 * 3600e3) },
-      batch: { archivedAt: null },
-      ...(batchId ? { batchId } : {}),
-    },
-    orderBy: { scheduledAt: 'asc' },
-    include: {
-      batch: {
-        select: {
-          name: true,
-          meetLink: true,
-          teacher: { select: { id: true, name: true, email: true, altEmails: true, isActive: true } },
-          students: { select: { student: { select: { id: true, name: true, email: true, altEmails: true, isActive: true } } } },
-        },
+  const batches = await prisma.batch.findMany({
+    where: { archivedAt: null, ...(batchId ? { id: batchId } : {}) },
+    select: {
+      id: true,
+      name: true,
+      meetLink: true,
+      googleCalendarId: true,
+      teacher: { select: { email: true, altEmails: true, isActive: true } },
+      students: { select: { student: { select: { name: true, email: true, altEmails: true, isActive: true } } } },
+      classes: {
+        where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + WINDOW_DAYS * 24 * 3600e3) } },
+        orderBy: { scheduledAt: 'asc' },
+        select: { id: true, scheduledAt: true, topic: true, meetLink: true },
       },
     },
   });
 
-  const want = new Map<string, { classId: string; userId: string; event: ReturnType<typeof eventFor>; hash: string }>();
-  for (const cls of classes) {
-    const students = cls.batch.students.map((s) => s.student).filter((p) => p.isActive);
-    const people = [cls.batch.teacher, ...students].filter((p) => p.isActive);
-    for (const person of people) {
-      const isTeacher = person.id === cls.batch.teacher.id;
-      const event = eventFor(cls, cls.batch, person, { isTeacher, name: person.name, studentNames: students.map((s) => s.name) });
-      want.set(`${cls.id}:${person.id}`, { classId: cls.id, userId: person.id, event, hash: hashOf(event) });
+  for (const batch of batches) {
+    const students = batch.students.map((s) => s.student);
+    const studentNames = students.filter((s) => s.isActive).map((s) => s.name);
+    let calendarId = batch.googleCalendarId;
+
+    // 2. The batch's own calendar, made the first time it has classes.
+    if (!calendarId) {
+      if (batch.classes.length === 0) continue;
+      if (!spend()) { done.pending += batch.classes.length; continue; }
+      const made = await call(access, 'POST', '/calendars', { summary: `AlmaED · ${batch.name}`, timeZone: 'Asia/Kolkata', description: 'Class schedule from AlmaED. Updates automatically.' });
+      calendarId = made!.id;
+      await prisma.batch.update({ where: { id: batch.id }, data: { googleCalendarId: calendarId } });
+    }
+    const cal = `/calendars/${encodeURIComponent(calendarId)}`;
+
+    // 3. Shared (read-only, no notification) with exactly the batch's teacher and families.
+    if (spend()) {
+      const acl = (await call(access, 'GET', `${cal}/acl`))?.items ?? [];
+      const want = new Set(emailsOf([batch.teacher, ...students]));
+      const shared = new Map(acl.filter((r) => r.role === 'reader' && r.scope.type === 'user').map((r) => [r.scope.value!.toLowerCase(), r.id]));
+      for (const email of want) {
+        if (shared.has(email)) continue;
+        if (!spend()) { done.pending++; continue; }
+        await call(access, 'POST', `${cal}/acl?sendNotifications=false`, { role: 'reader', scope: { type: 'user', value: email } });
+        done.shared++;
+      }
+      for (const [email, ruleId] of shared) {
+        if (want.has(email) || !spend()) continue;
+        await call(access, 'DELETE', `${cal}/acl/${encodeURIComponent(ruleId)}`);
+      }
+    } else done.pending++;
+
+    // 4. One event per class on that calendar.
+    const want = new Map(batch.classes.map((c) => {
+      const event = eventFor(c, batch, studentNames);
+      return [c.id, { event, hash: hashOf(event) }];
+    }));
+    const have = await prisma.calendarEvent.findMany({
+      where: { userId: BATCH_ROW, classId: { in: (await prisma.class.findMany({ where: { batchId: batch.id }, select: { id: true } })).map((c) => c.id) } },
+    });
+    const haveBy = new Map(have.map((r) => [r.classId, r]));
+    for (const row of have) {
+      if (want.has(row.classId)) continue;
+      if (!spend()) { done.pending++; continue; }
+      await call(access, 'DELETE', `${cal}/events/${encodeURIComponent(row.eventId)}${quiet}`);
+      await prisma.calendarEvent.delete({ where: { id: row.id } });
+      done.removed++;
+    }
+    for (const [classId, w] of want) {
+      const row = haveBy.get(classId);
+      if (row && row.hash === w.hash) continue;
+      if (!spend()) { done.pending++; continue; }
+      const kept = row ? await call(access, 'PUT', `${cal}/events/${encodeURIComponent(row.eventId)}${quiet}`, w.event) : null;
+      if (kept) {
+        await prisma.calendarEvent.update({ where: { id: row!.id }, data: { hash: w.hash } });
+        done.updated++;
+        continue;
+      }
+      const made = await call(access, 'POST', `${cal}/events${quiet}`, w.event);
+      if (!made) {
+        // The calendar itself was deleted in Google: make a fresh one on the next run.
+        await prisma.batch.update({ where: { id: batch.id }, data: { googleCalendarId: null } });
+        await prisma.calendarEvent.deleteMany({ where: { userId: BATCH_ROW, classId: { in: [...haveBy.keys()] } } });
+        done.pending++;
+        break;
+      }
+      if (row) await prisma.calendarEvent.update({ where: { id: row.id }, data: { eventId: made.id, hash: w.hash } });
+      else await prisma.calendarEvent.create({ data: { classId, userId: BATCH_ROW, eventId: made.id, hash: w.hash } });
+      if (row) done.updated++; else done.added++;
     }
   }
-  // For one batch, only its own events are touched; the cron's full run tidies everything else.
-  const have = batchId
-    ? await prisma.calendarEvent.findMany({
-        where: { classId: { in: (await prisma.class.findMany({ where: { batchId }, select: { id: true } })).map((c) => c.id) } },
-      })
-    : await prisma.calendarEvent.findMany();
-  const haveKey = new Map(have.map((row) => [`${row.classId}:${row.userId}`, row]));
 
-  let calls = 0;
-  const done = { removed: 0, updated: 0, added: 0, pending: 0 };
-  const spend = () => (calls < budget ? (calls++, true) : false);
-  // Silent on purpose: the only email anyone gets about a class is the reminder 3 hours before it
-  // (cron route). Events still appear in, and stay correct in, each person's calendar.
-  const notify = '?sendUpdates=none';
-
-  for (const row of have) {
-    if (want.has(`${row.classId}:${row.userId}`)) continue;
-    if (!spend()) { done.pending++; continue; }
-    await call(access, 'DELETE', `/${encodeURIComponent(row.eventId)}${notify}`);
-    await prisma.calendarEvent.delete({ where: { id: row.id } });
-    done.removed++;
-  }
-  for (const [key, w] of want) {
-    const row = haveKey.get(key);
-    if (!row || row.hash === w.hash) continue;
-    if (!spend()) { done.pending++; continue; }
-    const kept = await call(access, 'PUT', `/${encodeURIComponent(row.eventId)}${notify}`, w.event);
-    if (kept) {
-      await prisma.calendarEvent.update({ where: { id: row.id }, data: { hash: w.hash } });
-    } else {
-      // Deleted by hand in the calendar: send it again.
-      const made = await call(access, 'POST', notify, w.event);
-      await prisma.calendarEvent.update({ where: { id: row.id }, data: { eventId: made!.id, hash: w.hash } });
-    }
-    done.updated++;
-  }
-  for (const [key, w] of want) {
-    if (haveKey.has(key)) continue;
-    if (!spend()) { done.pending++; continue; }
-    const made = await call(access, 'POST', notify, w.event);
-    await prisma.calendarEvent.create({ data: { classId: w.classId, userId: w.userId, eventId: made!.id, hash: w.hash } });
-    done.added++;
-  }
   // Google took every change: whatever pause there was is over.
   if (paused && done.pending === 0) await prisma.appSetting.delete({ where: { key: PAUSE_KEY } }).catch(() => {});
   return done;

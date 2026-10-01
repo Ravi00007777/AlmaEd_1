@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { addCalendarUrl } from '@/lib/google-calendar';
 import { ResourcesTable } from '@/components/resources-table';
 import { attachResourceDueDates } from '@/lib/resource-due-dates';
 import { getDoubtThread, getDoubtCounts } from '@/lib/doubts';
@@ -71,6 +72,13 @@ export default async function TeacherBatchPage({
               Open Meet link
               <ExternalLinkIcon className="h-3.5 w-3.5" />
             </a>
+            {batch.googleCalendarId && (
+              // The batch's own Google Calendar, shared with its teacher and families: added once, then it updates itself.
+              <a href={addCalendarUrl(batch.googleCalendarId)} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary' })}>
+                <CalendarIcon className="h-4 w-4" />
+                Add to my Google Calendar
+              </a>
+            )}
             {/* The next 30 days as a .ics file to import into Google/Apple Calendar or Outlook. */}
             <a href={`/api/batches/${batch.id}/calendar`} download className={buttonVariants({ variant: 'secondary' })}>
               <CalendarIcon className="h-4 w-4" />

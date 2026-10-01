@@ -6,7 +6,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
-import { CalendarLimitError, connectedEmail, syncCalendar } from '@/lib/google-calendar';
+import { CalendarLimitError, CalendarReconnectError, connectedEmail, syncCalendar } from '@/lib/google-calendar';
 import { studentWelcome, teacherWelcome } from '@/lib/email-templates';
 import { whatsappInstructions } from '@/lib/wa-relay';
 import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-group-link';
@@ -464,13 +464,13 @@ export async function cancelClass(formData: FormData) {
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
-export type InvitesResult = { error?: string; added?: number; updated?: number; removed?: number; pending?: number };
+export type InvitesResult = { error?: string; added?: number; updated?: number; removed?: number; pending?: number; shared?: number };
 
 const pausedMessage = (until: string) =>
   `Google is still refusing new calendar events for this account (its limit for new accounts), so it will try again automatically after about ${new Date(until).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })} IST. You can also press the button again later. Classes already added are fine, and reminder emails are not affected.`;
 
 /**
- * Admin batch page: put this batch's next 30 days in everyone's Google Calendar now, instead of
+ * Admin batch page: bring this batch's own Google Calendar up to date now (next 30 days), instead of
  * waiting for the cron. Silent: no email goes out; the reminder 3 hours before each class is the only one.
  */
 export async function sendBatchInvites(_: unknown, formData: FormData): Promise<InvitesResult> {
@@ -486,6 +486,9 @@ export async function sendBatchInvites(_: unknown, formData: FormData): Promise<
     return result;
   } catch (err) {
     if (err instanceof CalendarLimitError) return { error: pausedMessage(err.message) };
+    if (err instanceof CalendarReconnectError) {
+      return { error: 'One more Google permission is needed: press Reconnect on the Admin overview, allow access, then try again.' };
+    }
     console.error('[google-calendar] batch invites failed:', err);
     return { error: 'Google did not accept the invites. Try Reconnect on the Admin overview.' };
   }

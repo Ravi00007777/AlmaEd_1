@@ -99,6 +99,9 @@ model Batch {
   // Set when admin removes the batch: it is hidden everywhere (lists, pages, reminders, the
   // WhatsApp relay) but nothing is deleted, so it can be restored by clearing this.
   archivedAt   DateTime?
+  // This batch's own Google Calendar on the AlmaEd account (lib/google-calendar.ts), shared with
+  // its teacher and families; null until the first sync makes it.
+  googleCalendarId String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

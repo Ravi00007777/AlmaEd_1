@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { studentReminder, teacherReminder } from '@/lib/email-templates';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
-import { CalendarLimitError, syncCalendar } from '@/lib/google-calendar';
+import { CalendarLimitError, CalendarReconnectError, syncCalendar } from '@/lib/google-calendar';
 
 // Room for the Google Calendar sync's batch of API calls.
 export const maxDuration = 60;
@@ -57,7 +57,7 @@ export async function GET(request: Request) {
 
   // Google Calendar invites follow the classes; a failure there must not undo the reminders above.
   const calendar = await syncCalendar().catch((err) =>
-    err instanceof CalendarLimitError ? { paused: err.message } : { error: String(err instanceof Error ? err.message : err) },
+    err instanceof CalendarLimitError ? { paused: err.message } : err instanceof CalendarReconnectError ? { error: 'reconnect needed' } : { error: String(err instanceof Error ? err.message : err) },
   );
 
   return NextResponse.json({ remindersSent: upcomingClasses.length, classesAdded, calendar });
