@@ -10,7 +10,8 @@ const roleHome: Record<string, string> = {
   STUDENT: '/student',
 };
 
-const publicRoutes = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/privacy', '/terms'];
+// The google…html file proves to Google (Search Console) that AlmaEd owns this site, for app verification.
+const publicRoutes = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/privacy', '/terms', '/googleb9934d9463b0d702.html'];
 
 export default auth((req) => {
   const { nextUrl } = req;
