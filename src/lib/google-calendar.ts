@@ -160,9 +160,15 @@ const istWhen = (d: Date) =>
 export const addCalendarUrl = (calendarId: string) =>
   `https://calendar.google.com/calendar/u/0?cid=${Buffer.from(calendarId).toString('base64').replace(/=+$/, '')}`;
 
-// One event per class, with no guests: people see it through the batch calendar shared with them,
-// so Google's limit on inviting outside guests never applies, and nobody is emailed.
-function eventFor(cls: { scheduledAt: Date; topic: string | null; meetLink: string | null }, batch: { meetLink: string }, studentNames: string[]) {
+// One event per class on the batch calendar, with the batch's emails as guests: Google puts an
+// invitation straight into each guest's own calendar (no email - sendUpdates=none), and with the guest
+// list hidden nobody sees anyone else's address.
+function eventFor(
+  cls: { scheduledAt: Date; topic: string | null; meetLink: string | null },
+  batch: { meetLink: string },
+  studentNames: string[],
+  guests: string[],
+) {
   const link = cls.meetLink ?? batch.meetLink;
   const start = cls.scheduledAt;
   const isTest = cls.topic?.startsWith('Test:') ?? false;
@@ -181,7 +187,11 @@ function eventFor(cls: { scheduledAt: Date; topic: string | null; meetLink: stri
     location: link,
     start: { dateTime: start.toISOString(), timeZone: 'Asia/Kolkata' },
     end: { dateTime: new Date(start.getTime() + CLASS_MINUTES * 60e3).toISOString(), timeZone: 'Asia/Kolkata' },
-    // A pop-up 30 minutes before; people who added the calendar can change it for themselves.
+    attendees: [...guests].sort().map((email) => ({ email })),
+    guestsCanSeeOtherGuests: false,
+    guestsCanInviteOthers: false,
+    guestsCanModify: false,
+    // A pop-up 30 minutes before in the AlmaED copy; each guest's copy follows their own settings.
     reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }] },
   };
 }
@@ -192,13 +202,14 @@ const hashOf = (event: unknown) => createHash('sha256').update(JSON.stringify(ev
 const BATCH_ROW = '';
 
 /**
- * Brings each batch's Google Calendar in line with its classes of the next WINDOW_DAYS days:
- * makes the calendar if needed, shares it with the batch's teacher and families (quietly), and
- * adds, moves or removes events. At most `budget` Google calls per run, so a big first sync spreads
- * over a few runs; removals first, then changes, then new classes, soonest first.
+ * Brings each batch's Google Calendar in line with its classes of the next WINDOW_DAYS days: makes
+ * the calendar if needed, and adds, moves or removes events, inviting the batch's emails so classes
+ * land in their calendars by themselves. Paced: at most `budget` Google calls per run (3 from the
+ * cron, every 5 minutes), because Google blocks a new account that invites many outside guests at
+ * once; removals first, then changes, then new classes, soonest first.
  */
 // ignorePause: admin pressing the button tries Google right away; only the cron waits out a pause.
-export async function syncCalendar({ budget = 20, batchId, ignorePause = false }: { budget?: number; batchId?: string; ignorePause?: boolean } = {}) {
+export async function syncCalendar({ budget = 3, batchId, ignorePause = false }: { budget?: number; batchId?: string; ignorePause?: boolean } = {}) {
   if (!calendarConfigured()) return { skipped: 'GOOGLE_CALENDAR_CLIENT_ID/SECRET not set' };
   const paused = (await prisma.appSetting.findUnique({ where: { key: PAUSE_KEY } }))?.value;
   if (!ignorePause && paused && new Date(paused) > new Date()) return { paused };
@@ -206,7 +217,7 @@ export async function syncCalendar({ budget = 20, batchId, ignorePause = false }
   if (!access) return { skipped: 'not connected' };
 
   let calls = 0;
-  const done = { removed: 0, updated: 0, added: 0, pending: 0, shared: 0 };
+  const done = { removed: 0, updated: 0, added: 0, pending: 0 };
   const spend = () => (calls < budget ? (calls++, true) : false);
   const quiet = '?sendUpdates=none';
 
@@ -254,29 +265,11 @@ export async function syncCalendar({ budget = 20, batchId, ignorePause = false }
     }
     const cal = `/calendars/${encodeURIComponent(calendarId)}`;
 
-    // 3. Shared read-only with exactly the batch's emails (as admin set them, else the accounts' own).
-    // Google emails each new address once, "calendar shared with you", with an Add button; readers
-    // never see who else it is shared with.
-    if (spend()) {
-      const acl = (await call(access, 'GET', `${cal}/acl`))?.items ?? [];
-      const to = batchEmails(batch);
-      const want = new Set([...to.teacher, ...to.family]);
-      const shared = new Map(acl.filter((r) => r.role === 'reader' && r.scope.type === 'user').map((r) => [r.scope.value!.toLowerCase(), r.id]));
-      for (const email of want) {
-        if (shared.has(email)) continue;
-        if (!spend()) { done.pending++; continue; }
-        await call(access, 'POST', `${cal}/acl?sendNotifications=true`, { role: 'reader', scope: { type: 'user', value: email } });
-        done.shared++;
-      }
-      for (const [email, ruleId] of shared) {
-        if (want.has(email) || !spend()) continue;
-        await call(access, 'DELETE', `${cal}/acl/${encodeURIComponent(ruleId)}`);
-      }
-    } else done.pending++;
-
-    // 4. One event per class on that calendar.
+    // 3. One event per class on that calendar, the batch's emails invited.
+    const to = batchEmails(batch);
+    const guests = [...new Set([...to.teacher, ...to.family])];
     const want = new Map(batch.classes.map((c) => {
-      const event = eventFor(c, batch, studentNames);
+      const event = eventFor(c, batch, studentNames, guests);
       return [c.id, { event, hash: hashOf(event) }];
     }));
     const have = await prisma.calendarEvent.findMany({

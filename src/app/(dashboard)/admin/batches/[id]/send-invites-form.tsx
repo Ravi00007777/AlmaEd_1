@@ -16,8 +16,8 @@ export function SendInvitesForm({ batchId }: { batchId: string }) {
       {state?.error && <p className="text-xs font-medium text-danger">{state.error}</p>}
       {state && !state.error && (
         <p className="text-xs text-success">
-          Batch calendar updated: {state.added} classes added, {state.updated} changed, {state.removed} removed{state.shared ? `, shared with ${state.shared} more people` : ''}
-          {state.pending ? `; ${state.pending} more go out within a few minutes` : ''}.
+          {state.added} classes added to their Google Calendars, {state.updated} updated, {state.removed} removed
+          {state.pending ? `; ${state.pending} more are added automatically over the next hour or so` : ''}.
         </p>
       )}
     </form>

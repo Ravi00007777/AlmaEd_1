@@ -135,7 +135,7 @@ export default async function BatchDetailPage({
           <div>
             <p className="text-sm font-semibold text-ink">Google Calendar and reminder emails</p>
             <p className="text-xs text-ink-subtle">
-              The batch calendar is shared with these addresses, and they get the reminder email 3 hours before each class.
+              Classes are added to these addresses&rsquo; Google Calendars automatically, and they get the reminder email 3 hours before each class.
               Each address is emailed on its own, so nobody sees the others.
             </p>
           </div>

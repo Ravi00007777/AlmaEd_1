@@ -29,7 +29,7 @@ export function BatchEmailsForm({ batchId, teacher, family }: { batchId: string;
           Save emails
         </button>
         {state?.error && <span className="text-xs font-medium text-danger">{state.error}</span>}
-        {state?.saved && <span className="text-xs text-success">Saved. Press &ldquo;Add to Google Calendars&rdquo; to share the calendar with them.</span>}
+        {state?.saved && <span className="text-xs text-success">Saved. Their Google Calendars update within the hour, or press &ldquo;Add to Google Calendars&rdquo; now.</span>}
       </div>
     </form>
   );
