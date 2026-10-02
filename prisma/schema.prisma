@@ -342,3 +342,12 @@ model CalendarEvent {
 
   @@unique([classId, userId])
 }
+
+// A teacher's or student's own Google Calendar, connected from their dashboard: AlmaEd writes their
+// classes straight into it (lib/google-calendar.ts). Dropped if they revoke access in Google.
+model GoogleConnection {
+  userId       String   @id
+  email        String
+  refreshToken String
+  updatedAt    DateTime @updatedAt
+}

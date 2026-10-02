@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
-import { batchEmails } from '@/lib/batch-emails';
 
 // The AlmaEd Google account admin connected once, used for two things: classes as Google Calendar
 // invites (below), and site emails sent from its Gmail (sendGmail) instead of a bulk-mail service.
@@ -19,8 +18,10 @@ import { batchEmails } from '@/lib/batch-emails';
 // GOOGLE_CALENDAR_* only exist to use a separate client.
 const CLIENT_ID = process.env.GOOGLE_CALENDAR_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || '';
 const CLIENT_SECRET = process.env.GOOGLE_CALENDAR_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || '';
-// calendar (not just calendar.events): each batch gets its own calendar, shared with its people.
+// calendar (not just calendar.events): each batch gets its own calendar on the AlmaEd account.
 const SCOPES = 'openid email https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/gmail.send';
+// A teacher or student connecting their own calendar only lets AlmaEd add its class events to it.
+export const PERSONAL_SCOPES = 'openid email https://www.googleapis.com/auth/calendar.events';
 const TOKEN_KEY = 'googleCalendarRefreshToken';
 const EMAIL_KEY = 'googleCalendarEmail';
 const API = 'https://www.googleapis.com/calendar/v3';
@@ -33,12 +34,12 @@ const CLASS_MINUTES = 60;
 export const calendarConfigured = () => Boolean(CLIENT_ID && CLIENT_SECRET);
 export const callbackUrl = (origin: string) => `${origin}/api/google-calendar/callback`;
 
-export function authUrl(origin: string, state: string) {
+export function authUrl(origin: string, state: string, scopes = SCOPES) {
   const q = new URLSearchParams({
     client_id: CLIENT_ID,
     redirect_uri: callbackUrl(origin),
     response_type: 'code',
-    scope: SCOPES,
+    scope: scopes,
     access_type: 'offline',
     prompt: 'consent', // always hand back a refresh token, even on a reconnect
     state,
@@ -79,6 +80,39 @@ export async function connectedEmail() {
 
 // An access token lasts an hour; reused for 50 minutes so a batch of emails costs one refresh.
 let cached: { value: string; until: number } | null = null;
+/** A teacher or student connecting their own Google Calendar, so their classes go straight into it. */
+export async function connectPersonal(code: string, origin: string, userId: string) {
+  const t = await token({ code, grant_type: 'authorization_code', redirect_uri: callbackUrl(origin) });
+  if (!t.refresh_token) throw new Error('Google did not return a refresh token. Try connecting again.');
+  const email = t.id_token ? JSON.parse(Buffer.from(t.id_token.split('.')[1]!, 'base64url').toString()).email ?? '' : '';
+  await prisma.googleConnection.upsert({
+    where: { userId },
+    create: { userId, email, refreshToken: t.refresh_token },
+    update: { email, refreshToken: t.refresh_token },
+  });
+}
+
+const personalCache = new Map<string, { value: string; until: number }>();
+// null when the person never connected, or took the access back in their Google account (then the
+// connection is dropped, and the dashboard offers to connect again).
+async function personalToken(userId: string) {
+  const hit = personalCache.get(userId);
+  if (hit && hit.until > Date.now()) return hit.value;
+  const row = await prisma.googleConnection.findUnique({ where: { userId } });
+  if (!row) return null;
+  try {
+    const value = (await token({ refresh_token: row.refreshToken, grant_type: 'refresh_token' })).access_token;
+    personalCache.set(userId, { value, until: Date.now() + 50 * 60e3 });
+    return value;
+  } catch (err) {
+    if (/invalid_grant|revoked|expired/i.test(String(err))) {
+      await prisma.googleConnection.delete({ where: { userId } }).catch(() => {});
+      return null;
+    }
+    throw err;
+  }
+}
+
 async function accessToken() {
   if (cached && cached.until > Date.now()) return cached.value;
   const row = await prisma.appSetting.findUnique({ where: { key: TOKEN_KEY } });
@@ -197,9 +231,9 @@ function eventFor(
 }
 
 const hashOf = (event: unknown) => createHash('sha256').update(JSON.stringify(event)).digest('hex');
-// CalendarEvent rows for events on a batch calendar have userId '' (one per class); older rows with
-// a real userId are per-person invites on the AlmaEd primary calendar, removed as the sync runs.
+// CalendarEvent rows for events on a batch calendar have userId '' (one per class).
 const BATCH_ROW = '';
+// Rows with a real userId are events in that person's own Google Calendar (they connected it).
 
 /**
  * Brings each batch's Google Calendar in line with its classes of the next WINDOW_DAYS days: makes
@@ -209,7 +243,7 @@ const BATCH_ROW = '';
  * once; removals first, then changes, then new classes, soonest first.
  */
 // ignorePause: admin pressing the button tries Google right away; only the cron waits out a pause.
-export async function syncCalendar({ budget = 3, batchId, ignorePause = false }: { budget?: number; batchId?: string; ignorePause?: boolean } = {}) {
+export async function syncCalendar({ budget = 20, batchId, ignorePause = false }: { budget?: number; batchId?: string; ignorePause?: boolean } = {}) {
   if (!calendarConfigured()) return { skipped: 'GOOGLE_CALENDAR_CLIENT_ID/SECRET not set' };
   const paused = (await prisma.appSetting.findUnique({ where: { key: PAUSE_KEY } }))?.value;
   if (!ignorePause && paused && new Date(paused) > new Date()) return { paused };
@@ -221,15 +255,6 @@ export async function syncCalendar({ budget = 3, batchId, ignorePause = false }:
   const spend = () => (calls < budget ? (calls++, true) : false);
   const quiet = '?sendUpdates=none';
 
-  // 1. Old per-person invites on the primary calendar go first, quietly.
-  const legacy = await prisma.calendarEvent.findMany({ where: { userId: { not: BATCH_ROW } } });
-  for (const row of legacy) {
-    if (!spend()) { done.pending++; continue; }
-    await call(access, 'DELETE', `/calendars/primary/events/${encodeURIComponent(row.eventId)}${quiet}`);
-    await prisma.calendarEvent.delete({ where: { id: row.id } });
-    done.removed++;
-  }
-
   const now = new Date();
   const batches = await prisma.batch.findMany({
     where: { archivedAt: null, ...(batchId ? { id: batchId } : {}) },
@@ -240,8 +265,8 @@ export async function syncCalendar({ budget = 3, batchId, ignorePause = false }:
       googleCalendarId: true,
       teacherEmails: true,
       familyEmails: true,
-      teacher: { select: { email: true, altEmails: true, isActive: true } },
-      students: { select: { student: { select: { name: true, email: true, altEmails: true, isActive: true } } } },
+      teacher: { select: { id: true, email: true, altEmails: true, isActive: true } },
+      students: { select: { student: { select: { id: true, name: true, email: true, altEmails: true, isActive: true } } } },
       classes: {
         where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + WINDOW_DAYS * 24 * 3600e3) } },
         orderBy: { scheduledAt: 'asc' },
@@ -266,10 +291,10 @@ export async function syncCalendar({ budget = 3, batchId, ignorePause = false }:
     const cal = `/calendars/${encodeURIComponent(calendarId)}`;
 
     // 3. One event per class on that calendar, the batch's emails invited.
-    const to = batchEmails(batch);
-    const guests = [...new Set([...to.teacher, ...to.family])];
+    // No guests: the batch calendar is admin's own overview. People get classes in their own
+    // calendars by connecting them (personal events below), which needs no invitations at all.
     const want = new Map(batch.classes.map((c) => {
-      const event = eventFor(c, batch, studentNames, guests);
+      const event = eventFor(c, batch, studentNames, []);
       return [c.id, { event, hash: hashOf(event) }];
     }));
     const have = await prisma.calendarEvent.findMany({
@@ -303,6 +328,52 @@ export async function syncCalendar({ budget = 3, batchId, ignorePause = false }:
       }
       if (row) await prisma.calendarEvent.update({ where: { id: row.id }, data: { eventId: made.id, hash: w.hash } });
       else await prisma.calendarEvent.create({ data: { classId, userId: BATCH_ROW, eventId: made.id, hash: w.hash } });
+      if (row) done.updated++; else done.added++;
+    }
+  }
+
+  // 4. Each connected teacher's and student's own calendar gets every class of their batches,
+  // written straight in with their own access: no invitations, so Google's limits never apply.
+  for (const batch of batches) {
+    const studentNames = batch.students.map((s) => s.student).filter((p) => p.isActive).map((p) => p.name);
+    const people = [batch.teacher, ...batch.students.map((s) => s.student)].filter((p) => p.isActive);
+    const allClassIds = (await prisma.class.findMany({ where: { batchId: batch.id }, select: { id: true } })).map((c) => c.id);
+    const have = await prisma.calendarEvent.findMany({ where: { userId: { not: BATCH_ROW }, classId: { in: allClassIds } } });
+    const connected = new Set(
+      (await prisma.googleConnection.findMany({ where: { userId: { in: people.map((p) => p.id) } }, select: { userId: true } })).map((c) => c.userId),
+    );
+    const want = new Map<string, { classId: string; userId: string; event: ReturnType<typeof eventFor>; hash: string }>();
+    for (const person of people) {
+      if (!connected.has(person.id)) continue;
+      for (const c of batch.classes) {
+        const event = eventFor(c, batch, studentNames, []);
+        want.set(`${c.id}:${person.id}`, { classId: c.id, userId: person.id, event, hash: hashOf(event) });
+      }
+    }
+    const haveBy = new Map(have.map((r) => [`${r.classId}:${r.userId}`, r]));
+    for (const row of have) {
+      if (want.has(`${row.classId}:${row.userId}`)) continue;
+      if (!spend()) { done.pending++; continue; }
+      const access = await personalToken(row.userId);
+      if (access) await call(access, 'DELETE', `/calendars/primary/events/${encodeURIComponent(row.eventId)}${quiet}`);
+      await prisma.calendarEvent.delete({ where: { id: row.id } });
+      done.removed++;
+    }
+    for (const [key, w] of want) {
+      const row = haveBy.get(key);
+      if (row && row.hash === w.hash) continue;
+      if (!spend()) { done.pending++; continue; }
+      const access = await personalToken(w.userId);
+      if (!access) continue; // they took the access back: nothing to write to
+      const kept = row ? await call(access, 'PUT', `/calendars/primary/events/${encodeURIComponent(row.eventId)}${quiet}`, w.event) : null;
+      if (kept) {
+        await prisma.calendarEvent.update({ where: { id: row!.id }, data: { hash: w.hash } });
+        done.updated++;
+        continue;
+      }
+      const made = await call(access, 'POST', `/calendars/primary/events${quiet}`, w.event);
+      if (row) await prisma.calendarEvent.update({ where: { id: row.id }, data: { eventId: made!.id, hash: w.hash } });
+      else await prisma.calendarEvent.create({ data: { classId: w.classId, userId: w.userId, eventId: made!.id, hash: w.hash } });
       if (row) done.updated++; else done.added++;
     }
   }

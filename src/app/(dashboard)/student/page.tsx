@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
+import { MyCalendarCard } from '@/components/my-calendar-card';
 import { prisma } from '@/lib/prisma';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,7 +9,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, VideoIcon } from '@/components/ui/icons';
 import { formatIstDay, formatIstTime } from '@/lib/ist';
 
-export default async function StudentHomePage() {
+export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
   const session = await auth();
   const studentId = session!.user.id;
 
@@ -31,6 +32,7 @@ export default async function StudentHomePage() {
   return (
     <div>
       <PageHeader title="My classes" />
+      <MyCalendarCard userId={studentId} result={searchParams.calendar} />
       {memberships.length === 0 ? (
         <Card>
           <div className="p-5">

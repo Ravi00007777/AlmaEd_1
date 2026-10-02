@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
+import { MyCalendarCard } from '@/components/my-calendar-card';
 import { prisma } from '@/lib/prisma';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,7 +9,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, UsersIcon, VideoIcon } from '@/components/ui/icons';
 import { formatIstDay, formatIstTime } from '@/lib/ist';
 
-export default async function TeacherHomePage() {
+export default async function TeacherHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
   const session = await auth();
   const teacherId = session!.user.id;
 
@@ -27,6 +28,7 @@ export default async function TeacherHomePage() {
   return (
     <div>
       <PageHeader title="My batches" />
+      <MyCalendarCard userId={teacherId} result={searchParams.calendar} />
       {batches.length === 0 ? (
         <Card>
           <div className="p-5">
