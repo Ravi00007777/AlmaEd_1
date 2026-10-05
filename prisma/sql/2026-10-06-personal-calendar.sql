@@ -1,6 +1,8 @@
 -- Personal calendars move to an "AlmaED classes" calendar AlmaEd makes in each person's account
 -- (scope calendar.app.created), with encrypted tokens. Connections from before (primary calendar,
--- plaintext token) never reached main; they are dropped and those people connect again.
+-- plaintext token) are dropped and those people connect again. Run
+-- scripts/cleanup-old-calendar-connections.ts --apply FIRST, so their old events are deleted from
+-- their calendars; anything it couldn't clean is dropped here regardless.
 DELETE FROM "CalendarEvent" WHERE "userId" <> '';
 DELETE FROM "GoogleConnection";
 ALTER TABLE "GoogleConnection" ADD COLUMN "calendarId" TEXT NOT NULL;
