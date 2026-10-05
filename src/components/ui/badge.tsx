@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from 'react';
 import { cn } from './cn';
+import { classEnded } from '@/lib/class-status';
 
 export type BadgeVariant = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
 
@@ -26,8 +27,9 @@ export function Badge({ variant = 'neutral', className, ...props }: BadgeProps) 
   );
 }
 
-export function ClassStatusBadge({ status }: { status: string }) {
+export function ClassStatusBadge({ status, scheduledAt }: { status: string; scheduledAt: Date }) {
   if (status === 'CANCELLED') return <Badge variant="danger">Cancelled</Badge>;
+  if (classEnded({ status, scheduledAt })) return <Badge variant="neutral">Ended</Badge>;
   return <Badge variant="success">Scheduled</Badge>;
 }
 

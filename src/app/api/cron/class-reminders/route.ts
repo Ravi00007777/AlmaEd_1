@@ -6,8 +6,8 @@ import { batchEmails } from '@/lib/batch-emails';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { CalendarLimitError, CalendarReconnectError, syncCalendar } from '@/lib/google-calendar';
 
-// Room for the Google Calendar sync's batch of API calls.
-export const maxDuration = 60;
+// Room for the Google Calendar sync's batch of API calls (up to 300 a run).
+export const maxDuration = 300;
 
 // The WhatsApp relay (almaed repo) calls this every 5 minutes; the GitHub Actions workflow is a
 // backup. Tops up weekly classes, then finds classes

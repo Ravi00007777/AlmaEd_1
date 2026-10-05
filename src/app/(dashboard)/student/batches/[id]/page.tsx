@@ -23,7 +23,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
       batch: {
         include: {
           teacher: true,
-          classes: { where: { scheduledAt: { gte: startOfTodayIst() } }, orderBy: { scheduledAt: 'asc' } },
+          classes: { where: { scheduledAt: { gte: startOfTodayIst() }, status: { not: 'REMOVED' } }, orderBy: { scheduledAt: 'asc' } },
           resources: { orderBy: { createdAt: 'desc' }, take: 20 },
         },
       },
@@ -109,7 +109,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
                         {cls.topic}
                       </span>
                     )}
-                    <ClassStatusBadge status={cls.status} />
+                    <ClassStatusBadge status={cls.status} scheduledAt={cls.scheduledAt} />
                     {joinable && (
                       <a
                         href={cls.meetLink ?? batch.meetLink}
