@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import { authUrl, calendarConfigured, PERSONAL_SCOPES } from '@/lib/google-calendar';
+import { authUrl, calendarConfigured, personalCalendarConfigured, PERSONAL_SCOPES } from '@/lib/google-calendar';
 
 // Sends the browser to Google. Two kinds of connection: admin connects the AlmaEd account (?for
 // absent), or a teacher or student connects their own calendar (?for=me), so their classes are
@@ -13,7 +13,10 @@ export async function GET(request: Request) {
   const personal = url.searchParams.get('for') === 'me';
   if (!session) return NextResponse.redirect(new URL('/login', url.origin));
   if (!personal && session.user.role !== 'ADMIN') return NextResponse.redirect(new URL('/login', url.origin));
-  if (!calendarConfigured()) return NextResponse.redirect(new URL('/admin?calendar=not-configured', url.origin));
+  if (!(personal ? personalCalendarConfigured() : calendarConfigured())) {
+    const home = personal ? `/${session.user.role.toLowerCase()}` : '/admin';
+    return NextResponse.redirect(new URL(`${home}?calendar=not-configured`, url.origin));
+  }
 
   const state = randomBytes(16).toString('hex');
   const res = NextResponse.redirect(authUrl(url.origin, state, personal ? PERSONAL_SCOPES : undefined));

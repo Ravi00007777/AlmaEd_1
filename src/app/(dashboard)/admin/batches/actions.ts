@@ -465,6 +465,29 @@ export async function cancelClass(formData: FormData) {
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
+/** Admin: a class finished early. Lists and calendars show it as ended (they do anyway an hour in). */
+export async function markClassEnded(formData: FormData) {
+  await requireAdmin();
+  const parsed = cancelClassSchema.safeParse({ classId: formData.get('classId'), batchId: formData.get('batchId') });
+  if (!parsed.success) return;
+  const { classId, batchId } = parsed.data;
+  await prisma.class.updateMany({ where: { id: classId, batchId, status: 'SCHEDULED' }, data: { status: 'COMPLETED' } });
+  revalidatePath(`/admin/batches/${batchId}`);
+}
+
+/**
+ * Admin: takes a cancelled class off the admin, teacher and student lists; the next calendar sync
+ * deletes its events. Kept as REMOVED rather than deleted, or the weekly top-up would bring it back.
+ */
+export async function removeClass(formData: FormData) {
+  await requireAdmin();
+  const parsed = cancelClassSchema.safeParse({ classId: formData.get('classId'), batchId: formData.get('batchId') });
+  if (!parsed.success) return;
+  const { classId, batchId } = parsed.data;
+  await prisma.class.updateMany({ where: { id: classId, batchId, status: 'CANCELLED' }, data: { status: 'REMOVED' } });
+  revalidatePath(`/admin/batches/${batchId}`);
+}
+
 export type InvitesResult = { error?: string; added?: number; updated?: number; removed?: number; pending?: number };
 
 const pausedMessage = (until: string) =>

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { auth } from '@/lib/auth';
-import { connect, connectPersonal, syncCalendar } from '@/lib/google-calendar';
+import { CalendarScopeError, connect, connectPersonal, syncCalendar } from '@/lib/google-calendar';
 
 // Google sends the browser back here after access is allowed: the AlmaEd account (admin), or a
 // teacher's or student's own calendar.
@@ -20,11 +20,12 @@ export async function GET(request: NextRequest) {
     if (personal) {
       await connectPersonal(code, url.origin, session.user.id);
       // Their classes go in right away rather than on the next cron run.
-      await syncCalendar({ budget: 40, ignorePause: true }).catch((err) => console.error('[google-calendar] first sync:', err));
+      await syncCalendar({ userId: session.user.id, budget: 60 }).catch((err) => console.error('[google-calendar] first sync:', err));
     } else {
       await connect(code, url.origin);
     }
   } catch (err) {
+    if (err instanceof CalendarScopeError) return back('scope');
     console.error('[google-calendar] connect failed:', err);
     return back('failed');
   }

@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { calendarConfigured } from '@/lib/google-calendar';
+import { personalCalendarConfigured } from '@/lib/google-calendar';
 import { Card } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
 import { CalendarIcon } from '@/components/ui/icons';
@@ -7,13 +7,14 @@ import { CalendarIcon } from '@/components/ui/icons';
 const notes: Record<string, string> = {
   connected: 'Connected. Your classes are being added to your Google Calendar now.',
   failed: 'Could not connect your Google Calendar. Please try again.',
-  disconnected: 'Disconnected. AlmaED will no longer update your Google Calendar.',
+  scope: 'Google Calendar was not allowed. Connect again and tick the box that lets AlmaED manage its calendar.',
+  disconnected: 'Disconnected. The AlmaED classes calendar was removed from your Google Calendar.',
 };
 
 // Teacher and student dashboards: connect your own Google Calendar once, and every class of the
-// next 30 days is written into it and kept up to date (lib/google-calendar.ts).
+// next 30 days goes into an "AlmaED classes" calendar there, kept up to date (lib/google-calendar.ts).
 export async function MyCalendarCard({ userId, result }: { userId: string; result?: string }) {
-  if (!calendarConfigured()) return null;
+  if (!personalCalendarConfigured()) return null;
   const connection = await prisma.googleConnection.findUnique({ where: { userId }, select: { email: true } });
   return (
     <Card className="mb-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -25,8 +26,8 @@ export async function MyCalendarCard({ userId, result }: { userId: string; resul
           <p className="font-semibold text-ink">Google Calendar</p>
           <p className="text-sm text-ink-muted">
             {connection
-              ? `Connected as ${connection.email}. Your classes for the next 30 days are in your Google Calendar and stay up to date.`
-              : 'Connect your Google Calendar once, and every class is added to it automatically, with changes kept up to date.'}
+              ? `Connected as ${connection.email}. Your classes for the next 30 days are in the "AlmaED classes" calendar and stay up to date.`
+              : 'Connect your Google Calendar once, and every class is added to an "AlmaED classes" calendar, with changes kept up to date. AlmaED can only see that calendar, not the rest of yours.'}
           </p>
           {result && notes[result] && <p className="mt-1 text-sm font-medium text-ink">{notes[result]}</p>}
         </div>

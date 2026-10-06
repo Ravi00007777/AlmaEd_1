@@ -16,8 +16,9 @@ enum Role {
 
 enum ClassStatus {
   SCHEDULED
-  COMPLETED
+  COMPLETED // admin marked it ended early; otherwise a class counts as ended an hour after it starts
   CANCELLED
+  REMOVED // a cancelled class admin took off the lists; kept so the weekly top-up won't bring it back
 }
 
 enum ResourceType {
@@ -327,15 +328,16 @@ model AppSetting {
   updatedAt DateTime @updatedAt
 }
 
-// One Google Calendar event per class per person (the teacher, and each student with their extra
-// emails), so nobody's address is shown to the other side. classId is not a relation on purpose:
+// One Google Calendar event per class: on its batch calendar (userId '') or in a connected
+// person's own "AlmaED classes" calendar (their userId). classId is not a relation on purpose:
 // when a class is deleted (e.g. by a sheet sync) the row must outlive it until its event is deleted.
 // hash is of what was last sent, so an unchanged class costs no API call.
 model CalendarEvent {
-  id        String   @id @default(cuid())
-  classId   String
-  userId    String
-  eventId   String
+  id         String   @id @default(cuid())
+  classId    String
+  userId     String
+  calendarId String? // null only on rows from before it was recorded
+  eventId    String
   hash      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -343,11 +345,13 @@ model CalendarEvent {
   @@unique([classId, userId])
 }
 
-// A teacher's or student's own Google Calendar, connected from their dashboard: AlmaEd writes their
-// classes straight into it (lib/google-calendar.ts). Dropped if they revoke access in Google.
+// A teacher's or student's own Google account, connected from their dashboard: AlmaEd writes their
+// classes into the "AlmaED classes" calendar it made there (lib/google-calendar.ts). Dropped if they
+// revoke access in Google or delete that calendar.
 model GoogleConnection {
   userId       String   @id
   email        String
-  refreshToken String
+  refreshToken String // encrypted, lib/token-seal.ts
+  calendarId   String
   updatedAt    DateTime @updatedAt
 }

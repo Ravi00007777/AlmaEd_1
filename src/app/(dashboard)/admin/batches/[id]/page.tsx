@@ -12,7 +12,8 @@ import { BatchEmailsForm } from './batch-emails-form';
 import { batchEmails } from '@/lib/batch-emails';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
-import { removeWeeklySlot, updateClassTopic } from '../actions';
+import { markClassEnded, removeClass, removeWeeklySlot, updateClassTopic } from '../actions';
+import { classEnded } from '@/lib/class-status';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
 import { createStudentGroup } from '../actions';
@@ -48,7 +49,7 @@ export default async function BatchDetailPage({
       teacher: true,
       students: { include: { student: true } },
       // From today (IST) to the end of the course, earliest first: past classes are done with.
-      classes: { where: { scheduledAt: { gte: startOfTodayIst() } }, orderBy: { scheduledAt: 'asc' } },
+      classes: { where: { scheduledAt: { gte: startOfTodayIst() }, status: { not: 'REMOVED' } }, orderBy: { scheduledAt: 'asc' } },
       weeklySlots: { orderBy: [{ weekday: 'asc' }, { time: 'asc' }] },
       resources: { orderBy: { createdAt: 'desc' }, take: 20 },
     },
@@ -282,9 +283,25 @@ export default async function BatchDetailPage({
                         {new Date(cls.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
                       </span>
                       <span className="text-xs text-ink-subtle">{cls.slotId ? 'Weekly' : 'One-off'}</span>
-                      <ClassStatusBadge status={cls.status} />
+                      <ClassStatusBadge status={cls.status} scheduledAt={cls.scheduledAt} />
                     </div>
-                    {cls.status === 'SCHEDULED' && <CancelClassButton classId={cls.id} batchId={batch.id} />}
+                    <div className="flex flex-wrap gap-2">
+                      {cls.status === 'SCHEDULED' && new Date(cls.scheduledAt) <= new Date() && !classEnded(cls) && (
+                        <form action={markClassEnded}>
+                          <input type="hidden" name="classId" value={cls.id} />
+                          <input type="hidden" name="batchId" value={batch.id} />
+                          <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Mark ended</button>
+                        </form>
+                      )}
+                      {cls.status === 'SCHEDULED' && !classEnded(cls) && <CancelClassButton classId={cls.id} batchId={batch.id} />}
+                      {cls.status === 'CANCELLED' && (
+                        <form action={removeClass}>
+                          <input type="hidden" name="classId" value={cls.id} />
+                          <input type="hidden" name="batchId" value={batch.id} />
+                          <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Remove</button>
+                        </form>
+                      )}
+                    </div>
                   </div>
                   {/* Admin can move any class, and set or fix its topic and Meet link, by hand. */}
                   <form action={updateClassTopic} className="grid gap-2 sm:grid-cols-[11rem_1fr_1fr_auto] sm:items-center">
