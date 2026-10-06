@@ -103,6 +103,9 @@ model Batch {
   // This batch's own Google Calendar on the AlmaEd account (lib/google-calendar.ts), shared with
   // its teacher and families; null until the first sync makes it.
   googleCalendarId String?
+  // Admin turned on WhatsApp class reminders for this batch: the relay (almaed repo) then sends
+  // the teacher and each student group a reminder 3 hours before every class.
+  waReminders Boolean @default(false)
   // Where this batch's calendar is shared and its class reminders are emailed, as admin set them on
   // the batch page. Empty means the accounts' own emails (main + extra) - see lib/batch-emails.ts.
   teacherEmails String[] @default([])

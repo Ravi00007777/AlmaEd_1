@@ -12,7 +12,7 @@ import { BatchEmailsForm } from './batch-emails-form';
 import { batchEmails } from '@/lib/batch-emails';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
-import { markClassEnded, removeClass, removeWeeklySlot, updateClassTopic } from '../actions';
+import { markClassEnded, removeClass, removeWeeklySlot, setWaReminders, updateClassTopic } from '../actions';
 import { classEnded } from '@/lib/class-status';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
@@ -143,7 +143,22 @@ export default async function BatchDetailPage({
           <BatchEmailsForm batchId={batch.id} {...batchEmails(batch)} />
         </CardContent>
         <CardContent className="flex flex-wrap items-start justify-between gap-3 border-t border-line pt-4">
-          <SendInvitesForm batchId={batch.id} />
+          <div className="flex flex-wrap items-start gap-3">
+            <SendInvitesForm batchId={batch.id} />
+            {/* WhatsApp reminders 3 hours before each class, to the teacher and each student group. */}
+            <form action={setWaReminders} className="flex flex-col items-start gap-1">
+              <input type="hidden" name="batchId" value={batch.id} />
+              <input type="hidden" name="on" value={batch.waReminders ? '0' : '1'} />
+              <button type="submit" className={buttonVariants({ variant: batch.waReminders ? 'secondary' : 'primary' })}>
+                {batch.waReminders ? 'Stop reminders' : 'Send reminders'}
+              </button>
+              <p className="text-xs text-ink-muted">
+                {batch.waReminders
+                  ? 'On: WhatsApp reminder 3 hours before each class, to the teacher and the student groups.'
+                  : 'Off: no WhatsApp reminders for this batch.'}
+              </p>
+            </form>
+          </div>
           <RemoveBatchButton batchId={batch.id} />
         </CardContent>
       </Card>
