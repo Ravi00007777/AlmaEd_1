@@ -47,3 +47,4 @@ logs
 
 # Turbo
 .turbo
+.env*
