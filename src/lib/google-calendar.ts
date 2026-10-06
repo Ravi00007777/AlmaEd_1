@@ -158,7 +158,7 @@ export async function disconnectPersonal(userId: string) {
   if (!row) return;
   try {
     const access = await personalToken(userId);
-    if (access) await call(access, 'DELETE', `/calendars/${encodeURIComponent(row.calendarId)}`);
+    if (access && row.calendarId) await call(access, 'DELETE', `/calendars/${encodeURIComponent(row.calendarId)}`);
     await fetch('https://oauth2.googleapis.com/revoke', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -293,7 +293,7 @@ export async function syncCalendar({
   const adminPaused = !ignorePause && !!paused && new Date(paused) > now;
   const admin = userId || adminPaused ? null : await accessToken();
   const connections = sealKeySet()
-    ? await prisma.googleConnection.findMany({ where: userId ? { userId } : {}, select: { userId: true, calendarId: true } })
+    ? await prisma.googleConnection.findMany({ where: { calendarId: { not: null }, ...(userId ? { userId } : {}) }, select: { userId: true, calendarId: true } })
     : [];
   if (!admin && connections.length === 0) return adminPaused ? { paused } : { skipped: 'not connected' };
 
@@ -344,7 +344,7 @@ export async function syncCalendar({
     }
   }
 
-  const calendarOf = new Map(connections.map((c) => [c.userId, c.calendarId]));
+  const calendarOf = new Map(connections.map((c) => [c.userId, c.calendarId!]));
   const want: Want[] = [];
   for (const batch of batches) {
     const students = batch.students.map((s) => s.student).filter((s) => s.isActive);
@@ -376,7 +376,8 @@ export async function syncCalendar({
     .map(({ status, scheduledAt, batchId: b, ...r }) => ({ ...r, cls: status && scheduledAt && b ? { status, scheduledAt, batchId: b } : null }))
     // Only rows this run looks after: without the AlmaEd account (or the key), its rows (or
     // people's) are left alone rather than forgotten.
-    .filter((r) => (r.userId === BATCH_ROW ? !!admin : sealKeySet()))
+    // Personal rows without a calendar are from the first version's connections, left as they are.
+    .filter((r) => (r.userId === BATCH_ROW ? !!admin : sealKeySet() && r.calendarId !== null))
     .filter((r) => (!userId || r.userId === userId) && (!batchId || r.cls?.batchId === batchId));
 
   const tokens = new Map<string, string | null>();

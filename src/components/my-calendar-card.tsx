@@ -15,7 +15,8 @@ const notes: Record<string, string> = {
 // next 30 days goes into an "AlmaED classes" calendar there, kept up to date (lib/google-calendar.ts).
 export async function MyCalendarCard({ userId, result }: { userId: string; result?: string }) {
   if (!personalCalendarConfigured()) return null;
-  const connection = await prisma.googleConnection.findUnique({ where: { userId }, select: { email: true } });
+  // A connection from the first version (no calendar) counts as not connected: connecting again replaces it.
+  const connection = await prisma.googleConnection.findFirst({ where: { userId, calendarId: { not: null } }, select: { email: true } });
   return (
     <Card className="mb-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
