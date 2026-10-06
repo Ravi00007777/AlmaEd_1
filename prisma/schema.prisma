@@ -352,6 +352,6 @@ model GoogleConnection {
   userId       String   @id
   email        String
   refreshToken String // encrypted, lib/token-seal.ts
-  calendarId   String
+  calendarId   String? // null on connections from the first version: skipped until they connect again
   updatedAt    DateTime @updatedAt
 }
