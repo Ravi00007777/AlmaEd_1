@@ -497,6 +497,14 @@ export async function removeClass(formData: FormData) {
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
+/** Admin: turns the batch's WhatsApp class reminders (3 hours before each class) on or off. */
+export async function setWaReminders(formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  await prisma.batch.update({ where: { id: batchId }, data: { waReminders: formData.get('on') === '1' } });
+  revalidatePath(`/admin/batches/${batchId}`);
+}
+
 export type InvitesResult = { error?: string; added?: number; updated?: number; removed?: number; pending?: number };
 
 const pausedMessage = (until: string) =>
