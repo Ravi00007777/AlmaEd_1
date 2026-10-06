@@ -368,7 +368,8 @@ export type SheetSyncResult = {
 
 /**
  * Admin: read the batch's Google Sheet (Date, Time, Topic) and make its upcoming classes match.
- * A row at the same time as an existing class (weekly or not) sets that class's topic; any
+ * A row at the same time as an existing class (weekly or not) sets that class's topic, and brings
+ * it back if it was cancelled or removed; any
  * other future row becomes a class; an upcoming scheduled class the sheet no longer has is
  * removed. Past, cancelled and weekly-slot classes are never removed, and nothing is removed
  * when rows could not be read or the sheet has no classes, so a broken sheet can't wipe the
@@ -400,7 +401,15 @@ export async function syncScheduleSheet(_: unknown, formData: FormData): Promise
     }
     const existing = await prisma.class.findFirst({ where: { batchId, scheduledAt: row.scheduledAt } });
     const data = { topic: row.topic || null, meetLink: row.meetLink };
-    if (existing) {
+    if (existing && (existing.status === 'CANCELLED' || existing.status === 'REMOVED')) {
+      // A row in the sheet means the class takes place: a cancelled or removed class at that
+      // time (often a weekly one) comes back, rather than hiding the sheet's class.
+      await prisma.class.update({
+        where: { id: existing.id },
+        data: { ...data, status: 'SCHEDULED', reminderSentAt: null, teacherWaRemindedAt: null },
+      });
+      added++;
+    } else if (existing) {
       if ((existing.topic ?? null) !== data.topic || (existing.meetLink ?? null) !== data.meetLink) {
         await prisma.class.update({ where: { id: existing.id }, data });
         updated++;
