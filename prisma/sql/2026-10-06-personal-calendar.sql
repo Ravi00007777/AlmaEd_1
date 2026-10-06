@@ -9,6 +9,11 @@ ALTER TABLE "GoogleConnection" ADD COLUMN IF NOT EXISTS "calendarId" TEXT; -- nu
 ALTER TABLE "CalendarEvent" ADD COLUMN "calendarId" TEXT;
 UPDATE "CalendarEvent" ce SET "calendarId" = b."googleCalendarId"
 FROM "Class" c JOIN "Batch" b ON b.id = c."batchId"
-WHERE c.id = ce."classId";
+WHERE c.id = ce."classId" AND ce."userId" = ''; -- batch calendar rows only
 
 ALTER TYPE "ClassStatus" ADD VALUE IF NOT EXISTS 'REMOVED';
+
+-- Fix for databases where the line above ran without the userId filter: first-version personal
+-- rows must keep calendarId null, so the sync leaves them alone.
+UPDATE "CalendarEvent" SET "calendarId" = NULL
+WHERE "userId" <> '' AND "userId" NOT IN (SELECT "userId" FROM "GoogleConnection" WHERE "calendarId" IS NOT NULL);
