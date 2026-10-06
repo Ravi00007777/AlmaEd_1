@@ -53,7 +53,7 @@ export function ResourcesTable({ resources }: { resources: ResourceRow[] }) {
               <TableCell>
                 <ResourceTypeBadge type={resource.type} />
               </TableCell>
-              <TableCell>{new Date(resource.createdAt).toLocaleDateString()}</TableCell>
+              <TableCell>{new Date(resource.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
               <TableCell>
                 {resource.dueAt ? (
                   <span className={`inline-flex items-center gap-2 ${overdue ? 'text-danger font-medium' : ''}`}>
