@@ -15,6 +15,7 @@ import { isDriveLink } from '@/lib/drive-link';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
 import { parseSchedule, sheetCsvUrl } from '@/lib/schedule-sheet';
+import { classAddedText, classCancelledText, classMovedText, scheduleText } from '@/lib/wa-notice';
 
 async function requireAdmin() {
   const session = await auth();
@@ -34,6 +35,27 @@ async function emailBatch(batchId: string, subject: string, html: string) {
     },
   });
   if (batch) await sendEmails([batch.teacher, ...batch.students.map((s) => s.student)], subject, html);
+}
+
+/**
+ * WhatsApps a batch about its schedule: the relay (almaed repo) sends it to each student's group
+ * and straight to the teacher. Best-effort like emailBatch: a failure here must not undo the change.
+ */
+async function whatsappBatch(batchId: string, body: string) {
+  await prisma.waNotice.create({ data: { batchId, body } }).catch((err) => console.error('[wa-notice]', err));
+}
+
+/** The batch's next classes (up to 8) as one WhatsApp message. */
+async function whatsappSchedule(batchId: string) {
+  const batch = await prisma.batch.findUnique({
+    where: { id: batchId },
+    select: {
+      name: true,
+      meetLink: true,
+      classes: { where: { status: 'SCHEDULED', scheduledAt: { gt: new Date() } }, orderBy: { scheduledAt: 'asc' }, take: 8 },
+    },
+  });
+  if (batch?.classes.length) await whatsappBatch(batchId, scheduleText(batch.name, batch.classes, batch.meetLink));
 }
 
 // https only: the link is rendered as an href, so javascript: URLs must not pass.
@@ -189,6 +211,7 @@ export async function addWeeklySlot(_: unknown, formData: FormData) {
 
   await prisma.weeklySlot.create({ data: { batchId, weekday, time } });
   await topUpWeeklyClasses(batchId);
+  await whatsappSchedule(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
   return { error: undefined };
 }
@@ -291,6 +314,7 @@ export async function addClass(_: unknown, formData: FormData) {
   await prisma.class.create({ data: { batchId, scheduledAt, topic: topic || null } });
   if (linkChanged) await prisma.batch.update({ where: { id: batchId }, data: { meetLink } });
 
+  await whatsappBatch(batchId, classAddedText(batch.name, { scheduledAt, topic }, meetLink));
   const when = ist(scheduledAt);
   await emailBatch(
     batchId,
@@ -322,7 +346,7 @@ export async function updateClassTopic(formData: FormData) {
 
   const cls = await prisma.class.findUnique({
     where: { id: classId },
-    select: { batchId: true, scheduledAt: true, slotId: true, status: true, batch: { select: { name: true } } },
+    select: { batchId: true, scheduledAt: true, slotId: true, status: true, batch: { select: { name: true, meetLink: true } } },
   });
   if (!cls) return;
   const data = { topic: topic || null, meetLink: link || null };
@@ -346,6 +370,7 @@ export async function updateClassTopic(formData: FormData) {
   }
 
   if (moved && cls.status === 'SCHEDULED') {
+    await whatsappBatch(cls.batchId, classMovedText(cls.batch.name, cls.scheduledAt, { scheduledAt: moved, ...data }, cls.batch.meetLink));
     await emailBatch(
       cls.batchId,
       `Class moved: ${cls.batch.name}, now ${ist(moved)} IST`,
@@ -424,6 +449,7 @@ export async function syncScheduleSheet(_: unknown, formData: FormData): Promise
     }));
   }
 
+  if (added + updated + removed > 0) await whatsappSchedule(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
   return { added, updated, skippedPast, removed, keptBecauseOfErrors, rowErrors: errors.slice(0, 10) };
 }
@@ -453,6 +479,7 @@ export async function cancelClass(formData: FormData) {
   if (count > 0) {
     const cls = await prisma.class.findUnique({ where: { id: classId }, select: { scheduledAt: true, batch: { select: { name: true } } } });
     if (cls) {
+      await whatsappBatch(batchId, classCancelledText(cls.batch.name, cls.scheduledAt));
       const when = ist(cls.scheduledAt);
       await emailBatch(
         batchId,

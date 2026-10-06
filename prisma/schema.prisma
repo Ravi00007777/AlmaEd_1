@@ -355,3 +355,16 @@ model GoogleConnection {
   calendarId   String? // null on connections from the first version: skipped until they connect again
   updatedAt    DateTime @updatedAt
 }
+
+// A WhatsApp message about a batch's schedule (lib/wa-notice.ts), waiting for the relay (almaed
+// repo) to send it to the batch's student groups and to its teacher. Like DoubtMessage and
+// Resource, waMessageId null means not sent yet; the relay claims it before sending.
+model WaNotice {
+  id          String   @id @default(cuid())
+  batchId     String
+  body        String
+  waMessageId String?
+  createdAt   DateTime @default(now())
+
+  @@index([waMessageId])
+}
