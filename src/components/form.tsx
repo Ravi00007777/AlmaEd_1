@@ -1,6 +1,6 @@
 'use client';
 
-import type { InputHTMLAttributes, SelectHTMLAttributes } from 'react';
+import { useState, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 import { useFormStatus } from 'react-dom';
 import { cn } from '@/components/ui/cn';
 import { buttonVariants } from '@/components/ui/button';
@@ -25,6 +25,24 @@ const fieldControlClasses =
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cn(fieldControlClasses, className)} />;
+}
+
+// A password field with a Show/Hide toggle, so a long password typed on a phone can be checked.
+export function PasswordInput({ className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [shown, setShown] = useState(false);
+  return (
+    <span className="relative flex">
+      <input {...props} type={shown ? 'text' : 'password'} className={cn(fieldControlClasses, 'w-full pr-16', className)} />
+      <button
+        type="button"
+        onClick={() => setShown((s) => !s)}
+        aria-label={shown ? 'Hide password' : 'Show password'}
+        className="absolute inset-y-0 right-0 px-3 text-xs font-semibold text-ink-subtle hover:text-ink"
+      >
+        {shown ? 'Hide' : 'Show'}
+      </button>
+    </span>
+  );
 }
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {

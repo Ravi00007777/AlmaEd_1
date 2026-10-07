@@ -22,6 +22,7 @@ import {
 
 const PHONE = '7363088804';
 const EMAIL = 'almaed021@gmail.com';
+const PHONE_SHOWN = `+91 ${PHONE.slice(0, 5)} ${PHONE.slice(5)}`;
 
 // The full learning loop every student gets.
 const loop = [
@@ -287,7 +288,7 @@ export default async function HomePage() {
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-white px-6 text-base font-semibold text-primary-700 shadow-sm transition-colors duration-200 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-700"
               >
                 <PhoneIcon className="h-5 w-5" />
-                +91 {PHONE.slice(0, 5)} {PHONE.slice(5)}
+                {PHONE_SHOWN}
               </a>
               <a
                 href={`mailto:${EMAIL}`}
@@ -311,12 +312,12 @@ export default async function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-ink-subtle sm:flex-row sm:px-6">
           <Logo className="text-base" />
           <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <a href={`tel:+91${PHONE}`} className="hover:text-ink">+91 {PHONE}</a>
+            <a href={`tel:+91${PHONE}`} className="hover:text-ink">{PHONE_SHOWN}</a>
             <a href={`mailto:${EMAIL}`} className="hover:text-ink">{EMAIL}</a>
           </p>
           <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <a href="/privacy" className="hover:text-ink">Privacy</a>
-            <a href="/terms" className="hover:text-ink">Terms</a>
+            <Link href="/privacy" className="hover:text-ink">Privacy</Link>
+            <Link href="/terms" className="hover:text-ink">Terms</Link>
             <span>© {new Date().getFullYear()} AlmaEd · 1-on-1 coaching by IITians</span>
           </p>
         </div>
