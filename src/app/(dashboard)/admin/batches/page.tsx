@@ -5,7 +5,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { EmptyState } from '@/components/ui/empty-state';
 import { Avatar } from '@/components/ui/avatar';
 import { buttonVariants } from '@/components/ui/button';
-import { PlusIcon, BookOpenIcon, UsersIcon } from '@/components/ui/icons';
+import { PlusIcon, BookOpenIcon, ChevronRightIcon, UsersIcon } from '@/components/ui/icons';
 
 export default async function BatchesPage() {
   const batches = await prisma.batch.findMany({
@@ -38,15 +38,18 @@ export default async function BatchesPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {batches.map((batch) => (
-            <Link key={batch.id} href={`/admin/batches/${batch.id}`}>
-              <Card className="h-full transition-shadow hover:shadow-md">
+            <Link key={batch.id} href={`/admin/batches/${batch.id}`} className="group rounded-lg">
+              <Card className="h-full transition duration-200 ease-out group-hover:-translate-y-0.5 group-hover:border-primary-200 group-hover:shadow-md">
                 <CardHeader>
-                  <CardTitle>{batch.name}</CardTitle>
-                  <CardDescription>{batch.teacher.name}</CardDescription>
+                  <CardTitle className="transition-colors group-hover:text-primary-600">{batch.name}</CardTitle>
+                  <CardDescription>with {batch.teacher.name}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex items-center gap-1.5 text-sm text-ink-subtle">
-                  <UsersIcon className="h-4 w-4" />
-                  {batch._count.students} student{batch._count.students === 1 ? '' : 's'}
+                <CardContent className="flex items-center justify-between text-sm text-ink-subtle">
+                  <span className="flex items-center gap-1.5">
+                    <UsersIcon className="h-4 w-4" />
+                    {batch._count.students} student{batch._count.students === 1 ? '' : 's'}
+                  </span>
+                  <ChevronRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </CardContent>
               </Card>
             </Link>

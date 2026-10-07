@@ -2,7 +2,9 @@ import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { createBatch } from '../actions';
 import { NewBatchForm } from './form';
+import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { ChevronLeftIcon } from '@/components/ui/icons';
 
 export default async function NewBatchPage() {
   const [allTeachers, allStudents] = await Promise.all([
@@ -16,6 +18,10 @@ export default async function NewBatchPage() {
 
   return (
     <div className="mx-auto max-w-lg">
+      <Link href="/admin/batches" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-ink-subtle transition-colors hover:text-ink">
+        <ChevronLeftIcon className="h-4 w-4" />
+        Batches
+      </Link>
       <Card>
         <CardHeader>
           <CardTitle>Create a batch</CardTitle>
