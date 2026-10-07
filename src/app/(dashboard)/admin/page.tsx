@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
-import { UsersIcon, GraduationCapIcon, BookOpenIcon, CreditCardIcon, CalendarIcon } from '@/components/ui/icons';
+import { UsersIcon, GraduationCapIcon, BookOpenIcon, CreditCardIcon, CalendarIcon, PlusIcon } from '@/components/ui/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { calendarConfigured, connectedEmail } from '@/lib/google-calendar';
 
@@ -35,7 +35,21 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
 
   return (
     <div>
-      <PageHeader title="Admin overview" />
+      <PageHeader
+        title="Admin overview"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/students/new" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+              <PlusIcon className="h-4 w-4" />
+              Add student
+            </Link>
+            <Link href="/admin/batches/new" className={buttonVariants({ size: 'sm' })}>
+              <PlusIcon className="h-4 w-4" />
+              Create batch
+            </Link>
+          </div>
+        }
+      />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {cards.map((card) => (
           <Link key={card.href} href={card.href} className="rounded-lg">

@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PaymentStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { CreditCardIcon } from '@/components/ui/icons';
+import { formatIstDay } from '@/lib/ist';
 
 export default async function PaymentsPage() {
   const [payments, allStudents, allTeachers] = await Promise.all([
@@ -29,7 +30,7 @@ export default async function PaymentsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <PageHeader title="Payments" />
+        <PageHeader title="Payments" description="Tracked here only: money is paid outside the app." />
         <Card>
           <CardHeader>
             <CardTitle>Record a payment</CardTitle>
@@ -41,16 +42,22 @@ export default async function PaymentsPage() {
       </div>
 
       <Card>
-        <div className="p-5">
+        <CardHeader>
+          <CardTitle>
+            History <span className="font-normal text-ink-subtle">({payments.filter((p) => p.status === 'PENDING').length} pending)</span>
+          </CardTitle>
+        </CardHeader>
+        <div className="p-4 sm:p-6">
           {payments.length === 0 ? (
             <EmptyState icon={<CreditCardIcon className="h-8 w-8" />} title="No payments recorded yet" />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Recorded</TableHead>
                   <TableHead>Student</TableHead>
                   <TableHead>Teacher</TableHead>
-                  <TableHead>Amount</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Note</TableHead>
                   <TableHead></TableHead>
@@ -59,9 +66,12 @@ export default async function PaymentsPage() {
               <TableBody>
                 {payments.map((payment) => (
                   <TableRow key={payment.id}>
-                    <TableCell>{payment.student.name}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatIstDay(payment.createdAt)}</TableCell>
+                    <TableCell className="font-medium text-ink">{payment.student.name}</TableCell>
                     <TableCell>{payment.teacher.name}</TableCell>
-                    <TableCell>{payment.amount.toString()}</TableCell>
+                    <TableCell className="text-right tabular-nums text-ink">
+                      {Number(payment.amount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                    </TableCell>
                     <TableCell>
                       <PaymentStatusBadge status={payment.status} />
                     </TableCell>

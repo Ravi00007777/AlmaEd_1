@@ -3,13 +3,19 @@
 import { useFormState } from 'react-dom';
 import { createStudent } from '../actions';
 import { Field, Input, SubmitButton, ErrorText } from '@/components/form';
+import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { ChevronLeftIcon } from '@/components/ui/icons';
 
 export default function NewStudentPage() {
   const [state, formAction] = useFormState(createStudent, undefined);
 
   return (
-    <div className="mx-auto max-w-sm">
+    <div className="mx-auto max-w-lg">
+      <Link href="/admin/students" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-ink-subtle transition-colors hover:text-ink">
+        <ChevronLeftIcon className="h-4 w-4" />
+        Students
+      </Link>
       <Card>
         <CardHeader>
           <CardTitle>Add a student</CardTitle>

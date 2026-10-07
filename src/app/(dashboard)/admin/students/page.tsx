@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { removeStudent } from './actions';
+import { ConfirmAction } from '@/components/confirm-action';
 import { ResetPasswordButton } from '@/components/reset-password-button';
 import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { ParentPhoneForm } from './parent-phone-form';
@@ -36,7 +37,7 @@ export default async function StudentsPage() {
         }
       />
       <Card>
-        <div className="p-5">
+        <div className="p-4 sm:p-6">
           {students.length === 0 ? (
             <EmptyState
               icon={<GraduationCapIcon className="h-8 w-8" />}
@@ -77,12 +78,13 @@ export default async function StudentsPage() {
                     <TableCell>
                       <div className="flex flex-wrap items-start justify-end gap-2">
                         <ResetPasswordButton userId={student.id} name={student.name} />
-                        <form action={removeStudent}>
-                          <input type="hidden" name="studentId" value={student.id} />
-                          <button type="submit" className={buttonVariants({ variant: 'danger', size: 'sm' })}>
-                            Remove
-                          </button>
-                        </form>
+                        <ConfirmAction
+                          action={removeStudent}
+                          fields={{ studentId: student.id }}
+                          label="Remove"
+                          question={`Remove ${student.name}? They can no longer log in.`}
+                          confirmLabel="Yes, remove"
+                        />
                       </div>
                     </TableCell>
                   </TableRow>
