@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -6,12 +7,12 @@ import { ResourcesTable } from '@/components/resources-table';
 import { attachResourceDueDates } from '@/lib/resource-due-dates';
 import { getDoubtThread } from '@/lib/doubts';
 import { DoubtChat } from '@/components/doubt-chat';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ClassStatusBadge } from '@/components/ui/badge';
+import { ClassRow } from '@/components/class-row';
 import { buttonVariants } from '@/components/ui/button';
-import { BookOpenIcon, CalendarIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
-import { formatIstDay, formatIstTime, startOfTodayIst } from '@/lib/ist';
+import { BookOpenIcon, CalendarIcon, ChevronLeftIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
+import { startOfTodayIst } from '@/lib/ist';
 
 export default async function StudentBatchPage({ params }: { params: { id: string } }) {
   const session = await auth();
@@ -38,92 +39,59 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
-        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <Link href="/student" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-ink-subtle transition-colors hover:text-ink">
+          <ChevronLeftIcon className="h-4 w-4" />
+          My classes
+        </Link>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-ink">{batch.name}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">{batch.name}</h1>
             <p className="mt-1 text-sm text-ink-subtle">
-              Teacher: {batch.teacher.name} · {batch.scheduleNote ?? 'No schedule note'}
+              with {batch.teacher.name}
+              {batch.scheduleNote && ` · ${batch.scheduleNote}`}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {batch.driveLink && (
-              <a
-                href={batch.driveLink}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonVariants({ variant: 'secondary' })}
-              >
-                <BookOpenIcon className="h-4 w-4" />
-                Assignment and notes docs
-                <ExternalLinkIcon className="h-3.5 w-3.5" />
-              </a>
-            )}
-            <a
-              href={batch.meetLink}
-              target="_blank"
-              rel="noreferrer"
-              className={buttonVariants({ variant: 'secondary' })}
-            >
-              <VideoIcon className="h-4 w-4" />
-              Open Meet link
+          <a href={batch.meetLink} target="_blank" rel="noreferrer" className={buttonVariants({ className: 'flex-none' })}>
+            <VideoIcon className="h-4 w-4" />
+            Open Meet
+          </a>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {batch.driveLink && (
+            <a href={batch.driveLink} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+              <BookOpenIcon className="h-4 w-4" />
+              Notes and assignments
               <ExternalLinkIcon className="h-3.5 w-3.5" />
             </a>
-            {batch.googleCalendarId && (
-              // The batch's own Google Calendar, shared with its teacher and families: added once, then it updates itself.
-              <a href={addCalendarUrl(batch.googleCalendarId)} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary' })}>
-                <CalendarIcon className="h-4 w-4" />
-                Add to my Google Calendar
-              </a>
-            )}
-            {/* The next 30 days as a .ics file to import into Google/Apple Calendar or Outlook. */}
-            <a href={`/api/batches/${batch.id}/calendar`} download className={buttonVariants({ variant: 'secondary' })}>
+          )}
+          {batch.googleCalendarId && (
+            // The batch's own Google Calendar, shared with its teacher and families: added once, then it updates itself.
+            <a href={addCalendarUrl(batch.googleCalendarId)} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
               <CalendarIcon className="h-4 w-4" />
-              Add next 30 days to calendar
+              Add to Google Calendar
             </a>
-          </div>
-        </CardContent>
-      </Card>
+          )}
+          {/* The next 30 days as a .ics file to import into Google/Apple Calendar or Outlook. */}
+          <a href={`/api/batches/${batch.id}/calendar`} download className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+            <CalendarIcon className="h-4 w-4" />
+            Download calendar (30 days)
+          </a>
+        </div>
+      </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Classes</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-2 sm:pt-3">
           {batch.classes.length === 0 ? (
-            <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes yet" />
+            <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes yet" description="Classes appear here once your admin schedules them." />
           ) : (
             <ul className="flex flex-col divide-y divide-line">
-              {batch.classes.map((cls) => {
-                // Joinable while scheduled, from upcoming until 2 hours after the start.
-                const joinable =
-                  cls.status === 'SCHEDULED' && new Date(cls.scheduledAt).getTime() > Date.now() - 2 * 60 * 60 * 1000;
-                return (
-                  <li key={cls.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-sm">
-                    <span className="flex min-w-[9.5rem] items-baseline gap-2">
-                      <span className="font-semibold text-ink">{formatIstDay(cls.scheduledAt)}</span>
-                      <span className="text-ink-subtle">{formatIstTime(cls.scheduledAt)} IST</span>
-                    </span>
-                    {cls.topic && (
-                      <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent ring-1 ring-inset ring-accent/20">
-                        {cls.topic}
-                      </span>
-                    )}
-                    <ClassStatusBadge status={cls.status} scheduledAt={cls.scheduledAt} />
-                    {joinable && (
-                      <a
-                        href={cls.meetLink ?? batch.meetLink}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={buttonVariants({ size: 'sm', className: 'ml-auto' })}
-                      >
-                        <VideoIcon className="h-4 w-4" />
-                        Join
-                      </a>
-                    )}
-                  </li>
-                );
-              })}
+              {batch.classes.map((cls) => (
+                <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} showStatus />
+              ))}
             </ul>
           )}
         </CardContent>
@@ -132,6 +100,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
       <Card>
         <CardHeader>
           <CardTitle>Assignments and tests</CardTitle>
+          <CardDescription>Shared by your teacher. Newest first.</CardDescription>
         </CardHeader>
         <CardContent>
           <ResourcesTable resources={resources} />
@@ -141,6 +110,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
       <Card>
         <CardHeader>
           <CardTitle>Doubts</CardTitle>
+          <CardDescription>Ask your teacher privately. Only you, your teacher and admin can see this.</CardDescription>
         </CardHeader>
         <CardContent>
           <DoubtChat
