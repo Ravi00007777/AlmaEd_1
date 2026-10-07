@@ -1,6 +1,7 @@
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { ProfilePictureForm } from '@/components/profile-picture-form';
 import { AltEmailsEditor } from '@/components/alt-emails-editor';
 
@@ -13,30 +14,30 @@ export async function ProfilePage() {
   });
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>
-            {user.name} · {user.email}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ProfilePictureForm name={user.name} image={user.image} />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Email addresses</CardTitle>
-          <CardDescription>
-            You log in with your main email. Extra emails also get every notification (class reminders, new
-            assignments, schedule changes).
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AltEmailsEditor userId={user.id} mainEmail={user.email} altEmails={user.altEmails} />
-        </CardContent>
-      </Card>
+    <div className="max-w-xl">
+      <PageHeader title="Profile" description={`${user.name} · ${user.email}`} />
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Profile picture</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ProfilePictureForm name={user.name} image={user.image} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Email addresses</CardTitle>
+            <CardDescription>
+              You log in with your main email. Extra emails also get every notification (class reminders, new
+              assignments, schedule changes).
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AltEmailsEditor userId={user.id} mainEmail={user.email} altEmails={user.altEmails} />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

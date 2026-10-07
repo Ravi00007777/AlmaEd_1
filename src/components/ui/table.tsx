@@ -18,18 +18,18 @@ export function TableBody({ className, ...props }: HTMLAttributes<HTMLTableSecti
 }
 
 export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn('transition-colors duration-150 hover:bg-primary-50/40', className)} {...props} />;
+  return <tr className={cn('transition-colors duration-150 hover:bg-surface-muted/60', className)} {...props} />;
 }
 
 export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn('whitespace-nowrap pb-3 pr-6 pt-1 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-subtle', className)}
+      className={cn('whitespace-nowrap pb-2.5 pr-6 pt-1 text-left text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle', className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('py-4 pr-6 align-middle text-ink-muted', className)} {...props} />;
+  return <td className={cn('py-3 pr-6 align-middle text-ink-muted', className)} {...props} />;
 }

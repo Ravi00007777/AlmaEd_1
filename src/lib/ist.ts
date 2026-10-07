@@ -8,6 +8,15 @@ export const formatIstDay = (date: Date | string) =>
 export const formatIstTime = (date: Date | string) =>
   new Date(date).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' });
 
+// "Today", "Tomorrow", else formatIstDay — the calendar day in IST, not 24-hour windows.
+export const formatIstDayLabel = (date: Date | string, now = new Date()) => {
+  const istDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const day = istDate(new Date(date));
+  if (day === istDate(now)) return 'Today';
+  if (day === istDate(new Date(now.getTime() + 24 * 3600e3))) return 'Tomorrow';
+  return formatIstDay(date);
+};
+
 // Midnight IST today, as an instant: class lists start here, so today's classes still show.
 export const startOfTodayIst = () => {
   const IST_MS = 330 * 60 * 1000;
