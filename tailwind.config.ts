@@ -22,7 +22,6 @@ const config: Config = {
         warning: { DEFAULT: v('warning'), soft: v('warning-soft'), line: v('warning-line') },
         danger: { DEFAULT: v('danger'), soft: v('danger-soft'), line: v('danger-line') },
         info: { DEFAULT: v('info'), soft: v('info-soft'), line: v('info-line') },
-        role: { DEFAULT: v('role'), soft: v('role-soft') },
       },
       // sm: badges/chips · md: buttons/inputs · lg/xl: cards, tables, dialogs · full: avatars
       borderRadius: {

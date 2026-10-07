@@ -175,9 +175,9 @@ export default async function BatchDetailPage({
       </Card>
 
       {/* The page is long: jump straight to a section. */}
-      <nav aria-label="Sections" className="-my-2 flex flex-wrap gap-2">
+      <nav aria-label="Sections" className="-my-2 flex flex-wrap gap-x-5 gap-y-1 border-b border-line">
         {sections.map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink">
+          <a key={id} href={`#${id}`} className="-mb-px border-b-2 border-transparent py-2 text-sm text-ink-muted transition-colors hover:border-line-strong hover:text-ink">
             {label}
           </a>
         ))}

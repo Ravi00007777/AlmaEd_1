@@ -21,7 +21,7 @@ export function RenameBatchForm({ batchId, name }: { batchId: string; name: stri
   if (!open) {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-ink">{name}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-ink">{name}</h1>
         <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-primary-600 hover:underline">
           Edit name
         </button>

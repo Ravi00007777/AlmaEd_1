@@ -53,21 +53,6 @@
     --info: 7 89 133;
     --info-soft: 240 249 255;
     --info-line: 186 230 253;
-
-    /* Per-panel accent: set by the dashboard shell's role class; only tints the active nav
-       item and the user badge. */
-    --role: var(--primary-600);
-    --role-soft: var(--primary-50);
-  }
-
-  .role-teacher {
-    --role: 15 118 110; /* teal-700, 5.5:1 */
-    --role-soft: 240 253 250;
-  }
-
-  .role-student {
-    --role: var(--accent);
-    --role-soft: var(--accent-soft);
   }
 
   * {

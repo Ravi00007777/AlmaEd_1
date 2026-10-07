@@ -10,9 +10,9 @@ export function EmptyState({
   description?: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-canvas/60 px-6 py-10 text-center">
+    <div className="flex flex-col items-center justify-center gap-1.5 rounded-md bg-canvas px-6 py-8 text-center">
       {icon && <div className="mb-1 text-ink-faint">{icon}</div>}
-      <p className="text-sm font-semibold text-ink">{title}</p>
+      <p className="text-sm font-medium text-ink">{title}</p>
       {description && <p className="max-w-sm text-sm text-ink-subtle">{description}</p>}
     </div>
   );

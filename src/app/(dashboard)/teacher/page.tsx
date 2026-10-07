@@ -67,7 +67,7 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
                   </span>
                   <span className="flex flex-none items-center gap-1 text-sm font-medium text-primary-600">
                     Students & doubts
-                    <ChevronRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    <ChevronRightIcon className="h-4 w-4" />
                   </span>
                 </Link>
                 {batch.classes.length === 0 ? (

@@ -67,15 +67,15 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
   return (
     <div className="flex flex-col gap-4">
       {/* Preview section: the photo shown large right here on the page. */}
-      <section className="flex flex-col items-start gap-3 rounded-xl border border-line bg-canvas p-4">
+      <section className="flex flex-col items-start gap-3 rounded-md border border-line bg-canvas p-4">
         <p className="text-sm font-medium text-ink">
           {draft ? 'Preview (not saved yet)' : saved ? 'Your profile picture' : 'No profile picture yet'}
         </p>
         {shown ? (
           // eslint-disable-next-line @next/next/no-img-element -- our own 256px JPEG or a local preview blob
-          <img src={shown} alt={name} className="h-64 w-64 max-w-full rounded-xl object-cover shadow-sm" />
+          <img src={shown} alt={name} className="h-64 w-64 max-w-full rounded-md object-cover" />
         ) : (
-          <Avatar name={name} className="h-64 w-64 max-w-full rounded-xl text-6xl" />
+          <Avatar name={name} className="h-64 w-64 max-w-full rounded-md text-6xl" />
         )}
         <div className="flex items-center gap-3 text-sm text-ink-subtle">
           <span>How it looks next to your name:</span>
@@ -105,7 +105,7 @@ export function ProfilePictureForm({ name, image }: { name: string; image: strin
             </button>
           </>
         ) : (
-          <label className="cursor-pointer rounded-md bg-primary-50 px-3 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100">
+          <label className="cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2 text-sm font-medium text-ink hover:bg-surface-muted">
             {saved ? 'Change photo' : 'Upload photo'}
             <input type="file" accept="image/*" className="sr-only" onChange={onPick} />
           </label>

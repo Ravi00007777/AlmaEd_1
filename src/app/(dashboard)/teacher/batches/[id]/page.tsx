@@ -51,7 +51,7 @@ export default async function TeacherBatchPage({
         </Link>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink">{batch.name}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-ink">{batch.name}</h1>
             {batch.scheduleNote && <p className="mt-1 text-sm text-ink-subtle">{batch.scheduleNote}</p>}
           </div>
           <a href={batch.meetLink} target="_blank" rel="noreferrer" className={buttonVariants({ className: 'flex-none' })}>

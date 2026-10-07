@@ -19,7 +19,7 @@ export function ClassRow({ cls, batchMeetLink, showStatus = false }: { cls: Clas
         <span className="tabular-nums text-ink-subtle">{formatIstTime(cls.scheduledAt)} IST</span>
       </span>
       {cls.topic && (
-        <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent ring-1 ring-inset ring-accent/20">
+        <span className="rounded-sm bg-surface-muted px-1.5 py-0.5 text-xs text-ink-muted">
           {cls.topic}
         </span>
       )}
