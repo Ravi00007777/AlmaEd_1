@@ -46,7 +46,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
         </Link>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink">{batch.name}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-ink">{batch.name}</h1>
             <p className="mt-1 text-sm text-ink-subtle">
               with {batch.teacher.name}
               {batch.scheduleNote && ` · ${batch.scheduleNote}`}

@@ -2,13 +2,12 @@ import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import { MyCalendarCard } from '@/components/my-calendar-card';
 import { ClassRow } from '@/components/class-row';
+import { NextClassCard } from '@/components/next-class-card';
 import { prisma } from '@/lib/prisma';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { buttonVariants } from '@/components/ui/button';
-import { BookOpenIcon, ChevronRightIcon, VideoIcon } from '@/components/ui/icons';
-import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
+import { BookOpenIcon, ChevronRightIcon } from '@/components/ui/icons';
 
 export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
   const session = await auth();
@@ -51,29 +50,11 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
       ) : (
         <div className="flex flex-col gap-4">
           {next && (
-            <Card className="border-primary-200 bg-primary-50/60">
-              <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">Next class</p>
-                  <p className="mt-1 text-lg font-bold tracking-tight text-ink">
-                    {formatIstDayLabel(next.cls.scheduledAt)}, {formatIstTime(next.cls.scheduledAt)} IST
-                  </p>
-                  <p className="mt-0.5 text-sm text-ink-muted">
-                    {next.batch.name} with {next.batch.teacher.name}
-                    {next.cls.topic && ` · ${next.cls.topic}`}
-                  </p>
-                </div>
-                <a
-                  href={next.cls.meetLink ?? next.batch.meetLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={buttonVariants({ size: 'lg', className: 'w-full sm:w-auto' })}
-                >
-                  <VideoIcon className="h-5 w-5" />
-                  Join class
-                </a>
-              </CardContent>
-            </Card>
+            <NextClassCard
+              scheduledAt={next.cls.scheduledAt}
+              meetLink={next.cls.meetLink ?? next.batch.meetLink}
+              detail={`${next.batch.name} with ${next.batch.teacher.name}${next.cls.topic ? ` · ${next.cls.topic}` : ''}`}
+            />
           )}
           {memberships.map(({ batch }) => (
             <Card key={batch.id}>
@@ -87,7 +68,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
                   </span>
                   <span className="flex flex-none items-center gap-1 text-sm font-medium text-primary-600">
                     Assignments & doubts
-                    <ChevronRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    <ChevronRightIcon className="h-4 w-4" />
                   </span>
                 </Link>
                 {batch.classes.length === 0 ? (

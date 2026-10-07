@@ -18,14 +18,12 @@ export async function MyCalendarCard({ userId, result }: { userId: string; resul
   // A connection from the first version (no calendar) counts as not connected: connecting again replaces it.
   const connection = await prisma.googleConnection.findFirst({ where: { userId, calendarId: { not: null } }, select: { email: true } });
   return (
-    <Card className="mb-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+    <Card className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <span className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-          <CalendarIcon className="h-5 w-5" />
-        </span>
+        <CalendarIcon className="mt-0.5 h-5 w-5 flex-none text-ink-subtle" />
         <div>
-          <p className="font-semibold text-ink">Google Calendar</p>
-          <p className="text-sm text-ink-muted">
+          <p className="text-sm font-medium text-ink">Google Calendar</p>
+          <p className="mt-0.5 text-[13px] text-ink-subtle">
             {connection
               ? `Connected as ${connection.email}. Your classes for the next 30 days are in the "AlmaED classes" calendar and stay up to date.`
               : 'Connect your Google Calendar once, and every class is added to an "AlmaED classes" calendar, with changes kept up to date. AlmaED can only see that calendar, not the rest of yours.'}

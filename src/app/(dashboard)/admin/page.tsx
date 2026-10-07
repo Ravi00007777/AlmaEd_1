@@ -2,8 +2,11 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card } from '@/components/ui/card';
-import { UsersIcon, GraduationCapIcon, BookOpenIcon, CreditCardIcon, CalendarIcon } from '@/components/ui/icons';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import { BatchesTable, findBatchesWithNextClass } from './batches/batches-table';
+import { BookOpenIcon, CalendarIcon, PlusIcon } from '@/components/ui/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { calendarConfigured, connectedEmail } from '@/lib/google-calendar';
 
@@ -26,51 +29,84 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
   const teacherCount = allTeacherIds.filter((t) => !inactiveIds.has(t.id)).length;
   const studentCount = allStudentIds.filter((s) => !inactiveIds.has(s.id)).length;
 
-  const cards = [
-    { label: 'Teachers', value: teacherCount, href: '/admin/teachers', icon: UsersIcon, tint: 'bg-primary-50 text-primary-600' },
-    { label: 'Students', value: studentCount, href: '/admin/students', icon: GraduationCapIcon, tint: 'bg-accent-soft text-accent' },
-    { label: 'Batches', value: batchCount, href: '/admin/batches', icon: BookOpenIcon, tint: 'bg-warning-soft text-warning' },
-    { label: 'Pending payments', value: pendingPayments, href: '/admin/payments', icon: CreditCardIcon, tint: 'bg-danger-soft text-danger' },
+  const stats = [
+    { label: 'Teachers', value: teacherCount, href: '/admin/teachers' },
+    { label: 'Students', value: studentCount, href: '/admin/students' },
+    { label: 'Batches', value: batchCount, href: '/admin/batches' },
+    { label: 'Pending payments', value: pendingPayments, href: '/admin/payments' },
   ];
 
+  // Soonest next class first; batches with nothing scheduled go last.
+  const upcoming = (await findBatchesWithNextClass())
+    .sort((a, b) => (a.classes[0]?.scheduledAt.getTime() ?? Infinity) - (b.classes[0]?.scheduledAt.getTime() ?? Infinity))
+    .slice(0, 8);
+
   return (
-    <div>
-      <PageHeader title="Admin overview" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {cards.map((card) => (
-          <Link key={card.href} href={card.href} className="rounded-lg">
-            <Card className="p-5 transition duration-200 ease-out hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md">
-              <div className={`mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg ${card.tint}`}>
-                <card.icon className="h-5 w-5" />
-              </div>
-              <p className="text-3xl font-bold tracking-tight text-ink">{card.value}</p>
-              <p className="text-sm font-medium text-ink-subtle">{card.label}</p>
-            </Card>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Overview"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/students/new" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+              <PlusIcon className="h-4 w-4" />
+              Add student
+            </Link>
+            <Link href="/admin/batches/new" className={buttonVariants({ size: 'sm' })}>
+              <PlusIcon className="h-4 w-4" />
+              Create batch
+            </Link>
+          </div>
+        }
+      />
+
+      {/* gap-px over a line-coloured card draws the dividers between the cells */}
+      <Card className="grid grid-cols-2 gap-px overflow-hidden bg-line lg:grid-cols-4">
+        {stats.map((stat) => (
+          <Link key={stat.href} href={stat.href} className="group bg-surface px-5 py-4 transition-colors hover:bg-surface-muted">
+            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">{stat.label}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-ink group-hover:text-primary-600">{stat.value}</p>
           </Link>
         ))}
-      </div>
+      </Card>
 
       {/* Classes go out as Google Calendar invites from this account (see lib/google-calendar.ts). */}
-      <Card className="mt-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-            <CalendarIcon className="h-5 w-5" />
-          </span>
+          <CalendarIcon className="mt-0.5 h-5 w-5 flex-none text-ink-subtle" />
           <div>
-            <p className="font-semibold text-ink">Google Calendar invites</p>
-            <p className="text-sm text-ink-muted">
+            <p className="text-sm font-medium text-ink">
+              Google Calendar{' '}
+              {calendarEmail ? <Badge variant="success">Connected</Badge> : <Badge variant="warning">Not connected</Badge>}
+            </p>
+            <p className="mt-0.5 text-[13px] text-ink-subtle">
               {calendarEmail
-                ? `Connected as ${calendarEmail}. Class reminders are emailed from this account 3 hours before each class, and the next 30 days of classes are added to each batch's teacher and family Google Calendars automatically (no invite emails, guest list hidden). If Google limits this account, it retries every 6 hours.`
-                : 'Not connected. Connect the AlmaEd Google account to send every class as a calendar invite.'}
+                ? `${calendarEmail}. Reminder emails go out 3 hours before each class, and the next 30 days of classes are kept in each batch's teacher and family calendars. If Google limits the account, it retries every 6 hours.`
+                : 'Connect the AlmaEd Google account to put classes in calendars and send reminder emails from it.'}
             </p>
             {calendarNote && <p className="mt-1 text-sm font-medium text-ink">{calendarNote}</p>}
           </div>
         </div>
         {calendarConfigured() && (
-          <a href="/api/google-calendar/connect" className={buttonVariants({ variant: calendarEmail ? 'secondary' : 'primary', size: 'sm' })}>
+          <a href="/api/google-calendar/connect" className={buttonVariants({ variant: calendarEmail ? 'secondary' : 'primary', size: 'sm', className: 'flex-none' })}>
             {calendarEmail ? 'Reconnect' : 'Connect Google Calendar'}
           </a>
         )}
+      </Card>
+
+      <Card>
+        <CardHeader className="flex-row items-center justify-between">
+          <CardTitle>Upcoming by batch</CardTitle>
+          <Link href="/admin/batches" className="text-sm font-medium text-primary-600 hover:underline">
+            View all batches
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {upcoming.length === 0 ? (
+            <EmptyState icon={<BookOpenIcon className="h-8 w-8" />} title="No batches yet" description="Create a batch to pair a teacher with students." />
+          ) : (
+            <BatchesTable batches={upcoming} />
+          )}
+        </CardContent>
       </Card>
     </div>
   );

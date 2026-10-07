@@ -25,7 +25,7 @@ export function ParentPhoneForm({ studentId, parentPhone }: { studentId: string;
           defaultValue={parentPhone ?? ''}
           placeholder="+91 98765 43210"
           aria-label="Parent's WhatsApp number"
-          className="h-9 w-40 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink shadow-xs transition-[border-color,box-shadow] duration-150 placeholder:text-ink-subtle hover:border-ink-subtle/60 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25"
+          className="h-9 w-40 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-ink-subtle hover:border-ink-subtle/60 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25"
         />
         <button
           type="submit"

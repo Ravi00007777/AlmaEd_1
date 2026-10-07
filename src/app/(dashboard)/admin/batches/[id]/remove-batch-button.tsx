@@ -18,7 +18,7 @@ export function RemoveBatchButton({ batchId }: { batchId: string }) {
   }
 
   return (
-    <form action={removeBatch} className="flex flex-col gap-2 rounded-lg border border-danger-line bg-danger-soft p-3 text-sm">
+    <form action={removeBatch} className="flex flex-col gap-2 rounded-md border border-danger-line bg-danger-soft p-3 text-sm">
       <input type="hidden" name="batchId" value={batchId} />
       <p className="text-ink">
         <strong>Are you sure you want to remove this batch?</strong> It disappears for the teacher and students, and the relay removes the student and
