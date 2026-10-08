@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
 import { paymentRequest } from '@/lib/email-templates';
 import { UPI_ID, formatRupees, getUpiId, saveUpiId } from '@/lib/upi';
+import { parseEmails } from '@/lib/batch-emails';
 
 async function requireAdmin() {
   const session = await auth();
@@ -35,20 +36,45 @@ export async function createPayment(_: unknown, formData: FormData) {
     return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
   }
 
-  await prisma.payment.create({
+  const payment = await prisma.payment.create({
     data: { ...parsed.data, recordedById: session.user.id },
+    include: { student: { select: { email: true, altEmails: true } } },
   });
 
-  // Tell the family: amount, what for, the UPI ID, and a link to their Fees page.
-  const student = await prisma.user.findUnique({ where: { id: parsed.data.studentId }, select: { name: true, email: true, altEmails: true } });
-  if (student) {
-    const feesUrl = `${(process.env.NEXTAUTH_URL || '').replace(/\/$/, '')}/student/payments`;
-    const mail = paymentRequest(student.name, formatRupees(parsed.data.amount), parsed.data.note ?? null, await getUpiId(), feesUrl);
-    await sendEmails([student], mail.subject, mail.html);
-  }
+  // Tell the family straight away; "Send payment link" on the row sends it again.
+  await emailPaymentRequest(payment.id, [payment.student.email, ...payment.student.altEmails]);
 
   revalidatePath('/admin/payments');
   return { error: undefined };
+}
+
+/** The payment email: amount, what for, the UPI ID, and a link to the family's Fees page. Returns addresses not sent. */
+async function emailPaymentRequest(paymentId: string, to: string[]) {
+  const payment = await prisma.payment.findUnique({ where: { id: paymentId }, include: { student: { select: { name: true } } } });
+  if (!payment) return to;
+  const feesUrl = `${(process.env.NEXTAUTH_URL || '').replace(/\/$/, '')}/student/payments`;
+  const mail = paymentRequest(payment.student.name, formatRupees(Number(payment.amount)), payment.note, await getUpiId(), feesUrl);
+  return sendEmails(to.map((email) => ({ email })), mail.subject, mail.html);
+}
+
+export type SendLinkResult = { error?: string; sentTo?: string[] };
+
+/** "Send payment link" on a pending payment's row, to the addresses admin left in the box. */
+export async function sendPaymentLink(_: unknown, formData: FormData): Promise<SendLinkResult> {
+  await requireAdmin();
+  const paymentId = String(formData.get('paymentId') ?? '');
+  const parsed = parseEmails(String(formData.get('to') ?? ''));
+  if ('bad' in parsed) return { error: `"${parsed.bad}" is not an email address.` };
+  if (parsed.emails.length === 0) return { error: 'Enter at least one email address.' };
+
+  const payment = await prisma.payment.findUnique({ where: { id: paymentId }, select: { status: true } });
+  if (!payment) return { error: 'Payment not found.' };
+  if (payment.status === 'PAID') return { error: 'This payment is already received.' };
+
+  const failed = await emailPaymentRequest(paymentId, parsed.emails);
+  if (failed.length === parsed.emails.length) return { error: 'Could not send the email. Check that the AlmaEd Google account is connected on the Overview page.' };
+  if (failed.length) return { error: `Sent, except to ${failed.join(', ')}.`, sentTo: parsed.emails.filter((e) => !failed.includes(e)) };
+  return { sentTo: parsed.emails };
 }
 
 export async function markPaymentStatus(formData: FormData) {
