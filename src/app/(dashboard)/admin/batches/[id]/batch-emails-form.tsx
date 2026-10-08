@@ -7,7 +7,7 @@ import { buttonVariants } from '@/components/ui/button';
 const box =
   'min-h-[72px] w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30';
 
-// Who gets this batch's Google Calendar and its 3-hour reminder emails. Pre-filled with what is in
+// Who gets this batch's Google Calendar and its 30-minute reminder emails. Pre-filled with what is in
 // use now; clearing a box goes back to the accounts' own emails.
 export function BatchEmailsForm({ batchId, teacher, family }: { batchId: string; teacher: string[]; family: string[] }) {
   const [state, action] = useFormState(saveBatchEmails, undefined);

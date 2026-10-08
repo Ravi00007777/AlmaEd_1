@@ -80,7 +80,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
             </p>
             <p className="mt-0.5 text-[13px] text-ink-subtle">
               {calendarEmail
-                ? `${calendarEmail}. Reminder emails go out 3 hours before each class, and the next 30 days of classes are kept in each batch's teacher and family calendars. If Google limits the account, it retries every 6 hours.`
+                ? `${calendarEmail}. Reminder emails go out 30 minutes before each class, and the next 30 days of classes are kept in each batch's teacher and family calendars. If Google limits the account, it retries every 6 hours.`
                 : 'Connect the AlmaEd Google account to put classes in calendars and send reminder emails from it.'}
             </p>
             {calendarNote && <p className="mt-1 text-sm font-medium text-ink">{calendarNote}</p>}
