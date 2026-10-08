@@ -497,7 +497,7 @@ export async function removeClass(formData: FormData) {
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
-/** Admin: turns the batch's WhatsApp class reminders (3 hours before each class) on or off. */
+/** Admin: turns the batch's WhatsApp class reminders (30 minutes before each class) on or off. */
 export async function setWaReminders(formData: FormData) {
   await requireAdmin();
   const batchId = String(formData.get('batchId') ?? '');
@@ -512,7 +512,7 @@ const pausedMessage = (until: string) =>
 
 /**
  * Admin batch page: put this batch's next 30 days into its people's Google Calendars now (as
- * invitations, no email), instead of waiting for the cron. The reminder 3 hours before is the only email.
+ * invitations, no email), instead of waiting for the cron. The reminder 30 minutes before is the only email.
  */
 export async function sendBatchInvites(_: unknown, formData: FormData): Promise<InvitesResult> {
   await requireAdmin();

@@ -104,7 +104,7 @@ model Batch {
   // its teacher and families; null until the first sync makes it.
   googleCalendarId String?
   // Admin turned on WhatsApp class reminders for this batch: the relay (almaed repo) then sends
-  // the teacher and each student group a reminder 3 hours before every class.
+  // the teacher and each student group a reminder 30 minutes before every class.
   waReminders Boolean @default(false)
   // Where this batch's calendar is shared and its class reminders are emailed, as admin set them on
   // the batch page. Empty means the accounts' own emails (main + extra) - see lib/batch-emails.ts.
@@ -145,7 +145,7 @@ model Class {
   // Set when the class was generated from a weekly slot; null for a one-off (emergency) class.
   slotId      String?
   slot        WeeklySlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
-  // When the WhatsApp relay sent the teacher their "class in ~3 hours" reminder.
+  // When the WhatsApp relay sent the teacher their "class in ~30 minutes" reminder.
   teacherWaRemindedAt DateTime?
   // What the class covers: typed by admin, or synced from the batch's schedule sheet.
   topic       String?

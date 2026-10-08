@@ -24,7 +24,7 @@ function layout(greeting: string, lines: string[], details: [string, string][]) 
     `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f2937;max-width:560px">` +
     p(greeting) +
     lines.map(p).join('') +
-    `<table style="border-collapse:collapse;margin:0 0 16px;font-size:15px">${table}</table>` +
+    (table ? `<table style="border-collapse:collapse;margin:0 0 16px;font-size:15px">${table}</table>` : '') +
     p('If you have any questions, simply reply to this email.') +
     `<p style="margin:20px 0 0">Warm regards,<br>Team AlmaED<br><span style="color:#6b7280">+91 73630 88804 | almaed021@gmail.com</span></p>` +
     `</div>`
@@ -33,49 +33,61 @@ function layout(greeting: string, lines: string[], details: [string, string][]) 
 
 type Reminder = { at: Date; topic: string | null; link: string };
 
-function details(r: Reminder): [string, string][] {
+// "in 28 minutes": how long until the class when the reminder goes out (about 30, see the cron route).
+const startsIn = (at: Date, now: Date) => {
+  const mins = Math.max(1, Math.round((at.getTime() - now.getTime()) / 60000));
+  return `in ${mins} minute${mins === 1 ? '' : 's'}`;
+};
+
+// A link styled as a button (inline styles: email clients ignore stylesheets), then the plain URL
+// for clients that strip it.
+const meetButton = (link: string) =>
+  `<a href="${esc(link)}" style="display:inline-block;background:#9e2259;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:6px">Join Google Meet</a>`;
+
+function reminderBody(r: Reminder, now: Date, opening: string, advice: string) {
   const topic = r.topic?.replace(/^Test:\s*/, '');
   return [
-    ['Date', istDate(r.at)],
-    ['Time', `${istTime(r.at)} (IST)`],
-    ...(topic ? ([['Topic', esc(topic)]] as [string, string][]) : []),
-    ['Google Meet', `<a href="${esc(r.link)}">${esc(r.link)}</a>`],
+    `${opening} starts ${startsIn(r.at, now)}, at <strong>${istTime(r.at)} (IST)</strong>.`,
+    ...(topic ? [`Today’s topic: <strong>${esc(topic)}</strong>`] : []),
+    meetButton(r.link),
+    `<span style="color:#6b7280;font-size:13px">Or open this link: <a href="${esc(r.link)}">${esc(r.link)}</a></span>`,
+    advice,
   ];
 }
 
-/** The reminder 3 hours before a class or test, for the student's family. */
-export function familyReminder(students: string[], r: Reminder) {
+/** The reminder about 30 minutes before a class or test, to one student (and their parent's addresses). */
+export function studentReminder(students: string[], r: Reminder, now = new Date()) {
   const isTest = r.topic?.startsWith('Test:') ?? false;
   const what = isTest ? 'test' : 'class';
-  const who = esc(names(students)) || 'your child';
+  const who = names(students);
   return {
-    subject: `Reminder: ${names(students) ? `${names(students)}'s ` : ''}${what} today at ${istTime(r.at)} (IST)`,
+    subject: `Your ${what} starts at ${istTime(r.at)} (IST)${r.topic ? `: ${r.topic.replace(/^Test:\s*/, '')}` : ''}`,
     html: layout(
-      'Dear Parent,',
-      [
-        `This is a reminder that ${who}’s ${what} is scheduled for today at ${istTime(r.at)} (IST).`,
+      who ? `Dear ${esc(who)},` : 'Dear Student,',
+      reminderBody(
+        r,
+        now,
+        `Your ${what}`,
         isTest
-          ? `Please ensure ${who} joins a few minutes early, with a pen, paper and a quiet place to write.`
-          : `Please ensure ${who} joins a few minutes early from a quiet place with a stable internet connection.`,
-      ],
-      details(r),
+          ? 'Please join a few minutes early, with a pen, paper and a quiet place to write. All the best!'
+          : 'Please join a few minutes early from a quiet place with a stable internet connection, and keep your notebook ready.',
+      ),
+      [],
     ),
   };
 }
 
 /** The same reminder for the teacher, naming their students. */
-export function teacherReminder(teacher: string, students: string[], r: Reminder) {
+export function teacherReminder(teacher: string, students: string[], r: Reminder, now = new Date()) {
   const isTest = r.topic?.startsWith('Test:') ?? false;
   const what = isTest ? 'test' : 'class';
+  const withWho = students.length ? ` with ${names(students)}` : '';
   return {
-    subject: `Reminder: ${what}${students.length ? ` with ${names(students)}` : ''} today at ${istTime(r.at)} (IST)`,
+    subject: `Your ${what}${withWho} starts at ${istTime(r.at)} (IST)`,
     html: layout(
       `Dear ${esc(firstName(teacher))},`,
-      [
-        `This is a reminder that your ${what}${students.length ? ` with ${esc(names(students))}` : ''} is scheduled for today at ${istTime(r.at)} (IST).`,
-        'Thank you for your time and guidance.',
-      ],
-      details(r),
+      reminderBody(r, now, `Your ${what}${esc(withWho)}`, 'Thank you for your time and guidance.'),
+      [],
     ),
   };
 }
@@ -89,7 +101,7 @@ export function studentWelcome(student: string, batch: string, scheduleNote: str
       'Dear Parent,',
       [
         `Thank you for choosing AlmaED. We are delighted to welcome ${name} and look forward to working together.`,
-        `${name}’s classes will be held online on Google Meet. You will receive a reminder by email three hours before every class.`,
+        `${name}’s classes will be held online on Google Meet. You will receive a reminder by email about 30 minutes before every class, with the topic and the link to join.`,
       ],
       [
         ['Batch', esc(batch)],
@@ -107,7 +119,7 @@ export function teacherWelcome(teacher: string, students: string[], batch: strin
     html: layout(
       `Dear ${esc(firstName(teacher))},`,
       [
-        `A new batch${students.length ? ` with ${esc(names(students))}` : ''} has been set up for you. Every class uses the Google Meet link below, and you will receive a reminder three hours before each one.`,
+        `A new batch${students.length ? ` with ${esc(names(students))}` : ''} has been set up for you. Every class uses the Google Meet link below, and you will receive a reminder about 30 minutes before each one.`,
         'Thank you, and we wish you a great start.',
       ],
       [
