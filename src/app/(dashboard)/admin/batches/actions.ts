@@ -22,8 +22,6 @@ async function requireAdmin() {
   return session;
 }
 
-const ist = (d: Date) => d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
-
 /** Emails a batch's teacher and students. Best-effort, like sendEmails itself. */
 async function emailBatch(batchId: string, subject: string, html: string) {
   const batch = await prisma.batch.findUnique({
@@ -284,22 +282,12 @@ export async function addClass(_: unknown, formData: FormData) {
 
   const { batchId, meetLink, topic } = parsed.data;
   const scheduledAt = new Date(`${parsed.data.scheduledAt}:00+05:30`);
-  const batch = await prisma.batch.findUnique({ where: { id: batchId }, select: { name: true, meetLink: true } });
+  const batch = await prisma.batch.findUnique({ where: { id: batchId }, select: { meetLink: true } });
   if (!batch) return { error: 'Batch not found.' };
 
-  const linkChanged = meetLink !== batch.meetLink;
+  // No email now: the reminder 30 minutes before the class is the only message anyone gets.
   await prisma.class.create({ data: { batchId, scheduledAt, topic: topic || null } });
-  if (linkChanged) await prisma.batch.update({ where: { id: batchId }, data: { meetLink } });
-
-  const when = ist(scheduledAt);
-  await emailBatch(
-    batchId,
-    `Class scheduled: ${batch.name}, ${when} IST`,
-    `<p>A class for <strong>${batch.name}</strong> is scheduled for ${when} IST.</p>
-     ${topic ? `<p>Topic: ${topic}</p>` : ''}
-     ${linkChanged ? '<p>The Google Meet link has changed. Use this link from now on:</p>' : ''}
-     <p><a href="${meetLink}">${linkChanged ? meetLink : 'Join on Google Meet'}</a></p>`,
-  );
+  if (meetLink !== batch.meetLink) await prisma.batch.update({ where: { id: batchId }, data: { meetLink } });
 
   revalidatePath(`/admin/batches/${batchId}`);
   return { error: undefined };
@@ -322,7 +310,7 @@ export async function updateClassTopic(formData: FormData) {
 
   const cls = await prisma.class.findUnique({
     where: { id: classId },
-    select: { batchId: true, scheduledAt: true, slotId: true, status: true, batch: { select: { name: true } } },
+    select: { batchId: true, scheduledAt: true, slotId: true },
   });
   if (!cls) return;
   const data = { topic: topic || null, meetLink: link || null };
@@ -345,14 +333,7 @@ export async function updateClassTopic(formData: FormData) {
     });
   }
 
-  if (moved && cls.status === 'SCHEDULED') {
-    await emailBatch(
-      cls.batchId,
-      `Class moved: ${cls.batch.name}, now ${ist(moved)} IST`,
-      `<p>The <strong>${cls.batch.name}</strong> class on ${ist(cls.scheduledAt)} IST has moved to <strong>${ist(moved)} IST</strong>.</p>
-       ${topic ? `<p>Topic: ${topic}</p>` : ''}`,
-    );
-  }
+  // No email about the move: the reminder 30 minutes before the new time is the only message.
   revalidatePath(`/admin/batches/${cls.batchId}`);
 }
 
@@ -453,23 +434,11 @@ export async function cancelClass(formData: FormData) {
   if (!parsed.success) return;
 
   const { classId, batchId } = parsed.data;
-  // Only a still-scheduled class flips, so a double click can't notify twice.
-  const { count } = await prisma.class.updateMany({
+  // Only a still-scheduled class flips. Nobody is emailed: a cancelled class simply gets no reminder.
+  await prisma.class.updateMany({
     where: { id: classId, batchId, status: 'SCHEDULED' },
     data: { status: 'CANCELLED' },
   });
-
-  if (count > 0) {
-    const cls = await prisma.class.findUnique({ where: { id: classId }, select: { scheduledAt: true, batch: { select: { name: true } } } });
-    if (cls) {
-      const when = ist(cls.scheduledAt);
-      await emailBatch(
-        batchId,
-        `Class cancelled: ${cls.batch.name}, ${when} IST`,
-        `<p>The <strong>${cls.batch.name}</strong> class on ${when} IST is cancelled.</p>`,
-      );
-    }
-  }
 
   revalidatePath(`/admin/batches/${batchId}`);
 }

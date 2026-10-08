@@ -336,7 +336,7 @@ export default async function BatchDetailPage({
                           action={cancelClass}
                           fields={{ classId: cls.id, batchId: batch.id }}
                           label="Cancel"
-                          question="Cancel this class? The batch is emailed."
+                          question="Cancel this class? It gets no reminder."
                           confirmLabel="Yes, cancel"
                         />
                       )}

@@ -29,8 +29,8 @@ export async function ProfilePage() {
           <CardHeader>
             <CardTitle>Email addresses</CardTitle>
             <CardDescription>
-              You log in with your main email. Extra emails also get every notification (class reminders, new
-              assignments, schedule changes).
+              You log in with your main email. Extra emails also get every notification (class reminders and new
+              assignments).
             </CardDescription>
           </CardHeader>
           <CardContent>
