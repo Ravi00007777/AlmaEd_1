@@ -34,7 +34,7 @@ Everything else (assignments/test PDFs, payment status, notifications) supports 
 
 - **Admin** — full control: creates teacher accounts, forms batches, assigns teachers to batches, sets class schedules, records payment status, sends/monitors notifications. The only role that can see everyone's data.
 - **Teacher** — logs in, sees their scheduled classes (across all their batches), joins via the batch's Meet link, sends resources (assignments/test PDFs) to their batches. Cannot see other teachers' batches, cannot see payment info, cannot see another student's private contact info beyond what a class roster requires.
-- **Student** (shared with parent) — logs in, sees their own scheduled classes, joins via the Meet link, receives resources sent by their teacher(s). Cannot see other students' data, cannot see payment info at all — that's admin-only.
+- **Student** (shared with parent) — logs in, sees their own scheduled classes, joins via the Meet link, receives resources sent by their teacher(s). Cannot see other students' data. Sees only their own payments, on the Fees page (revised 2026-10-08, see Core flows).
 
 Privacy rule: teachers and students never see each other's private contact details (phone, address, email) directly. The admin is the only party who holds both sides' contact info; all coordination happens through the platform, not direct contact exchange.
 
@@ -90,7 +90,7 @@ Risk to flag now, not a blocker: Supabase's free tier Postgres connection limit 
 
 **Sharing a resource**: teacher opens their batch, uploads a PDF, picks a type (assignment/test/note). All students in that batch see it in their dashboard.
 
-**Payment tracking**: admin marks a student's payment as paid/pending manually. Payment status is admin-only — neither students nor teachers can see it in the app (the underlying payment itself happens off-platform between them, so they already know their own status without needing it in the UI).
+**Payment tracking**: admin requests a payment (student, teacher, amount, note); the family is emailed and sees it on their **Fees** page with admin's UPI ID (an app setting) and a "Pay with UPI app" button (`upi://pay` link, phones only). Money still moves off-platform. The parent can tap "I've paid" with an optional UPI reference, which only flags it for admin; admin alone marks it received (green). Revised 2026-10-08 by request: payments were admin-only before. Teachers still never see payments.
 
 **Notifications**: a scheduled job finds classes starting soon and emails the teacher and students in that batch. Additionally, the teacher and every student are emailed immediately when a batch is created (with the Meet link and schedule), and students are emailed immediately when a teacher uploads a new resource (with the deadline, if any, and a link to it).
 

@@ -31,7 +31,7 @@ Two Prisma CLI gotchas hit while setting this up, worth knowing before you redis
 - `(auth)/{login,register}` — public. Only students self-register (`register/actions.ts`); teacher accounts are created by admin (`admin/teachers/actions.ts`), there's no public teacher signup.
 - `(dashboard)/admin/{teachers,students,batches,payments}` — admin CRUD. Batches are the unit admin actually schedules: one teacher, one or more students, one persistent Meet link (`admin/batches/actions.ts`).
 - `(dashboard)/teacher` — a teacher's own batches, their upcoming classes, and resource (assignment/test/note) uploads to Supabase Storage (`teacher/batches/[id]/actions.ts`).
-- `(dashboard)/student` — a student's own batches, classes, and resources. Payment status is intentionally admin-only, not shown here — see `ARCHITECTURE.md`'s "Core flows".
+- `(dashboard)/student` — a student's own batches, classes and resources, and `student/payments` (Fees): their own payments, admin's UPI ID (`src/lib/upi.ts`, stored in `AppSetting`) and an "I've paid" button (`Payment.parentPaidAt`/`parentReference`, `prisma/sql/2026-10-08-parent-payments.sql`). Only admin marks a payment received. Teachers never see payments.
 
 **Auth** (`src/lib/auth.ts`): NextAuth v5, Credentials provider only, JWT session strategy (no database sessions — Credentials + adapter sessions don't mix in NextAuth). `role` and `id` are threaded from the DB user through the `jwt` and `session` callbacks; see `src/types/next-auth.d.ts` for the type augmentation that makes `session.user.role` typed instead of `any`.
 
