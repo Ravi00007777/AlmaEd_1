@@ -34,7 +34,7 @@ export function ClassStatusBadge({ status, scheduledAt }: { status: string; sche
 }
 
 export function PaymentStatusBadge({ status }: { status: string }) {
-  if (status === 'PAID') return <Badge variant="success">Paid</Badge>;
+  if (status === 'PAID') return <Badge variant="success">Received</Badge>;
   return <Badge variant="warning">Pending</Badge>;
 }
 

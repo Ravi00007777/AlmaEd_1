@@ -3,22 +3,25 @@ import { getInactiveUserIds } from '@/lib/user-status';
 import { NewPaymentForm } from './new-payment-form';
 import { markPaymentStatus } from './actions';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PaymentStatusBadge } from '@/components/ui/badge';
+import { Badge, PaymentStatusBadge } from '@/components/ui/badge';
+import { formatRupees, getUpiId } from '@/lib/upi';
+import { UpiIdForm } from './upi-id-form';
 import { buttonVariants } from '@/components/ui/button';
 import { CreditCardIcon } from '@/components/ui/icons';
 import { formatIstDay } from '@/lib/ist';
 
 export default async function PaymentsPage() {
-  const [payments, allStudents, allTeachers] = await Promise.all([
+  const [payments, allStudents, allTeachers, upiId] = await Promise.all([
     prisma.payment.findMany({
       orderBy: { createdAt: 'desc' },
       include: { student: true, teacher: true },
     }),
     prisma.user.findMany({ where: { role: 'STUDENT' }, orderBy: { name: 'asc' } }),
     prisma.user.findMany({ where: { role: 'TEACHER' }, orderBy: { name: 'asc' } }),
+    getUpiId(),
   ]);
 
   // Payment history keeps showing removed users normally (untouched) —
@@ -30,10 +33,20 @@ export default async function PaymentsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <PageHeader title="Payments" description="Tracked here only: money is paid outside the app." />
+        <PageHeader title="Payments" description="Parents pay by UPI outside the app, then you mark the payment received here." />
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>UPI ID shown to parents</CardTitle>
+            <CardDescription>On their Fees page and in every payment email, with a button that opens their UPI app.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <UpiIdForm upiId={upiId} />
+          </CardContent>
+        </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Record a payment</CardTitle>
+            <CardTitle>Request a payment</CardTitle>
+            <CardDescription>The parent is emailed the amount and how to pay, and it appears on their Fees page.</CardDescription>
           </CardHeader>
           <CardContent>
             <NewPaymentForm students={students} teachers={teachers} />
@@ -65,15 +78,26 @@ export default async function PaymentsPage() {
               </TableHeader>
               <TableBody>
                 {payments.map((payment) => (
-                  <TableRow key={payment.id}>
+                  <TableRow key={payment.id} className={payment.status === 'PAID' ? 'bg-success-soft/50' : undefined}>
                     <TableCell className="whitespace-nowrap">{formatIstDay(payment.createdAt)}</TableCell>
                     <TableCell className="font-medium text-ink">{payment.student.name}</TableCell>
                     <TableCell>{payment.teacher.name}</TableCell>
                     <TableCell className="text-right tabular-nums text-ink">
-                      {Number(payment.amount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                      {formatRupees(Number(payment.amount))}
                     </TableCell>
                     <TableCell>
-                      <PaymentStatusBadge status={payment.status} />
+                      {payment.status === 'PENDING' && payment.parentPaidAt ? (
+                        // The parent says they paid: admin checks the UPI app, then marks it received.
+                        <div className="flex flex-col items-start gap-0.5">
+                          <Badge variant="info">Parent says paid</Badge>
+                          <span className="whitespace-nowrap text-xs text-ink-subtle">
+                            {formatIstDay(payment.parentPaidAt)}
+                            {payment.parentReference && ` · Ref ${payment.parentReference}`}
+                          </span>
+                        </div>
+                      ) : (
+                        <PaymentStatusBadge status={payment.status} />
+                      )}
                     </TableCell>
                     <TableCell>{payment.note ?? '—'}</TableCell>
                     <TableCell>
@@ -84,8 +108,11 @@ export default async function PaymentsPage() {
                           name="status"
                           value={payment.status === 'PAID' ? 'PENDING' : 'PAID'}
                         />
-                        <button type="submit" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                          Mark {payment.status === 'PAID' ? 'pending' : 'paid'}
+                        <button
+                          type="submit"
+                          className={buttonVariants({ variant: payment.status === 'PAID' ? 'ghost' : 'outline', size: 'sm', className: 'whitespace-nowrap' })}
+                        >
+                          {payment.status === 'PAID' ? 'Mark pending' : 'Mark received'}
                         </button>
                       </form>
                     </TableCell>

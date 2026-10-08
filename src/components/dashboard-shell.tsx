@@ -38,6 +38,7 @@ const navByRole: Record<Role, NavItem[]> = {
   ],
   STUDENT: [
     { href: '/student', label: 'My classes', icon: BookOpenIcon },
+    { href: '/student/payments', label: 'Fees', icon: CreditCardIcon },
     { href: '/student/profile', label: 'Profile', icon: UsersIcon },
   ],
 };
@@ -46,7 +47,9 @@ function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname:
   return (
     <nav className="flex flex-col gap-0.5">
       {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        // The longest matching link wins, so /student/payments lights up Fees, not also My classes.
+        const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+        const active = matches(item.href) && !items.some((o) => o.href.length > item.href.length && matches(o.href));
         const Icon = item.icon;
         return (
           <Link

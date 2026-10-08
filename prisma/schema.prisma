@@ -205,6 +205,10 @@ model Payment {
   note         String?
   recordedById String
   recordedBy   User          @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
+  // The parent tapped "I've paid" on their Fees page, with an optional UPI reference. Only admin
+  // marks it PAID (received); this just tells admin to check.
+  parentPaidAt    DateTime?
+  parentReference String?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
