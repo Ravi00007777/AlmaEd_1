@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Badge, PaymentStatusBadge } from '@/components/ui/badge';
 import { formatRupees, getUpiId } from '@/lib/upi';
 import { UpiIdForm } from './upi-id-form';
+import { SendLinkForm } from './send-link-form';
 import { buttonVariants } from '@/components/ui/button';
 import { CreditCardIcon } from '@/components/ui/icons';
 import { formatIstDay } from '@/lib/ist';
@@ -17,7 +18,7 @@ export default async function PaymentsPage() {
   const [payments, allStudents, allTeachers, upiId] = await Promise.all([
     prisma.payment.findMany({
       orderBy: { createdAt: 'desc' },
-      include: { student: true, teacher: true },
+      include: { student: { select: { name: true, email: true, altEmails: true, parentPhone: true } }, teacher: true },
     }),
     prisma.user.findMany({ where: { role: 'STUDENT' }, orderBy: { name: 'asc' } }),
     prisma.user.findMany({ where: { role: 'TEACHER' }, orderBy: { name: 'asc' } }),
@@ -46,7 +47,7 @@ export default async function PaymentsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Request a payment</CardTitle>
-            <CardDescription>The parent is emailed the amount and how to pay, and it appears on their Fees page.</CardDescription>
+            <CardDescription>The parent is emailed the amount and how to pay, and it appears on their Fees page. Send it again from the row below.</CardDescription>
           </CardHeader>
           <CardContent>
             <NewPaymentForm students={students} teachers={teachers} />
@@ -80,7 +81,12 @@ export default async function PaymentsPage() {
                 {payments.map((payment) => (
                   <TableRow key={payment.id} className={payment.status === 'PAID' ? 'bg-success-soft/50' : undefined}>
                     <TableCell className="whitespace-nowrap">{formatIstDay(payment.createdAt)}</TableCell>
-                    <TableCell className="font-medium text-ink">{payment.student.name}</TableCell>
+                    <TableCell>
+                      <p className="font-medium text-ink">{payment.student.name}</p>
+                      {/* The family's contact details, as on the student's account: who the payment link goes to. */}
+                      <p className="text-xs text-ink-subtle">{[payment.student.email, ...payment.student.altEmails].join(', ')}</p>
+                      {payment.student.parentPhone && <p className="text-xs text-ink-subtle">Parent WhatsApp: {payment.student.parentPhone}</p>}
+                    </TableCell>
                     <TableCell>{payment.teacher.name}</TableCell>
                     <TableCell className="text-right tabular-nums text-ink">
                       {formatRupees(Number(payment.amount))}
@@ -101,20 +107,25 @@ export default async function PaymentsPage() {
                     </TableCell>
                     <TableCell>{payment.note ?? '—'}</TableCell>
                     <TableCell>
-                      <form action={markPaymentStatus}>
-                        <input type="hidden" name="paymentId" value={payment.id} />
-                        <input
-                          type="hidden"
-                          name="status"
-                          value={payment.status === 'PAID' ? 'PENDING' : 'PAID'}
-                        />
-                        <button
-                          type="submit"
-                          className={buttonVariants({ variant: payment.status === 'PAID' ? 'ghost' : 'outline', size: 'sm', className: 'whitespace-nowrap' })}
-                        >
-                          {payment.status === 'PAID' ? 'Mark pending' : 'Mark received'}
-                        </button>
-                      </form>
+                      <div className="flex flex-col items-start gap-2">
+                        {payment.status === 'PENDING' && (
+                          <SendLinkForm paymentId={payment.id} emails={[payment.student.email, ...payment.student.altEmails]} />
+                        )}
+                        <form action={markPaymentStatus}>
+                          <input type="hidden" name="paymentId" value={payment.id} />
+                          <input
+                            type="hidden"
+                            name="status"
+                            value={payment.status === 'PAID' ? 'PENDING' : 'PAID'}
+                          />
+                          <button
+                            type="submit"
+                            className={buttonVariants({ variant: payment.status === 'PAID' ? 'ghost' : 'outline', size: 'sm', className: 'whitespace-nowrap' })}
+                          >
+                            {payment.status === 'PAID' ? 'Mark pending' : 'Mark received'}
+                          </button>
+                        </form>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
