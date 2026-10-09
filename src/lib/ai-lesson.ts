@@ -51,12 +51,21 @@ const Reply = z.object({
   steps: z.array(z.object({ who: z.enum(['mentor', 'student']), text: z.string(), board: z.string(), aha: z.boolean() })),
 });
 
+/** Shortens at a word boundary with "…", so a long line never ends mid-word. */
+export function clip(text: string, max: number) {
+  const t = text.trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
 /** Checks and tidies the model's reply into a playable lesson, or null if it isn't usable. */
 export function toLesson(raw: unknown, question: string): Lesson | null {
   const parsed = Reply.safeParse(raw);
   if (!parsed.success || parsed.data.off_topic) return null;
   const steps = parsed.data.steps
-    .map((s) => ({ who: s.who, text: s.text.trim().slice(0, 140), board: s.board.trim().slice(0, 34) || undefined, aha: s.aha }))
+    .map((s) => ({ who: s.who, text: clip(s.text, 140), board: clip(s.board, 34) || undefined, aha: s.aha }))
     .filter((s) => s.text)
     .slice(0, 8);
   if (steps.length < 3) return null;

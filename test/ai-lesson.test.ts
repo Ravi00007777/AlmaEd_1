@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toLesson } from '../src/lib/ai-lesson';
+import { clip, toLesson } from '../src/lib/ai-lesson';
 
 const reply = {
   off_topic: false,
@@ -33,6 +33,12 @@ test('off-topic, malformed or too-short replies are refused', () => {
 test('long captions and board lines are trimmed', () => {
   const long = { ...reply, steps: reply.steps.map((s) => ({ ...s, text: 'x'.repeat(500), board: 'y'.repeat(99) })) };
   const l = toLesson(long, 'q')!;
-  assert.equal(l.steps[0]!.text.length, 140);
-  assert.equal(l.steps[0]!.board!.length, 34);
+  assert.ok(l.steps[0]!.text.length <= 140);
+  assert.ok(l.steps[0]!.board!.length <= 34);
+});
+
+test('long whiteboard lines are cut at a word, never mid-word', () => {
+  assert.equal(clip('Direction changes → Velocity changes', 34), 'Direction changes → Velocity…');
+  assert.equal(clip('F = m × a', 34), 'F = m × a');
+  assert.equal(clip('x'.repeat(50), 10), 'xxxxxxxxx…');
 });
