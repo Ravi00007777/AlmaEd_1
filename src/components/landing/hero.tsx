@@ -54,11 +54,15 @@ export function Hero() {
   const [lesson, setLesson] = useState<Lesson>(LESSONS[0]!);
   const [run, setRun] = useState(0);
   const [autoplay, setAutoplay] = useState(true);
+  const [tag, setTag] = useState<string>();
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState<string>();
   const callRef = useRef<HTMLDivElement>(null);
 
-  function play(next: Lesson) {
+  function play(next: Lesson, nextTag?: string) {
     setAutoplay(false);
     setLesson(next);
+    setTag(nextTag);
     setRun((r) => r + 1);
     // On a phone the call sits below the form: bring it into view.
     if (window.innerWidth < 1024) callRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -98,7 +102,39 @@ export function Hero() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (question.trim()) play(lessonFor(question));
+              const q = question.trim();
+              if (!q || asking) return;
+              setNote(undefined);
+              setAsking(true);
+              // While the AI writes the lesson, the class shows the question being asked.
+              play(
+                {
+                  key: `thinking:${q}`,
+                  chip: '',
+                  subject: 'Your doubt',
+                  title: 'Thinking…',
+                  keywords: /$^/,
+                  steps: [
+                    { who: 'student', text: q.length > 120 ? `${q.slice(0, 119)}…` : q },
+                    { who: 'mentor', text: 'Good question! Give me a moment to set up the board…' },
+                  ],
+                },
+                'Thinking…',
+              );
+              fetch('/api/lesson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q }) })
+                .then((r) => r.json())
+                .then((data: { lesson?: Pick<Lesson, 'subject' | 'title' | 'steps'>; left?: number; fallback?: string }) => {
+                  if (data.lesson) {
+                    play({ ...data.lesson, key: `ai:${q}`, chip: '', keywords: /$^/ }, 'AI-written lesson');
+                    if (data.left === 0) setNote('That was your last AI lesson for today.');
+                  } else {
+                    play(lessonFor(q));
+                    if (data.fallback === 'limit') setNote('You’ve used today’s 3 AI lessons. Your mentor can take this up live.');
+                    if (data.fallback === 'off-topic') setNote('That doesn’t look like a study doubt. Try a question from your syllabus.');
+                  }
+                })
+                .catch(() => play(lessonFor(q)))
+                .finally(() => setAsking(false));
             }}
             className="flex w-full max-w-xl items-center gap-2 rounded-full border border-line-strong bg-surface p-1.5 pl-5 shadow-sm focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25"
           >
@@ -110,11 +146,14 @@ export function Hero() {
               maxLength={160}
               className="min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
             />
-            <button type="submit" className={buttonVariants({ className: 'rounded-full' })}>
+            <button type="submit" disabled={asking} className={buttonVariants({ className: 'rounded-full' })}>
               <span className="sm:hidden">Ask</span>
               <span className="hidden sm:inline">See how we teach it</span>
             </button>
           </form>
+          <p className="-mt-3 pl-5 text-xs text-ink-subtle">
+            {note ?? 'Typed doubts are answered by Google’s Gemini AI (3 a day). Don’t type personal details.'}
+          </p>
           <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm">
             <span className="text-ink-subtle">Or try:</span>
             {LESSONS.map((l) => (
@@ -156,6 +195,7 @@ export function Hero() {
           <VideoCall
             key={`${lesson.key}-${run}`}
             lesson={lesson}
+            tag={tag}
             onFinished={
               autoplay
                 ? () => {

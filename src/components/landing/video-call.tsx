@@ -16,7 +16,7 @@ const HOLD_MS = 1500; // after a caption is fully typed
  * moves, the mentor writes on the whiteboard, the student lights up on the "aha". Remount it (key)
  * to restart. `onFinished` runs after the last step; without it the lesson loops.
  */
-export function VideoCall({ lesson, onFinished }: { lesson: Lesson; onFinished?: () => void }) {
+export function VideoCall({ lesson, onFinished, tag }: { lesson: Lesson; onFinished?: () => void; tag?: string }) {
   const [step, setStep] = useState(0);
   const [round, setRound] = useState(0); // each replay rewrites the board
   const [typed, setTyped] = useState(0);
@@ -102,7 +102,10 @@ export function VideoCall({ lesson, onFinished }: { lesson: Lesson; onFinished?:
             1-on-1 · {lesson.subject}: {lesson.title}
           </span>
         </div>
-        <span className="font-mono tabular-nums text-ink-subtle">{clock}</span>
+        <span className="flex flex-none items-center gap-2">
+          {tag && <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent">{tag}</span>}
+          <span className="font-mono tabular-nums text-ink-subtle">{clock}</span>
+        </span>
       </div>
 
       {/* Stage */}
