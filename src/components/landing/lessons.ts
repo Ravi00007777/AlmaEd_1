@@ -1,11 +1,9 @@
-// The short scripted lessons the home page's cartoon call plays. Each step is one caption, and
+// The short scripted lessons the home page's cartoon call plays, with recorded voices
+// (public/voice, scripts/voice-lessons.ts). Typed doubts get a written solution instead (lib/ai-lesson.ts). Each step is one caption, and
 // may add a line to the whiteboard; `aha` lights the student's bulb.
 
-/** The mentor's line while an AI lesson is being written (voiced in public/voice/thinking.m4a). */
-export const THINKING_LINE = 'Good question! Give me a moment to set up the board…';
-
 export type Step = { who: 'mentor' | 'student'; text: string; board?: string; aha?: boolean };
-export type Lesson = { key: string; chip: string; subject: string; title: string; steps: Step[]; keywords: RegExp };
+export type Lesson = { key: string; chip: string; subject: string; title: string; steps: Step[] };
 
 export const LESSONS: Lesson[] = [
   {
@@ -13,7 +11,6 @@ export const LESSONS: Lesson[] = [
     chip: 'Quadratics',
     subject: 'Maths',
     title: 'Quadratic equations',
-    keywords: /quadratic|factori[sz]|algebra|equation|polynomial|x²|x\^2|roots?\b|maths?\b/i,
     steps: [
       { who: 'mentor', text: 'Let’s solve x² − 5x + 6 = 0 together.', board: 'x² − 5x + 6 = 0' },
       { who: 'student', text: 'Do we need the formula?' },
@@ -27,7 +24,6 @@ export const LESSONS: Lesson[] = [
     chip: 'Newton’s laws',
     subject: 'Physics',
     title: 'Newton’s second law',
-    keywords: /newton|force|accelerat|motion|mechanics|velocity|momentum|physics/i,
     steps: [
       { who: 'mentor', text: 'A 2 kg box speeds up at 3 m/s². What force pushes it?', board: 'F = m × a' },
       { who: 'student', text: 'Is it mass times acceleration?' },
@@ -41,7 +37,6 @@ export const LESSONS: Lesson[] = [
     chip: 'Moles',
     subject: 'Chemistry',
     title: 'The mole concept',
-    keywords: /mole|molar|chemistry|stoichiometr|avogadro|atom|molecule|reaction/i,
     steps: [
       { who: 'mentor', text: 'How many moles are in 18 g of water?', board: 'n = mass ÷ molar mass' },
       { who: 'student', text: 'What’s the molar mass of water?' },
@@ -55,7 +50,6 @@ export const LESSONS: Lesson[] = [
     chip: 'Photosynthesis',
     subject: 'Biology',
     title: 'Photosynthesis',
-    keywords: /photosynth|plant|leaf|chlorophyll|cell|biology|neet|glucose|respiration/i,
     steps: [
       { who: 'mentor', text: 'What does a leaf make with sunlight?', board: '6CO₂ + 6H₂O' },
       { who: 'student', text: 'Oxygen?' },
@@ -65,24 +59,3 @@ export const LESSONS: Lesson[] = [
     ],
   },
 ];
-
-/** A typed doubt: the lesson it matches, or a short scene where the mentor takes it up live. */
-export function lessonFor(question: string): Lesson {
-  const q = question.trim();
-  const match = LESSONS.find((l) => l.keywords.test(q));
-  if (match) return match;
-  const short = q.length > 34 ? `${q.slice(0, 33)}…` : q;
-  return {
-    key: `ask:${q}`,
-    chip: '',
-    subject: 'Your doubt',
-    title: 'Your question',
-    keywords: /$^/,
-    steps: [
-      { who: 'student', text: q, board: short },
-      { who: 'mentor', text: 'Great question! We’ll work through it step by step, live.', board: 'step 1 → step 2 → ✓' },
-      { who: 'student', text: 'Just me and you?', aha: true },
-      { who: 'mentor', text: 'Just you and me, every class. Talk to us to get started.' },
-    ],
-  };
-}

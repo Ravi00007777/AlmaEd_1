@@ -1,13 +1,12 @@
 import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { writeLesson } from '@/lib/ai-lesson';
+import { writeSolution } from '@/lib/ai-lesson';
 
 const PER_DAY = 3;
 
-// Home page: an AI-written lesson for a typed doubt, 3 per visitor per day. Any problem (no key,
-// over the limit, Gemini down, an off-topic doubt) answers { fallback } and the page plays its
-// built-in "we'll teach it live" scene instead.
+// Home page: an AI-written solution for a typed doubt, 3 per visitor per day. Any problem (no key,
+// over the limit, Gemini down, an off-topic doubt) answers { fallback } and the page says why.
 export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return NextResponse.json({ fallback: 'unavailable' });
@@ -25,13 +24,13 @@ export async function POST(request: Request) {
     const used = await prisma.aiLessonUse.count({ where: { visitor, createdAt: { gt: since } } });
     if (used >= PER_DAY) return NextResponse.json({ fallback: 'limit' });
 
-    const lesson = await writeLesson(question, apiKey);
-    if (!lesson) return NextResponse.json({ fallback: 'off-topic' });
+    const solution = await writeSolution(question, apiKey);
+    if (!solution) return NextResponse.json({ fallback: 'off-topic' });
 
     await prisma.aiLessonUse.create({ data: { visitor } });
-    return NextResponse.json({ lesson: { subject: lesson.subject, title: lesson.title, steps: lesson.steps }, left: PER_DAY - used - 1 });
+    return NextResponse.json({ solution, left: PER_DAY - used - 1 });
   } catch (err) {
-    console.error('[lesson] AI lesson failed:', err instanceof Error ? err.message : err);
+    console.error('[lesson] AI solution failed:', err instanceof Error ? err.message : err);
     return NextResponse.json({ fallback: 'error' });
   }
 }
