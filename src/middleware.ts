@@ -52,6 +52,9 @@ export default auth((req) => {
   return NextResponse.next();
 });
 
+// Files in public/ (a path with an extension: /voice/maths-0.m4a, the Google verification .html)
+// skip the middleware, or logged-out visitors are sent to /login instead of getting the file.
+// No page route has a dot in its path.
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\.[a-zA-Z0-9]+$).*)'],
 };
