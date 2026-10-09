@@ -24,14 +24,12 @@ const HOLD_MS = 1500; // after a caption is fully typed
 export function VideoCall({
   lesson,
   onFinished,
-  tag,
   sound = false,
   onSoundChange,
   voice,
 }: {
   lesson: Lesson;
   onFinished?: () => void;
-  tag?: string;
   /** Voices on: each step waits for its clip as well as its caption. */
   sound?: boolean;
   onSoundChange?: (on: boolean) => void;
@@ -173,9 +171,7 @@ export function VideoCall({
       ? 'yay'
       : current.who === 'student'
         ? current.text.trim().endsWith('?') ? 'hmm' : 'hello'
-        : lesson.title === 'Thinking…'
-          ? 'hmm'
-          : 'hello';
+        : 'hello';
   const board = lesson.steps.slice(0, step + 1).filter((s) => s.board);
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -195,10 +191,7 @@ export function VideoCall({
             1-on-1 · {lesson.subject}: {lesson.title}
           </span>
         </div>
-        <span className="flex flex-none items-center gap-2">
-          {tag && <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent">{tag}</span>}
-          <span className="font-mono tabular-nums text-ink-subtle">{clock}</span>
-        </span>
+        <span className="flex-none font-mono tabular-nums text-ink-subtle">{clock}</span>
       </div>
 
       {/* Stage */}

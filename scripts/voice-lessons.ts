@@ -8,16 +8,13 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { LESSONS, THINKING_LINE } from '../src/components/landing/lessons';
+import { LESSONS } from '../src/components/landing/lessons';
 import { speak } from '../src/lib/tts';
 
 const key = process.env.GEMINI_API_KEY;
 if (!key) throw new Error('Set GEMINI_API_KEY (e.g. --env-file=.env.local)');
 const tmp = mkdtempSync(join(tmpdir(), 'almaed-voice-'));
-const lines = [
-  ...LESSONS.flatMap((l) => l.steps.map((s, i) => ({ file: `${l.key}-${i}`, text: s.text, who: s.who }))),
-  { file: 'thinking', text: THINKING_LINE, who: 'mentor' as const },
-];
+const lines = LESSONS.flatMap((l) => l.steps.map((s, i) => ({ file: `${l.key}-${i}`, text: s.text, who: s.who })));
 
 async function main() {
   for (const { file, text, who } of lines) {

@@ -29,8 +29,8 @@ export function useLook(ref: RefObject<HTMLElement>) {
 }
 
 const TIPS = [
-  'Hi, I’m Almo! Type any doubt and watch it get taught.',
-  'Try asking me about Newton’s laws!',
+  'Hi, I’m Almo! Type any doubt and I’ll show you how to solve it.',
+  'Or tap a topic below to watch a live class.',
   'Stuck on a formula? Ask away, I love questions.',
   'Psst… tap “Tap to hear the class” to hear us talk.',
 ];
