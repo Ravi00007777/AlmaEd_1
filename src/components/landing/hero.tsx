@@ -1,0 +1,173 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { buttonVariants } from '@/components/ui/button';
+import { CheckIcon } from '@/components/ui/icons';
+import { cn } from '@/components/ui/cn';
+import { VideoCall } from './video-call';
+import { LESSONS, lessonFor, type Lesson } from './lessons';
+
+const SUBJECTS = ['JEE Physics', 'NEET Biology', 'Board Maths', 'JEE Chemistry', 'Ivy League essays'];
+const DOUBTS = ['how do I factorise x² − 5x + 6?', 'what is Newton’s second law?', 'how many moles in 18 g of water?', 'explain photosynthesis'];
+const SYMBOLS = [
+  { s: 'π', c: 'left-[4%] top-[18%] text-primary-200', d: '0s' },
+  { s: '√x', c: 'left-[44%] top-[8%] text-accent-bright', d: '1.2s' },
+  { s: 'Σ', c: 'left-[30%] bottom-[10%] text-primary-200', d: '2.1s' },
+  { s: '⚛', c: 'right-[3%] top-[6%] text-accent-bright', d: '0.6s' },
+  { s: '∫', c: 'right-[46%] bottom-[4%] text-primary-100', d: '1.7s' },
+  { s: '★', c: 'left-[2%] bottom-[6%] text-accent-bright', d: '2.6s' },
+];
+
+/** Types each word out, holds it, deletes it, moves to the next. */
+function useTypewriter(words: string[], hold = 1600) {
+  const [text, setText] = useState('');
+  useEffect(() => {
+    let w = 0;
+    let i = 0;
+    let deleting = false;
+    let t: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const word = words[w]!;
+      i += deleting ? -1 : 1;
+      setText(word.slice(0, i));
+      if (!deleting && i === word.length) {
+        deleting = true;
+        t = setTimeout(tick, hold);
+      } else if (deleting && i === 0) {
+        deleting = false;
+        w = (w + 1) % words.length;
+        t = setTimeout(tick, 300);
+      } else {
+        t = setTimeout(tick, deleting ? 35 : 70);
+      }
+    };
+    t = setTimeout(tick, 400);
+    return () => clearTimeout(t);
+  }, [words, hold]);
+  return text;
+}
+
+export function Hero() {
+  const subject = useTypewriter(SUBJECTS);
+  const placeholder = useTypewriter(DOUBTS, 2200);
+  const [question, setQuestion] = useState('');
+  const [lesson, setLesson] = useState<Lesson>(LESSONS[0]!);
+  const [run, setRun] = useState(0);
+  const [autoplay, setAutoplay] = useState(true);
+  const callRef = useRef<HTMLDivElement>(null);
+
+  function play(next: Lesson) {
+    setAutoplay(false);
+    setLesson(next);
+    setRun((r) => r + 1);
+    // On a phone the call sits below the form: bring it into view.
+    if (window.innerWidth < 1024) callRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  return (
+    <section className="relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary-50 via-canvas to-canvas" />
+      {SYMBOLS.map((x) => (
+        <span key={x.s} aria-hidden="true" className={cn('anim-float pointer-events-none absolute hidden select-none text-4xl font-bold sm:block', x.c)} style={{ animationDelay: x.d }}>
+          {x.s}
+        </span>
+      ))}
+
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:pt-16">
+        <div className="flex flex-col items-start gap-6">
+          <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary-700 shadow-xs ring-1 ring-primary-200">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+            Taught by IITians &amp; Ivy League students
+          </span>
+          <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-ink sm:text-5xl">
+            One mentor.
+            <br />
+            One student.
+            <br />
+            <span className="text-primary-600">Real progress.</span>
+          </h1>
+          <p className="text-lg text-ink-muted">
+            Live 1-on-1 classes for{' '}
+            <span className="font-semibold text-ink">
+              {subject}
+              <span className="anim-caret ml-0.5 inline-block h-5 w-[2px] translate-y-1 bg-primary-600" aria-hidden="true" />
+            </span>
+          </p>
+
+          {/* Ask a doubt: plays it in the cartoon class on the right */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (question.trim()) play(lessonFor(question));
+            }}
+            className="flex w-full max-w-xl items-center gap-2 rounded-full border border-line-strong bg-surface p-1.5 pl-5 shadow-sm focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25"
+          >
+            <input
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder={`Ask a doubt… ${placeholder}`}
+              aria-label="Ask a doubt"
+              maxLength={160}
+              className="min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+            />
+            <button type="submit" className={buttonVariants({ className: 'rounded-full' })}>
+              <span className="sm:hidden">Ask</span>
+              <span className="hidden sm:inline">See how we teach it</span>
+            </button>
+          </form>
+          <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-ink-subtle">Or try:</span>
+            {LESSONS.map((l) => (
+              <button
+                key={l.key}
+                type="button"
+                onClick={() => play(l)}
+                aria-pressed={lesson.key === l.key}
+                className={cn(
+                  'rounded-full border px-3 py-1 font-medium transition-colors',
+                  lesson.key === l.key ? 'border-primary-600 bg-primary-600 text-white' : 'border-line-strong bg-surface text-ink-muted hover:border-primary-300 hover:text-ink',
+                )}
+              >
+                {l.chip}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <a href="#contact" className={buttonVariants({ size: 'lg' })}>
+              Talk to us
+            </a>
+            <a href="#how-we-teach" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+              See how we teach
+            </a>
+          </div>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
+            {['Live 1-on-1 classes', 'Weekly tests & mentoring', 'JEE · NEET · IIT · Ivy · School'].map((t) => (
+              <li key={t} className="flex items-center gap-2">
+                <CheckIcon className="h-4 w-4 text-success" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div ref={callRef} className="relative mx-auto w-full max-w-xl">
+          <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-primary-100 via-accent-soft to-surface blur-2xl" />
+          <VideoCall
+            key={`${lesson.key}-${run}`}
+            lesson={lesson}
+            onFinished={
+              autoplay
+                ? () => {
+                    setLesson(LESSONS[(LESSONS.indexOf(lesson) + 1) % LESSONS.length]!);
+                    setRun((r) => r + 1);
+                  }
+                : undefined
+            }
+          />
+          <p className="mt-3 text-center text-xs text-ink-subtle">An illustrated example of a live AlmaEd class. Try the call buttons too.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
