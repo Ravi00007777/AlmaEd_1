@@ -6,6 +6,7 @@ import { CheckIcon, GraduationCapIcon, MailIcon, PhoneIcon } from '@/components/
 import { Hero } from '@/components/landing/hero';
 import { LoopExplorer } from '@/components/landing/loop-explorer';
 import { Reveal } from '@/components/landing/reveal';
+import { AlmoCorner } from '@/components/landing/almo-live';
 
 // Public home page, written for parents. Logged-in users can open it too (the dashboard logo links
 // here), and get "Go to dashboard" instead of "Log in". How messages are carried behind the scenes
@@ -68,6 +69,7 @@ export default async function HomePage() {
 
       <main>
         <Hero />
+        <AlmoCorner />
 
         {/* Pull quote */}
         <section className="border-y border-line bg-surface">

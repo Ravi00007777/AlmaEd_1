@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { cn } from '@/components/ui/cn';
 import { BookOpenIcon, CalendarIcon, ChatBubbleIcon, GraduationCapIcon, UsersIcon, VideoIcon, CheckIcon } from '@/components/ui/icons';
-import { MentorAvatar, StudentAvatar } from './characters';
+import { MentorAvatar } from './characters';
+import { Almo } from './almo';
 
 // The full learning loop every student gets, each with a small animated scene.
 const LOOP = [
@@ -82,8 +83,8 @@ function LiveScene() {
         <MentorAvatar talking className="block w-full" />
         <span className="absolute left-2 top-2 rounded-full bg-danger px-2 py-0.5 text-[10px] font-bold text-white">LIVE</span>
       </div>
-      <div className="w-28 overflow-hidden rounded-2xl border-2 border-white bg-[#fdf3d8] shadow-md">
-        <StudentAvatar className="block w-full" />
+      <div className="w-32 overflow-hidden rounded-2xl border-2 border-white bg-[#fdf3d8] shadow-md">
+        <Almo view="head" mood="hello" className="block w-full" />
       </div>
     </div>
   );
@@ -200,7 +201,7 @@ function OneToOneScene() {
       <div className="anim-pop flex flex-col items-center gap-2" style={delay(1.2)}>
         <div className="flex items-end gap-1 rounded-xl bg-white p-2 shadow-md">
           <MentorAvatar className="w-20" />
-          <StudentAvatar className="w-14" />
+          <Almo view="head" mood="yay" className="w-20" />
         </div>
         <span className="rounded-full bg-accent-bright px-3 py-0.5 text-sm font-bold text-ink">1 : 1</span>
       </div>

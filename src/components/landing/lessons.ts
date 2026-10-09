@@ -1,6 +1,9 @@
 // The short scripted lessons the home page's cartoon call plays. Each step is one caption, and
 // may add a line to the whiteboard; `aha` lights the student's bulb.
 
+/** The mentor's line while an AI lesson is being written (voiced in public/voice/thinking.m4a). */
+export const THINKING_LINE = 'Good question! Give me a moment to set up the board…';
+
 export type Step = { who: 'mentor' | 'student'; text: string; board?: string; aha?: boolean };
 export type Lesson = { key: string; chip: string; subject: string; title: string; steps: Step[]; keywords: RegExp };
 
