@@ -362,3 +362,13 @@ model GoogleConnection {
   calendarId   String? // null on connections from the first version: skipped until they connect again
   updatedAt    DateTime @updatedAt
 }
+
+// One AI-written lesson served on the home page, for its 3-per-visitor-per-day limit. `visitor`
+// is a hash of the IP address (never the address itself).
+model AiLessonUse {
+  id        String   @id @default(cuid())
+  visitor   String
+  createdAt DateTime @default(now())
+
+  @@index([visitor, createdAt])
+}
