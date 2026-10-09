@@ -81,31 +81,42 @@ export function AskAlmo({ mood, say }: { mood: AlmoMood; say?: string }) {
   );
 }
 
-type Beat = { action: 'walk' | 'look-left' | 'look-right' | 'jump' | 'idle' | 'closer'; ms: number };
-// One stroll: walk, stop and look left and right, hop, step towards you, swish the tail, walk on.
-// Loops, turning round at the edges.
+type Beat = { action: 'walk' | 'look-left' | 'look-right' | 'bat' | 'chase' | 'jump' | 'closer' | 'idle'; ms: number };
+// Almo's routine: walk, look left and right, bat the yarn ahead, chase it, hop, step towards you,
+// swish his tail, and on again. Loops; he turns round at the edges of the screen.
 const BEATS: Beat[] = [
-  { action: 'walk', ms: 4200 },
-  { action: 'look-left', ms: 1100 },
-  { action: 'look-right', ms: 1100 },
-  { action: 'walk', ms: 3000 },
-  { action: 'jump', ms: 700 },
   { action: 'walk', ms: 3600 },
-  { action: 'closer', ms: 1600 },
-  { action: 'idle', ms: 1600 },
+  { action: 'look-left', ms: 1000 },
+  { action: 'look-right', ms: 1000 },
+  { action: 'bat', ms: 900 },
+  { action: 'chase', ms: 2200 },
+  { action: 'jump', ms: 700 },
+  { action: 'walk', ms: 3000 },
+  { action: 'bat', ms: 900 },
+  { action: 'chase', ms: 2200 },
+  { action: 'closer', ms: 1500 },
+  { action: 'idle', ms: 1500 },
 ];
-const SPEED = 5; // % of the width per second
+const SPEED = 4; // % of the screen width per second while walking
+const MIN = 1;
+const MAX = 72; // stays left of the corner guide
 
-/** Almo strolling along the bottom of the hero, like someone walking through a background video. */
-export function AlmoStroll() {
+/**
+ * Almo roams the whole page: he walks along the bottom of the screen as you scroll, plays with a
+ * ball of yarn (bats it ahead, chases it), looks around, hops and swishes his tail. Tap him to
+ * make him hop, tap the yarn to send it rolling. Stands still with reduced motion.
+ */
+export function AlmoRoam() {
   const [beat, setBeat] = useState(0);
-  const [x, setX] = useState(8);
+  const [x, setX] = useState(4);
   const [dir, setDir] = useState<1 | -1>(1);
+  const [ball, setBall] = useState(12);
+  const [spins, setSpins] = useState(0);
   const [hop, setHop] = useState(false);
-  const reduced = useRef(false);
+  const [still, setStill] = useState(false);
 
   useEffect(() => {
-    reduced.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }, []);
 
   useEffect(() => {
@@ -114,44 +125,73 @@ export function AlmoStroll() {
     return () => clearTimeout(t);
   }, [hop]);
 
+  // Each beat reads where Almo and the yarn are when it starts, then moves them.
   useEffect(() => {
-    if (reduced.current) return;
+    if (still) return;
     const b = BEATS[beat]!;
+    const clamp = (v: number) => Math.max(MIN, Math.min(MAX, v));
     if (b.action === 'walk') {
-      // At an edge he turns round and walks the other way.
       const step = SPEED * (b.ms / 1000);
-      const d = x + dir * step > 88 || x + dir * step < 2 ? (-dir as 1 | -1) : dir;
+      const d = x + dir * step > MAX || x + dir * step < MIN ? ((-dir) as 1 | -1) : dir;
       setDir(d);
-      setX(Math.max(2, Math.min(88, x + d * step)));
+      setX(clamp(x + d * step));
+      setBall(clamp(x + d * step + d * 7));
+    } else if (b.action === 'bat') {
+      // Bat the yarn ahead; at an edge, turn and bat it the other way.
+      const d = ball + dir * 16 > MAX + 6 || ball + dir * 16 < MIN ? ((-dir) as 1 | -1) : dir;
+      setDir(d);
+      setBall(clamp(x + d * 22));
+      setSpins((n) => n + 1);
+    } else if (b.action === 'chase') {
+      setX(clamp(ball - dir * 7));
     }
     const t = setTimeout(() => setBeat((n) => (n + 1) % BEATS.length), b.ms);
     return () => clearTimeout(t);
-    // x and dir are read at the start of each beat on purpose
+    // x, dir and ball are read at the start of each beat on purpose
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [beat]);
+  }, [beat, still]);
 
   const b = BEATS[beat]!;
-  const walking = b.action === 'walk';
+  const moving = b.action === 'walk' || b.action === 'chase';
+  const jumping = b.action === 'jump' || hop;
   return (
-    <div
-      className="pointer-events-none absolute bottom-2 left-0 z-20 w-full"
-      style={{ transform: `translateX(${x}%)`, transition: walking ? `transform ${b.ms}ms linear` : 'none' }}
-      aria-hidden="true"
-    >
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-0" aria-hidden="true">
+      {/* The yarn */}
+      <button
+        type="button"
+        tabIndex={-1}
+        onClick={() => {
+          setBall((v) => Math.max(MIN, Math.min(MAX + 6, v + dir * 14)));
+          setSpins((n) => n + 1);
+        }}
+        className="pointer-events-auto absolute bottom-1 left-0 h-7 w-7 sm:h-8 sm:w-8"
+        style={{ left: `${ball}%`, transition: 'left 900ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+      >
+        <svg viewBox="0 0 40 40" className="h-full w-full" style={{ transform: `rotate(${spins * 360 * dir}deg)`, transition: 'transform 900ms ease-out' }}>
+          <circle cx="20" cy="20" r="17" fill="#FFB61E" stroke="#26235C" strokeWidth="3" />
+          <path d="M7 14 Q20 22 33 12 M6 22 Q20 30 34 20 M12 32 Q22 24 30 34" fill="none" stroke="#FF6B5B" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+      </button>
+      {/* Almo */}
       <button
         type="button"
         tabIndex={-1}
         onClick={() => setHop(true)}
-        className="pointer-events-auto block w-20 origin-bottom sm:w-24"
-        style={{ transform: `scaleX(${dir}) scale(${b.action === 'closer' ? 1.3 : 1})`, transition: 'transform 600ms cubic-bezier(0.34, 1.56, 0.64, 1)' }}
+        className="pointer-events-auto absolute bottom-0 w-16 origin-bottom sm:w-20"
+        style={{
+          left: `${x}%`,
+          transform: `scaleX(${dir}) scale(${b.action === 'closer' ? 1.3 : 1})`,
+          transition: `left ${moving ? b.ms : 300}ms ${b.action === 'chase' ? 'ease-in-out' : 'linear'}, transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1)`,
+        }}
       >
-        <div key={b.action === 'jump' || hop ? `jump-${beat}-${hop}` : 'still'} className={cn((b.action === 'jump' || hop) && 'almo-jump')}>
+        <div key={jumping ? `jump-${beat}-${hop}` : 'still'} className={cn(jumping && 'almo-jump')}>
           <Almo
             view="full"
-            mood={b.action === 'jump' || hop ? 'yay' : 'hello'}
-            walking={walking}
-            swish={!walking}
-            look={b.action === 'look-left' ? { x: -dir, y: 0 } : b.action === 'look-right' ? { x: dir, y: 0 } : { x: dir * 0.6, y: 0.2 }}
+            mood={jumping || b.action === 'bat' ? 'yay' : b.action === 'chase' ? 'keep-going' : 'hello'}
+            walking={moving}
+            swish={!moving}
+            waving={b.action === 'bat'}
+            look={b.action === 'look-left' ? { x: -dir, y: 0 } : b.action === 'look-right' ? { x: dir, y: 0 } : { x: dir * 0.7, y: 0.4 }}
             className="w-full"
           />
         </div>

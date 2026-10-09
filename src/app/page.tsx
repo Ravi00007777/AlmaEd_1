@@ -6,7 +6,7 @@ import { CheckIcon, GraduationCapIcon, MailIcon, PhoneIcon } from '@/components/
 import { Hero } from '@/components/landing/hero';
 import { LoopExplorer } from '@/components/landing/loop-explorer';
 import { Reveal } from '@/components/landing/reveal';
-import { AlmoCorner } from '@/components/landing/almo-live';
+import { AlmoCorner, AlmoRoam } from '@/components/landing/almo-live';
 
 // Public home page, written for parents. Logged-in users can open it too (the dashboard logo links
 // here), and get "Go to dashboard" instead of "Log in". How messages are carried behind the scenes
@@ -70,6 +70,7 @@ export default async function HomePage() {
       <main>
         <Hero />
         <AlmoCorner />
+        <AlmoRoam />
 
         {/* Pull quote */}
         <section className="border-y border-line bg-surface">
@@ -239,7 +240,8 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-line bg-surface">
+      {/* Room at the bottom, so Almo walking along the screen never covers the footer. */}
+      <footer className="border-t border-line bg-surface pb-20">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-ink-subtle sm:flex-row sm:px-6">
           <Logo className="text-base" />
           <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
