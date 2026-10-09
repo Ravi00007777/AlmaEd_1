@@ -6,7 +6,7 @@ import { cn } from '@/components/ui/cn';
 import { MentorAvatar } from './characters';
 import { Almo, type AlmoMood } from './almo';
 import type { Lesson } from './lessons';
-import { sayOnDevice } from './device-voice';
+import { playClip, sayOnDevice, unlockAudio } from './device-voice';
 
 /** A step's voice: a recorded clip, falling back to the device voice (always, without a clip). */
 export type VoiceClip = { url?: string; text: string; who: 'mentor' | 'student' };
@@ -40,9 +40,9 @@ export function VideoCall({
 }) {
   const [step, setStep] = useState(0);
   const [speaking, setSpeaking] = useState(false);
+  const stopVoice = useRef<() => void>(() => {});
   const [replay, setReplay] = useState(0); // turning sound on replays the current line, voiced
   const wasSound = useRef(sound);
-  const audio = useRef<HTMLAudioElement | null>(null);
   const soundRef = useRef(sound);
   soundRef.current = sound;
   const voiceRef = useRef(voice);
@@ -72,8 +72,6 @@ export function VideoCall({
     let typedDone = false;
     let voiceDone = !(soundRef.current && voiceRef.current);
     let next: ReturnType<typeof setTimeout> | undefined;
-    let safety: ReturnType<typeof setTimeout> | undefined;
-    let stopDevice = () => {};
     const advance = () => {
       if (cancelled || !typedDone || !voiceDone || next) return;
       next = setTimeout(() => {
@@ -100,10 +98,12 @@ export function VideoCall({
         setSpeaking(false);
         advance();
       };
+      // The recorded clip if there is one; if it can't play, or there is none, the device voice.
+      // Both settle on their own (watchdogs in device-voice.ts), so the class never waits forever.
       const onDevice = (clip: VoiceClip) => {
         if (cancelled) return;
         const said = sayOnDevice(clip.text, clip.who);
-        stopDevice = said.stop;
+        stopVoice.current = said.stop;
         said.done.then(finish);
       };
       voiceRef.current!(step)
@@ -111,13 +111,10 @@ export function VideoCall({
           if (cancelled) return;
           if (!clip) return finish();
           setSpeaking(true);
-          safety = setTimeout(finish, 25_000); // a voice that never ends must not stop the class
           if (!clip.url) return onDevice(clip);
-          const a = (audio.current ??= new Audio());
-          a.src = clip.url;
-          a.onended = finish;
-          a.onerror = () => onDevice(clip); // not recorded (yet): the device voice instead
-          a.play().catch(() => onDevice(clip));
+          const played = playClip(clip.url);
+          stopVoice.current = played.stop;
+          played.done.then((r) => (r === 'ok' ? finish() : onDevice(clip)));
         })
         .catch(finish);
     }
@@ -125,25 +122,18 @@ export function VideoCall({
       cancelled = true;
       clearInterval(typing);
       clearTimeout(next);
-      clearTimeout(safety);
-      audio.current?.pause();
-      stopDevice();
+      stopVoice.current();
+      stopVoice.current = () => {};
       setSpeaking(false);
     };
   }, [step, lesson, ended, round, replay]);
 
-  // Sound switched off mid-clip: stop it and let the step finish.
+  // Sound switched on: replay the current line, voiced. Switched off: stop the voice, move on.
   useEffect(() => {
-    const a = audio.current;
     const switchedOn = sound && !wasSound.current;
     wasSound.current = sound;
     if (switchedOn) setReplay((r) => r + 1);
-    if (sound) return;
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel(); // its onend lets the step finish
-    if (a && !a.paused) {
-      a.pause();
-      a.onended?.call(a, new Event('ended'));
-    }
+    else if (!sound) stopVoice.current();
   }, [sound]);
 
   useEffect(() => {
@@ -246,7 +236,10 @@ export function VideoCall({
         {onSoundChange && !sound && !ended && (
           <button
             type="button"
-            onClick={() => onSoundChange(true)}
+            onClick={() => {
+              unlockAudio(); // must happen inside the tap
+              onSoundChange(true);
+            }}
             className="anim-pop absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-ink"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -282,7 +275,14 @@ export function VideoCall({
       {/* Controls: they really toggle the cartoon */}
       <div className="flex items-center justify-center gap-3 border-t border-line bg-canvas px-4 py-2.5">
         {onSoundChange && (
-          <CallButton label={sound ? 'Turn sound off' : 'Turn sound on'} active={sound} onClick={() => onSoundChange(!sound)}>
+          <CallButton
+            label={sound ? 'Turn sound off' : 'Turn sound on'}
+            active={sound}
+            onClick={() => {
+              if (!sound) unlockAudio(); // must happen inside the tap
+              onSoundChange(!sound);
+            }}
+          >
             <path d="M4 9v6h4l5 4V5L8 9H4Z" />
             {sound ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
           </CallButton>
