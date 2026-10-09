@@ -1,0 +1,225 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Patrick_Hand } from 'next/font/google';
+import { cn } from '@/components/ui/cn';
+import { MentorAvatar, StudentAvatar } from './characters';
+import type { Lesson } from './lessons';
+
+const handwriting = Patrick_Hand({ subsets: ['latin'], weight: '400', display: 'swap' });
+
+const TYPE_MS = 32; // per caption character
+const HOLD_MS = 1500; // after a caption is fully typed
+
+/**
+ * A cartoon 1-on-1 video call playing one scripted lesson: captions type out, the speaker's mouth
+ * moves, the mentor writes on the whiteboard, the student lights up on the "aha". Remount it (key)
+ * to restart. `onFinished` runs after the last step; without it the lesson loops.
+ */
+export function VideoCall({ lesson, onFinished }: { lesson: Lesson; onFinished?: () => void }) {
+  const [step, setStep] = useState(0);
+  const [round, setRound] = useState(0); // each replay rewrites the board
+  const [typed, setTyped] = useState(0);
+  const [handUp, setHandUp] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [camOff, setCamOff] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [seconds, setSeconds] = useState(12 * 60 + 4);
+  const finished = useRef(onFinished);
+  finished.current = onFinished;
+
+  const current = lesson.steps[step]!;
+  const doneTyping = typed >= current.text.length;
+
+  // One step at a time: type the caption, hold, move on.
+  useEffect(() => {
+    if (ended) return;
+    const text = lesson.steps[step]!.text;
+    setTyped(0);
+    let i = 0;
+    let next: ReturnType<typeof setTimeout> | undefined;
+    // The hold starts only once the caption is fully typed: timers can run slow (a busy or
+    // background tab), and a step must never move on before its caption and "aha" have shown.
+    const typing = setInterval(() => {
+      i += 1;
+      setTyped(i);
+      if (i < text.length) return;
+      clearInterval(typing);
+      next = setTimeout(() => {
+        if (step < lesson.steps.length - 1) setStep(step + 1);
+        else if (finished.current) finished.current();
+        else {
+          setRound((r) => r + 1);
+          setStep(0);
+        }
+      }, HOLD_MS);
+    }, TYPE_MS);
+    return () => {
+      clearInterval(typing);
+      clearTimeout(next);
+    };
+  }, [step, lesson, ended]);
+
+  useEffect(() => {
+    const tick = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(tick);
+  }, []);
+
+  useEffect(() => {
+    if (!handUp) return;
+    const t = setTimeout(() => setHandUp(false), 2500);
+    return () => clearTimeout(t);
+  }, [handUp]);
+
+  useEffect(() => {
+    if (!ended) return;
+    const t = setTimeout(() => {
+      setEnded(false);
+      setRound((r) => r + 1);
+      setStep(0);
+    }, 2600);
+    return () => clearTimeout(t);
+  }, [ended]);
+
+  const mentorTalking = current.who === 'mentor' && !doneTyping;
+  const studentTalking = current.who === 'student' && !doneTyping;
+  const board = lesson.steps.slice(0, step + 1).filter((s) => s.board);
+  const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+
+  return (
+    <figure
+      aria-label={`Animated example of a live AlmaEd class: ${lesson.subject}, ${lesson.title}`}
+      className="w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-xl"
+    >
+      {/* Call header */}
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 text-xs">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-danger-soft px-2 py-0.5 font-semibold text-danger">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-danger" />
+            LIVE
+          </span>
+          <span className="truncate font-medium text-ink">
+            1-on-1 · {lesson.subject}: {lesson.title}
+          </span>
+        </div>
+        <span className="font-mono tabular-nums text-ink-subtle">{clock}</span>
+      </div>
+
+      {/* Stage */}
+      <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-primary-50 via-[#fdf2f7] to-accent-soft">
+        <div className="absolute right-[4%] top-[5%] flex h-[54%] w-[58%] flex-col rounded-xl border-4 border-[#eadde4] bg-white px-3 py-2 shadow-sm">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-subtle">{lesson.title}</p>
+          <div className={cn(handwriting.className, 'mt-1 flex flex-col gap-0.5 leading-tight')}>
+            {board.map((s, i) => (
+              <span
+                key={`${round}-${i}-${s.board}`}
+                className={cn('anim-write w-max max-w-full text-[clamp(15px,2.4vw,24px)]', i === board.length - 1 && i > 0 ? 'text-primary-600' : 'text-ink')}
+              >
+                {s.board}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <MentorAvatar talking={mentorTalking} pointing={current.who === 'mentor' && !!current.board} className="absolute bottom-0 left-[2%] w-[50%]" />
+        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-ink/70 px-2 py-1 text-[11px] font-medium text-white">
+          {mentorTalking && <SoundBars />}
+          Your mentor · IITian
+        </span>
+
+        {/* Student picture-in-picture */}
+        <div
+          className={cn(
+            'absolute bottom-3 right-3 w-[30%] overflow-hidden rounded-xl border-2 border-white bg-[#fdf3d8] shadow-md',
+            studentTalking && 'anim-pulse-ring',
+          )}
+        >
+          {camOff ? (
+            <div className="flex aspect-[6/5] items-center justify-center text-[11px] font-medium text-ink-subtle">Camera off</div>
+          ) : (
+            <StudentAvatar talking={studentTalking} handUp={handUp} aha={!!current.aha && doneTyping} className="block aspect-[6/5] w-full" />
+          )}
+          <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-ink/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
+            {studentTalking && <SoundBars />}
+            You {muted && '· muted'}
+          </span>
+        </div>
+
+        {handUp && (
+          <span className="anim-pop absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-white">
+            ✋ You raised your hand
+          </span>
+        )}
+        {ended && (
+          <div className="anim-rise absolute inset-0 flex flex-col items-center justify-center gap-1 bg-white/90 text-center">
+            <p className="text-2xl">⭐</p>
+            <p className="font-semibold text-ink">Great class today!</p>
+            <p className="text-sm text-ink-subtle">Homework is on your dashboard.</p>
+          </div>
+        )}
+      </div>
+
+      {/* Captions */}
+      <figcaption className="min-h-[3.75rem] border-t border-line px-4 py-2.5 text-sm leading-snug">
+        <span className={cn('mr-1.5 font-semibold', current.who === 'mentor' ? 'text-primary-700' : 'text-accent')}>
+          {current.who === 'mentor' ? 'Mentor' : 'You'}:
+        </span>
+        <span className="text-ink">{current.text.slice(0, typed)}</span>
+        {!doneTyping && <span className="anim-caret ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 bg-ink" />}
+      </figcaption>
+
+      {/* Controls: they really toggle the cartoon */}
+      <div className="flex items-center justify-center gap-3 border-t border-line bg-canvas px-4 py-2.5">
+        <CallButton label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={() => setMuted((m) => !m)}>
+          <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v2" />
+          {muted && <path d="M4 4l16 16" />}
+        </CallButton>
+        <CallButton label={camOff ? 'Turn camera on' : 'Turn camera off'} active={camOff} onClick={() => setCamOff((c) => !c)}>
+          <path d="M15 10l5-3v10l-5-3M3 7h12v10H3z" />
+          {camOff && <path d="M3 3l18 18" />}
+        </CallButton>
+        <CallButton label="Raise hand" active={handUp} onClick={() => setHandUp(true)}>
+          <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5V4a1.5 1.5 0 0 1 3 0v8m0-6.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5.2-3L3 15.5a1.5 1.5 0 0 1 2.4-1.8L8 16" />
+        </CallButton>
+        <button
+          type="button"
+          onClick={() => setEnded(true)}
+          aria-label="End class"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-danger px-4 text-xs font-semibold text-white transition-colors hover:bg-danger/90"
+        >
+          End
+        </button>
+      </div>
+    </figure>
+  );
+}
+
+function CallButton({ label, active, onClick, children }: { label: string; active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      className={cn(
+        'inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors',
+        active ? 'border-primary-600 bg-primary-600 text-white' : 'border-line-strong bg-surface text-ink-muted hover:bg-surface-muted',
+      )}
+    >
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {children}
+      </svg>
+    </button>
+  );
+}
+
+function SoundBars() {
+  return (
+    <span className="inline-flex h-2.5 items-end gap-[2px]" aria-hidden="true">
+      {[0, 120, 240].map((d) => (
+        <span key={d} className="anim-talk w-[2px] origin-bottom bg-accent-bright" style={{ height: '100%', animationDelay: `${d}ms` }} />
+      ))}
+    </span>
+  );
+}
