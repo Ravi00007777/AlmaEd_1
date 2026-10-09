@@ -6,7 +6,7 @@ import { cn } from '@/components/ui/cn';
 import { MentorAvatar } from './characters';
 import { Almo, type AlmoMood } from './almo';
 import type { Lesson } from './lessons';
-import { playClip, sayOnDevice, unlockAudio } from './device-voice';
+import { playClip, preloadClips, sayOnDevice, unlockAudio } from './device-voice';
 
 /** A step's voice: a recorded clip, falling back to the device voice (always, without a clip). */
 export type VoiceClip = { url?: string; text: string; who: 'mentor' | 'student' };
@@ -127,6 +127,14 @@ export function VideoCall({
       setSpeaking(false);
     };
   }, [step, lesson, ended, round, replay]);
+
+  // With sound on, download the whole lesson's clips straight away, so no line waits for one.
+  useEffect(() => {
+    if (!sound || !voice) return;
+    Promise.all(lesson.steps.map((_, i) => voice(i))).then((clips) =>
+      preloadClips(clips.flatMap((c) => (c?.url ? [c.url] : []))),
+    );
+  }, [sound, voice, lesson]);
 
   // Sound switched on: replay the current line, voiced. Switched off: stop the voice, move on.
   useEffect(() => {

@@ -6,6 +6,7 @@ import { CheckIcon } from '@/components/ui/icons';
 import { cn } from '@/components/ui/cn';
 import { VideoCall, type VoiceClip } from './video-call';
 import { AskAlmo } from './almo-live';
+import { preloadClips } from './device-voice';
 import type { AlmoMood } from './almo';
 import { LESSONS, THINKING_LINE, lessonFor, type Lesson } from './lessons';
 
@@ -70,6 +71,13 @@ export function Hero() {
     const t = setTimeout(() => setTyping(false), 1200);
     return () => clearTimeout(t);
   }, [question]);
+
+  // Sound on: download every built-in lesson's clips (about 50 KB a line) so switching topics is
+  // instant too. Lines not recorded yet are skipped and use the device voice.
+  useEffect(() => {
+    if (!sound) return;
+    preloadClips([...LESSONS.flatMap((l) => l.steps.map((_, i) => `/voice/${l.key}-${i}.m4a`)), '/voice/thinking.m4a']);
+  }, [sound]);
 
   // A cheer or a "let's take it live" settles back to a smile.
   useEffect(() => {

@@ -37,7 +37,28 @@ export function unlockAudio() {
 
 type Playing = { done: Promise<'ok' | 'failed'>; stop: () => void };
 
-/** Plays a recorded clip on the unlocked element. Resolves 'failed' if it can't load or start in 5 s. */
+// Clips downloaded ahead of time, kept in memory as blob URLs: the next line then starts at once,
+// with no network wait between lines. null = no such clip (not recorded yet).
+const cached = new Map<string, Promise<string | null>>();
+
+/** Downloads a lesson's clips in the background (once each), ready before they are needed. */
+export function preloadClips(urls: string[]) {
+  for (const url of urls) {
+    if (cached.has(url)) continue;
+    cached.set(
+      url,
+      fetch(url)
+        .then((r) => (r.ok && (r.headers.get('content-type') ?? '').startsWith('audio') ? r.blob() : null))
+        .then((b) => (b ? URL.createObjectURL(b) : null))
+        .catch(() => url), // offline or blocked: let the player try the address itself
+    );
+  }
+}
+
+/**
+ * Plays a recorded clip on the unlocked element, from memory when preloaded. Resolves 'failed' at
+ * once for a clip that doesn't exist, or if it can't load or start in 5 s.
+ */
 export function playClip(url: string): Playing {
   const a = player();
   let settle: (r: 'ok' | 'failed') => void = () => {};
@@ -57,11 +78,17 @@ export function playClip(url: string): Playing {
   a.onended = () => end('ok');
   a.onerror = () => end('failed');
   timers.push(setTimeout(() => !started && end('failed'), 5000));
-  a.src = url;
-  a.play().catch(() => end('failed'));
+  let stopped = false;
+  (cached.get(url) ?? Promise.resolve(url)).then((src) => {
+    if (stopped) return;
+    if (!src) return end('failed'); // not recorded (yet): the caller uses the device voice
+    a.src = src;
+    a.play().catch(() => end('failed'));
+  });
   return {
     done,
     stop: () => {
+      stopped = true;
       a.pause();
       end('ok');
     },
