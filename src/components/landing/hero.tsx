@@ -5,7 +5,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { CheckIcon } from '@/components/ui/icons';
 import { cn } from '@/components/ui/cn';
 import { VideoCall, type VoiceClip } from './video-call';
-import { AlmoStroll, AskAlmo } from './almo-live';
+import { AskAlmo } from './almo-live';
 import type { AlmoMood } from './almo';
 import { LESSONS, THINKING_LINE, lessonFor, type Lesson } from './lessons';
 
@@ -113,7 +113,7 @@ export function Hero() {
         </span>
       ))}
 
-      <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-4 pb-36 pt-12 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:pt-16">
+      <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-4 pb-24 pt-12 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:pt-16">
         <div className="flex flex-col items-start gap-6">
           <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary-700 shadow-xs ring-1 ring-primary-200">
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
@@ -254,7 +254,6 @@ export function Hero() {
           <p className="mt-3 text-center text-xs text-ink-subtle">An illustrated example of a live AlmaEd class. Try the call buttons too.</p>
         </div>
       </div>
-      <AlmoStroll />
     </section>
   );
 }
