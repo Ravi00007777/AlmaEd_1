@@ -1,0 +1,22 @@
+// Shared by the recorded voices (lib/tts.ts) and the device voice in the browser.
+// Maths the way a teacher says it: the voice skips or garbles bare symbols ("= 0" went unsaid).
+const SAY: [RegExp, string][] = [
+  [/²/g, ' squared'],
+  [/³/g, ' cubed'],
+  [/√/g, 'root '],
+  [/\s*=\s*/g, ' equals '],
+  [/\s*[−–]\s*/g, ' minus '],
+  [/\s*\+\s*/g, ' plus '],
+  [/\s*×\s*/g, ' times '],
+  [/\s*÷\s*/g, ' divided by '],
+  [/\s*→\s*/g, ', which gives '],
+  [/π/g, 'pi'],
+  [/θ/g, 'theta'],
+  [/Δ/g, 'delta '],
+  [/(\d)\s*%/g, '$1 percent'],
+];
+
+/** The caption as it should be spoken. */
+export function speakable(text: string) {
+  return SAY.reduce((t, [re, word]) => t.replace(re, word), text).replace(/\s{2,}/g, ' ').trim();
+}

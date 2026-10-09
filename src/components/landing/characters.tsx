@@ -1,6 +1,6 @@
-// The home page's cartoon cast, drawn as SVG so they stay sharp and can be animated with CSS
+// The home page's cartoon mentor, drawn as SVG so it stays sharp and can be animated with CSS
 // (see the anim-* classes in globals.css). The mentor stands for an AlmaEd IITian mentor; the
-// student is the viewer's child. Colours are the logo's plum and gold.
+// student is Almo, the mascot (almo.tsx). Colours are the logo's plum and gold.
 
 const PLUM = '#9e2259';
 const PLUM_DARK = '#5e1536';
@@ -50,59 +50,6 @@ export function MentorAvatar({ talking = false, pointing = false, className }: {
           <path d="M87 110 Q100 123 113 110" fill="none" stroke={PLUM_DARK} strokeWidth="4" strokeLinecap="round" />
         )}
       </g>
-    </svg>
-  );
-}
-
-/** The student, with headphones. Nods while listening, raises a hand, lights up on an "aha". */
-export function StudentAvatar({
-  talking = false,
-  handUp = false,
-  aha = false,
-  className,
-}: {
-  talking?: boolean;
-  handUp?: boolean;
-  aha?: boolean;
-  className?: string;
-}) {
-  return (
-    <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
-      <path d="M18 120 C18 93 38 83 60 83 C82 83 102 93 102 120 Z" fill={GOLD} />
-      <path d="M48 86 Q60 96 72 86" fill="none" stroke="#e0a94a" strokeWidth="3" strokeLinecap="round" />
-      {handUp && (
-        <g className="svg-part anim-pop">
-          <path d="M94 118 L104 72" stroke={GOLD} strokeWidth="12" strokeLinecap="round" />
-          <circle cx="105" cy="65" r="8" fill="#c98d6b" />
-        </g>
-      )}
-      <g className={talking || handUp ? undefined : 'anim-nod'}>
-        <ellipse cx="60" cy="54" rx="28" ry="29" fill="#c98d6b" />
-        <path d="M33 50 C32 28 48 22 62 22 C78 22 90 32 88 52 C82 42 72 38 60 40 C48 40 40 44 33 50 Z" fill="#1d1418" />
-        <path d="M30 56 C30 20 90 20 90 56" fill="none" stroke={PLUM} strokeWidth="6" />
-        <rect x="23" y="48" width="11" height="19" rx="5" fill={PLUM} />
-        <rect x="86" y="48" width="11" height="19" rx="5" fill={PLUM} />
-        <g className="svg-part anim-blink-late">
-          <ellipse cx="50" cy="56" rx="6" ry="7" fill="#fff" />
-          <ellipse cx="70" cy="56" rx="6" ry="7" fill="#fff" />
-          <circle cx="51" cy="57" r="3.5" fill="#1d1418" />
-          <circle cx="71" cy="57" r="3.5" fill="#1d1418" />
-        </g>
-        {talking ? (
-          <ellipse cx="60" cy="70" rx="6" ry="5" fill={PLUM_DARK} className="svg-part anim-talk" />
-        ) : aha ? (
-          <path d="M50 67 Q60 79 70 67 Z" fill={PLUM_DARK} />
-        ) : (
-          <path d="M52 68 Q60 74 68 68" fill="none" stroke={PLUM_DARK} strokeWidth="3" strokeLinecap="round" />
-        )}
-      </g>
-      {aha && (
-        <g className="svg-part anim-pop">
-          <path d="M98 5 L98 1 M108 9 L112 6 M88 9 L84 6" stroke={GOLD} strokeWidth="2.5" strokeLinecap="round" />
-          <circle cx="98" cy="18" r="8" fill={GOLD} />
-          <rect x="94.5" y="25" width="7" height="4.5" rx="1.5" fill="#a16207" />
-        </g>
-      )}
     </svg>
   );
 }

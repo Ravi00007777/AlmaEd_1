@@ -3,8 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Patrick_Hand } from 'next/font/google';
 import { cn } from '@/components/ui/cn';
-import { MentorAvatar, StudentAvatar } from './characters';
+import { MentorAvatar } from './characters';
+import { Almo, type AlmoMood } from './almo';
 import type { Lesson } from './lessons';
+import { sayOnDevice } from './device-voice';
+
+/** A step's voice: a recorded clip, falling back to the device voice (always, without a clip). */
+export type VoiceClip = { url?: string; text: string; who: 'mentor' | 'student' };
 
 const handwriting = Patrick_Hand({ subsets: ['latin'], weight: '400', display: 'swap' });
 
@@ -16,8 +21,32 @@ const HOLD_MS = 1500; // after a caption is fully typed
  * moves, the mentor writes on the whiteboard, the student lights up on the "aha". Remount it (key)
  * to restart. `onFinished` runs after the last step; without it the lesson loops.
  */
-export function VideoCall({ lesson, onFinished, tag }: { lesson: Lesson; onFinished?: () => void; tag?: string }) {
+export function VideoCall({
+  lesson,
+  onFinished,
+  tag,
+  sound = false,
+  onSoundChange,
+  voice,
+}: {
+  lesson: Lesson;
+  onFinished?: () => void;
+  tag?: string;
+  /** Voices on: each step waits for its clip as well as its caption. */
+  sound?: boolean;
+  onSoundChange?: (on: boolean) => void;
+  /** A step's voice, or null for a silent step. */
+  voice?: (step: number) => Promise<VoiceClip | null>;
+}) {
   const [step, setStep] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
+  const [replay, setReplay] = useState(0); // turning sound on replays the current line, voiced
+  const wasSound = useRef(sound);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
   const [round, setRound] = useState(0); // each replay rewrites the board
   const [typed, setTyped] = useState(0);
   const [handUp, setHandUp] = useState(false);
@@ -31,20 +60,22 @@ export function VideoCall({ lesson, onFinished, tag }: { lesson: Lesson; onFinis
   const current = lesson.steps[step]!;
   const doneTyping = typed >= current.text.length;
 
-  // One step at a time: type the caption, hold, move on.
+  // One step at a time: type the caption (and, with sound on, play its voice), hold, move on.
+  // A step moves on only once its caption is fully typed AND its voice has finished: timers can
+  // run slow (a busy or background tab), and nothing may be cut off.
   useEffect(() => {
     if (ended) return;
     const text = lesson.steps[step]!.text;
     setTyped(0);
     let i = 0;
+    let cancelled = false;
+    let typedDone = false;
+    let voiceDone = !(soundRef.current && voiceRef.current);
     let next: ReturnType<typeof setTimeout> | undefined;
-    // The hold starts only once the caption is fully typed: timers can run slow (a busy or
-    // background tab), and a step must never move on before its caption and "aha" have shown.
-    const typing = setInterval(() => {
-      i += 1;
-      setTyped(i);
-      if (i < text.length) return;
-      clearInterval(typing);
+    let safety: ReturnType<typeof setTimeout> | undefined;
+    let stopDevice = () => {};
+    const advance = () => {
+      if (cancelled || !typedDone || !voiceDone || next) return;
       next = setTimeout(() => {
         if (step < lesson.steps.length - 1) setStep(step + 1);
         else if (finished.current) finished.current();
@@ -52,13 +83,68 @@ export function VideoCall({ lesson, onFinished, tag }: { lesson: Lesson; onFinis
           setRound((r) => r + 1);
           setStep(0);
         }
-      }, HOLD_MS);
+      }, voiceRef.current && soundRef.current ? 500 : HOLD_MS);
+    };
+    const typing = setInterval(() => {
+      i += 1;
+      setTyped(i);
+      if (i < text.length) return;
+      clearInterval(typing);
+      typedDone = true;
+      advance();
     }, TYPE_MS);
+    if (!voiceDone) {
+      const finish = () => {
+        if (voiceDone) return;
+        voiceDone = true;
+        setSpeaking(false);
+        advance();
+      };
+      const onDevice = (clip: VoiceClip) => {
+        if (cancelled) return;
+        const said = sayOnDevice(clip.text, clip.who);
+        stopDevice = said.stop;
+        said.done.then(finish);
+      };
+      voiceRef.current!(step)
+        .then((clip) => {
+          if (cancelled) return;
+          if (!clip) return finish();
+          setSpeaking(true);
+          safety = setTimeout(finish, 25_000); // a voice that never ends must not stop the class
+          if (!clip.url) return onDevice(clip);
+          const a = (audio.current ??= new Audio());
+          a.src = clip.url;
+          a.onended = finish;
+          a.onerror = () => onDevice(clip); // not recorded (yet): the device voice instead
+          a.play().catch(() => onDevice(clip));
+        })
+        .catch(finish);
+    }
     return () => {
+      cancelled = true;
       clearInterval(typing);
       clearTimeout(next);
+      clearTimeout(safety);
+      audio.current?.pause();
+      stopDevice();
+      setSpeaking(false);
     };
-  }, [step, lesson, ended]);
+  }, [step, lesson, ended, round, replay]);
+
+  // Sound switched off mid-clip: stop it and let the step finish.
+  useEffect(() => {
+    const a = audio.current;
+    const switchedOn = sound && !wasSound.current;
+    wasSound.current = sound;
+    if (switchedOn) setReplay((r) => r + 1);
+    if (sound) return;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel(); // its onend lets the step finish
+    if (a && !a.paused) {
+      a.pause();
+      a.onended?.call(a, new Event('ended'));
+    }
+  }, [sound]);
 
   useEffect(() => {
     const tick = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -81,8 +167,17 @@ export function VideoCall({ lesson, onFinished, tag }: { lesson: Lesson; onFinis
     return () => clearTimeout(t);
   }, [ended]);
 
-  const mentorTalking = current.who === 'mentor' && !doneTyping;
-  const studentTalking = current.who === 'student' && !doneTyping;
+  const mentorTalking = current.who === 'mentor' && (!doneTyping || speaking);
+  const studentTalking = current.who === 'student' && (!doneTyping || speaking);
+  // Almo's face follows the lesson: asking (Hmm), the aha (Yay), otherwise a listening smile.
+  const almoMood: AlmoMood =
+    current.aha && doneTyping && !speaking
+      ? 'yay'
+      : current.who === 'student'
+        ? current.text.trim().endsWith('?') ? 'hmm' : 'hello'
+        : lesson.title === 'Thinking…'
+          ? 'hmm'
+          : 'hello';
   const board = lesson.steps.slice(0, step + 1).filter((s) => s.board);
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -140,14 +235,27 @@ export function VideoCall({ lesson, onFinished, tag }: { lesson: Lesson; onFinis
           {camOff ? (
             <div className="flex aspect-[6/5] items-center justify-center text-[11px] font-medium text-ink-subtle">Camera off</div>
           ) : (
-            <StudentAvatar talking={studentTalking} handUp={handUp} aha={!!current.aha && doneTyping} className="block aspect-[6/5] w-full" />
+            <Almo view="head" mood={almoMood} talking={studentTalking} handUp={handUp} className="block aspect-[6/5] w-full" />
           )}
           <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-ink/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
             {studentTalking && <SoundBars />}
-            You {muted && '· muted'}
+            Almo {muted && '· muted'}
           </span>
         </div>
 
+        {onSoundChange && !sound && !ended && (
+          <button
+            type="button"
+            onClick={() => onSoundChange(true)}
+            className="anim-pop absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-ink"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4Z" />
+              <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+            </svg>
+            Tap to hear the class
+          </button>
+        )}
         {handUp && (
           <span className="anim-pop absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-white">
             ✋ You raised your hand
@@ -165,7 +273,7 @@ export function VideoCall({ lesson, onFinished, tag }: { lesson: Lesson; onFinis
       {/* Captions */}
       <figcaption className="min-h-[3.75rem] border-t border-line px-4 py-2.5 text-sm leading-snug">
         <span className={cn('mr-1.5 font-semibold', current.who === 'mentor' ? 'text-primary-700' : 'text-accent')}>
-          {current.who === 'mentor' ? 'Mentor' : 'You'}:
+          {current.who === 'mentor' ? 'Mentor' : 'Almo'}:
         </span>
         <span className="text-ink">{current.text.slice(0, typed)}</span>
         {!doneTyping && <span className="anim-caret ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 bg-ink" />}
@@ -173,6 +281,12 @@ export function VideoCall({ lesson, onFinished, tag }: { lesson: Lesson; onFinis
 
       {/* Controls: they really toggle the cartoon */}
       <div className="flex items-center justify-center gap-3 border-t border-line bg-canvas px-4 py-2.5">
+        {onSoundChange && (
+          <CallButton label={sound ? 'Turn sound off' : 'Turn sound on'} active={sound} onClick={() => onSoundChange(!sound)}>
+            <path d="M4 9v6h4l5 4V5L8 9H4Z" />
+            {sound ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
+          </CallButton>
+        )}
         <CallButton label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={() => setMuted((m) => !m)}>
           <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v2" />
           {muted && <path d="M4 4l16 16" />}

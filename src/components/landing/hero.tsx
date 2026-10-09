@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { CheckIcon } from '@/components/ui/icons';
 import { cn } from '@/components/ui/cn';
-import { VideoCall } from './video-call';
-import { LESSONS, lessonFor, type Lesson } from './lessons';
+import { VideoCall, type VoiceClip } from './video-call';
+import { AlmoStroll, AskAlmo } from './almo-live';
+import type { AlmoMood } from './almo';
+import { LESSONS, THINKING_LINE, lessonFor, type Lesson } from './lessons';
 
 const SUBJECTS = ['JEE Physics', 'NEET Biology', 'Board Maths', 'JEE Chemistry', 'Ivy League essays'];
 const DOUBTS = ['how do I factorise x² − 5x + 6?', 'what is Newton’s second law?', 'how many moles in 18 g of water?', 'explain photosynthesis'];
@@ -57,6 +59,40 @@ export function Hero() {
   const [tag, setTag] = useState<string>();
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState<string>();
+  const [sound, setSound] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [almo, setAlmo] = useState<{ mood: AlmoMood; say?: string }>({ mood: 'hello' });
+
+  // Almo by the ask box thinks while the visitor types.
+  useEffect(() => {
+    if (!question) return;
+    setTyping(true);
+    const t = setTimeout(() => setTyping(false), 1200);
+    return () => clearTimeout(t);
+  }, [question]);
+
+  // A cheer or a "let's take it live" settles back to a smile.
+  useEffect(() => {
+    if (almo.mood === 'hello') return;
+    const t = setTimeout(() => setAlmo((a) => ({ ...a, mood: 'hello' })), 5000);
+    return () => clearTimeout(t);
+  }, [almo]);
+
+  // A built-in lesson (and the "thinking" line) has recorded voices; everything else uses the
+  // device voice, which is also the fallback for a line not recorded yet.
+  const voice = useCallback(
+    (i: number): Promise<VoiceClip | null> => {
+      const s = lesson.steps[i];
+      if (!s) return Promise.resolve(null);
+      const url = LESSONS.some((l) => l.key === lesson.key)
+        ? `/voice/${lesson.key}-${i}.m4a`
+        : lesson.key.startsWith('thinking:') && s.text === THINKING_LINE
+          ? '/voice/thinking.m4a'
+          : undefined;
+      return Promise.resolve({ url, text: s.text, who: s.who });
+    },
+    [lesson],
+  );
   const callRef = useRef<HTMLDivElement>(null);
 
   function play(next: Lesson, nextTag?: string) {
@@ -77,7 +113,7 @@ export function Hero() {
         </span>
       ))}
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:pt-16">
+      <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-4 pb-36 pt-12 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:pt-16">
         <div className="flex flex-col items-start gap-6">
           <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary-700 shadow-xs ring-1 ring-primary-200">
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
@@ -99,6 +135,7 @@ export function Hero() {
           </p>
 
           {/* Ask a doubt: plays it in the cartoon class on the right */}
+          <AskAlmo mood={typing || asking ? 'hmm' : almo.mood} say={almo.say} />
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -106,6 +143,7 @@ export function Hero() {
               if (!q || asking) return;
               setNote(undefined);
               setAsking(true);
+              setAlmo({ mood: 'hmm', say: 'Ooh, good one! Let me ask my mentor…' });
               // While the AI writes the lesson, the class shows the question being asked.
               play(
                 {
@@ -116,7 +154,7 @@ export function Hero() {
                   keywords: /$^/,
                   steps: [
                     { who: 'student', text: q.length > 120 ? `${q.slice(0, 119)}…` : q },
-                    { who: 'mentor', text: 'Good question! Give me a moment to set up the board…' },
+                    { who: 'mentor', text: THINKING_LINE },
                   ],
                 },
                 'Thinking…',
@@ -126,14 +164,19 @@ export function Hero() {
                 .then((data: { lesson?: Pick<Lesson, 'subject' | 'title' | 'steps'>; left?: number; fallback?: string }) => {
                   if (data.lesson) {
                     play({ ...data.lesson, key: `ai:${q}`, chip: '', keywords: /$^/ }, 'AI-written lesson');
+                    setAlmo({ mood: 'yay', say: 'Yay! Watch the class, it’s your doubt!' });
                     if (data.left === 0) setNote('That was your last AI lesson for today.');
                   } else {
                     play(lessonFor(q));
+                    setAlmo({ mood: 'keep-going', say: 'Let’s take this one up in a live class!' });
                     if (data.fallback === 'limit') setNote('You’ve used today’s 3 AI lessons. Your mentor can take this up live.');
                     if (data.fallback === 'off-topic') setNote('That doesn’t look like a study doubt. Try a question from your syllabus.');
                   }
                 })
-                .catch(() => play(lessonFor(q)))
+                .catch(() => {
+                  play(lessonFor(q));
+                  setAlmo({ mood: 'keep-going', say: 'Let’s take this one up in a live class!' });
+                })
                 .finally(() => setAsking(false));
             }}
             className="flex w-full max-w-xl items-center gap-2 rounded-full border border-line-strong bg-surface p-1.5 pl-5 shadow-sm focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25"
@@ -196,6 +239,9 @@ export function Hero() {
             key={`${lesson.key}-${run}`}
             lesson={lesson}
             tag={tag}
+            sound={sound}
+            onSoundChange={setSound}
+            voice={voice}
             onFinished={
               autoplay
                 ? () => {
@@ -208,6 +254,7 @@ export function Hero() {
           <p className="mt-3 text-center text-xs text-ink-subtle">An illustrated example of a live AlmaEd class. Try the call buttons too.</p>
         </div>
       </div>
+      <AlmoStroll />
     </section>
   );
 }
