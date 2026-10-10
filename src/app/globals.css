@@ -258,3 +258,22 @@
   80% { transform: translateY(0) scale(1.06, 0.94); }
   100% { transform: translateY(0) scale(1, 1); }
 }
+
+/* Almo's tail when not walking: a slow sway, and a quick wag when happy. */
+@layer components {
+  .almo-tail-idle,
+  .almo-tail-happy {
+    transform-box: fill-box;
+    transform-origin: 0% 60%;
+  }
+  .almo-tail-idle {
+    animation: almo-tail 2.6s ease-in-out infinite;
+  }
+  .almo-tail-happy {
+    animation: almo-tail-wag 0.36s ease-in-out infinite;
+  }
+}
+@keyframes almo-tail-wag {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(14deg); }
+}

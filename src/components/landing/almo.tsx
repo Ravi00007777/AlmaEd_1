@@ -1,4 +1,6 @@
 // Almo, the AlmaED mascot: a snow-leopard cub with round glasses, a saffron scarf and a book.
+// On the home page the mascot is the teacher ("Mentor"); the student in the class is called Almo
+// (characters.tsx). The component keeps the design canvas's name.
 // Drawn from the "AlmaED Mascot" design canvas (Meet Almo / Almo's faces / Two modes). The face
 // keeps its glasses and eyes; only brows, mouth and a few extras change between moods.
 // `view="head"` is the face-and-scarf crop (the class's picture-in-picture, the corner guide);
@@ -29,14 +31,12 @@ type Props = {
   handUp?: boolean;
   waving?: boolean;
   walking?: boolean;
-  /** Swishes the tail while standing (it always swishes while walking). */
-  swish?: boolean;
   /** Where the pupils look, each from -1 to 1. */
   look?: { x: number; y: number };
   className?: string;
 };
 
-export function Almo({ mood = 'hello', view = 'head', talking = false, handUp = false, waving = false, walking = false, swish = false, look, className }: Props) {
+export function Almo({ mood = 'hello', view = 'head', talking = false, handUp = false, waving = false, walking = false, look, className }: Props) {
   const lx = Math.max(-1, Math.min(1, look?.x ?? 0)) * 6;
   const ly = Math.max(-1, Math.min(1, look?.y ?? 0)) * 5;
   // Thinking looks up and to the side, unless something else has his attention.
@@ -49,7 +49,8 @@ export function Almo({ mood = 'hello', view = 'head', talking = false, handUp = 
       {full && (
         <>
           <ellipse cx="200" cy="452" rx="130" ry="12" fill={INK} fillOpacity="0.14" />
-          <g className={walking || swish ? 'almo-tail' : undefined}>
+          {/* The tail is never still: a swish in step while walking, a quick happy wag on a Yay, a slow sway otherwise. */}
+          <g className={walking ? 'almo-tail' : mood === 'yay' ? 'almo-tail-happy' : 'almo-tail-idle'}>
             <path d="M284 400 C340 440 392 405 366 352" fill="none" stroke={INK} strokeWidth="40" strokeLinecap="round" />
             <path d="M284 400 C340 440 392 405 366 352" fill="none" stroke={FUR} strokeWidth="28" strokeLinecap="round" />
             <path d="M284 400 C340 440 392 405 366 352" fill="none" stroke={SPOT} strokeWidth="28" strokeDasharray="9 17" strokeDashoffset="-6" />
