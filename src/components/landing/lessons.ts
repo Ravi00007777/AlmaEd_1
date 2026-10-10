@@ -41,7 +41,7 @@ export const LESSONS: Lesson[] = [
       { who: 'mentor', text: 'How many moles are in 18 g of water?', board: 'n = mass ÷ molar mass' },
       { who: 'student', text: 'What’s the molar mass of water?' },
       { who: 'mentor', text: 'Hydrogen gives 2, oxygen 16, so 18 g per mole.', board: 'M(H₂O) = 2 + 16 = 18' },
-      { who: 'student', text: '18 ÷ 18… one mole!', aha: true },
+      { who: 'student', text: '18 ÷ 18… that’s one mole of water!', aha: true },
       { who: 'mentor', text: 'Spot on. That’s 6.022 × 10²³ molecules.', board: 'n = 1 mol' },
     ],
   },
