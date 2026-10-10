@@ -15,7 +15,7 @@ export const LESSONS: Lesson[] = [
     steps: [
       { who: 'mentor', text: 'Let’s solve x² − 5x + 6 = 0. Don’t worry, it’s easier than it looks!', board: 'x² − 5x + 6 = 0' },
       { who: 'student', text: 'Where do I even start?' },
-      { who: 'mentor', text: 'Find two numbers that multiply to make 6 and add up to 5.', board: '? × ? = 6     ? + ? = 5' },
+      { who: 'mentor', text: 'Find two numbers that multiply to make 6 and add up to 5.', board: 'multiply to 6, add to 5' },
       { who: 'student', text: 'It’s 2 and 3! Because 2 × 3 is 6 and 2 + 3 is 5.', aha: true },
       { who: 'mentor', text: 'Yes! So x is 2 or x is 3. Put them back in to check.', board: 'x = 2  or  x = 3' },
     ],
