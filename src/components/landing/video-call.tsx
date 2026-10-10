@@ -235,27 +235,36 @@ export function VideoCall({
           </div>
         </div>
 
-        <MentorAvatar talking={mentorTalking} pointing={current.who === 'mentor' && !!current.board} className="absolute bottom-0 left-[2%] w-[50%]" />
+        {/* Almo, the student, on the main picture */}
+        {camOff ? (
+          <div className="absolute bottom-[8%] left-[6%] flex h-[34%] w-[34%] items-center justify-center rounded-xl bg-white/70 text-xs font-medium text-ink-subtle">
+            Camera off
+          </div>
+        ) : (
+          <Almo
+            view="full"
+            mood={almoMood}
+            talking={studentTalking}
+            handUp={handUp}
+            className="absolute bottom-0 left-[3%] w-[38%]"
+          />
+        )}
         <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-ink/70 px-2 py-1 text-[11px] font-medium text-white">
-          {mentorTalking && <SoundBars />}
-          Your mentor · IITian
+          {studentTalking && <SoundBars />}
+          Almo {muted && '· muted'}
         </span>
 
-        {/* Student picture-in-picture */}
+        {/* The mentor, picture-in-picture */}
         <div
           className={cn(
-            'absolute bottom-3 right-3 w-[30%] overflow-hidden rounded-xl border-2 border-white bg-[#fdf3d8] shadow-md',
-            studentTalking && 'anim-pulse-ring',
+            'absolute bottom-3 right-3 w-[30%] overflow-hidden rounded-xl border-2 border-white bg-[#fdf2f7] shadow-md',
+            mentorTalking && 'anim-pulse-ring',
           )}
         >
-          {camOff ? (
-            <div className="flex aspect-[6/5] items-center justify-center text-[11px] font-medium text-ink-subtle">Camera off</div>
-          ) : (
-            <Almo view="head" mood={almoMood} talking={studentTalking} handUp={handUp} className="block aspect-[6/5] w-full" />
-          )}
+          <MentorAvatar talking={mentorTalking} pointing={current.who === 'mentor' && !!current.board} className="block aspect-[6/5] w-full" />
           <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-ink/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
-            {studentTalking && <SoundBars />}
-            Almo {muted && '· muted'}
+            {mentorTalking && <SoundBars />}
+            Your mentor · IITian
           </span>
         </div>
 
