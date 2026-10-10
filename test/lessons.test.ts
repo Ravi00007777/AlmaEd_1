@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LESSONS } from '../src/components/landing/lessons';
+import { LESSONS, voiceFile } from '../src/components/landing/lessons';
 
 test('every lesson writes on the board and has an aha moment', () => {
   for (const l of LESSONS) {
@@ -9,6 +9,16 @@ test('every lesson writes on the board and has an aha moment', () => {
   }
 });
 
-test('lesson keys are unique: they name the recorded voice files', () => {
-  assert.equal(new Set(LESSONS.map((l) => l.key)).size, LESSONS.length);
+test('every line has its own voice file, named after its speaker and words', () => {
+  const files = LESSONS.flatMap((l) => l.steps.map(voiceFile));
+  assert.equal(new Set(files).size, files.length);
+  for (const f of files) assert.match(f, /^\/voice\/[0-9a-f]{8}\.m4a$/);
+  // Same words, same file; changed words or speaker, a new file (so an old clip never plays).
+  assert.equal(voiceFile({ who: 'mentor', text: 'Hi' }), voiceFile({ who: 'mentor', text: 'Hi' }));
+  assert.notEqual(voiceFile({ who: 'mentor', text: 'Hi' }), voiceFile({ who: 'mentor', text: 'Hi!' }));
+  assert.notEqual(voiceFile({ who: 'mentor', text: 'Hi' }), voiceFile({ who: 'student', text: 'Hi' }));
+});
+
+test('whiteboard lines fit the board', () => {
+  for (const l of LESSONS) for (const s of l.steps) if (s.board) assert.ok(s.board.length <= 30, s.board);
 });

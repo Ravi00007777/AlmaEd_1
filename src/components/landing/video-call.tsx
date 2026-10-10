@@ -13,8 +13,9 @@ export type VoiceClip = { url?: string; text: string; who: 'mentor' | 'student' 
 
 const handwriting = Patrick_Hand({ subsets: ['latin'], weight: '400', display: 'swap' });
 
-const TYPE_MS = 32; // per caption character
-const HOLD_MS = 1500; // after a caption is fully typed
+// Unhurried, so a student can read along: per caption character, and the pause after a caption.
+const TYPE_MS = 40;
+const HOLD_MS = 2200;
 
 /**
  * A cartoon 1-on-1 video call playing one scripted lesson: captions type out, the speaker's mouth
@@ -84,7 +85,7 @@ export function VideoCall({
           setRound((r) => r + 1);
           setStep(0);
         }
-      }, voiceRef.current && soundRef.current ? 500 : HOLD_MS);
+      }, voiceRef.current && soundRef.current ? 900 : HOLD_MS);
     };
     const typing = setInterval(() => {
       i += 1;
