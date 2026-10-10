@@ -14,15 +14,22 @@ import { speak } from '../src/lib/tts';
 const key = process.env.GEMINI_API_KEY;
 if (!key) throw new Error('Set GEMINI_API_KEY (e.g. --env-file=.env.local)');
 const tmp = mkdtempSync(join(tmpdir(), 'almaed-voice-'));
-const lines = LESSONS.flatMap((l) => l.steps.map((s, i) => ({ file: `${l.key}-${i}`, text: s.text, who: s.who })));
+// VOICE_LESSONS=biology,physics records just those lessons, and VOICE_REDO=physics-0 records that
+// line again even though it exists: so each lesson can stay in one GEMINI_TTS_MODEL.
+const only = process.env.VOICE_LESSONS?.split(',').map((k) => k.trim());
+const redo = new Set(process.env.VOICE_REDO?.split(',').map((f) => f.trim()));
+const lines = LESSONS.filter((l) => !only || only.includes(l.key)).flatMap((l) =>
+  l.steps.map((s, i) => ({ file: `${l.key}-${i}`, text: s.text, who: s.who })),
+);
 
 async function main() {
   for (const { file, text, who } of lines) {
-    if (existsSync(`public/voice/${file}.m4a`)) continue;
+    if (existsSync(`public/voice/${file}.m4a`) && !redo.has(file)) continue;
     await new Promise((r) => setTimeout(r, 21_000));
     const wav = join(tmp, `${file}.wav`);
     writeFileSync(wav, await speak(text, who === 'mentor' ? 'mentor' : 'student', key!));
     execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', wav, `public/voice/${file}.m4a`]);
+    redo.delete(file); // once
     console.log(`public/voice/${file}.m4a  ${who}: ${text}`);
   }
 }

@@ -1,6 +1,8 @@
 // Shared by the recorded voices (lib/tts.ts) and the device voice in the browser.
 // Maths the way a teacher says it: the voice skips or garbles bare symbols ("= 0" went unsaid).
-const SAY: [RegExp, string][] = [
+const SAY: [RegExp, string | ((match: string) => string)][] = [
+  // Two or more superscript digits are a power (10²³ is "10 to the power 23"); one alone is squared/cubed.
+  [/[⁰¹²³⁴⁵⁶⁷⁸⁹]{2,}/g, (sup: string) => ` to the power ${[...sup].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')}`],
   [/²/g, ' squared'],
   [/³/g, ' cubed'],
   [/√/g, 'root '],
@@ -18,5 +20,5 @@ const SAY: [RegExp, string][] = [
 
 /** The caption as it should be spoken. */
 export function speakable(text: string) {
-  return SAY.reduce((t, [re, word]) => t.replace(re, word), text).replace(/\s{2,}/g, ' ').trim();
+  return SAY.reduce((t, [re, word]) => (typeof word === 'string' ? t.replace(re, word) : t.replace(re, word)), text).replace(/\s{2,}/g, ' ').trim();
 }
