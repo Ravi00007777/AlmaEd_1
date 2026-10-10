@@ -27,12 +27,17 @@ export function VideoCall({
   sound = false,
   onSoundChange,
   voice,
+  topics,
+  onTopic,
 }: {
   lesson: Lesson;
   onFinished?: () => void;
   /** Voices on: each step waits for its clip as well as its caption. */
   sound?: boolean;
   onSoundChange?: (on: boolean) => void;
+  /** Topic tabs inside the call: the current lesson is highlighted; picking one switches to it. */
+  topics?: { key: string; label: string }[];
+  onTopic?: (key: string) => void;
   /** A step's voice, or null for a silent step. */
   voice?: (step: number) => Promise<VoiceClip | null>;
 }) {
@@ -193,6 +198,26 @@ export function VideoCall({
         </div>
         <span className="flex-none font-mono tabular-nums text-ink-subtle">{clock}</span>
       </div>
+
+      {topics && onTopic && (
+        <div role="tablist" aria-label="Topics" className="flex gap-1 overflow-x-auto border-b border-line px-3 py-2">
+          {topics.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={t.key === lesson.key}
+              onClick={() => onTopic(t.key)}
+              className={cn(
+                'flex-none rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                t.key === lesson.key ? 'bg-primary-600 text-white' : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Stage */}
       <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-primary-50 via-[#fdf2f7] to-accent-soft">
