@@ -29,13 +29,13 @@ export function useLook(ref: RefObject<HTMLElement>) {
 }
 
 const TIPS = [
-  'Hi, I’m Almo! Watch my class with my mentor →',
+  'Hi! I’m the AlmaED mentor. Watch me teach Almo →',
   'Tap “Tap to hear the class” to hear us talk.',
   'Pick a topic in the class: Quadratics, Newton’s laws, Moles or Photosynthesis.',
   'Every week: live classes, practice, a test and mentoring!',
 ];
 
-/** Almo in the hero, by the class: eyes follow the cursor, tap for a tip. */
+/** The mascot (the class's teacher) in the hero: eyes follow the cursor, tap for a tip. */
 export function AskAlmo({ mood, say }: { mood: AlmoMood; say?: string }) {
   const ref = useRef<HTMLButtonElement>(null);
   const look = useLook(ref);
@@ -57,7 +57,7 @@ export function AskAlmo({ mood, say }: { mood: AlmoMood; say?: string }) {
       <button
         ref={ref}
         type="button"
-        aria-label="Almo, the AlmaED mascot. Tap for a tip"
+        aria-label="The AlmaED mascot. Tap for a tip"
         onClick={() => {
           const next = (tip + 1) % TIPS.length;
           setTip(next);
@@ -82,8 +82,8 @@ export function AskAlmo({ mood, say }: { mood: AlmoMood; say?: string }) {
 }
 
 type Beat = { action: 'walk' | 'look-left' | 'look-right' | 'bat' | 'chase' | 'jump' | 'closer' | 'idle'; ms: number };
-// Almo's routine: walk, look left and right, bat the yarn ahead, chase it, hop, step towards you,
-// swish his tail, and on again. Loops; he turns round at the edges of the screen.
+// The mascot's routine: walk, look left and right, bat the yarn ahead, chase it, hop, step
+// towards you, swish its tail, and on again. Loops; it turns round at the edges of the screen.
 const BEATS: Beat[] = [
   { action: 'walk', ms: 3600 },
   { action: 'look-left', ms: 1000 },
@@ -102,9 +102,9 @@ const MIN = 1;
 const MAX = 72; // stays left of the corner guide
 
 /**
- * Almo roams the whole page: he walks along the bottom of the screen as you scroll, plays with a
- * ball of yarn (bats it ahead, chases it), looks around, hops and swishes his tail. Tap him to
- * make him hop, tap the yarn to send it rolling. Stands still with reduced motion.
+ * The mascot roams the whole page: it walks along the bottom of the screen as you scroll, plays
+ * with a ball of yarn (bats it ahead, chases it), looks around, hops and swishes its tail. Tap it
+ * to make it hop, tap the yarn to send it rolling. Stands still with reduced motion.
  */
 export function AlmoRoam() {
   const [beat, setBeat] = useState(0);
@@ -125,7 +125,7 @@ export function AlmoRoam() {
     return () => clearTimeout(t);
   }, [hop]);
 
-  // Each beat reads where Almo and the yarn are when it starts, then moves them.
+  // Each beat reads where the mascot and the yarn are when it starts, then moves them.
   useEffect(() => {
     if (still) return;
     const b = BEATS[beat]!;
@@ -172,7 +172,7 @@ export function AlmoRoam() {
           <path d="M7 14 Q20 22 33 12 M6 22 Q20 30 34 20 M12 32 Q22 24 30 34" fill="none" stroke="#FF6B5B" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       </button>
-      {/* Almo */}
+      {/* The mascot */}
       <button
         type="button"
         tabIndex={-1}
@@ -189,7 +189,6 @@ export function AlmoRoam() {
             view="full"
             mood={jumping || b.action === 'bat' ? 'yay' : b.action === 'chase' ? 'keep-going' : 'hello'}
             walking={moving}
-            swish={!moving}
             waving={b.action === 'bat'}
             look={b.action === 'look-left' ? { x: -dir, y: 0 } : b.action === 'look-right' ? { x: dir, y: 0 } : { x: dir * 0.7, y: 0.4 }}
             className="w-full"
@@ -202,12 +201,12 @@ export function AlmoRoam() {
 
 const SECTIONS: { id: string; mood: AlmoMood; line: string }[] = [
   { id: 'how-we-teach', mood: 'hello', line: 'Every week: live classes, practice, a test, doubt help and mentoring.' },
-  { id: 'why-almaed', mood: 'yay', line: 'My mentor has been through JEE. They know the road.' },
+  { id: 'why-almaed', mood: 'yay', line: 'Our mentors have been through JEE themselves. We know the road.' },
   { id: 'parents', mood: 'hello', line: 'Parents see the class plan and assignments too.' },
   { id: 'contact', mood: 'yay', line: 'Say hi! We’ll match you with the right mentor.' },
 ];
 
-/** A small Almo badge in the corner that says a line for each section; tap to go back and ask. */
+/** A small mascot badge in the corner that says a line for each section; tap to go back to the class. */
 export function AlmoCorner() {
   const [current, setCurrent] = useState<(typeof SECTIONS)[number]>();
   const [showLine, setShowLine] = useState(false);
@@ -253,7 +252,7 @@ export function AlmoCorner() {
       )}
       <button
         type="button"
-        aria-label="Almo: back to the class"
+        aria-label="Back to the class"
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         className="anim-pop block h-16 w-16 rounded-full shadow-lg transition-transform hover:scale-105"
       >

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Patrick_Hand } from 'next/font/google';
 import { cn } from '@/components/ui/cn';
-import { MentorAvatar } from './characters';
+import { StudentAvatar } from './characters';
 import { Almo, type AlmoMood } from './almo';
 import type { Lesson } from './lessons';
 import { playClip, preloadClips, sayOnDevice, unlockAudio } from './device-voice';
@@ -171,11 +171,13 @@ export function VideoCall({
   const mentorTalking = current.who === 'mentor' && (!doneTyping || speaking);
   const studentTalking = current.who === 'student' && (!doneTyping || speaking);
   // Almo's face follows the lesson: asking (Hmm), the aha (Yay), otherwise a listening smile.
-  const almoMood: AlmoMood =
+  // The teacher (the snow-leopard mascot) is proud on the student's aha, thinks while a question is
+  // asked, and otherwise smiles; it waves a paw at the board while explaining what is on it.
+  const teacherMood: AlmoMood =
     current.aha && doneTyping && !speaking
       ? 'yay'
-      : current.who === 'student'
-        ? current.text.trim().endsWith('?') ? 'hmm' : 'hello'
+      : current.who === 'student' && current.text.trim().endsWith('?')
+        ? 'hmm'
         : 'hello';
   const board = lesson.steps.slice(0, step + 1).filter((s) => s.board);
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
@@ -235,36 +237,34 @@ export function VideoCall({
           </div>
         </div>
 
-        {/* Almo, the student, on the main picture */}
-        {camOff ? (
-          <div className="absolute bottom-[8%] left-[6%] flex h-[34%] w-[34%] items-center justify-center rounded-xl bg-white/70 text-xs font-medium text-ink-subtle">
-            Camera off
-          </div>
-        ) : (
-          <Almo
-            view="full"
-            mood={almoMood}
-            talking={studentTalking}
-            handUp={handUp}
-            className="absolute bottom-0 left-[3%] w-[38%]"
-          />
-        )}
+        {/* The teacher (the snow-leopard mascot) on the main picture */}
+        <Almo
+          view="full"
+          mood={teacherMood}
+          talking={mentorTalking}
+          waving={current.who === 'mentor' && !!current.board}
+          className="absolute bottom-0 left-[3%] w-[38%]"
+        />
         <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-ink/70 px-2 py-1 text-[11px] font-medium text-white">
-          {studentTalking && <SoundBars />}
-          Almo {muted && '· muted'}
+          {mentorTalking && <SoundBars />}
+          Mentor
         </span>
 
-        {/* The mentor, picture-in-picture */}
+        {/* Almo, the student, picture-in-picture: the viewer's side of the call (mute, camera, hand) */}
         <div
           className={cn(
             'absolute bottom-3 right-3 w-[30%] overflow-hidden rounded-xl border-2 border-white bg-[#fdf2f7] shadow-md',
-            mentorTalking && 'anim-pulse-ring',
+            studentTalking && 'anim-pulse-ring',
           )}
         >
-          <MentorAvatar talking={mentorTalking} pointing={current.who === 'mentor' && !!current.board} className="block aspect-[6/5] w-full" />
+          {camOff ? (
+            <div className="flex aspect-[6/5] items-center justify-center text-[11px] font-medium text-ink-subtle">Camera off</div>
+          ) : (
+            <StudentAvatar talking={studentTalking} handUp={handUp} className="block aspect-[6/5] w-full" />
+          )}
           <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-ink/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
-            {mentorTalking && <SoundBars />}
-            Your mentor · IITian
+            {studentTalking && <SoundBars />}
+            Almo {muted && '· muted'}
           </span>
         </div>
 
@@ -286,7 +286,7 @@ export function VideoCall({
         )}
         {handUp && (
           <span className="anim-pop absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-white">
-            ✋ You raised your hand
+            ✋ Almo raised a hand
           </span>
         )}
         {ended && (

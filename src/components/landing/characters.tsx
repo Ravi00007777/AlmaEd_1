@@ -1,21 +1,21 @@
-// The home page's cartoon mentor, drawn as SVG so it stays sharp and can be animated with CSS
-// (see the anim-* classes in globals.css). The mentor stands for an AlmaEd IITian mentor; the
-// student is Almo, the mascot (almo.tsx). Colours are the logo's plum and gold.
+// The home page's cartoon student, Almo, drawn as SVG so it stays sharp and can be animated with
+// CSS (see the anim-* classes in globals.css). The teacher is the snow-leopard mascot (almo.tsx).
+// Colours are the logo's plum and gold.
 
 const PLUM = '#9e2259';
 const PLUM_DARK = '#5e1536';
 const GOLD = '#f6c667';
 const INK = '#2b1a22';
 
-/** The mentor, in an AlmaEd hoodie. Talks while `talking`; points at the board while `pointing`. */
-export function MentorAvatar({ talking = false, pointing = false, className }: { talking?: boolean; pointing?: boolean; className?: string }) {
+/** Almo, the student, in an AlmaEd hoodie. Talks while `talking`; raises a hand while `handUp`. */
+export function StudentAvatar({ talking = false, handUp = false, className }: { talking?: boolean; handUp?: boolean; className?: string }) {
   return (
     <svg viewBox="0 0 200 200" className={className} aria-hidden="true">
       {/* Hoodie with the logo chevron */}
       <path d="M28 200 C28 152 60 132 100 132 C140 132 172 152 172 200 Z" fill={PLUM} />
       <path d="M70 136 Q100 162 130 136 L128 131 Q100 152 72 131 Z" fill={PLUM_DARK} />
       <path d="M88 182 L100 156 L112 182" fill="none" stroke={GOLD} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-      {pointing && (
+      {handUp && (
         <g className="svg-part anim-pop">
           <path d="M150 168 Q178 138 184 104" fill="none" stroke={PLUM} strokeWidth="18" strokeLinecap="round" />
           <circle cx="185" cy="98" r="10" fill="#f6caa8" />
