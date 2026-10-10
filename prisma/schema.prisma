@@ -72,6 +72,7 @@ model User {
   paymentsAsStudent Payment[]       @relation("PaymentStudent")
   paymentsAsTeacher Payment[]       @relation("PaymentTeacher")
   recordedPayments  Payment[]       @relation("PaymentRecordedBy")
+  demoClasses       DemoClass[]     @relation("DemoStudent")
   notifications     Notification[]
   doubtThreads      DoubtMessage[]  @relation("DoubtThreadStudent")
   sentDoubtMessages DoubtMessage[]  @relation("DoubtMessageSender")
@@ -371,4 +372,42 @@ model AiLessonUse {
   createdAt DateTime @default(now())
 
   @@index([visitor, createdAt])
+}
+
+// A teacher for demo classes only: added by admin in the Demo classes tab. Not a User: no login,
+// and never listed with the real teachers or batches.
+model DemoTeacher {
+  id        String      @id @default(cuid())
+  name      String
+  email     String?
+  phone     String? // WhatsApp
+  createdAt DateTime    @default(now())
+  demos     DemoClass[]
+}
+
+// A one-off demo class, scheduled by admin. The student is either an existing student account
+// (studentId) or someone new whose details admin typed in (the student* fields, no login). It
+// sends a confirmation when booked and a reminder 30 minutes before, by email (this site) and
+// WhatsApp (the relay, CRM_GoWa).
+model DemoClass {
+  id            String      @id @default(cuid())
+  scheduledAt   DateTime
+  topic         String?
+  meetLink      String
+  status        ClassStatus @default(SCHEDULED)
+  teacherId     String
+  teacher       DemoTeacher @relation(fields: [teacherId], references: [id])
+  studentId     String?
+  student       User?       @relation("DemoStudent", fields: [studentId], references: [id])
+  studentName   String?
+  studentEmail  String?
+  studentPhone  String?
+  parentPhone   String?
+  // Email reminder sent (site), WhatsApp confirmation and reminder sent (relay).
+  reminderSentAt DateTime?
+  waConfirmedAt  DateTime?
+  waRemindedAt   DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([scheduledAt])
 }

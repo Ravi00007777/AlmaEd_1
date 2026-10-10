@@ -13,6 +13,7 @@ import {
   GraduationCapIcon,
   BookOpenIcon,
   CreditCardIcon,
+  CalendarIcon,
   MenuIcon,
   XIcon,
   type IconComponent,
@@ -30,6 +31,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { href: '/admin/teachers', label: 'Teachers', icon: UsersIcon },
     { href: '/admin/students', label: 'Students', icon: GraduationCapIcon },
     { href: '/admin/batches', label: 'Batches', icon: BookOpenIcon },
+    { href: '/admin/demos', label: 'Demo classes', icon: CalendarIcon },
     { href: '/admin/payments', label: 'Payments', icon: CreditCardIcon },
   ],
   TEACHER: [
