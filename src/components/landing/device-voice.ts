@@ -95,14 +95,31 @@ export function playClip(url: string): Playing {
   };
 }
 
+// Voices on the device itself start at once and work offline. Chrome's online "Google …" voices
+// often start late or not at all, so they only win when there is nothing local.
 function ranked(): SpeechSynthesisVoice[] {
   if (!deviceVoiceAvailable()) return [];
   const score = (v: SpeechSynthesisVoice) =>
-    (v.lang.replace('_', '-') === 'en-IN' ? 4 : 0) + (NATURAL.test(v.name) ? 3 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+    (v.localService ? 5 : 0) + (v.lang.replace('_', '-') === 'en-IN' ? 4 : 0) + (NATURAL.test(v.name) ? 3 : 0);
   return window.speechSynthesis
     .getVoices()
     .filter((v) => v.lang.toLowerCase().startsWith('en') && !NOVELTY.test(v.name))
     .sort((a, b) => score(b) - score(a));
+}
+
+// Chrome fills the voice list only after a moment ('voiceschanged'); wait for it, up to 1.5 s.
+function voicesReady(): Promise<void> {
+  const synth = window.speechSynthesis;
+  if (synth.getVoices().length) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      synth.removeEventListener('voiceschanged', done);
+      clearTimeout(t);
+      resolve();
+    };
+    const t = setTimeout(done, 1500);
+    synth.addEventListener('voiceschanged', done);
+  });
 }
 
 // Utterances being spoken: referenced here so Chrome can't garbage-collect them mid-sentence.
@@ -112,8 +129,7 @@ const speaking = new Set<SpeechSynthesisUtterance>();
 export function sayOnDevice(text: string, who: 'mentor' | 'student'): Playing {
   if (!deviceVoiceAvailable()) return { done: Promise.resolve('failed'), stop: () => {} };
   const synth = window.speechSynthesis;
-  const voices = ranked();
-  const voice = (who === 'mentor' ? voices[0] : voices.find((v) => v.name !== voices[0]?.name) ?? voices[0]) ?? null;
+  let voice: SpeechSynthesisVoice | null = null;
   // Chrome stops long utterances after ~15 s: speak sentence by sentence.
   const parts = speakable(text).match(/[^.!?]+[.!?]*/g)?.map((p) => p.trim()).filter(Boolean) ?? [];
   let stopped = false;
@@ -138,14 +154,22 @@ export function sayOnDevice(text: string, who: 'mentor' | 'student'): Playing {
       u.onstart = () => (started = true);
       u.onend = () => finish(true);
       u.onerror = () => finish(false);
-      // Never started (a stuck queue), or still "speaking" long after it should have finished.
-      const noStart = setTimeout(() => !started && finish(false), 2500);
-      const overrun = setTimeout(() => finish(true), 3000 + part.length * 110);
+      // Never started (a stuck queue: cleared, so the next line isn't stuck behind it), or still
+      // "speaking" long after it should have finished.
+      const noStart = setTimeout(() => {
+        if (started) return;
+        synth.cancel();
+        finish(false);
+      }, 6000);
+      const overrun = setTimeout(() => finish(true), 4000 + part.length * 120);
       synth.resume();
       synth.speak(u);
     });
 
   const done = (async () => {
+    await voicesReady();
+    const voices = ranked();
+    voice = (who === 'mentor' ? voices[0] : voices.find((v) => v.name !== voices[0]?.name) ?? voices[0]) ?? null;
     // Clear anything left over, then give Chrome a moment: speak() right after cancel() is dropped.
     if (synth.speaking || synth.pending) {
       synth.cancel();
