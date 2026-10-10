@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
-import { studentReminder, teacherReminder } from '@/lib/email-templates';
+import { demoReminder, studentReminder, teacherReminder } from '@/lib/email-templates';
+import { DEMO_INCLUDE, demoPeople } from '@/lib/demo';
 import { batchEmails } from '@/lib/batch-emails';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { CalendarLimitError, CalendarReconnectError, syncCalendar } from '@/lib/google-calendar';
@@ -67,10 +68,32 @@ export async function GET(request: Request) {
     await prisma.class.update({ where: { id: cls.id }, data: { reminderSentAt: now } });
   }
 
+  // Demo classes (admin → Demo classes): the same 30-minute email reminder, to teacher and student.
+  // The relay sends the WhatsApp one.
+  // A problem here (e.g. the demo tables not created yet) must not stop the class reminders above
+  // or the calendar sync below.
+  const demos = await prisma.demoClass
+    .findMany({ where: { status: 'SCHEDULED', scheduledAt: { gte: now, lte: soon }, reminderSentAt: null }, include: DEMO_INCLUDE })
+    .catch((err) => {
+      console.error('[reminders] demo classes skipped:', err instanceof Error ? err.message : err);
+      return [];
+    });
+  for (const d of demos) {
+    // Claimed first, so two overlapping runs can't both send it.
+    const { count } = await prisma.demoClass.updateMany({ where: { id: d.id, reminderSentAt: null }, data: { reminderSentAt: now } });
+    if (count !== 1) continue;
+    const p = demoPeople(d);
+    const info = { at: d.scheduledAt, topic: d.topic, link: d.meetLink };
+    const s = demoReminder('student', p.student.name, p.teacher.name, info, now);
+    const t = demoReminder('teacher', p.teacher.name, p.student.name, info, now);
+    await sendEmails(p.student.emails.map((email) => ({ email })), s.subject, s.html);
+    await sendEmails(p.teacher.emails.map((email) => ({ email })), t.subject, t.html);
+  }
+
   // Google Calendar invites follow the classes; a failure there must not undo the reminders above.
   const calendar = await syncCalendar().catch((err) =>
     err instanceof CalendarLimitError ? { paused: err.message } : err instanceof CalendarReconnectError ? { error: 'reconnect needed' } : { error: String(err instanceof Error ? err.message : err) },
   );
 
-  return NextResponse.json({ remindersSent: upcomingClasses.length, classesAdded, calendar });
+  return NextResponse.json({ remindersSent: upcomingClasses.length, demoRemindersSent: demos.length, classesAdded, calendar });
 }

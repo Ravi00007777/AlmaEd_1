@@ -148,3 +148,57 @@ export function paymentRequest(student: string, amount: string, note: string | n
     ),
   };
 }
+
+type Demo = { at: Date; topic: string | null; link: string };
+
+const demoDetails = (d: Demo): [string, string][] => [
+  ['Date', istDate(d.at)],
+  ['Time', `${istTime(d.at)} (IST)`],
+  ...(d.topic ? ([['Topic', esc(d.topic)]] as [string, string][]) : []),
+];
+
+/** To the student (and their family) when admin books a demo class. */
+export function demoConfirmationStudent(student: string, d: Demo) {
+  return {
+    subject: `Your AlmaED demo class: ${istDate(d.at)}, ${istTime(d.at)} (IST)`,
+    html: layout(
+      `Dear ${esc(firstName(student))},`,
+      [
+        'Your demo class with AlmaED is booked. A mentor will teach you live, one-on-one, on Google Meet.',
+        meetButton(d.link),
+        'Please join a few minutes early from a quiet place with a stable internet connection. We will remind you 30 minutes before.',
+      ],
+      demoDetails(d),
+    ),
+  };
+}
+
+/** To the demo teacher when admin books a demo class with them. */
+export function demoConfirmationTeacher(teacher: string, student: string, d: Demo) {
+  return {
+    subject: `Demo class booked with ${firstName(student)}: ${istDate(d.at)}, ${istTime(d.at)} (IST)`,
+    html: layout(
+      `Dear ${esc(firstName(teacher))},`,
+      [`A demo class with ${esc(firstName(student))} is booked. You will get a reminder 30 minutes before.`, meetButton(d.link)],
+      demoDetails(d),
+    ),
+  };
+}
+
+/** About 30 minutes before a demo class, to the student or to the teacher. */
+export function demoReminder(to: 'student' | 'teacher', name: string, other: string, d: Demo, now = new Date()) {
+  const opening = to === 'student' ? 'Your demo class' : `Your demo class with ${esc(firstName(other))}`;
+  return {
+    subject: `${to === 'student' ? 'Your demo class' : `Demo class with ${firstName(other)}`} starts at ${istTime(d.at)} (IST)`,
+    html: layout(
+      `Dear ${esc(firstName(name))},`,
+      reminderBody(
+        d,
+        now,
+        opening,
+        to === 'student' ? 'Please join a few minutes early from a quiet place with a stable internet connection.' : 'Thank you for taking this demo.',
+      ),
+      [],
+    ),
+  };
+}
