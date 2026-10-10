@@ -27,12 +27,17 @@ export function VideoCall({
   sound = false,
   onSoundChange,
   voice,
+  topics,
+  onTopic,
 }: {
   lesson: Lesson;
   onFinished?: () => void;
   /** Voices on: each step waits for its clip as well as its caption. */
   sound?: boolean;
   onSoundChange?: (on: boolean) => void;
+  /** Topic tabs inside the call: the current lesson is highlighted; picking one switches to it. */
+  topics?: { key: string; label: string }[];
+  onTopic?: (key: string) => void;
   /** A step's voice, or null for a silent step. */
   voice?: (step: number) => Promise<VoiceClip | null>;
 }) {
@@ -194,6 +199,26 @@ export function VideoCall({
         <span className="flex-none font-mono tabular-nums text-ink-subtle">{clock}</span>
       </div>
 
+      {topics && onTopic && (
+        <div role="tablist" aria-label="Topics" className="flex gap-1 overflow-x-auto border-b border-line px-3 py-2">
+          {topics.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={t.key === lesson.key}
+              onClick={() => onTopic(t.key)}
+              className={cn(
+                'flex-none rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                t.key === lesson.key ? 'bg-primary-600 text-white' : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Stage */}
       <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-primary-50 via-[#fdf2f7] to-accent-soft">
         <div className="absolute right-[4%] top-[5%] flex h-[54%] w-[58%] flex-col rounded-xl border-4 border-[#eadde4] bg-white px-3 py-2 shadow-sm">
@@ -210,27 +235,36 @@ export function VideoCall({
           </div>
         </div>
 
-        <MentorAvatar talking={mentorTalking} pointing={current.who === 'mentor' && !!current.board} className="absolute bottom-0 left-[2%] w-[50%]" />
+        {/* Almo, the student, on the main picture */}
+        {camOff ? (
+          <div className="absolute bottom-[8%] left-[6%] flex h-[34%] w-[34%] items-center justify-center rounded-xl bg-white/70 text-xs font-medium text-ink-subtle">
+            Camera off
+          </div>
+        ) : (
+          <Almo
+            view="full"
+            mood={almoMood}
+            talking={studentTalking}
+            handUp={handUp}
+            className="absolute bottom-0 left-[3%] w-[38%]"
+          />
+        )}
         <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-ink/70 px-2 py-1 text-[11px] font-medium text-white">
-          {mentorTalking && <SoundBars />}
-          Your mentor · IITian
+          {studentTalking && <SoundBars />}
+          Almo {muted && '· muted'}
         </span>
 
-        {/* Student picture-in-picture */}
+        {/* The mentor, picture-in-picture */}
         <div
           className={cn(
-            'absolute bottom-3 right-3 w-[30%] overflow-hidden rounded-xl border-2 border-white bg-[#fdf3d8] shadow-md',
-            studentTalking && 'anim-pulse-ring',
+            'absolute bottom-3 right-3 w-[30%] overflow-hidden rounded-xl border-2 border-white bg-[#fdf2f7] shadow-md',
+            mentorTalking && 'anim-pulse-ring',
           )}
         >
-          {camOff ? (
-            <div className="flex aspect-[6/5] items-center justify-center text-[11px] font-medium text-ink-subtle">Camera off</div>
-          ) : (
-            <Almo view="head" mood={almoMood} talking={studentTalking} handUp={handUp} className="block aspect-[6/5] w-full" />
-          )}
+          <MentorAvatar talking={mentorTalking} pointing={current.who === 'mentor' && !!current.board} className="block aspect-[6/5] w-full" />
           <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-ink/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
-            {studentTalking && <SoundBars />}
-            Almo {muted && '· muted'}
+            {mentorTalking && <SoundBars />}
+            Your mentor · IITian
           </span>
         </div>
 

@@ -29,13 +29,13 @@ export function useLook(ref: RefObject<HTMLElement>) {
 }
 
 const TIPS = [
-  'Hi, I’m Almo! Type any doubt and I’ll show you how to solve it.',
-  'Or tap a topic below to watch a live class.',
-  'Stuck on a formula? Ask away, I love questions.',
-  'Psst… tap “Tap to hear the class” to hear us talk.',
+  'Hi, I’m Almo! Watch my class with my mentor →',
+  'Tap “Tap to hear the class” to hear us talk.',
+  'Pick a topic in the class: Quadratics, Newton’s laws, Moles or Photosynthesis.',
+  'Every week: live classes, practice, a test and mentoring!',
 ];
 
-/** Almo by the ask box: thinks while you type, cheers when your lesson starts, tap for a tip. */
+/** Almo in the hero, by the class: eyes follow the cursor, tap for a tip. */
 export function AskAlmo({ mood, say }: { mood: AlmoMood; say?: string }) {
   const ref = useRef<HTMLButtonElement>(null);
   const look = useLook(ref);
@@ -253,13 +253,8 @@ export function AlmoCorner() {
       )}
       <button
         type="button"
-        aria-label="Almo: back to ask a doubt"
-        onClick={() => {
-          // Focus first, so typing goes straight into the box while it scrolls into view.
-          const box = document.querySelector<HTMLInputElement>('input[aria-label="Ask a doubt"]');
-          box?.focus({ preventScroll: true });
-          box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }}
+        aria-label="Almo: back to the class"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         className="anim-pop block h-16 w-16 rounded-full shadow-lg transition-transform hover:scale-105"
       >
         <AlmoBadge mood={current.mood} className="h-full w-full" />
