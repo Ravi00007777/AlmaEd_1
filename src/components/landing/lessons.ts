@@ -59,6 +59,27 @@ export const LESSONS: Lesson[] = [
       { who: 'mentor', text: 'Yes! Sugar for the plant, and oxygen for us to breathe.', board: '→ sugar + oxygen' },
     ],
   },
+  {
+    key: 'fractions',
+    chip: 'Fractions',
+    subject: 'Maths',
+    title: 'Fractions (Class 5)',
+    steps: [
+      { who: 'mentor', text: 'Imagine a pizza cut into 4 equal slices. You eat 1 slice. You ate one fourth of the pizza!', board: '1 slice of 4 = 1/4' },
+      { who: 'student', text: 'So the bottom number is how many slices there are in total?' },
+      { who: 'mentor', text: 'Yes! The bottom number is the denominator: all the equal parts. The top number is the numerator: the parts you take.', board: 'numerator / denominator' },
+      { who: 'student', text: 'Is half a pizza the same as two slices out of four?' },
+      { who: 'mentor', text: 'It is! These are called equivalent fractions. Multiply the top and the bottom by the same number.', board: '1/2 = 2/4 = 3/6' },
+      { who: 'student', text: 'Which is bigger, three eighths or five eighths?' },
+      { who: 'mentor', text: 'The bottoms are the same, so just compare the tops. Five is more than three, so five eighths is bigger!', board: '5/8 > 3/8' },
+      { who: 'student', text: 'How do I add one fifth and two fifths?' },
+      { who: 'mentor', text: 'When the bottoms match, add only the tops. One plus two is three, so the answer is three fifths.', board: '1/5 + 2/5 = 3/5' },
+      { who: 'student', text: 'What if the bottoms are different, like one half plus one fourth?' },
+      { who: 'mentor', text: 'First make the bottoms the same. One half is two fourths. Two fourths plus one fourth is three fourths.', board: '2/4 + 1/4 = 3/4' },
+      { who: 'student', text: 'So taking away works the same way! Five sixths take away two sixths is three sixths!', aha: true },
+      { who: 'mentor', text: 'Brilliant! And three sixths is the same as one half. You just learned the whole chapter!', board: '5/6 − 2/6 = 3/6 = 1/2' },
+    ],
+  },
 ];
 
 /**

@@ -180,7 +180,8 @@ export function VideoCall({
       : current.who === 'student' && current.text.trim().endsWith('?')
         ? 'hmm'
         : 'hello';
-  const board = lesson.steps.slice(0, step + 1).filter((s) => s.board);
+  // The board holds about four lines; a longer lesson keeps its latest four.
+  const board = lesson.steps.slice(0, step + 1).filter((s) => s.board).slice(-4);
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
   return (
@@ -229,7 +230,7 @@ export function VideoCall({
           <div className={cn(handwriting.className, 'mt-1 flex flex-col gap-0.5 leading-tight')}>
             {board.map((s, i) => (
               <span
-                key={`${round}-${i}-${s.board}`}
+                key={`${round}-${s.board}`}
                 className={cn('anim-write w-max max-w-full text-[clamp(15px,2.4vw,24px)]', i === board.length - 1 && i > 0 ? 'text-primary-600' : 'text-ink')}
               >
                 {s.board}
