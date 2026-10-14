@@ -31,6 +31,9 @@ export function VideoCall({
   topics,
   onTopic,
   paused = false,
+  initialStep = 0,
+  onStep,
+  studentName = 'Almo',
 }: {
   lesson: Lesson;
   onFinished?: () => void;
@@ -44,8 +47,16 @@ export function VideoCall({
   voice?: (step: number) => Promise<VoiceClip | null>;
   /** Holds the lesson (e.g. while a doubt is answered); resuming replays the current line. */
   paused?: boolean;
+  /** Start from this line (e.g. back from a doubt), and hear which line is playing. */
+  initialStep?: number;
+  onStep?: (step: number) => void;
+  /** The student's name on the picture-in-picture and in the captions. */
+  studentName?: string;
 }) {
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(initialStep);
+  const stepped = useRef(onStep);
+  stepped.current = onStep;
+  useEffect(() => stepped.current?.(step), [step]);
   const [speaking, setSpeaking] = useState(false);
   const stopVoice = useRef<() => void>(() => {});
   const [replay, setReplay] = useState(0); // turning sound on replays the current line, voiced
@@ -269,7 +280,7 @@ export function VideoCall({
           )}
           <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-ink/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
             {studentTalking && <SoundBars />}
-            Almo {muted && '· muted'}
+            {studentName} {muted && '· muted'}
           </span>
         </div>
 
@@ -291,7 +302,7 @@ export function VideoCall({
         )}
         {handUp && (
           <span className="anim-pop absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-white">
-            ✋ Almo raised a hand
+            ✋ {studentName} raised a hand
           </span>
         )}
         {ended && (
@@ -306,7 +317,7 @@ export function VideoCall({
       {/* Captions */}
       <figcaption className="min-h-[3.75rem] border-t border-line px-4 py-2.5 text-sm leading-snug">
         <span className={cn('mr-1.5 font-semibold', current.who === 'mentor' ? 'text-primary-700' : 'text-accent')}>
-          {current.who === 'mentor' ? 'Mentor' : 'Almo'}:
+          {current.who === 'mentor' ? 'Mentor' : studentName}:
         </span>
         <span className="text-ink">{current.text.slice(0, typed)}</span>
         {!doneTyping && <span className="anim-caret ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 bg-ink" />}
