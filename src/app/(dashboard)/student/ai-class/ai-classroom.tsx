@@ -9,14 +9,19 @@ import { VideoCall, type VoiceClip } from '@/components/landing/video-call';
 import { sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
 import { LESSONS, voiceFile, type Lesson } from '@/components/landing/lessons';
 import type { Solution } from '@/lib/ai-lesson';
+import { postDoubtMessage } from '@/lib/doubt-actions';
 
 type Doubt =
   | { state: 'asking'; question: string }
   | { state: 'answered'; question: string; solution: Solution; left: number }
-  | { state: 'failed'; question: string; reason: string };
+  | { state: 'failed'; question: string; reason: string; forward?: Forward };
+
+// An unanswered doubt goes to the batch teacher's doubt chat: on its own with one batch; with
+// several, the student taps which one.
+type Forward = { state: 'choose' } | { state: 'sending' } | { state: 'sent'; batch: { id: string; name: string } } | { state: 'error'; message: string };
 
 const FALLBACK: Record<string, string> = {
-  limit: 'You’ve used today’s 3 AI doubts. Ask your teacher in your batch, or try again tomorrow.',
+  limit: 'You’ve used today’s 3 AI doubts.',
   'off-topic': 'I can only help with study questions. Try asking about the lesson.',
   empty: 'Type your doubt first.',
 };
@@ -26,7 +31,7 @@ const FALLBACK: Record<string, string> = {
  * recorded voices. A typed doubt pauses the class, the teacher answers it step by step (read out in
  * the device voice), and "Back to the lesson" carries on from the same line.
  */
-export function AiClassroom({ batches }: { batches: { id: string; name: string }[] }) {
+export function AiClassroom({ studentId, batches }: { studentId: string; batches: { id: string; name: string }[] }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [run, setRun] = useState(0);
   const [sound, setSound] = useState(true);
@@ -72,6 +77,17 @@ export function AiClassroom({ batches }: { batches: { id: string; name: string }
     };
   }, [doubt, sound]);
 
+  const forward = async (question: string, batch: { id: string; name: string }) => {
+    setDoubt((d) => (d?.state === 'failed' ? { ...d, forward: { state: 'sending' } } : d));
+    const form = new FormData();
+    form.set('batchId', batch.id);
+    form.set('studentId', studentId);
+    form.set('body', `Doubt from the AI class (${lesson?.title}): ${question}`);
+    const res = await postDoubtMessage(undefined, form).catch(() => ({ error: 'Couldn’t send it. Try again.' }));
+    const next: Forward = res.error ? { state: 'error', message: res.error } : { state: 'sent', batch };
+    setDoubt((d) => (d?.state === 'failed' && d.question === question ? { ...d, forward: next } : d));
+  };
+
   const ask = async (e: React.FormEvent) => {
     e.preventDefault();
     const q = question.trim();
@@ -89,7 +105,14 @@ export function AiClassroom({ batches }: { batches: { id: string; name: string }
         setDoubt({ state: 'answered', question: q, solution: data.solution, left: data.left });
         setQuestion('');
       } else {
-        setDoubt({ state: 'failed', question: q, reason: FALLBACK[data.fallback] ?? 'The AI teacher can’t answer right now. Ask your teacher in your batch.' });
+        const reason = FALLBACK[data.fallback] ?? 'The AI teacher can’t answer right now.';
+        // A study doubt the AI couldn't answer goes to the teacher; an off-topic one doesn't.
+        const toTeacher = data.fallback !== 'off-topic' && data.fallback !== 'empty' && batches.length > 0;
+        setDoubt({ state: 'failed', question: q, reason, forward: toTeacher ? { state: 'choose' } : undefined });
+        if (toTeacher) {
+          setQuestion('');
+          if (batches.length === 1) forward(q, batches[0]!);
+        }
       }
     } catch {
       setDoubt({ state: 'failed', question: q, reason: 'No connection. Check your internet and try again.' });
@@ -210,15 +233,31 @@ export function AiClassroom({ batches }: { batches: { id: string; name: string }
               {doubt.state === 'failed' && (
                 <>
                   <p className="text-sm text-ink">{doubt.reason}</p>
-                  {batches.length > 0 && (
-                    <div className="flex flex-wrap gap-2 text-sm">
-                      {batches.map((b) => (
-                        <Link key={b.id} href={`/student/batches/${b.id}`} className="font-medium text-primary-700 hover:underline">
-                          Ask in {b.name} →
-                        </Link>
-                      ))}
+                  {doubt.forward?.state === 'choose' && batches.length > 1 && (
+                    <div className="flex flex-col gap-2">
+                      <p className="text-sm text-ink-muted">Send it to your teacher:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {batches.map((b) => (
+                          <Button key={b.id} size="sm" variant="secondary" onClick={() => forward(doubt.question, b)}>
+                            {b.name}
+                          </Button>
+                        ))}
+                      </div>
                     </div>
                   )}
+                  {(doubt.forward?.state === 'sending' || (doubt.forward?.state === 'choose' && batches.length === 1)) && (
+                    <p className="text-sm text-ink-muted">Sending it to your teacher…</p>
+                  )}
+                  {doubt.forward?.state === 'sent' && (
+                    <p className="rounded-lg bg-success-soft px-3 py-2 text-sm font-medium text-success">
+                      Sent to your teacher in {doubt.forward.batch.name}. The reply will be in{' '}
+                      <Link href={`/student/batches/${doubt.forward.batch.id}`} className="underline">
+                        that batch’s Doubts
+                      </Link>
+                      .
+                    </p>
+                  )}
+                  {doubt.forward?.state === 'error' && <p className="text-sm text-danger">{doubt.forward.message}</p>}
                 </>
               )}
 

@@ -15,7 +15,7 @@ export default async function StudentAiClassPage() {
   return (
     <div>
       <PageHeader title="AI classes" description="Join any time. The AI teacher explains the lesson and answers your doubts." />
-      <AiClassroom batches={memberships.map((m) => m.batch)} />
+      <AiClassroom studentId={session!.user.id} batches={memberships.map((m) => m.batch)} />
     </div>
   );
 }
