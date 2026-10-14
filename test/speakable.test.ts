@@ -8,4 +8,5 @@ test('maths is spoken as words', () => {
   assert.equal(speakable('6CO₂ + 6H₂O → C₆H₁₂O₆'), '6CO₂ plus 6H₂O, which gives C₆H₁₂O₆');
   assert.equal(speakable('That’s 6.022 × 10²³ molecules.'), 'That’s 6.022 times 10 to the power 23 molecules.');
   assert.equal(speakable('Spot on!'), 'Spot on!');
+  assert.equal(speakable('1/3 + 1/6 = 1/2, due 12/10/2026'), '1 over 3 plus 1 over 6 equals 1 over 2, due 12/10/2026');
 });

@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Almo } from '@/components/landing/almo';
 import { VideoCall, type VoiceClip } from '@/components/landing/video-call';
-import { sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
+import { unlockAudio } from '@/components/landing/device-voice';
 import { LESSONS, voiceFile, type Lesson } from '@/components/landing/lessons';
 import type { Solution } from '@/lib/ai-lesson';
 import { postDoubtMessage } from '@/lib/doubt-actions';
@@ -28,8 +28,9 @@ const FALLBACK: Record<string, string> = {
 
 /**
  * The student's AI class: pick a lesson and join; the AI teacher (the cat mentor) teaches it with
- * recorded voices. A typed doubt pauses the class, the teacher answers it step by step (read out in
- * the device voice), and "Back to the lesson" carries on from the same line.
+ * recorded voices. A typed doubt pauses the class; the teacher then answers it live in the same
+ * video (says each step in the device voice, writes it on the whiteboard) and the class carries on
+ * from the line it stopped at.
  */
 export function AiClassroom({ studentId, batches }: { studentId: string; batches: { id: string; name: string }[] }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
@@ -38,8 +39,8 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
   const [done, setDone] = useState(false);
   const [doubt, setDoubt] = useState<Doubt | null>(null);
   const [question, setQuestion] = useState('');
-  const [speaking, setSpeaking] = useState(false);
-  const stopSpeech = useRef<() => void>(() => {});
+  const [explaining, setExplaining] = useState(0); // >0: the answer is playing in the video (a replay bumps it)
+  const at = useRef(0); // the lesson line to come back to after a doubt
 
   const voice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
@@ -49,6 +50,32 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
     [lesson],
   );
 
+  // The answer as a little lesson for the video: the student's question, then the teacher's steps.
+  const answer = useMemo<Lesson | null>(() => {
+    if (doubt?.state !== 'answered') return null;
+    const { solution } = doubt;
+    return {
+      key: 'doubt',
+      chip: 'Doubt',
+      subject: solution.subject,
+      title: `Your doubt: ${solution.title}`,
+      steps: [
+        { who: 'student', text: doubt.question },
+        ...solution.steps.map((s) => ({ who: 'mentor' as const, text: s.say, board: s.board || undefined })),
+        { who: 'mentor', text: `So, ${solution.answer}`, aha: true },
+      ],
+    };
+  }, [doubt]);
+
+  // The answer has no recordings: the teacher's lines use the device voice; the question is shown, not said.
+  const answerVoice = useCallback(
+    (i: number): Promise<VoiceClip | null> => {
+      const s = answer?.steps[i];
+      return Promise.resolve(s && s.who === 'mentor' ? { text: s.text, who: 'mentor' } : null);
+    },
+    [answer],
+  );
+
   const join = (l: Lesson) => {
     unlockAudio(); // inside the tap, so the class can speak
     setLesson(l);
@@ -56,26 +83,15 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
     setSound(true);
     setDone(false);
     setDoubt(null);
+    setExplaining(0);
+    at.current = 0;
   };
 
   const leave = () => {
-    stopSpeech.current();
     setLesson(null);
     setDoubt(null);
+    setExplaining(0);
   };
-
-  // The teacher reads the answer aloud (device voice: the free tier can't record a voice per doubt).
-  useEffect(() => {
-    if (doubt?.state !== 'answered' || !sound) return;
-    const said = sayOnDevice([...doubt.solution.steps, `So, ${doubt.solution.answer}`].join(' '), 'mentor');
-    stopSpeech.current = said.stop;
-    setSpeaking(true);
-    said.done.then(() => setSpeaking(false));
-    return () => {
-      said.stop();
-      setSpeaking(false);
-    };
-  }, [doubt, sound]);
 
   const forward = async (question: string, batch: { id: string; name: string }) => {
     setDoubt((d) => (d?.state === 'failed' ? { ...d, forward: { state: 'sending' } } : d));
@@ -92,7 +108,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
     e.preventDefault();
     const q = question.trim();
     if (!lesson || q.length < 3 || doubt?.state === 'asking') return;
-    if (sound) unlockAudio(); // inside the tap, so the answer can be read aloud
+    if (sound) unlockAudio(); // inside the tap, so the answer can be spoken
     setDoubt({ state: 'asking', question: q });
     try {
       const res = await fetch('/api/lesson', {
@@ -103,6 +119,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
       const data = await res.json();
       if (data.solution) {
         setDoubt({ state: 'answered', question: q, solution: data.solution, left: data.left });
+        setExplaining((n) => n + 1);
         setQuestion('');
       } else {
         const reason = FALLBACK[data.fallback] ?? 'The AI teacher can’t answer right now.';
@@ -120,7 +137,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
   };
 
   const backToLesson = () => {
-    stopSpeech.current();
+    setExplaining(0);
     setDoubt(null);
   };
 
@@ -151,15 +168,29 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
     <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
       <div className="flex flex-col gap-3">
         <div className="relative">
-          <VideoCall
-            key={`${lesson.key}-${run}`}
-            lesson={lesson}
-            sound={sound}
-            onSoundChange={setSound}
-            voice={voice}
-            paused={!!doubt}
-            onFinished={() => setDone(true)}
-          />
+          {answer && explaining > 0 ? (
+            <VideoCall
+              key={`doubt-${explaining}`}
+              lesson={answer}
+              studentName="You"
+              sound={sound}
+              onSoundChange={setSound}
+              voice={answerVoice}
+              onFinished={() => setExplaining(0)}
+            />
+          ) : (
+            <VideoCall
+              key={`${lesson.key}-${run}`}
+              lesson={lesson}
+              initialStep={at.current}
+              onStep={(s) => (at.current = s)}
+              sound={sound}
+              onSoundChange={setSound}
+              voice={voice}
+              paused={doubt?.state === 'asking'}
+              onFinished={() => setDone(true)}
+            />
+          )}
           {done && (
             <div className="anim-rise absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl bg-white/95 p-6 text-center">
               <p className="text-2xl">⭐</p>
@@ -182,7 +213,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
         <CardContent className="flex flex-col gap-4 pt-5">
           <div>
             <p className="font-semibold text-ink">Ask the AI teacher a doubt</p>
-            <p className="text-sm text-ink-muted">The class pauses while the teacher answers. 3 doubts a day.</p>
+            <p className="text-sm text-ink-muted">The teacher answers it live in the class, then carries on. 3 doubts a day.</p>
           </div>
 
           <form onSubmit={ask} className="flex flex-col gap-2">
@@ -205,7 +236,6 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
                 <Almo
                   view="head"
                   mood={doubt.state === 'answered' ? 'yay' : 'hmm'}
-                  talking={speaking}
                   className="h-12 w-12 flex-none"
                 />
                 <div className="min-w-0">
@@ -220,7 +250,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
                 <>
                   <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-ink">
                     {doubt.solution.steps.map((s, i) => (
-                      <li key={i}>{s}</li>
+                      <li key={i}>{s.say}</li>
                     ))}
                   </ol>
                   <p className="rounded-lg bg-primary-50 px-3 py-2 text-sm font-medium text-primary-700">{doubt.solution.answer}</p>
@@ -262,9 +292,16 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               )}
 
               {doubt.state !== 'asking' && (
-                <Button variant="secondary" className="self-start" onClick={backToLesson}>
-                  Back to the lesson
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {doubt.state === 'answered' && explaining === 0 && (
+                    <Button variant="secondary" onClick={() => setExplaining((n) => n + 1)}>
+                      Watch the answer again
+                    </Button>
+                  )}
+                  <Button variant={explaining > 0 ? 'secondary' : 'ghost'} onClick={backToLesson}>
+                    {explaining > 0 ? 'Back to the lesson' : 'Close'}
+                  </Button>
+                </div>
               )}
             </div>
           )}

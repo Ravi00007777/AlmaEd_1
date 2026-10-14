@@ -16,6 +16,8 @@ const SAY: [RegExp, string | ((match: string) => string)][] = [
   [/θ/g, 'theta'],
   [/Δ/g, 'delta '],
   [/(\d)\s*%/g, '$1 percent'],
+  // A fraction (not a date like 12/10/2026): device voices read 1/3 as "January 3rd" or "1 slash 3".
+  [/(?<![\d/])(\d{1,3})\/(\d{1,3})(?![\d/])/g, '$1 over $2'],
 ];
 
 /** The caption as it should be spoken. */

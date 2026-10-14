@@ -1,5 +1,5 @@
 // Student AI class: a short worked solution for a typed doubt, written by Google's Gemini API (free
-// tier), shown on the whiteboard card and read aloud by the AI teacher. The class itself keeps to
+// tier), which the AI teacher then teaches in the class video: says each step, writes it on the board. The class itself keeps to
 // its built-in lessons with recorded voices. Free-tier content may be used by Google to improve
 // its products, which the page says under the doubt box.
 import { z } from 'zod';
@@ -12,8 +12,11 @@ const THINKING = process.env.GEMINI_THINKING || 'low';
 const SYSTEM = `You are an IIT-graduate mentor at AlmaEd, an Indian coaching institute, answering a student's doubt
 (school, JEE or NEET level) with a short worked solution.
 
-Write 2 to 6 steps, each one short sentence or a working line, at most 160 characters. Plain text: no markdown,
-no LaTeX; use symbols like ², √, ×, ÷, →, π, θ, Δ. Then the final answer in at most 120 characters.
+Teach it like a friendly teacher in a live class, in simple words for a school student.
+Write 2 to 6 steps. Each step has "say": what you say aloud, one or two short sentences, at most 160 characters;
+and "board": what you write on the whiteboard for it, at most 28 characters (a formula, a working line or a
+few key words; empty if nothing). Plain text: no markdown, no LaTeX; use symbols like ², √, ×, ÷, →, π, θ, Δ.
+Then the final answer in at most 120 characters.
 For a concept question, the steps explain the idea and the answer sums it up in one line.
 Be correct: check every number, formula and unit.
 Only academic topics. If the text is not a study question, or is unsafe or inappropriate for a student,
@@ -25,7 +28,10 @@ const SCHEMA = {
     off_topic: { type: 'boolean' },
     subject: { type: 'string', description: 'One word, e.g. Physics, Maths, Chemistry, Biology' },
     title: { type: 'string', description: 'The topic, at most 40 characters' },
-    steps: { type: 'array', items: { type: 'string' } },
+    steps: {
+      type: 'array',
+      items: { type: 'object', properties: { say: { type: 'string' }, board: { type: 'string' } }, required: ['say', 'board'] },
+    },
     answer: { type: 'string' },
   },
   required: ['off_topic', 'subject', 'title', 'steps', 'answer'],
@@ -35,11 +41,12 @@ const Reply = z.object({
   off_topic: z.boolean(),
   subject: z.string(),
   title: z.string(),
-  steps: z.array(z.string()),
+  steps: z.array(z.object({ say: z.string(), board: z.string() })),
   answer: z.string(),
 });
 
-export type Solution = { subject: string; title: string; steps: string[]; answer: string };
+export type SolutionStep = { say: string; board: string };
+export type Solution = { subject: string; title: string; steps: SolutionStep[]; answer: string };
 
 /** Shortens at a word boundary with "…", so a long line never ends mid-word. */
 export function clip(text: string, max: number) {
@@ -54,7 +61,10 @@ export function clip(text: string, max: number) {
 export function toSolution(raw: unknown): Solution | null {
   const parsed = Reply.safeParse(raw);
   if (!parsed.success || parsed.data.off_topic) return null;
-  const steps = parsed.data.steps.map((s) => clip(s, 200)).filter(Boolean).slice(0, 8);
+  const steps = parsed.data.steps
+    .map((s) => ({ say: clip(s.say, 200), board: clip(s.board, 32) }))
+    .filter((s) => s.say)
+    .slice(0, 8);
   const answer = clip(parsed.data.answer, 160);
   if (steps.length < 1 || !answer) return null;
   return {
