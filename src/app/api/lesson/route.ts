@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { writeSolution } from '@/lib/ai-lesson';
+import { spokenLines, writeSolution } from '@/lib/ai-lesson';
 
 // Google's free tier allows only a few answers a day for the whole app, so each student gets 3.
 const PER_DAY = 3;
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     if (!solution) return NextResponse.json({ fallback: 'off-topic' });
 
     await prisma.aiLessonUse.create({ data: { visitor } });
-    return NextResponse.json({ solution, left: PER_DAY - used - 1 });
+    return NextResponse.json({ solution, lines: spokenLines(solution, session.user.id), left: PER_DAY - used - 1 });
   } catch (err) {
     console.error('[lesson] AI solution failed:', err instanceof Error ? err.message : err);
     return NextResponse.json({ fallback: 'error' });

@@ -13,12 +13,15 @@ import { postDoubtMessage } from '@/lib/doubt-actions';
 
 type Doubt =
   | { state: 'asking'; question: string }
-  | { state: 'answered'; question: string; solution: Solution; left: number }
+  | { state: 'answered'; question: string; solution: Solution; lines: Line[]; left: number }
   | { state: 'failed'; question: string; reason: string; forward?: Forward };
 
 // An unanswered doubt goes to the batch teacher's doubt chat: on its own with one batch; with
 // several, the student taps which one.
 type Forward = { state: 'choose' } | { state: 'sending' } | { state: 'sent'; batch: { id: string; name: string } } | { state: 'error'; message: string };
+
+// A line the teacher says, with the token /api/lesson/voice needs to speak it.
+type Line = { text: string; token: string };
 
 const FALLBACK: Record<string, string> = {
   limit: 'You’ve used today’s 3 AI doubts.',
@@ -29,7 +32,7 @@ const FALLBACK: Record<string, string> = {
 /**
  * The student's AI class: pick a lesson and join; the AI teacher (the cat mentor) teaches it with
  * recorded voices. A typed doubt pauses the class; the teacher then answers it live in the same
- * video (says each step in the device voice, writes it on the whiteboard) and the class carries on
+ * video (says each step in the human voice, writes it on the whiteboard) and the class carries on
  * from the line it stopped at.
  */
 export function AiClassroom({ studentId, batches }: { studentId: string; batches: { id: string; name: string }[] }) {
@@ -61,19 +64,31 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
       title: `Your doubt: ${solution.title}`,
       steps: [
         { who: 'student', text: doubt.question },
-        ...solution.steps.map((s) => ({ who: 'mentor' as const, text: s.say, board: s.board || undefined })),
-        { who: 'mentor', text: `So, ${solution.answer}`, aha: true },
+        ...doubt.lines.map((l, i) => ({ who: 'mentor' as const, text: l.text, board: solution.steps[i]?.board || undefined, aha: i === doubt.lines.length - 1 })),
       ],
     };
   }, [doubt]);
 
-  // The answer has no recordings: the teacher's lines use the device voice; the question is shown, not said.
+  // The teacher's lines are spoken in the human voice, made on demand (all lines at once, as the video
+  // asks for them up front); a line whose voice fails uses the device voice. The question is shown, not said.
+  const clips = useRef(new Map<string, Promise<VoiceClip | null>>()); // by line token, so a replay reuses them
   const answerVoice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
-      const s = answer?.steps[i];
-      return Promise.resolve(s && s.who === 'mentor' ? { text: s.text, who: 'mentor' } : null);
+      const line = doubt?.state === 'answered' ? doubt.lines[i - 1] : undefined;
+      if (!line) return Promise.resolve(null);
+      if (!clips.current.has(line.token)) {
+        const device: VoiceClip = { text: line.text, who: 'mentor' };
+        clips.current.set(
+          line.token,
+          fetch('/api/lesson/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(line) })
+            .then((r) => (r.ok ? r.blob() : null))
+            .then((b) => (b ? { ...device, url: URL.createObjectURL(b) } : device))
+            .catch(() => device),
+        );
+      }
+      return clips.current.get(line.token)!;
     },
-    [answer],
+    [doubt],
   );
 
   const join = (l: Lesson) => {
@@ -118,7 +133,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
       });
       const data = await res.json();
       if (data.solution) {
-        setDoubt({ state: 'answered', question: q, solution: data.solution, left: data.left });
+        setDoubt({ state: 'answered', question: q, solution: data.solution, lines: data.lines, left: data.left });
         setExplaining((n) => n + 1);
         setQuestion('');
       } else {

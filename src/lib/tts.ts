@@ -1,8 +1,8 @@
 // Voices for the home page's cartoon class, from Google's Gemini text-to-speech (free tier).
 // The text is read word for word, so the speaking style goes in a separate speech_metadata
 // annotation (Gemini's interactions API): written into the text, it would be read out loud.
-// Used by scripts/voice-lessons.ts to record the built-in lessons (the free tier allows only 3 lines
-// a minute and 10 a day, too few to voice AI lessons live; those use the device's voice).
+// Used by scripts/voice-lessons.ts to record the built-in lessons, and live by /api/lesson/voice for
+// the AI class's doubt answers (that needs a paid key: the free tier allows 10 lines a day).
 import { speakable } from './speakable';
 
 const MODEL = process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts';

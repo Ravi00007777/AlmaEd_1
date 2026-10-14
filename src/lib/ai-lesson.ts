@@ -2,6 +2,7 @@
 // tier), which the AI teacher then teaches in the class video: says each step, writes it on the board. The class itself keeps to
 // its built-in lessons with recorded voices. Free-tier content may be used by Google to improve
 // its products, which the page says under the doubt box.
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
 // Flash-lite at low thinking answers in a second or two (gemini-3.8-flash took 12-30 s); the low
@@ -96,4 +97,23 @@ export async function writeSolution(question: string, apiKey: string): Promise<S
   } catch {
     return null;
   }
+}
+
+/**
+ * What the AI teacher says for a solution, line by line: the steps, then the answer. Each line
+ * carries a token, so /api/lesson/voice speaks only lines this student was actually given (the
+ * voice costs money per line) and not any text someone sends it.
+ */
+export function spokenLines(solution: Solution, studentId: string) {
+  return [...solution.steps.map((s) => s.say), `So, ${solution.answer}`].map((text) => ({ text, token: voiceToken(text, studentId) }));
+}
+
+export function voiceToken(text: string, studentId: string) {
+  return createHmac('sha256', process.env.NEXTAUTH_SECRET ?? '').update(`voice|${studentId}|${text}`).digest('hex');
+}
+
+export function validVoiceToken(text: string, studentId: string, token: string) {
+  const want = Buffer.from(voiceToken(text, studentId), 'hex');
+  const got = Buffer.from(token, 'hex');
+  return got.length === want.length && timingSafeEqual(got, want);
 }
