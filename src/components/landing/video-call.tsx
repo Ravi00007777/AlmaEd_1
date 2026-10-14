@@ -30,6 +30,7 @@ export function VideoCall({
   voice,
   topics,
   onTopic,
+  paused = false,
 }: {
   lesson: Lesson;
   onFinished?: () => void;
@@ -41,6 +42,8 @@ export function VideoCall({
   onTopic?: (key: string) => void;
   /** A step's voice, or null for a silent step. */
   voice?: (step: number) => Promise<VoiceClip | null>;
+  /** Holds the lesson (e.g. while a doubt is answered); resuming replays the current line. */
+  paused?: boolean;
 }) {
   const [step, setStep] = useState(0);
   const [speaking, setSpeaking] = useState(false);
@@ -68,7 +71,7 @@ export function VideoCall({
   // A step moves on only once its caption is fully typed AND its voice has finished: timers can
   // run slow (a busy or background tab), and nothing may be cut off.
   useEffect(() => {
-    if (ended) return;
+    if (ended || paused) return;
     const text = lesson.steps[step]!.text;
     setTyped(0);
     let i = 0;
@@ -130,7 +133,7 @@ export function VideoCall({
       stopVoice.current = () => {};
       setSpeaking(false);
     };
-  }, [step, lesson, ended, round, replay]);
+  }, [step, lesson, ended, round, replay, paused]);
 
   // With sound on, download the whole lesson's clips straight away, so no line waits for one.
   useEffect(() => {
