@@ -1,30 +1,31 @@
-import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { writeSolution } from '@/lib/ai-lesson';
 
+// Google's free tier allows only a few answers a day for the whole app, so each student gets 3.
 const PER_DAY = 3;
 
-// Home page: an AI-written solution for a typed doubt, 3 per visitor per day. Any problem (no key,
-// over the limit, Gemini down, an off-topic doubt) answers { fallback } and the page says why.
+// Student AI class: the AI teacher's worked solution for a typed doubt. Any problem (no key, over
+// the limit, Gemini down, an off-topic doubt) answers { fallback } and the page says why.
 export async function POST(request: Request) {
+  const session = await auth();
+  if (session?.user.role !== 'STUDENT') return NextResponse.json({ fallback: 'unavailable' }, { status: 401 });
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return NextResponse.json({ fallback: 'unavailable' });
 
   const body = await request.json().catch(() => null);
-  const question = typeof body?.question === 'string' ? body.question.trim().slice(0, 160) : '';
+  const question = typeof body?.question === 'string' ? body.question.trim().slice(0, 300) : '';
+  const topic = typeof body?.topic === 'string' ? body.topic.trim().slice(0, 60) : '';
   if (question.length < 3) return NextResponse.json({ fallback: 'empty' }, { status: 400 });
 
-  // The visitor, as a hash of their IP address (never stored as is).
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
-  const visitor = createHash('sha256').update(`${ip}|${process.env.NEXTAUTH_SECRET ?? ''}`).digest('hex');
-
+  const visitor = `student:${session.user.id}`;
   try {
     const since = new Date(Date.now() - 24 * 3600e3);
     const used = await prisma.aiLessonUse.count({ where: { visitor, createdAt: { gt: since } } });
     if (used >= PER_DAY) return NextResponse.json({ fallback: 'limit' });
 
-    const solution = await writeSolution(question, apiKey);
+    const solution = await writeSolution(topic ? `${question} (asked during a class on ${topic})` : question, apiKey);
     if (!solution) return NextResponse.json({ fallback: 'off-topic' });
 
     await prisma.aiLessonUse.create({ data: { visitor } });

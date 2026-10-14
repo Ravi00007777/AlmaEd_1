@@ -14,6 +14,7 @@ import {
   BookOpenIcon,
   CreditCardIcon,
   CalendarIcon,
+  VideoIcon,
   MenuIcon,
   XIcon,
   type IconComponent,
@@ -40,6 +41,7 @@ const navByRole: Record<Role, NavItem[]> = {
   ],
   STUDENT: [
     { href: '/student', label: 'My classes', icon: BookOpenIcon },
+    { href: '/student/ai-class', label: 'AI classes', icon: VideoIcon },
     { href: '/student/payments', label: 'Fees', icon: CreditCardIcon },
     { href: '/student/profile', label: 'Profile', icon: UsersIcon },
   ],

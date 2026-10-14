@@ -1,7 +1,7 @@
-// Home page: a short worked solution for a typed doubt, written by Google's Gemini API (free
-// tier) and shown as a simple card under the doubt box. The cartoon class keeps to its built-in
-// lessons with recorded voices. Free-tier content may be used by Google to improve its products,
-// which the page says under the doubt box.
+// Student AI class: a short worked solution for a typed doubt, written by Google's Gemini API (free
+// tier), shown on the whiteboard card and read aloud by the AI teacher. The class itself keeps to
+// its built-in lessons with recorded voices. Free-tier content may be used by Google to improve
+// its products, which the page says under the doubt box.
 import { z } from 'zod';
 
 // Flash-lite at low thinking answers in a second or two (gemini-3.8-flash took 12-30 s); the low
