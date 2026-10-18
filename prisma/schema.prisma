@@ -80,6 +80,8 @@ model User {
   waAsStudent       WaMessage[]      @relation("WaStudent")
   waConvAsTeacher   WaConversation[] @relation("WaConvTeacher")
   waConvAsStudent   WaConversation[] @relation("WaConvStudent")
+  stream            TeacherStream?
+  recordings        ClassRecording[]
 
   @@index([role])
 }
@@ -153,6 +155,7 @@ model Class {
   // This class's own Google Meet link (from the sheet or typed by admin); null uses the batch's.
   meetLink    String?
   createdAt   DateTime    @default(now())
+  recording   ClassRecording?
 
   @@unique([slotId, scheduledAt])
   @@index([batchId, scheduledAt])
@@ -410,4 +413,43 @@ model DemoClass {
   createdAt     DateTime    @default(now())
 
   @@index([scheduledAt])
+}
+
+// Class recordings on the AlmaEd YouTube channel (lib/recordings.ts). Each teacher has one reusable
+// YouTube stream that OBS sends to; the stream key itself is never stored, YouTube is asked for it.
+model TeacherStream {
+  teacherId String   @id
+  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  streamId  String
+  createdAt DateTime @default(now())
+}
+
+enum RecordingStatus {
+  CREATED // broadcast made, nobody has streamed yet
+  LIVE
+  RECORDED
+  MISSING // nobody streamed by 30 minutes after the end
+  PRIVACY_WARNING // YouTube says the video is Public
+}
+
+// One per class (the unlisted YouTube broadcast; its id is the video id), or a teacher's test
+// stream (classId null, isTest). videoId is null only for a moment while a start is in flight.
+model ClassRecording {
+  id                 String          @id @default(cuid())
+  classId            String?         @unique
+  class              Class?          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  teacherId          String
+  teacher            User            @relation(fields: [teacherId], references: [id])
+  videoId            String?
+  title              String
+  scheduledAt        DateTime
+  endsAt             DateTime
+  status             RecordingStatus @default(CREATED)
+  consentConfirmedAt DateTime?
+  isTest             Boolean         @default(false)
+  checkedAt          DateTime?
+  createdAt          DateTime        @default(now())
+
+  @@index([status, endsAt])
+  @@index([teacherId, isTest])
 }

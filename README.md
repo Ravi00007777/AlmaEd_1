@@ -35,6 +35,49 @@ See `.env.example` for the full list. Key ones:
 
 Before deploying, create a public Supabase Storage bucket named `resources` (matches `RESOURCES_BUCKET` in `src/lib/supabase.ts`) — uploads will fail until it exists.
 
+## Class recordings (YouTube Live)
+
+Every class is streamed from the teacher's OBS Studio to the AlmaEd YouTube channel as an **unlisted** live broadcast; YouTube keeps it as a video when OBS stops. Google Meet's own recorder needs a paid Workspace plan, and Meet can't be embedded in another site, so the teacher's Classes page opens Meet in a new tab and OBS records the screen.
+
+Flow: teacher → **Classes** → ticks "I have told the student/parent…" → **Start class and recording** (Meet opens; the site makes the broadcast, bound to the teacher's own reusable stream) → **Start Streaming** in OBS. YouTube goes live and ends by itself. Admin → **Recordings** lists every class's status; teacher, students and admin play it inside the site. `/api/cron/check-recordings` (every 15 minutes, `.github/workflows/cron.yml`) marks classes nobody streamed as Missing and flags Public videos, posting to `ALERT_WEBHOOK_URL` if set.
+
+### One-time setup (by hand)
+
+1. Make a separate AlmaEd YouTube channel, verify it by phone, and click **Create → Go live** once: YouTube enables live streaming 24 hours later.
+2. In the Google Cloud project of `GOOGLE_CLIENT_ID`: enable **YouTube Data API v3**, add the scope `https://www.googleapis.com/auth/youtube` to the OAuth consent screen, add the redirect URI `<site>/api/admin/youtube/callback` to the web client, and keep the app **In production** (in Testing the token expires after 7 days).
+3. Run `prisma/sql/2026-10-18-class-recordings.sql` in Supabase.
+4. In Vercel set `YT_MADE_FOR_KIDS` (`true` or `false`; recording refuses to run without it) and optionally `ALERT_WEBHOOK_URL`; `GOOGLE_TOKEN_KEY` must already be set. Redeploy.
+5. Admin → Recordings → **Connect**, and pick the AlmaEd channel; the page then shows the channel's name. The token is stored encrypted, never shown.
+
+### Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google OAuth web client (shared with sign-in) |
+| `GOOGLE_TOKEN_KEY` | Encrypts the channel's refresh token in the database |
+| `YT_MADE_FOR_KIDS` | `true`/`false`, required, no default |
+| `CRON_SECRET` | `Authorization: Bearer` for `/api/cron/*` |
+| `ALERT_WEBHOOK_URL` | Optional Slack/Discord webhook for missing or public recordings |
+| `CLASS_TIMEZONE` | Date in YouTube titles, default `Asia/Kolkata` |
+
+### OBS guide (each teacher, once)
+
+Teacher → Classes → **My OBS setup** → *Show my OBS settings*. In OBS: Settings → Stream → Service "Custom", paste Server and Stream key. Output → Streaming: x264, CBR, 2500 Kbps, keyframe interval 2 s. Output → Recording: also record locally as a backup. Video: 1280×720. Sources: Display Capture, microphone and desktop audio. Never share the key (admin can **Rotate key** if it leaks); use an alias name in Meet. **Test my setup** makes a 15-minute unlisted test broadcast.
+
+### Limits
+
+- YouTube API quota: 10,000 units a day. YouTube's quota calculator lists 1 unit for each call used here, so a class start costs about 3; quota errors are shown as such, never swallowed.
+- Vercel Hobby crons run only daily, so GitHub Actions calls the check every 15 minutes (any free pinger such as cron-job.org works too, with the `Authorization` header).
+- Titles are `AlmaED <class id> <date>`: no names, emails or phone numbers ever go to YouTube.
+
+### Manual end-to-end check
+
+1. Teacher: Test my setup, stream from OBS for 2 minutes, stop. The video appears in the test player.
+2. Start a real (test-batch) class, stream 2 minutes, stop. In YouTube Studio the video is **Unlisted**.
+3. It plays on the teacher's Classes page, in Admin → Recordings (Play), and on the student's batch page.
+4. A class started but never streamed shows Missing 30 minutes after its end (or press Check now).
+5. Admin → Recordings → Rotate key: the old key stops working in OBS, the new one from the teacher's page works.
+
 ## Common commands
 
 ```bash

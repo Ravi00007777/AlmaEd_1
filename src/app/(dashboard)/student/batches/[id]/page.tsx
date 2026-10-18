@@ -12,7 +12,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ClassRow } from '@/components/class-row';
 import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, CalendarIcon, ChevronLeftIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
-import { startOfTodayIst } from '@/lib/ist';
+import { formatIstDayLabel, formatIstTime, startOfTodayIst } from '@/lib/ist';
+import { ClassPlayer } from '@/components/class-player';
 
 export default async function StudentBatchPage({ params }: { params: { id: string } }) {
   const session = await auth();
@@ -36,6 +37,13 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
 
   const resources = await attachResourceDueDates(batch.resources);
   const doubtMessages = await getDoubtThread(batch.id, studentId);
+  // Recorded classes of this batch, newest first (the player itself checks access again).
+  const recordings = await prisma.classRecording.findMany({
+    where: { class: { batchId: batch.id }, status: { in: ['RECORDED', 'LIVE'] } },
+    select: { classId: true, scheduledAt: true, class: { select: { topic: true } } },
+    orderBy: { scheduledAt: 'desc' },
+    take: 20,
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -96,6 +104,29 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
           )}
         </CardContent>
       </Card>
+
+      {recordings.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Recordings</CardTitle>
+            <CardDescription>Watch your earlier classes again. Only you, your teacher and admin can see them.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y divide-line">
+              {recordings.map((r) => (
+                <li key={r.classId} className="flex flex-col gap-2 py-3 text-sm">
+                  <span className="flex flex-wrap items-baseline gap-2">
+                    <span className="font-medium text-ink">{formatIstDayLabel(r.scheduledAt)}</span>
+                    <span className="text-ink-subtle">{formatIstTime(r.scheduledAt)} IST</span>
+                    {r.class?.topic && <span className="text-ink-muted">{r.class.topic}</span>}
+                  </span>
+                  <ClassPlayer classId={r.classId!} />
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
