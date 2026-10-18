@@ -62,7 +62,7 @@ Flow: teacher → **Classes** → ticks "I have told the student/parent…" → 
 
 ### OBS guide (each teacher, once)
 
-Teacher → Classes → **My OBS setup** → *Show my OBS settings*. In OBS: Settings → Stream → Service "Custom", paste Server and Stream key. Output → Streaming: x264, CBR, 2500 Kbps, keyframe interval 2 s. Output → Recording: also record locally as a backup. Video: 1280×720. Sources: Display Capture, microphone and desktop audio. Never share the key (admin can **Rotate key** if it leaks); use an alias name in Meet. **Test my setup** makes a 15-minute unlisted test broadcast.
+Teacher → Classes → **My OBS setup** → *Show my OBS settings*. In OBS: Settings → Stream → Service "Custom", paste Server and Stream key. Output → Streaming: x264, CBR, 2500 Kbps, keyframe interval 2 s. Video: 1280×720. Sources: Display Capture, microphone and desktop audio. Only stream, never record in OBS: the video is kept on YouTube, so nothing is stored on the teacher's computer. Never share the key (admin can **Rotate key** if it leaks); use an alias name in Meet. **Test my setup** makes a 15-minute unlisted test broadcast.
 
 ### Limits
 

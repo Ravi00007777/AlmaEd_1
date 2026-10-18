@@ -79,10 +79,10 @@ export function ObsSetup() {
         <li>Install OBS Studio (free) from obsproject.com.</li>
         <li>Settings → Stream: Service “Custom”, paste the Server and the Stream key.</li>
         <li>Settings → Output → Streaming: encoder x264, rate control CBR, bitrate 2500 Kbps, keyframe interval 2 s.</li>
-        <li>Settings → Output → Recording: also record to your computer, as a backup.</li>
         <li>Settings → Video: 1280×720.</li>
         <li>Add a Display Capture source, plus your microphone and desktop audio (so the student’s voice is recorded too).</li>
         <li>For each class: tap “Start class and recording” below, then Start Streaming in OBS. Stop Streaming when the class ends.</li>
+        <li>Use only Start Streaming, never Start Recording: YouTube keeps the video, so nothing is saved on your computer.</li>
       </ol>
 
       <div className="flex flex-col gap-2">
