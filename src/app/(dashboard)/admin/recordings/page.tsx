@@ -1,0 +1,241 @@
+import type { Prisma } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
+import { yt, youtubeChannel, youtubeConfigured } from '@/lib/recordings';
+import { checkRecording, retryRecording, rotateTeacherStream } from './actions';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { Input, Select } from '@/components/form';
+import { ConfirmAction } from '@/components/confirm-action';
+import { ClassPlayer, RecordingChip } from '@/components/class-player';
+import { ExternalLinkIcon, VideoIcon } from '@/components/ui/icons';
+import { formatIst } from '@/lib/ist';
+
+const STATUSES = ['CREATED', 'LIVE', 'RECORDED', 'MISSING', 'PRIVACY_WARNING'] as const;
+type Search = { status?: string; from?: string; to?: string; teacher?: string; youtube?: string; msg?: string };
+
+const dateParam = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : undefined);
+
+export default async function AdminRecordingsPage({ searchParams }: { searchParams: Search }) {
+  const status = STATUSES.find((s) => s === searchParams.status);
+  const from = dateParam(searchParams.from);
+  const to = dateParam(searchParams.to);
+  const where: Prisma.ClassRecordingWhereInput = {
+    ...(status && { status }),
+    ...(searchParams.teacher && { teacherId: searchParams.teacher.slice(0, 40) }),
+    ...((from || to) && {
+      scheduledAt: { ...(from && { gte: new Date(`${from}T00:00:00+05:30`) }), ...(to && { lt: new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 864e5) }) },
+    }),
+  };
+
+  const channel = await youtubeChannel();
+  // The cheapest call (1 quota unit) tells whether the saved connection still works.
+  const tokenWorks = channel ? await yt().channelTitle().then(() => true, () => false) : false;
+
+  const [recordings, teachers, streams] = await Promise.all([
+    prisma.classRecording.findMany({
+      where,
+      include: {
+        teacher: { select: { name: true } },
+        class: { select: { id: true, topic: true, batch: { select: { name: true, students: { select: { student: { select: { name: true } } } } } } } },
+      },
+      orderBy: { scheduledAt: 'desc' },
+      take: 200,
+    }),
+    prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    prisma.teacherStream.findMany({ include: { teacher: { select: { name: true } } }, orderBy: { createdAt: 'asc' } }),
+  ]);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Recordings" description="Every class is streamed from the teacher’s OBS to the AlmaEd YouTube channel as an unlisted video." />
+
+      {searchParams.msg && <p className="rounded-md border border-line bg-surface-muted px-3 py-2 text-sm text-ink">{searchParams.msg.slice(0, 300)}</p>}
+
+      <Card>
+        <CardHeader className="sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <div className="flex flex-col gap-1">
+            <CardTitle>YouTube connection</CardTitle>
+            <CardDescription>
+              {channel ? (
+                <>
+                  Connected to <span className="font-medium text-ink">{channel}</span>
+                </>
+              ) : (
+                'Not connected. Connect the AlmaEd channel (not a personal one) once.'
+              )}
+            </CardDescription>
+          </div>
+          {youtubeConfigured() ? (
+            <a href="/api/admin/youtube/connect" className={buttonVariants({ size: 'sm', variant: channel ? 'secondary' : 'primary', className: 'mt-2 flex-none self-start sm:mt-0' })}>
+              {channel ? 'Reconnect' : 'Connect'}
+            </a>
+          ) : (
+            <p className="text-sm text-ink-subtle">Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_TOKEN_KEY first.</p>
+          )}
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 text-sm">
+          {channel && !tokenWorks && (
+            <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 font-medium text-danger">
+              The YouTube connection no longer works, so classes can’t be recorded. Click Reconnect.
+            </p>
+          )}
+          {searchParams.youtube === 'failed' && <p className="text-danger">Connecting failed. Try again, and allow YouTube access.</p>}
+          <p className="text-ink-subtle">
+            Recordings are always Unlisted: only people with the link can watch, and the site only shows it to the class’s teacher, its students
+            and admin. “Made for kids” is set by the YT_MADE_FOR_KIDS setting in Vercel (now: {process.env.YT_MADE_FOR_KIDS ?? 'not set, so recording is off'}).
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Class recordings</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <form className="flex flex-wrap items-end gap-3 text-sm">
+            <label className="flex flex-col gap-1">
+              Status
+              <Select name="status" defaultValue={status ?? ''}>
+                <option value="">All</option>
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s.toLowerCase().replace('_', ' ')}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className="flex flex-col gap-1">
+              From
+              <Input type="date" name="from" defaultValue={from} />
+            </label>
+            <label className="flex flex-col gap-1">
+              To
+              <Input type="date" name="to" defaultValue={to} />
+            </label>
+            <label className="flex flex-col gap-1">
+              Teacher
+              <Select name="teacher" defaultValue={searchParams.teacher ?? ''}>
+                <option value="">All</option>
+                {teachers.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+              Filter
+            </button>
+          </form>
+
+          {recordings.length === 0 ? (
+            <EmptyState icon={<VideoIcon className="h-8 w-8" />} title="No recordings" description="They appear here once teachers start classes from their Classes page." />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Class</TableHead>
+                  <TableHead>Teacher</TableHead>
+                  <TableHead>Students</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {recordings.map((r) => (
+                  <TableRow
+                    key={r.id}
+                    className={r.status === 'PRIVACY_WARNING' ? 'bg-danger-soft/60' : r.status === 'MISSING' && !r.isTest ? 'bg-warning-soft/60' : undefined}
+                  >
+                    <TableCell>
+                      {r.isTest ? (
+                        <Badge variant="neutral">Test stream</Badge>
+                      ) : (
+                        <>
+                          <p className="font-medium text-ink">{r.class?.batch.name ?? 'Class removed'}</p>
+                          {r.class?.topic && <p className="text-xs text-ink-subtle">{r.class.topic}</p>}
+                        </>
+                      )}
+                    </TableCell>
+                    <TableCell>{r.teacher.name}</TableCell>
+                    <TableCell>{r.class?.batch.students.map((s) => s.student.name).join(', ') || '—'}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatIst(r.scheduledAt)}</TableCell>
+                    <TableCell>
+                      <RecordingChip status={r.status} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex min-w-[12rem] flex-col items-start gap-2">
+                        <div className="flex flex-wrap gap-2">
+                          {r.videoId && (
+                            <a
+                              href={`https://studio.youtube.com/video/${r.videoId}/edit`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                            >
+                              YouTube Studio
+                              <ExternalLinkIcon className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                          <form action={checkRecording}>
+                            <input type="hidden" name="id" value={r.id} />
+                            <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                              Check now
+                            </button>
+                          </form>
+                          {r.status === 'MISSING' && r.classId && (
+                            <form action={retryRecording}>
+                              <input type="hidden" name="classId" value={r.classId} />
+                              <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                                Retry recording
+                              </button>
+                            </form>
+                          )}
+                        </div>
+                        {r.classId && (r.status === 'RECORDED' || r.status === 'LIVE' || r.status === 'PRIVACY_WARNING') && (
+                          <ClassPlayer classId={r.classId} label="Play" />
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Teacher streams</CardTitle>
+          <CardDescription>Each teacher’s OBS stream key, made when they first open their OBS setup. Rotate one if it may have leaked.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {streams.length === 0 ? (
+            <p className="text-sm text-ink-subtle">No teacher has set up OBS yet.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line text-sm">
+              {streams.map((s) => (
+                <li key={s.teacherId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <span className="font-medium text-ink">{s.teacher.name}</span>
+                  <ConfirmAction
+                    action={rotateTeacherStream}
+                    fields={{ teacherId: s.teacherId }}
+                    label="Rotate key"
+                    question="Their old key stops working. Rotate?"
+                    confirmLabel="Rotate"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -18,3 +18,12 @@ jobs:
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+  check-recordings:
+    runs-on: ubuntu-latest
+    steps:
+      - run: >
+          curl --fail-with-body -sS -H "Authorization: Bearer $CRON_SECRET"
+          "$APP_URL/api/cron/check-recordings"
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
