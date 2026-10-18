@@ -6,7 +6,7 @@ import { YouTubeError } from '@/lib/youtube';
 
 export const maxDuration = 60;
 
-// Run every 15 minutes by the GitHub Actions cron. Classes that ended over 30 minutes ago and
+// Run every 30 minutes by the GitHub Actions cron. Classes that ended over 30 minutes ago and
 // aren't recorded yet are checked with YouTube: nobody streamed → MISSING; YouTube says the video
 // is Public → PRIVACY_WARNING (also re-checked, until admin fixes it in YouTube Studio).
 export async function GET(request: Request) {

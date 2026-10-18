@@ -8,7 +8,7 @@ Connects teachers (college students) with learners (school students, whose accou
 - **DB**: PostgreSQL via Supabase, accessed through Prisma
 - **File storage**: Supabase Storage (assignment/test PDFs)
 - **Auth**: NextAuth (Auth.js v5), credentials-based
-- **Email**: Resend (class reminders, triggered every 15 minutes by GitHub Actions)
+- **Email**: Resend (class reminders, triggered every 5 minutes by the WhatsApp relay, every 30 by GitHub Actions)
 - **Hosting**: Vercel
 
 ## Getting started
@@ -39,7 +39,7 @@ Before deploying, create a public Supabase Storage bucket named `resources` (mat
 
 Every class is streamed from the teacher's OBS Studio to the AlmaEd YouTube channel as an **unlisted** live broadcast; YouTube keeps it as a video when OBS stops. Google Meet's own recorder needs a paid Workspace plan, and Meet can't be embedded in another site, so the teacher's Classes page opens Meet in a new tab and OBS records the screen.
 
-Flow: teacher → **Classes** → ticks "I have told the student/parent…" → **Start class and recording** (Meet opens; the site makes the broadcast, bound to the teacher's own reusable stream) → **Start Streaming** in OBS. YouTube goes live and ends by itself. Admin → **Recordings** lists every class's status; teacher, students and admin play it inside the site. `/api/cron/check-recordings` (every 15 minutes, `.github/workflows/cron.yml`) marks classes nobody streamed as Missing and flags Public videos, posting to `ALERT_WEBHOOK_URL` if set.
+Flow: teacher → **Classes** → ticks "I have told the student/parent…" → **Start class and recording** (Meet opens; the site makes the broadcast, bound to the teacher's own reusable stream) → **Start Streaming** in OBS. YouTube goes live and ends by itself. Admin → **Recordings** lists every class's status; teacher, students and admin play it inside the site. `/api/cron/check-recordings` (every 30 minutes, `.github/workflows/cron.yml`) marks classes nobody streamed as Missing and flags Public videos, posting to `ALERT_WEBHOOK_URL` if set.
 
 ### One-time setup (by hand)
 
@@ -67,7 +67,7 @@ Teacher → Classes → **My OBS setup** → *Show my OBS settings*. In OBS: Set
 ### Limits
 
 - YouTube API quota: 10,000 units a day. YouTube's quota calculator lists 1 unit for each call used here, so a class start costs about 3; quota errors are shown as such, never swallowed.
-- Vercel Hobby crons run only daily, so GitHub Actions calls the check every 15 minutes (any free pinger such as cron-job.org works too, with the `Authorization` header).
+- Vercel Hobby crons run only daily, so GitHub Actions calls the check every 30 minutes, which keeps the private repo inside its 2,000 free Actions minutes a month (any free pinger such as cron-job.org works too, with the `Authorization` header).
 - Titles are `AlmaED <class id> <date>`: no names, emails or phone numbers ever go to YouTube.
 
 ### Manual end-to-end check
