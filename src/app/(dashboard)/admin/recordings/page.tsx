@@ -11,6 +11,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Input, Select } from '@/components/form';
 import { ConfirmAction } from '@/components/confirm-action';
 import { ClassPlayer, RecordingChip } from '@/components/class-player';
+import { ObsSetup } from '../../teacher/classes/obs-setup';
 import { ExternalLinkIcon, VideoIcon } from '@/components/ui/icons';
 import { formatIst } from '@/lib/ist';
 
@@ -46,8 +47,9 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
       take: 200,
     }),
     prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
-    prisma.teacherStream.findMany({ include: { teacher: { select: { name: true } } }, orderBy: { createdAt: 'asc' } }),
+    prisma.teacherStream.findMany({ select: { teacherId: true } }),
   ]);
+  const streamIds = new Set(streams.map((s) => s.teacherId));
 
   return (
     <div className="flex flex-col gap-6">
@@ -213,23 +215,31 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
       <Card>
         <CardHeader>
           <CardTitle>Teacher streams</CardTitle>
-          <CardDescription>Each teacher’s OBS stream key, made when they first open their OBS setup. Rotate one if it may have leaked.</CardDescription>
+          <CardDescription>
+            Each teacher’s OBS server and stream key, to set up OBS on their computer for them (made the first time it’s shown). Rotate one if it
+            may have leaked.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          {streams.length === 0 ? (
-            <p className="text-sm text-ink-subtle">No teacher has set up OBS yet.</p>
+          {teachers.length === 0 ? (
+            <p className="text-sm text-ink-subtle">No active teachers.</p>
           ) : (
             <ul className="flex flex-col divide-y divide-line text-sm">
-              {streams.map((s) => (
-                <li key={s.teacherId} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <span className="font-medium text-ink">{s.teacher.name}</span>
-                  <ConfirmAction
-                    action={rotateTeacherStream}
-                    fields={{ teacherId: s.teacherId }}
-                    label="Rotate key"
-                    question="Their old key stops working. Rotate?"
-                    confirmLabel="Rotate"
-                  />
+              {teachers.map((t) => (
+                <li key={t.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                  <span className="font-medium text-ink">{t.name}</span>
+                  <div className="flex flex-wrap items-start gap-2">
+                    <ObsSetup teacherId={t.id} />
+                    {streamIds.has(t.id) && (
+                      <ConfirmAction
+                        action={rotateTeacherStream}
+                        fields={{ teacherId: t.id }}
+                        label="Rotate key"
+                        question="Their old key stops working. Rotate?"
+                        confirmLabel="Rotate"
+                      />
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

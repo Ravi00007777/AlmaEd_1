@@ -7,7 +7,8 @@ import { ClassPlayer } from '@/components/class-player';
 
 // One-time OBS setup: the teacher's own server and stream key (fetched from YouTube on demand,
 // never stored in the page), a plain guide, and a short test stream to check it all works.
-export function ObsSetup() {
+// With `teacherId` (admin, setting up OBS for a teacher): that teacher's settings only.
+export function ObsSetup({ teacherId }: { teacherId?: string } = {}) {
   const [settings, setSettings] = useState<{ ingestionAddress: string; streamKey: string } | null>(null);
   const [showKey, setShowKey] = useState(false);
   const [busy, setBusy] = useState<'' | 'settings' | 'test'>('');
@@ -25,7 +26,7 @@ export function ObsSetup() {
     setBusy('settings');
     setError('');
     try {
-      setSettings(await post('/api/teachers/stream', {}));
+      setSettings(await post('/api/teachers/stream', teacherId ? { teacherId } : {}));
     } catch (err) {
       setError((err as Error).message);
     }
@@ -48,7 +49,7 @@ export function ObsSetup() {
     <div className="flex flex-col gap-4 text-sm">
       {!settings ? (
         <Button size="sm" variant="secondary" onClick={load} disabled={busy !== ''} className="self-start">
-          {busy === 'settings' ? 'Loading…' : 'Show my OBS settings'}
+          {busy === 'settings' ? 'Loading…' : teacherId ? 'Show OBS settings' : 'Show my OBS settings'}
         </Button>
       ) : (
         <dl className="flex flex-col gap-3">
@@ -75,27 +76,31 @@ export function ObsSetup() {
         </dl>
       )}
 
-      <ol className="list-decimal space-y-1 pl-5 text-ink-muted">
-        <li>Install OBS Studio (free) from obsproject.com.</li>
-        <li>Settings → Stream: Service “Custom”, paste the Server and the Stream key.</li>
-        <li>Settings → Output → Streaming: encoder x264, rate control CBR, bitrate 2500 Kbps, keyframe interval 2 s.</li>
-        <li>Settings → Video: 1280×720.</li>
-        <li>Add a Display Capture source, plus your microphone and desktop audio (so the student’s voice is recorded too).</li>
-        <li>For each class: tap “Start class and recording” below, then Start Streaming in OBS. Stop Streaming when the class ends.</li>
-        <li>Use only Start Streaming, never Start Recording: YouTube keeps the video, so nothing is saved on your computer.</li>
-      </ol>
+      {!teacherId && (
+        <>
+          <ol className="list-decimal space-y-1 pl-5 text-ink-muted">
+            <li>Install OBS Studio (free) from obsproject.com.</li>
+            <li>Settings → Stream: Service “Custom”, paste the Server and the Stream key.</li>
+            <li>Settings → Output → Streaming: encoder x264, rate control CBR, bitrate 2500 Kbps, keyframe interval 2 s.</li>
+            <li>Settings → Video: 1280×720.</li>
+            <li>Add a Display Capture source, plus your microphone and desktop audio (so the student’s voice is recorded too).</li>
+            <li>For each class: tap “Start class and recording” below, then Start Streaming in OBS. Stop Streaming when the class ends.</li>
+            <li>Use only Start Streaming, never Start Recording: YouTube keeps the video, so nothing is saved on your computer.</li>
+          </ol>
 
-      <div className="flex flex-col gap-2">
-        <Button size="sm" variant="secondary" onClick={test} disabled={busy !== ''} className="self-start">
-          {busy === 'test' ? 'Starting test…' : 'Test my setup'}
-        </Button>
-        {testing && (
-          <>
-            <p className="text-ink">Test ready: press Start Streaming in OBS for a minute, then Stop. The video appears below.</p>
-            <ClassPlayer classId="test" open />
-          </>
-        )}
-      </div>
+          <div className="flex flex-col gap-2">
+            <Button size="sm" variant="secondary" onClick={test} disabled={busy !== ''} className="self-start">
+              {busy === 'test' ? 'Starting test…' : 'Test my setup'}
+            </Button>
+            {testing && (
+              <>
+                <p className="text-ink">Test ready: press Start Streaming in OBS for a minute, then Stop. The video appears below.</p>
+                <ClassPlayer classId="test" open />
+              </>
+            )}
+          </div>
+        </>
+      )}
       {error && <p className="text-danger">{error}</p>}
     </div>
   );
