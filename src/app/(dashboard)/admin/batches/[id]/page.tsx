@@ -13,7 +13,7 @@ import { BatchEmailsForm } from './batch-emails-form';
 import { batchEmails } from '@/lib/batch-emails';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
-import { cancelClass, markClassEnded, removeClass, removeWeeklySlot, setWaReminders, updateClassTopic } from '../actions';
+import { cancelClass, markClassEnded, removeClass, removeWeeklySlot, setAutoRecord, setWaReminders, updateClassTopic } from '../actions';
 import { classEnded } from '@/lib/class-status';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
@@ -167,6 +167,25 @@ export default async function BatchDetailPage({
                 {batch.waReminders
                   ? 'On: WhatsApp reminder 30 minutes before each class, to the teacher and the student groups.'
                   : 'Off: no WhatsApp reminders for this batch.'}
+              </p>
+            </form>
+            {/* The AlmaEd recorder joins every class of this batch and streams it to YouTube. */}
+            <form action={setAutoRecord} className="flex max-w-xs flex-col items-start gap-1">
+              <input type="hidden" name="batchId" value={batch.id} />
+              <input type="hidden" name="on" value={batch.autoRecordAt ? '0' : '1'} />
+              {!batch.autoRecordAt && (
+                <label className="flex items-start gap-2 text-xs text-ink-muted">
+                  <input type="checkbox" name="told" value="yes" required className="mt-0.5" />
+                  The families were told these classes are recorded.
+                </label>
+              )}
+              <button type="submit" className={buttonVariants({ variant: batch.autoRecordAt ? 'secondary' : 'primary' })}>
+                {batch.autoRecordAt ? 'Stop recording automatically' : 'Record automatically'}
+              </button>
+              <p className="text-xs text-ink-muted">
+                {batch.autoRecordAt
+                  ? 'On: the AlmaEd recorder joins each class as host and streams it to YouTube. Make the Meet links from almaed.recorder@gmail.com.'
+                  : 'Off: teachers record from their Classes page with OBS.'}
               </p>
             </form>
           </div>

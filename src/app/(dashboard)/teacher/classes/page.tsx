@@ -22,7 +22,7 @@ export default async function TeacherClassesPage() {
   const [classes, past] = await Promise.all([
     prisma.class.findMany({
       where: { batch: { teacherId, archivedAt: null }, status: 'SCHEDULED', scheduledAt: { gte: today, lt: new Date(today.getTime() + WEEK_MS) } },
-      include: { batch: { select: { name: true, meetLink: true } }, recording: { select: { status: true, consentConfirmedAt: true } } },
+      include: { batch: { select: { name: true, meetLink: true, autoRecordAt: true } }, recording: { select: { status: true, consentConfirmedAt: true } } },
       orderBy: { scheduledAt: 'asc' },
     }),
     prisma.classRecording.findMany({
@@ -64,6 +64,7 @@ export default async function TeacherClassesPage() {
                       meetLink={cls.meetLink ?? cls.batch.meetLink}
                       status={cls.recording?.status ?? null}
                       consentGiven={Boolean(cls.recording?.consentConfirmedAt)}
+                      auto={Boolean(cls.batch.autoRecordAt)}
                     />
                   </div>
                 </li>

@@ -133,7 +133,15 @@ export type RecordingView = { status: RecordingStatus | null; videoId: string | 
  */
 export async function startRecording(
   user: User,
-  input: { classId?: string; test?: boolean; minutes?: unknown; consentConfirmed?: boolean },
+  input: {
+    classId?: string;
+    test?: boolean;
+    minutes?: unknown;
+    consentConfirmed?: boolean;
+    // The AlmaEd recorder records it (startAutoRecordings): the class gets its own stream, and the
+    // consent is the batch's (admin confirmed it when turning automatic recording on).
+    bot?: { consentAt: Date };
+  },
 ): Promise<RecordingView> {
   const now = new Date();
   const minutes = input.test ? 15 : clampMinutes(input.minutes);
@@ -168,7 +176,7 @@ export async function startRecording(
   });
   if (!cls || cls.batch.archivedAt || cls.status === 'CANCELLED' || cls.status === 'REMOVED') throw new RecordingError(404, 'Class not found.');
   if (!canStart(user, { teacherId: cls.batch.teacherId })) throw new RecordingError(403, 'This is not your class.');
-  const consentAt = input.consentConfirmed ? now : cls.recording?.consentConfirmedAt;
+  const consentAt = input.bot?.consentAt ?? (input.consentConfirmed ? now : cls.recording?.consentConfirmedAt);
   if (!consentAt) throw new RecordingError(400, 'Confirm that the student or parent was told this class is recorded.');
 
   const prev = cls.recording;
@@ -209,24 +217,33 @@ export async function startRecording(
       : prisma.classRecording.update({ where: { id: prev!.id }, data: { status: prev!.status, videoId: prev!.videoId, checkedAt: prev!.checkedAt } });
 
   let videoId: string;
+  let botStreamId: string | null = null;
   try {
-    const stream = await prisma.teacherStream.findUnique({ where: { teacherId } });
-    videoId = await createBoundBroadcast(yt(), { title, scheduledStartTime: cls.scheduledAt, streamId: stream?.streamId ?? (await ensureStream(teacherId)).id });
+    // Several classes can be recorded at once, so each recorder class has its own stream.
+    if (input.bot) botStreamId = (await yt().createStream(`AlmaED class ${cls.id}`)).id;
+    const stream = botStreamId ? null : await prisma.teacherStream.findUnique({ where: { teacherId } });
+    videoId = await createBoundBroadcast(yt(), {
+      title,
+      scheduledStartTime: cls.scheduledAt,
+      streamId: botStreamId ?? stream?.streamId ?? (await ensureStream(teacherId)).id,
+    });
   } catch (err) {
+    if (botStreamId) await yt().deleteStream(botStreamId).catch(() => {});
     await undoClaim().catch(() => {});
     throw err;
   }
   try {
-    await prisma.classRecording.update({ where: { classId: cls.id }, data: { videoId, checkedAt: now } });
+    await prisma.classRecording.update({ where: { classId: cls.id }, data: { videoId, botStreamId, botClaimedAt: null, checkedAt: now } });
   } catch (err) {
     await yt().deleteBroadcast(videoId).catch(() => {});
+    if (botStreamId) await yt().deleteStream(botStreamId).catch(() => {});
     await undoClaim().catch(() => {});
     throw err;
   }
   return { status: 'CREATED', videoId: null };
 }
 
-type Row = { id: string; videoId: string | null; status: RecordingStatus; endsAt: Date; isTest: boolean };
+type Row = { id: string; videoId: string | null; status: RecordingStatus; endsAt: Date; isTest: boolean; botStreamId?: string | null };
 
 /** Asks YouTube about these recordings and saves their new statuses; returns the ones that changed. */
 export async function refreshRecordings(rows: Row[], now = new Date()) {
@@ -236,7 +253,13 @@ export async function refreshRecordings(rows: Row[], now = new Date()) {
   for (const r of rows) {
     // No video id: a start crashed half-way; once the class is long over, there is no recording.
     const next = r.videoId ? nextStatus(r, info.get(r.videoId), now) : nextStatus(r, undefined, now);
-    await prisma.classRecording.update({ where: { id: r.id }, data: { status: next, checkedAt: now } });
+    // A recorder class's own stream is not needed once the class is recorded or missing.
+    const done = next === 'RECORDED' || next === 'MISSING';
+    if (done && r.botStreamId) await yt().deleteStream(r.botStreamId).catch((err) => console.error('[recordings] stream delete:', err.message));
+    await prisma.classRecording.update({
+      where: { id: r.id },
+      data: { status: next, checkedAt: now, ...(done && r.botStreamId ? { botStreamId: null } : {}) },
+    });
     if (next !== r.status) changed.push({ ...r, next });
   }
   return changed;
@@ -286,4 +309,53 @@ export async function sendAlert(message: string) {
     body: JSON.stringify({ text: message, content: message }),
     signal: AbortSignal.timeout(10_000),
   }).catch((err) => console.error('[recordings] alert webhook:', err.message));
+}
+
+const SYSTEM: User = { id: 'system', role: 'ADMIN' };
+
+/**
+ * The AlmaEd recorder asks this every minute. Classes of batches with automatic recording that
+ * start within 10 minutes get their YouTube broadcast (and stream) now; then every such class not
+ * yet taken by the recorder is handed over, with its Meet link and the stream URL (which holds the
+ * key: never log it). A class is handed over once; a recorder that crashes leaves it Missing.
+ */
+export async function recorderJobs(now = new Date()) {
+  const soon = new Date(now.getTime() + 10 * 60e3);
+  const classes = await prisma.class.findMany({
+    where: {
+      status: 'SCHEDULED',
+      scheduledAt: { gte: new Date(now.getTime() - 20 * 60e3), lte: soon },
+      batch: { archivedAt: null, autoRecordAt: { not: null } },
+      recording: null,
+    },
+    select: { id: true, batch: { select: { autoRecordAt: true } } },
+  });
+  for (const cls of classes) {
+    await startRecording(SYSTEM, { classId: cls.id, bot: { consentAt: cls.batch.autoRecordAt! } }).catch((err) =>
+      console.error('[recordings] auto start:', err instanceof YouTubeError ? err.reason : err instanceof Error ? err.message : err),
+    );
+  }
+
+  const ready = await prisma.classRecording.findMany({
+    where: { botStreamId: { not: null }, botClaimedAt: null, status: 'CREATED', videoId: { not: null }, scheduledAt: { lte: soon }, endsAt: { gt: now } },
+    include: { class: { select: { meetLink: true, batch: { select: { meetLink: true } } } } },
+  });
+  const jobs = [];
+  for (const r of ready) {
+    const { count } = await prisma.classRecording.updateMany({ where: { id: r.id, botClaimedAt: null }, data: { botClaimedAt: now } });
+    if (!count) continue;
+    const stream = await yt().getStream(r.botStreamId!).catch(() => null);
+    if (!stream?.key || !stream.server) {
+      await prisma.classRecording.update({ where: { id: r.id }, data: { botClaimedAt: null } });
+      continue;
+    }
+    jobs.push({
+      id: r.id,
+      meetUrl: r.class?.meetLink ?? r.class?.batch.meetLink ?? '',
+      rtmpUrl: `${stream.server}/${stream.key}`,
+      startsAt: r.scheduledAt.toISOString(),
+      endsAt: r.endsAt.toISOString(),
+    });
+  }
+  return jobs;
 }

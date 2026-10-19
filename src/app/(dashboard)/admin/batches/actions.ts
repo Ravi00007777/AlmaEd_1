@@ -524,3 +524,16 @@ export async function saveBatchEmails(_: unknown, formData: FormData) {
   revalidatePath(`/admin/batches/${batchId}`);
   return { error: undefined, saved: true };
 }
+
+/**
+ * Admin: turns automatic recording of this batch's classes on (admin confirms the families were
+ * told classes are recorded) or off. The AlmaEd recorder then joins and streams every class.
+ */
+export async function setAutoRecord(formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const on = formData.get('on') === '1';
+  if (on && formData.get('told') !== 'yes') return;
+  await prisma.batch.update({ where: { id: batchId }, data: { autoRecordAt: on ? new Date() : null } });
+  revalidatePath(`/admin/batches/${batchId}`);
+}
