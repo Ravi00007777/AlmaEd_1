@@ -11,7 +11,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   try {
-    return NextResponse.json({ jobs: await recorderJobs() }, { headers: { 'Cache-Control': 'no-store' } });
+    // ?slots=N: how many more classes the recorder has room for (left out: no limit).
+    const n = Number(new URL(request.url).searchParams.get('slots') ?? NaN);
+    const slots = Number.isInteger(n) && n >= 0 ? n : Infinity;
+    return NextResponse.json({ jobs: await recorderJobs(new Date(), slots) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('[recorder] jobs:', err instanceof Error ? err.message : err);
     return NextResponse.json({ error: 'Could not load jobs.' }, { status: 500 });

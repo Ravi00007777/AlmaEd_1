@@ -451,9 +451,11 @@ model ClassRecording {
   consentConfirmedAt DateTime?
   isTest             Boolean         @default(false)
   // Recorded by the AlmaEd recorder, not the teacher's OBS: its own YouTube stream for this class
-  // (deleted once the class is recorded or missing), and when the recorder took the job.
+  // (deleted once the class is recorded or missing), when the recorder took the job, and when
+  // admin was told it hadn't by the class's start.
   botStreamId        String?
   botClaimedAt       DateTime?
+  botAlertedAt       DateTime?
   checkedAt          DateTime?
   createdAt          DateTime        @default(now())
 

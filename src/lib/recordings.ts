@@ -316,10 +316,11 @@ const SYSTEM: User = { id: 'system', role: 'ADMIN' };
 /**
  * The AlmaEd recorder asks this every minute. Classes of batches with automatic recording that
  * start within 10 minutes get their YouTube broadcast (and stream) now; then every such class not
- * yet taken by the recorder is handed over, with its Meet link and the stream URL (which holds the
- * key: never log it). A class is handed over once; a recorder that crashes leaves it Missing.
+ * yet taken by the recorder is handed over (at most `slots`, the recorder's free places), with its
+ * Meet link and the stream URL (which holds the key: never log it). A class is handed over once; a
+ * recorder that crashes leaves it Missing. A class still not taken at its start time alerts admin once.
  */
-export async function recorderJobs(now = new Date()) {
+export async function recorderJobs(now = new Date(), slots = Infinity) {
   const soon = new Date(now.getTime() + 10 * 60e3);
   const classes = await prisma.class.findMany({
     where: {
@@ -339,9 +340,11 @@ export async function recorderJobs(now = new Date()) {
   const ready = await prisma.classRecording.findMany({
     where: { botStreamId: { not: null }, botClaimedAt: null, status: 'CREATED', videoId: { not: null }, scheduledAt: { lte: soon }, endsAt: { gt: now } },
     include: { class: { select: { meetLink: true, batch: { select: { meetLink: true } } } } },
+    orderBy: { scheduledAt: 'asc' },
   });
   const jobs = [];
   for (const r of ready) {
+    if (jobs.length >= slots) break;
     const { count } = await prisma.classRecording.updateMany({ where: { id: r.id, botClaimedAt: null }, data: { botClaimedAt: now } });
     if (!count) continue;
     const stream = await yt().getStream(r.botStreamId!).catch(() => null);
@@ -357,5 +360,58 @@ export async function recorderJobs(now = new Date()) {
       endsAt: r.endsAt.toISOString(),
     });
   }
+
+  // Started and the recorder had no room (or no stream): tell admin once. It can still take it later.
+  const late = await prisma.classRecording.findMany({
+    where: { botStreamId: { not: null }, botClaimedAt: null, botAlertedAt: null, status: 'CREATED', scheduledAt: { lte: now }, endsAt: { gt: now } },
+    select: { id: true, title: true },
+  });
+  const titles = [];
+  for (const r of late) {
+    const { count } = await prisma.classRecording.updateMany({ where: { id: r.id, botAlertedAt: null }, data: { botAlertedAt: now } });
+    if (count) titles.push(r.title);
+  }
+  if (titles.length) await sendAlert(`AlmaED recorder has not taken these classes (no free place):\n${titles.join('\n')}`);
   return jobs;
+}
+
+/**
+ * Classes of automatic-recording batches that never got a broadcast (YouTube failed, or the recorder
+ * stopped asking) by the time recorderJobs() gives up on them: saved as Missing, so each alerts once.
+ * Run by the recordings cron, which doesn't depend on the recorder being up. Returns their titles.
+ */
+export async function markUnstartedAutoClasses(now = new Date()) {
+  const classes = await prisma.class.findMany({
+    where: {
+      status: { in: ['SCHEDULED', 'COMPLETED'] },
+      scheduledAt: { gte: new Date(now.getTime() - 24 * 3600e3), lt: new Date(now.getTime() - 20 * 60e3) },
+      batch: { archivedAt: null, autoRecordAt: { not: null } },
+      recording: null,
+    },
+    select: { id: true, scheduledAt: true, batch: { select: { teacherId: true, autoRecordAt: true } } },
+  });
+  const titles = [];
+  for (const cls of classes) {
+    // Classes from before admin turned automatic recording on were never the recorder's.
+    if (cls.scheduledAt < cls.batch.autoRecordAt!) continue;
+    const title = youtubeTitle(cls.id, cls.scheduledAt);
+    try {
+      await prisma.classRecording.create({
+        data: {
+          classId: cls.id,
+          teacherId: cls.batch.teacherId,
+          title,
+          scheduledAt: cls.scheduledAt,
+          endsAt: new Date(cls.scheduledAt.getTime() + clampMinutes(undefined) * 60e3),
+          status: 'MISSING',
+          consentConfirmedAt: cls.batch.autoRecordAt,
+          checkedAt: now,
+        },
+      });
+      titles.push(title);
+    } catch (err) {
+      if (!isUniqueError(err)) throw err; // started just now after all
+    }
+  }
+  return titles;
 }
