@@ -109,6 +109,9 @@ model Batch {
   // Admin turned on WhatsApp class reminders for this batch: the relay (almaed repo) then sends
   // the teacher and each student group a reminder 30 minutes before every class.
   waReminders Boolean @default(false)
+  // When admin turned on automatic recording, confirming the families were told classes are
+  // recorded: the AlmaEd recorder (almaed-recorder repo) then joins and streams every class. Null = off.
+  autoRecordAt DateTime?
   // Where this batch's calendar is shared and its class reminders are emailed, as admin set them on
   // the batch page. Empty means the accounts' own emails (main + extra) - see lib/batch-emails.ts.
   teacherEmails String[] @default([])
@@ -447,6 +450,10 @@ model ClassRecording {
   status             RecordingStatus @default(CREATED)
   consentConfirmedAt DateTime?
   isTest             Boolean         @default(false)
+  // Recorded by the AlmaEd recorder, not the teacher's OBS: its own YouTube stream for this class
+  // (deleted once the class is recorded or missing), and when the recorder took the job.
+  botStreamId        String?
+  botClaimedAt       DateTime?
   checkedAt          DateTime?
   createdAt          DateTime        @default(now())
 

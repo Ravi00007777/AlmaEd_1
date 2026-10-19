@@ -9,12 +9,25 @@ type Status = 'CREATED' | 'LIVE' | 'RECORDED' | 'MISSING' | 'PRIVACY_WARNING' | 
 
 // "Start class and recording": opens the class's Meet in a new tab (inside the tap, so the browser
 // doesn't block it) and makes the class's YouTube broadcast; OBS then streams into it.
-export function StartClass({ classId, meetLink, status: initial, consentGiven }: { classId: string; meetLink: string; status: Status; consentGiven: boolean }) {
+// A batch admin set to record automatically needs nothing from the teacher: Join only.
+export function StartClass({
+  classId,
+  meetLink,
+  status: initial,
+  consentGiven,
+  auto,
+}: {
+  classId: string;
+  meetLink: string;
+  status: Status;
+  consentGiven: boolean;
+  auto: boolean;
+}) {
   const [status, setStatus] = useState<Status>(initial);
   const [consent, setConsent] = useState(consentGiven);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const started = status === 'CREATED' || status === 'LIVE' || status === 'RECORDED';
+  const started = auto || status === 'CREATED' || status === 'LIVE' || status === 'RECORDED';
 
   async function start() {
     window.open(meetLink, '_blank', 'noopener');
@@ -47,8 +60,9 @@ export function StartClass({ classId, meetLink, status: initial, consentGiven }:
         </Button>
         <RecordingChip status={status} />
       </div>
-      {status === 'CREATED' && <p className="text-sm font-medium text-ink">Now press Start Streaming in OBS.</p>}
-      {status === 'LIVE' && <p className="text-sm text-ink-muted">You’re live. Press Stop Streaming in OBS when the class ends.</p>}
+      {auto && <p className="text-sm text-ink-muted">Recorded automatically by the AlmaEd recorder. Just join and teach.</p>}
+      {!auto && status === 'CREATED' && <p className="text-sm font-medium text-ink">Now press Start Streaming in OBS.</p>}
+      {!auto && status === 'LIVE' && <p className="text-sm text-ink-muted">You’re live. Press Stop Streaming in OBS when the class ends.</p>}
       {error && <p className="text-sm text-danger">{error}</p>}
     </div>
   );

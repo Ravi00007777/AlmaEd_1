@@ -41,6 +41,10 @@ Every class is streamed from the teacher's OBS Studio to the AlmaEd YouTube chan
 
 Flow: teacher → **Classes** → ticks "I have told the student/parent…" → **Start class and recording** (Meet opens; the site makes the broadcast, bound to the teacher's own reusable stream) → **Start Streaming** in OBS. YouTube goes live and ends by itself. Admin → **Recordings** lists every class's status; teacher, students and admin play it inside the site. `/api/cron/check-recordings` (every 30 minutes, `.github/workflows/cron.yml`) marks classes nobody streamed as Missing and flags Public videos, posting to `ALERT_WEBHOOK_URL` if set.
 
+### Fully automatic (no teacher action)
+
+Admin → a batch → **Record automatically** (confirming the families were told). The AlmaEd recorder (Oracle server, `almaed-recorder` repo) then joins each class as host, signed in as almaed.recorder@gmail.com, and streams it; the teacher only joins. The batch's Meet links must be made from that Gmail, so the recorder is the host. Needs `RECORDER_SECRET` in Vercel and on the server, and `prisma/sql/2026-10-19-auto-recorder.sql`.
+
 ### One-time setup (by hand)
 
 1. Make a separate AlmaEd YouTube channel, verify it by phone, and click **Create → Go live** once: YouTube enables live streaming 24 hours later.

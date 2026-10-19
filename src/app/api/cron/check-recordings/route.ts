@@ -14,7 +14,7 @@ export async function GET(request: Request) {
 
   const rows = await prisma.classRecording.findMany({
     where: { status: { in: ['CREATED', 'LIVE', 'PRIVACY_WARNING'] }, endsAt: { lt: new Date(Date.now() - GRACE_MS) } },
-    select: { id: true, videoId: true, status: true, endsAt: true, isTest: true, title: true },
+    select: { id: true, videoId: true, status: true, endsAt: true, isTest: true, title: true, botStreamId: true },
     take: 500,
   });
   let changed;
