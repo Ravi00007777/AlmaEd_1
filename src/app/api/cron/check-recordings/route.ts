@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { refreshRecordings, sendAlert } from '@/lib/recordings';
+import { markUnstartedAutoClasses, refreshRecordings, sendAlert } from '@/lib/recordings';
 import { GRACE_MS, cronAuthorized } from '@/lib/recording-status';
 import { YouTubeError } from '@/lib/youtube';
 
@@ -34,5 +34,9 @@ export async function GET(request: Request) {
     const lines = bad.map((r) => `${r.next === 'MISSING' ? 'No recording' : 'PUBLIC video, make it unlisted now'}: ${titles.get(r.id)}`);
     await sendAlert(`AlmaED recordings:\n${lines.join('\n')}\nSee Admin → Recordings.`);
   }
-  return NextResponse.json({ checked: rows.length, changed: changed.length, alerted: bad.length });
+
+  // Automatic-recording classes that never got a broadcast have no row above: alert them here.
+  const unstarted = await markUnstartedAutoClasses();
+  if (unstarted.length) await sendAlert(`AlmaED recordings, never started (YouTube error or recorder down):\n${unstarted.join('\n')}\nSee Admin → Recordings.`);
+  return NextResponse.json({ checked: rows.length, changed: changed.length, alerted: bad.length + unstarted.length });
 }
