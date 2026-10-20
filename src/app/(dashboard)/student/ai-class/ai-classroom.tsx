@@ -24,6 +24,20 @@ type Forward = { state: 'choose' } | { state: 'sending' } | { state: 'sent'; bat
 // A line of the discussion (discussion() order), with the token /api/lesson/voice needs to speak it.
 type Line = { who: 'mentor' | 'student'; text: string; token: string };
 
+// A live doubt class with no lesson: the teacher greets the student and waits for doubts on any
+// subject; each answer plays as a discussion in the call, then it waits again.
+const ASK: Lesson = {
+  key: 'ask',
+  chip: 'Ask anything',
+  subject: 'Any subject',
+  title: 'Ask me anything',
+  steps: [
+    { who: 'mentor', text: 'Hi! I am your AI teacher. Ask me a doubt from any subject. Tap Raise hand and say it, or type it.', board: 'Ask me anything!' },
+    // Where the call comes back to after each answer.
+    { who: 'mentor', text: 'I am listening. Any doubt at all? Raise your hand, or type it.' },
+  ],
+};
+
 const FALLBACK: Record<string, string> = {
   limit: 'You’ve used today’s 3 AI doubts.',
   'off-topic': 'I can only help with study questions. Try asking about the lesson.',
@@ -148,7 +162,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
       const res = await fetch('/api/lesson', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q, topic: lesson.title }),
+        body: JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title }),
       });
       const data = await res.json();
       if (data.solution) {
@@ -178,6 +192,18 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
   if (!lesson) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card className="border-primary-600">
+          <CardContent className="flex h-full flex-col gap-3 pt-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary-700">Live doubt class</p>
+              <p className="mt-1 font-semibold text-ink">Ask the AI teacher anything</p>
+              <p className="mt-1 text-sm text-ink-muted">Any subject. Say or type your doubt; the teacher explains it in the call.</p>
+            </div>
+            <Button className="mt-auto self-start" onClick={() => join(ASK)}>
+              Start live doubt class
+            </Button>
+          </CardContent>
+        </Card>
         {LESSONS.map((l) => (
           <Card key={l.key}>
             <CardContent className="flex h-full flex-col gap-3 pt-5">
@@ -226,7 +252,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               onRaiseHand={mic ? speakDoubt : undefined}
               listening={listening}
               paused={doubt?.state === 'asking' || listening}
-              onFinished={() => setDone(true)}
+              onFinished={() => lesson.key !== 'ask' && setDone(true)}
             />
           )}
           {done && (
@@ -263,7 +289,11 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               onChange={(e) => setQuestion(e.target.value)}
               maxLength={300}
               rows={3}
-              placeholder={`e.g. I didn’t understand ${lesson.title.toLowerCase()}. Can you explain again?`}
+              placeholder={
+                lesson.key === 'ask'
+                  ? 'e.g. Why is the sky blue? How do I solve 2x + 3 = 7?'
+                  : `e.g. I didn’t understand ${lesson.title.toLowerCase()}. Can you explain again?`
+              }
               className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100"
             />
             <div className="flex flex-wrap gap-2">
