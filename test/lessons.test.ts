@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LESSONS, PRAISE, voiceFile } from '../src/components/landing/lessons';
+import { DOUBT_CLASS, LESSONS, PRAISE, voiceFile } from '../src/components/landing/lessons';
 
 test('every lesson writes on the board and has an aha moment', () => {
   for (const l of LESSONS) {
@@ -13,6 +13,7 @@ test('every line has its own voice file, named after its speaker and words', () 
   const files = [
     ...LESSONS.flatMap((l) => l.steps.flatMap((s) => [voiceFile(s), ...(s.quiz ? [voiceFile({ who: 'mentor', text: s.quiz.hint })] : [])])),
     ...PRAISE.map((text) => voiceFile({ who: 'mentor', text })),
+    ...DOUBT_CLASS.steps.map(voiceFile),
   ];
   assert.equal(new Set(files).size, files.length);
   for (const f of files) assert.match(f, /^\/voice\/[0-9a-f]{8}\.m4a$/);

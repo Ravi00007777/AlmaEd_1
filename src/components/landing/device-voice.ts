@@ -125,18 +125,27 @@ function voicesReady(): Promise<void> {
 // Utterances being spoken: referenced here so Chrome can't garbage-collect them mid-sentence.
 const speaking = new Set<SpeechSynthesisUtterance>();
 
+// Voices that never started speaking here (some are listed but don't work, e.g. macOS's Rishi on some
+// Macs): skipped for the rest of the visit, so that speaker moves to a voice that does.
+const silent = new Set<string>();
+
+function pick(who: 'mentor' | 'student'): SpeechSynthesisVoice | null {
+  const voices = ranked().filter((v) => !silent.has(v.name));
+  return (who === 'mentor' ? voices[0] : voices.find((v) => v.name !== voices[0]?.name) ?? voices[0]) ?? null;
+}
+
 /** Speaks a caption on the device. Resolves when it ends, fails, or overruns its expected length. */
 export function sayOnDevice(text: string, who: 'mentor' | 'student'): Playing {
   if (!deviceVoiceAvailable()) return { done: Promise.resolve('failed'), stop: () => {} };
   const synth = window.speechSynthesis;
-  let voice: SpeechSynthesisVoice | null = null;
   // Chrome stops long utterances after ~15 s: speak sentence by sentence.
   const parts = speakable(text).match(/[^.!?]+[.!?]*/g)?.map((p) => p.trim()).filter(Boolean) ?? [];
   let stopped = false;
   let current: SpeechSynthesisUtterance | null = null;
 
-  const sayPart = (part: string) =>
-    new Promise<boolean>((resolve) => {
+  // 'silent': the voice never started (a stuck queue is cleared, so the next try isn't stuck behind it).
+  const sayPart = (part: string, voice: SpeechSynthesisVoice | null) =>
+    new Promise<'ok' | 'failed' | 'silent'>((resolve) => {
       const u = new SpeechSynthesisUtterance(part);
       u.voice = voice;
       u.lang = voice?.lang ?? 'en-IN';
@@ -144,40 +153,46 @@ export function sayOnDevice(text: string, who: 'mentor' | 'student'): Playing {
       u.pitch = who === 'mentor' ? 0.95 : 1.3;
       current = u;
       speaking.add(u);
-      let started = false;
-      const finish = (ok: boolean) => {
+      let overrun: ReturnType<typeof setTimeout> | undefined;
+      const finish = (r: 'ok' | 'failed' | 'silent') => {
         clearTimeout(noStart);
         clearTimeout(overrun);
         speaking.delete(u);
-        resolve(ok);
+        resolve(r);
       };
-      u.onstart = () => (started = true);
-      u.onend = () => finish(true);
-      u.onerror = () => finish(false);
-      // Never started (a stuck queue: cleared, so the next line isn't stuck behind it), or still
-      // "speaking" long after it should have finished.
+      // Still "speaking" long after it should have finished: move on.
+      u.onstart = () => {
+        clearTimeout(noStart);
+        overrun = setTimeout(() => finish('ok'), 4000 + part.length * 120);
+      };
+      u.onend = () => finish('ok');
+      u.onerror = () => finish('failed');
       const noStart = setTimeout(() => {
-        if (started) return;
         synth.cancel();
-        finish(false);
-      }, 6000);
-      const overrun = setTimeout(() => finish(true), 4000 + part.length * 120);
+        finish('silent');
+      }, 3000);
       synth.resume();
       synth.speak(u);
     });
 
   const done = (async () => {
     await voicesReady();
-    const voices = ranked();
-    voice = (who === 'mentor' ? voices[0] : voices.find((v) => v.name !== voices[0]?.name) ?? voices[0]) ?? null;
     // Clear anything left over, then give Chrome a moment: speak() right after cancel() is dropped.
     if (synth.speaking || synth.pending) {
       synth.cancel();
       await new Promise((r) => setTimeout(r, 60));
     }
     for (const part of parts) {
-      if (stopped) return 'ok' as const;
-      if (!(await sayPart(part))) return 'failed' as const;
+      // Up to 3 voices for a line, dropping each that stays silent.
+      for (let tries = 0; ; tries++) {
+        if (stopped) return 'ok' as const;
+        const voice = pick(who);
+        const r = await sayPart(part, voice);
+        if (r === 'ok') break;
+        if (r === 'failed' || !voice || tries === 2) return 'failed' as const;
+        silent.add(voice.name);
+        await new Promise((res) => setTimeout(res, 60));
+      }
     }
     return 'ok' as const;
   })();
