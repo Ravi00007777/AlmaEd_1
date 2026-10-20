@@ -6,8 +6,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Almo } from '@/components/landing/almo';
 import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
-import { playClip, unlockAudio } from '@/components/landing/device-voice';
-import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, FRACTIONS_CLASS, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
+import { playClip, preloadClips, unlockAudio } from '@/components/landing/device-voice';
+import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, FRACTIONS_CLASS, OPENERS, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
 import { discussion, type Solution } from '@/lib/doubt-discussion';
 import { cn } from '@/components/ui/cn';
 import { CheckedPhoto, smallPhoto } from '@/components/work-check';
@@ -91,13 +91,21 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   // Each line comes with where its voice is (line.url, from /api/lesson): a ready answer's recorded clip,
   // or the teacher's voice made on our server for it (/api/lesson/voice); if that fails, the device
   // voice. All in the same Piper voice as the lessons. The question is shown, not said.
+  // The question (line 0) is silent, but waits for the teacher's opener ("Good question!") to finish.
   const answerVoice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
+      if (i === 0) return opening.current.then(() => null);
       const line = doubt?.state === 'answered' ? doubt.lines[i - 1] : undefined;
       return Promise.resolve(line ? { url: line.url, text: line.text, who: line.who } : null);
     },
     [doubt],
   );
+
+  // The teacher's opener (and "let me work it out", if the answer is slow), playing from the moment a
+  // doubt is asked: the answer's first line starts once it ends.
+  const opening = useRef<Promise<unknown>>(Promise.resolve());
+  const openers = useRef(0);
+  const classClip = (text: string) => voiceFile({ who: 'mentor', text }, CLASS_VOICE);
 
   const join = (l: Lesson) => {
     unlockAudio(); // inside the tap, so the class can speak
@@ -113,6 +121,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     // Wakes the teacher's voice on the server (its model takes a few seconds to load), so the first
     // live answer is spoken at once.
     fetch('/api/lesson/voice?warm=1').catch(() => {});
+    preloadClips([...OPENERS, THINKING].map(classClip));
   };
 
   const leave = () => {
@@ -143,9 +152,12 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     if (!lesson || q.length < 3 || doubt?.state === 'asking') return;
     setAskIdle(false);
     setDoubt({ state: 'asking', question: q });
-    // Most answers come at once; one the AI writes takes a few seconds, so if none has come in 0.7 s
-    // the teacher says so straight away (a recorded line) and the student isn't left in silence.
-    const thinking = setTimeout(() => sound && playClip(voiceFile({ who: 'mentor', text: THINKING }, CLASS_VOICE)), 700);
+    // The teacher answers at once with a recorded opener while the answer and its voice are made;
+    // if the answer still isn't here when it ends (the AI writing one), "let me work it out".
+    let arrived = false;
+    opening.current = sound
+      ? playClip(classClip(OPENERS[openers.current++ % OPENERS.length]!)).done.then(() => (arrived ? undefined : playClip(classClip(THINKING)).done))
+      : Promise.resolve();
     try {
       const res = await fetch('/api/lesson', {
         method: 'POST',
@@ -153,7 +165,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
         body: JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title }),
       });
       const data = await res.json();
-      clearTimeout(thinking);
+      arrived = true;
       if (data.solution) {
         setDoubt({ state: 'answered', question: q, solution: data.solution, lines: data.lines, left: data.left });
         setExplaining((n) => n + 1);
@@ -164,7 +176,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
         setDoubt({ state: 'failed', question: q, reason });
       }
     } catch {
-      clearTimeout(thinking);
+      arrived = true;
       setDoubt({ state: 'failed', question: q, reason: 'No connection. Check your internet and try again.' });
     }
   };

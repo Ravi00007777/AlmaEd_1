@@ -46,8 +46,8 @@ const cached = new Map<string, Promise<string | null>>();
  * clips all at once; a live answer's lines (made by the server, /api/) one at a time, in order: asked
  * all at once, the first line waited for the others (about 2.5 s); in turn it is ready in about 0.5 s.
  */
+let previous: Promise<unknown> = Promise.resolve();
 export function preloadClips(urls: string[]) {
-  let previous: Promise<unknown> = Promise.resolve();
   for (const url of urls) {
     if (cached.has(url)) continue;
     const made = url.startsWith('/api/');
@@ -62,6 +62,49 @@ export function preloadClips(urls: string[]) {
   }
 }
 
+// How loud each clip is, FPS times a second (0 to 1), so the teacher's mouth can follow the voice:
+// worked out from the clip's own audio, never by routing the playing sound through Web Audio (a
+// suspended audio context would silence it).
+const FPS = 40;
+const envelopes = new Map<string, Promise<Float32Array | null>>();
+let playing: { url: string; env?: Float32Array | null } | null = null;
+
+function envelope(url: string): Promise<Float32Array | null> {
+  if (!envelopes.has(url)) {
+    envelopes.set(
+      url,
+      (cached.get(url) ?? Promise.resolve(url))
+        .then((src) => (src ? fetch(src).then((r) => r.arrayBuffer()) : null))
+        .then((buf) => (buf ? new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf) : null))
+        .then((audio) => (audio ? loudness(audio.getChannelData(0), audio.sampleRate) : null))
+        .catch(() => null),
+    );
+  }
+  return envelopes.get(url)!;
+}
+
+/** Loudness per frame (RMS, smoothed), scaled so the loudest frames are about 1. */
+export function loudness(samples: Float32Array, rate: number): Float32Array {
+  const size = Math.max(1, Math.round(rate / FPS));
+  const n = Math.ceil(samples.length / size);
+  const rms = new Float32Array(n);
+  for (let f = 0; f < n; f++) {
+    let sum = 0;
+    const end = Math.min(samples.length, (f + 1) * size);
+    for (let i = f * size; i < end; i++) sum += samples[i]! * samples[i]!;
+    rms[f] = Math.sqrt(sum / Math.max(1, end - f * size));
+  }
+  const loud = [...rms].sort((a, b) => a - b)[Math.floor(n * 0.95)] || 1;
+  return rms.map((v, f) => Math.min(1, ((rms[f - 1] ?? v) + v + (rms[f + 1] ?? v)) / 3 / loud));
+}
+
+/** How loud the clip playing now is at this moment (0 to 1), or null if unknown (then animate). */
+export function voiceLevel(): number | null {
+  const a = shared;
+  if (!playing?.env || !a || a.paused) return null;
+  return playing.env[Math.floor(a.currentTime * FPS)] ?? 0;
+}
+
 /**
  * Plays a recorded clip on the unlocked element, from memory when preloaded. Resolves 'failed' at
  * once for a clip that doesn't exist, or if it can't load or start in 5 s.
@@ -72,7 +115,11 @@ export function playClip(url: string): Playing {
   const done = new Promise<'ok' | 'failed'>((resolve) => (settle = resolve));
   let started = false;
   const timers: ReturnType<typeof setTimeout>[] = [];
+  const now: NonNullable<typeof playing> = { url };
+  playing = now;
+  envelope(url).then((env) => (now.env = env));
   const end = (r: 'ok' | 'failed') => {
+    if (playing === now) playing = null;
     timers.forEach(clearTimeout);
     a.onended = a.onerror = a.onplaying = null;
     settle(r);
