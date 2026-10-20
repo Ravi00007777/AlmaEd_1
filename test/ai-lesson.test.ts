@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clip, spokenLines, toSolution, validVoiceToken } from '../src/lib/ai-lesson';
+import { clip, firstSentenceApart, spokenLines, toSolution, validVoiceToken } from '../src/lib/ai-lesson';
 import { discussion } from '../src/lib/doubt-discussion';
 
 const reply = {
@@ -80,4 +80,18 @@ test('a voice token is for one speaker', () => {
 test('the answer line reads on from "So,"', () => {
   assert.equal(discussion({ ...toSolution(reply)!, answer: 'A fraction is part of a whole.' }).at(-1)!.text, 'So, a fraction is part of a whole.');
   assert.equal(discussion({ ...toSolution(reply)!, answer: 'F = ma' }).at(-1)!.text, 'So, F = ma');
+});
+
+test('a live answer speaks its first sentence on its own, the board line stays with it', () => {
+  const s = toSolution(reply)!;
+  const two = { ...s, steps: [{ ...s.steps[0], say: 'Voltage is current times resistance. So 2 A through 3 ohms is 6 V.' }, ...s.steps.slice(1)] };
+  const live = firstSentenceApart(two);
+  assert.deepEqual(live.steps.map((x) => [x.say, x.board]), [
+    ['Voltage is current times resistance.', 'V = I × R'],
+    ['So 2 A through 3 ohms is 6 V.', ''],
+    ['So current is voltage divided by resistance.', 'I = 6 ÷ 2'],
+  ]);
+  assert.equal(firstSentenceApart(s), s); // one sentence: left as it is
+  const half = { ...s, steps: [{ ...s.steps[0], say: 'Half is 0.5 of the whole.' }] };
+  assert.equal(firstSentenceApart(half), half); // a decimal point is not a sentence end
 });

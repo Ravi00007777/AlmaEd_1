@@ -6,6 +6,10 @@ import { speakPiper } from '@/lib/piper-voice';
 // server: free, about half a second). Only lines /api/lesson gave this student (token) are spoken. GET,
 // so the class can download every line of an answer at once. Any failure answers an error and the
 // class uses the device voice for that line instead.
+// Made in Mumbai, near the students: the reply is a big WAV, and from the app's region (iad1) each
+// line took about a second more to reach India. No database here (the session is a JWT).
+export const preferredRegion = 'bom1';
+
 export async function GET(request: Request) {
   const session = await auth();
   if (session?.user.role !== 'STUDENT') return new Response(null, { status: 401 });

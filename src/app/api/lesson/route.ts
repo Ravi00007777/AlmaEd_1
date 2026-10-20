@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { spokenLines, writeSolution } from '@/lib/ai-lesson';
+import { firstSentenceApart, spokenLines, writeSolution } from '@/lib/ai-lesson';
 import { storedAnswer } from '@/lib/fraction-doubts';
 import { solveFraction } from '@/lib/fraction-solver';
 
@@ -30,7 +30,10 @@ export async function POST(request: Request) {
     const ready = storedAnswer(question);
     if (ready) return NextResponse.json({ solution: ready, lines: spokenLines(ready, session.user.id, true), left: Math.max(0, PER_DAY - used) });
     const solved = solveFraction(question);
-    if (solved) return NextResponse.json({ solution: solved, lines: spokenLines(solved, session.user.id), left: Math.max(0, PER_DAY - used) });
+    if (solved) {
+      const live = firstSentenceApart(solved);
+      return NextResponse.json({ solution: live, lines: spokenLines(live, session.user.id), left: Math.max(0, PER_DAY - used) });
+    }
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ fallback: 'unavailable' });
     if (used >= PER_DAY) return NextResponse.json({ fallback: 'limit' });
@@ -39,7 +42,8 @@ export async function POST(request: Request) {
     if (!solution) return NextResponse.json({ fallback: 'off-topic' });
 
     await prisma.aiLessonUse.create({ data: { visitor } });
-    return NextResponse.json({ solution, lines: spokenLines(solution, session.user.id), left: PER_DAY - used - 1 });
+    const live = firstSentenceApart(solution);
+    return NextResponse.json({ solution: live, lines: spokenLines(live, session.user.id), left: PER_DAY - used - 1 });
   } catch (err) {
     console.error('[lesson] AI solution failed:', err instanceof Error ? err.message : err);
     return NextResponse.json({ fallback: 'error' });
