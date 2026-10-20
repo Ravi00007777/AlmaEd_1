@@ -236,6 +236,18 @@ function checked(solution: Solution, model: string): Solution {
 }
 
 /**
+ * A live answer with its first sentence as a line of its own (the rest of that step follows,
+ * under the same board line). The server makes each line's voice as it is asked for, and a long
+ * line takes longer, so the teacher starts speaking sooner.
+ */
+export function firstSentenceApart(solution: Solution): Solution {
+  const [first, ...rest] = solution.steps;
+  const m = first?.say.match(/^([^]+?[.!?])\s+([^]+)$/);
+  if (!m) return solution;
+  return { ...solution, steps: [{ ...first, say: m[1] }, { who: first.who, say: m[2], board: '' }, ...rest] };
+}
+
+/**
  * What the AI teacher says for a solution, line by line: the steps, the answer, the quiz, and where
  * each line's voice is: a ready answer's recorded clip (`recorded`), else the teacher's voice made
  * for it on our server (/api/lesson/voice). The token lets that route speak only lines this
