@@ -229,6 +229,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const backToLesson = () => {
     setExplaining(0);
     setDoubt(null);
+    if (lesson?.key === 'ask') setAskIdle(true);
   };
 
   if (!lesson) {
@@ -280,7 +281,11 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               voice={answerVoice}
               interactive
               initialStep={1}
-              onFinished={() => setExplaining(0)}
+              // Back to the lesson where it stopped (the live doubt class back to listening, not greeting again).
+              onFinished={() => {
+                setExplaining(0);
+                if (lesson.key === 'ask') setAskIdle(true);
+              }}
             />
           ) : (
             <VideoCall
@@ -299,7 +304,8 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               onRaiseHand={mic ? speakDoubt : undefined}
               listening={listening || hearing}
               onMuteChange={setMicMuted}
-              paused={doubt?.state === 'asking' || listening}
+              // The live doubt class holds once it has greeted the student: it doesn't greet again after each doubt.
+              paused={doubt?.state === 'asking' || listening || (lesson.key === 'ask' && askIdle)}
               onFinished={() => (lesson.key === 'ask' ? setAskIdle(true) : setDone(true))}
             />
           )}
