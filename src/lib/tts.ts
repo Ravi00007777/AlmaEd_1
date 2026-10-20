@@ -2,7 +2,7 @@
 // The text is read word for word, so the speaking style goes in a separate speech_metadata
 // annotation (Gemini's interactions API): written into the text, it would be read out loud.
 // Used by scripts/voice-lessons.ts to record the built-in lessons, and live by /api/lesson/voice for
-// the AI class's doubt answers (that needs a paid key: the free tier allows 10 lines a day).
+// the AI class's doubt answers (that needs a paid key: the free tier allows about 10 lines a day).
 import { speakable } from './speakable';
 
 const MODEL = process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts';
@@ -19,7 +19,7 @@ export const VOICES = {
 } as const;
 
 /** One line of the class, spoken. Returns WAV audio. Throws on HTTP or network errors. */
-export async function speak(text: string, who: keyof typeof VOICES, apiKey: string): Promise<Buffer> {
+export async function speak(text: string, who: keyof typeof VOICES, apiKey: string, waitMs = 30_000): Promise<Buffer> {
   const voice = VOICES[who];
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
@@ -30,7 +30,7 @@ export async function speak(text: string, who: keyof typeof VOICES, apiKey: stri
       response_format: { type: 'audio' },
       generation_config: { speech_config: [{ voice: voice.name }] },
     }),
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(waitMs),
   });
   if (!res.ok) throw new Error(`Gemini TTS HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = await res.json();

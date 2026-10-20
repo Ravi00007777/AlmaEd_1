@@ -1,0 +1,22 @@
+// Every fixed line the student AI class's teacher says, for recording its voice (scripts/piper-voices.ts,
+// scripts/gemini-class-voices.ts): the NCERT Fractions lesson and its quiz hints, the praise, the
+// opener and "let me work it out" lines, the sorry lines, the doubt class's greetings and the ready
+// fraction answers. The student's lines (the question shown in the call) aren't said.
+import stored from './fraction-doubts.json';
+import { discussion, type Solution } from './doubt-discussion';
+import { CLASS_PRAISE, DOUBT_CLASS, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, type Step } from '@/components/landing/lessons';
+
+const mentor = (text: string): Step => ({ who: 'mentor', text });
+const hints = (steps: Step[]) => steps.flatMap((s) => (s.quiz ? [mentor(s.quiz.hint)] : []));
+
+export const CLASS_LINES: Step[] = [
+  ...FRACTIONS_CLASS.steps,
+  ...hints(FRACTIONS_CLASS.steps),
+  ...CLASS_PRAISE.map(mentor),
+  ...OPENERS.map(mentor),
+  mentor(THINKING),
+  mentor(STILL_THINKING),
+  ...Object.values(DOUBT_SORRY).map(mentor),
+  ...DOUBT_CLASS.steps,
+  ...(stored as { solution: Solution }[]).flatMap(({ solution }) => [...discussion(solution), ...(solution.quiz ? [mentor(solution.quiz.hint)] : [])]),
+].filter((s) => s.who === 'mentor');
