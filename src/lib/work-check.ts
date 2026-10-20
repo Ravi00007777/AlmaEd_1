@@ -7,9 +7,10 @@
 // sends it on) and the AI class (straight to the student).
 import { z } from 'zod';
 
-// Reading handwriting needs a full Flash model; Flash-lite only if both are out of quota.
-const MODELS = (process.env.GEMINI_CHECK_MODELS || 'gemini-3.5-flash,gemini-3.6-flash,gemini-3.5-flash-lite').split(',').map((m) => m.trim());
-const WAIT_MS = 25_000;
+// Reading handwriting needs a full Flash model; Flash-lite only if all are out of quota (each Flash
+// model allows 20 a day on the free key). 3.8 and 3.7 are slow (about 50 s), so they get longer.
+const MODELS = (process.env.GEMINI_CHECK_MODELS || 'gemini-3.5-flash,gemini-3.6-flash,gemini-3.8-flash,gemini-3.7-flash,gemini-3.5-flash-lite').split(',').map((m) => m.trim());
+const waitMs = (model: string) => (/3\.[78]-flash/.test(model) ? 70_000 : 25_000);
 export const CHECKS_PER_DAY = 5;
 // A batch doubt photo is checked only if it is newer than this (not every old photo in a thread).
 export const PHOTO_CHECK_DAYS = 2;
@@ -130,7 +131,7 @@ export async function checkWork(photo: Buffer, mimeType: string, apiKey: string,
           ],
           generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: 'low' } },
         }),
-        signal: AbortSignal.timeout(WAIT_MS),
+        signal: AbortSignal.timeout(waitMs(model)),
       });
       if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
       const text: unknown = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text;

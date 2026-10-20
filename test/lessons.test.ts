@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, LESSONS, OPENERS, PRAISE, THINKING, voiceFile } from '../src/components/landing/lessons';
+import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, LESSONS, OPENERS, PRAISE, STILL_THINKING, DOUBT_SORRY, THINKING, voiceFile } from '../src/components/landing/lessons';
 
 // The home page lessons and the student AI class's NCERT lesson.
 const ALL = [...LESSONS, FRACTIONS_CLASS];
@@ -16,7 +16,7 @@ test('every line has its own voice file, named after its speaker and words', () 
   const files = [
     ...ALL.flatMap((l) => l.steps.flatMap((s) => [voiceFile(s, l.clips), ...(s.quiz ? [voiceFile({ who: 'mentor', text: s.quiz.hint }, l.clips)] : [])])),
     ...PRAISE.map((text) => voiceFile({ who: 'mentor', text })),
-    ...[...CLASS_PRAISE, ...OPENERS, THINKING].map((text) => voiceFile({ who: 'mentor', text }, CLASS_VOICE)),
+    ...[...CLASS_PRAISE, ...OPENERS, THINKING, STILL_THINKING, ...Object.values(DOUBT_SORRY)].map((text) => voiceFile({ who: 'mentor', text }, CLASS_VOICE)),
     ...DOUBT_CLASS.steps.map((s) => voiceFile(s, DOUBT_CLASS.clips)),
   ];
   assert.equal(new Set(files).size, files.length);

@@ -7,7 +7,7 @@ import { Almo } from '@/components/landing/almo';
 import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
 import { playClip, preloadClips, unlockAudio } from '@/components/landing/device-voice';
-import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, FRACTIONS_CLASS, OPENERS, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
+import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
 import { discussion, type Solution } from '@/lib/doubt-discussion';
 import { cn } from '@/components/ui/cn';
 import { CheckedPhoto, smallPhoto } from '@/components/work-check';
@@ -28,11 +28,8 @@ type Line = { who: 'mentor' | 'student'; text: string; token: string; url: strin
 // and the student answers the quizzes and asks doubts.
 const CLASSES = [FRACTIONS_CLASS];
 
-const FALLBACK: Record<string, string> = {
-  limit: 'You’ve used today’s 10 AI doubts. Ask again tomorrow.',
-  'off-topic': 'I can only help with fractions in this class. Try a doubt about fractions.',
-  empty: 'Type your doubt first.',
-};
+// Why a doubt wasn't answered: the teacher says it too (DOUBT_SORRY, recorded), so the class is never silent.
+const FALLBACK: Record<string, string> = { ...DOUBT_SORRY, empty: 'Type your doubt first.' };
 
 /**
  * The student's AI class: pick a lesson and join; the AI teacher (the cat mentor) teaches it with
@@ -124,7 +121,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     // Wakes the teacher's voice on the server (its model takes a few seconds to load), so the first
     // live answer is spoken at once.
     fetch('/api/lesson/voice?warm=1').catch(() => {});
-    preloadClips([...OPENERS, THINKING].map(classClip));
+    preloadClips([...OPENERS, THINKING, STILL_THINKING, ...Object.values(DOUBT_SORRY)].map(classClip));
   };
 
   const leave = () => {
@@ -161,6 +158,8 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     opening.current = sound
       ? playClip(classClip(OPENERS[openers.current++ % OPENERS.length]!)).done.then(() => (arrived ? undefined : playClip(classClip(THINKING)).done))
       : Promise.resolve();
+    // An answer the AI writes can take up to a minute: the teacher says so every 12 s meanwhile.
+    const still = setInterval(() => sound && !arrived && playClip(classClip(STILL_THINKING)), 12_000);
     try {
       const res = await fetch('/api/lesson', {
         method: 'POST',
@@ -169,6 +168,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
       });
       const data = await res.json();
       arrived = true;
+      clearInterval(still);
       if (data.solution) {
         const solution: Solution = data.solution;
         earlier.current = { question: data.asked ?? q, answer: solution.answer, said: solution.steps.map((s) => s.say) };
@@ -177,11 +177,13 @@ export function AiClassroom({ studentName }: { studentName: string }) {
         setQuestion('');
       } else {
         // The AI teacher answers every doubt here: none goes to the batch teacher.
-        const reason = FALLBACK[data.fallback] ?? 'The AI teacher can’t answer right now. Try again in a minute.';
+        const reason = FALLBACK[data.fallback] ?? DOUBT_SORRY.error!;
         setDoubt({ state: 'failed', question: q, reason });
+        if (sound && reason !== FALLBACK.empty) opening.current.then(() => playClip(classClip(reason)));
       }
     } catch {
       arrived = true;
+      clearInterval(still);
       setDoubt({ state: 'failed', question: q, reason: 'No connection. Check your internet and try again.' });
     }
   };

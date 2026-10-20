@@ -107,7 +107,7 @@ export function voiceLevel(): number | null {
 
 /**
  * Plays a recorded clip on the unlocked element, from memory when preloaded. Resolves 'failed' at
- * once for a clip that doesn't exist, or if it can't load or start in 5 s.
+ * once for a clip that doesn't exist, or if it can't load or start in 5 s (15 s for a server-made line).
  */
 export function playClip(url: string): Playing {
   const a = player();
@@ -131,7 +131,9 @@ export function playClip(url: string): Playing {
   };
   a.onended = () => end('ok');
   a.onerror = () => end('failed');
-  timers.push(setTimeout(() => !started && end('failed'), 5000));
+  // A line the server makes (/api/) can take longer to arrive (a cold start): it gets 15 s, since the
+  // device voice it would fall back to is silent on some computers.
+  timers.push(setTimeout(() => !started && end('failed'), url.startsWith('/api/') ? 15_000 : 5000));
   let stopped = false;
   (cached.get(url) ?? Promise.resolve(url)).then((src) => {
     if (stopped) return;
