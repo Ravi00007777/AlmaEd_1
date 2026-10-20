@@ -8,17 +8,16 @@ import { z } from 'zod';
 import type { Pic } from '@/components/landing/lessons';
 import { discussion, type Solution, type SolutionQuiz, type SolutionStep } from './doubt-discussion';
 
-// Gemini 3.8 Flash answers first; on the free key it can take 20-90 s or more, so after 15 s (or
-// an error) 3.5 Flash-lite answers instead, in a second or two. Each model has its own free daily
-// limit, so when one runs out (429, answered at once) the next one answers: more free answers in
-// all (3.7 Flash was as slow as 3.8, so it isn't one). Low thinking, not minimal (which 3.8
-// doesn't take), so numbers and formulas get checked.
+// Students should have an answer within about 5 s, so the fastest model answers first: 3.5
+// Flash-lite, in 1-3 s. Each model has its own free daily limit, so when one runs out (429, answered
+// at once) or is slow, the next one answers: more free answers in all. 3.8 and 3.7 Flash take 15-90 s
+// on the free key, so they aren't used. Low thinking, not minimal, so numbers and formulas get checked.
 // GEMINI_MODEL replaces the first; GEMINI_FALLBACK_MODELS (comma-separated) the rest.
 const MODELS = [
-  { model: process.env.GEMINI_MODEL || 'gemini-3.8-flash', waitMs: 15_000 },
-  ...(process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash-lite,gemini-3.5-flash,gemini-3.6-flash')
+  { model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', waitMs: 8_000 },
+  ...(process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash,gemini-3.6-flash')
     .split(',')
-    .map((m) => ({ model: m.trim(), waitMs: 20_000 })),
+    .map((m) => ({ model: m.trim(), waitMs: 10_000 })),
 ];
 const THINKING = process.env.GEMINI_THINKING || 'low';
 
@@ -42,7 +41,10 @@ Where a picture helps with fractions, parts of a whole or sharing, add "pics" to
 {"shaded","parts"} for a pizza cut into "parts" equal slices with "shaded" coloured (parts 1 to 12), or with
 "sweets" too for that many sweets shared into "parts" equal groups with "shaded" groups coloured (at most 24
 sweets). Otherwise leave pics out.
-Then the final answer in at most 120 characters (for a concept question, the idea in one line).
+Then the final answer in at most 120 characters (for a concept question, the idea in one line; for a sum, the
+result itself, simplified, e.g. "3/4 ÷ 1/2 = 3/2 = 1 1/2").
+Teach it the way this class does: pizza slices and shared sweets, "top number" and "bottom number" next to
+numerator and denominator, the simplest form at the end, and never adding the bottom numbers.
 Then a quiz to check the student understood: "question" (at most 100 characters), 3 short "options" (at most 14
 characters each, all different), "answer" (the index of the right option, 0 to 2) and a "hint" for a wrong
 answer that helps without giving the answer away (at most 120 characters).
