@@ -22,6 +22,12 @@ const MODELS = [
 ];
 const THINKING = process.env.GEMINI_THINKING || 'low';
 
+// The only chapter the AI class teaches for now: doubts about anything else are refused (off_topic).
+const CHAPTER =
+  'fractions (Class 5 maths): what a fraction is, numerator and denominator, equivalent fractions, simplest form, ' +
+  'comparing and ordering, proper, improper and mixed fractions, a fraction of a number, adding and subtracting, ' +
+  'multiplying and dividing fractions, and fractions as decimals';
+
 const SYSTEM = `You are an IIT-graduate mentor at AlmaEd, an Indian coaching institute, answering a student's doubt
 (school, JEE or NEET level) in a live 1-on-1 video class.
 
@@ -41,8 +47,8 @@ Then a quiz to check the student understood: "question" (at most 100 characters)
 characters each, all different), "answer" (the index of the right option, 0 to 2) and a "hint" for a wrong
 answer that helps without giving the answer away (at most 120 characters).
 Be correct: check every number, formula and unit.
-Only academic topics. If the text is not a study question, or is unsafe or inappropriate for a student,
-set off_topic to true and return no steps. Never ask for or mention personal details.`;
+This class covers only ${CHAPTER}. If the text is not a question about that chapter, or is unsafe or
+inappropriate for a student, set off_topic to true and return no steps. Never ask for or mention personal details.`;
 
 const SCHEMA = {
   type: 'object',

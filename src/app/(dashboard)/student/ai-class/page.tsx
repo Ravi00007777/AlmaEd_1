@@ -14,7 +14,7 @@ export default async function StudentAiClassPage() {
 
   return (
     <div>
-      <PageHeader title="AI classes" description="Join any time. The AI teacher explains the lesson and answers your doubts." />
+      <PageHeader title="AI classes" description="Fractions (Class 5). Join any time: the AI teacher explains the lesson and answers your fraction doubts." />
       <AiClassroom studentId={session!.user.id} batches={memberships.map((m) => m.batch)} />
     </div>
   );

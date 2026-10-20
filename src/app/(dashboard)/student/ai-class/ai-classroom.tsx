@@ -24,23 +24,25 @@ type Forward = { state: 'choose' } | { state: 'sending' } | { state: 'sent'; bat
 // A line of the discussion (discussion() order), with the token /api/lesson/voice needs to speak it.
 type Line = { who: 'mentor' | 'student'; text: string; token: string };
 
-// A live doubt class with no lesson: the teacher greets the student and waits for doubts on any
-// subject; each answer plays as a discussion in the call, then it waits again.
+// The AI class teaches one chapter for now, Fractions (Class 5): its lesson and a live doubt class
+// (no lesson: the teacher greets the student and waits for fraction doubts; each answer plays as a
+// discussion in the call, then it waits again). The AI refuses doubts on anything else (ai-lesson.ts).
+const CLASSES = LESSONS.filter((l) => l.key === 'fractions');
 const ASK: Lesson = {
   key: 'ask',
   chip: 'Ask anything',
-  subject: 'Any subject',
-  title: 'Ask me anything',
+  subject: 'Maths',
+  title: 'Fraction doubts',
   steps: [
-    { who: 'mentor', text: 'Hi! I am your AI teacher. Ask me a doubt from any subject. Tap Raise hand and say it, or type it.', board: 'Ask me anything!' },
+    { who: 'mentor', text: 'Hi! I am your AI teacher. Ask me any doubt about fractions. Tap Raise hand and say it, or type it.', board: 'Ask me about fractions!' },
     // Where the call comes back to after each answer.
-    { who: 'mentor', text: 'I am listening. Any doubt at all? Raise your hand, or type it.' },
+    { who: 'mentor', text: 'I am listening. Any more doubts about fractions? Raise your hand, or type it.' },
   ],
 };
 
 const FALLBACK: Record<string, string> = {
   limit: 'You’ve used today’s 10 AI doubts.',
-  'off-topic': 'I can only help with study questions. Try asking about the lesson.',
+  'off-topic': 'I can only help with fractions in this class. Try a doubt about fractions.',
   empty: 'Type your doubt first.',
 };
 
@@ -196,15 +198,15 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
           <CardContent className="flex h-full flex-col gap-3 pt-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary-700">Live doubt class</p>
-              <p className="mt-1 font-semibold text-ink">Ask the AI teacher anything</p>
-              <p className="mt-1 text-sm text-ink-muted">Any subject. Say or type your doubt; the teacher explains it in the call.</p>
+              <p className="mt-1 font-semibold text-ink">Ask the AI teacher about fractions</p>
+              <p className="mt-1 text-sm text-ink-muted">Say or type any doubt about fractions; the teacher explains it in the call.</p>
             </div>
             <Button className="mt-auto self-start" onClick={() => join(ASK)}>
               Start live doubt class
             </Button>
           </CardContent>
         </Card>
-        {LESSONS.map((l) => (
+        {CLASSES.map((l) => (
           <Card key={l.key}>
             <CardContent className="flex h-full flex-col gap-3 pt-5">
               <div>
@@ -291,7 +293,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               rows={3}
               placeholder={
                 lesson.key === 'ask'
-                  ? 'e.g. Why is the sky blue? How do I solve 2x + 3 = 7?'
+                  ? 'e.g. How do I add 1/3 and 1/4? Why is 2/4 the same as 1/2?'
                   : `e.g. I didn’t understand ${lesson.title.toLowerCase()}. Can you explain again?`
               }
               className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100"
