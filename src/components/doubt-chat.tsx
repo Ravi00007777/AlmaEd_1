@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { postDoubtMessage } from '@/lib/doubt-actions';
@@ -9,6 +9,68 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/components/ui/cn';
 import { ChatBubbleIcon } from '@/components/ui/icons';
 import type { DoubtMessageRow } from '@/lib/doubts';
+import { checkDoubtPhoto, sendCheckToStudent } from '@/lib/work-check-actions';
+import { CheckedPhoto } from '@/components/work-check';
+import { PHOTO_CHECK_DAYS } from '@/lib/work-check';
+import { Button } from '@/components/ui/button';
+
+type Viewer = 'student' | 'teacher' | 'admin';
+
+// The AI's check of a student's photo (src/lib/work-check.ts). The batch's teacher opening the thread
+// starts it; the teacher sees it (with the fixes) and sends it on; the student sees it once sent, hints
+// first. The admin only looks.
+function PhotoCheck({ message, viewer }: { message: DoubtMessageRow; viewer: Viewer }) {
+  const router = useRouter();
+  const [sending, setSending] = useState(false);
+  const check = message.aiCheck;
+  const stale = check?.state === 'checking' && Date.now() - ((check as { at?: number }).at ?? 0) > 90_000;
+  // Photos from before AI checks (or older than 2 days) aren't checked.
+  const recent = Date.now() - new Date(message.createdAt).getTime() < PHOTO_CHECK_DAYS * 24 * 3600e3;
+  useEffect(() => {
+    if (viewer === 'teacher' && recent && (!check || stale)) checkDoubtPhoto(message.id).then(() => router.refresh());
+  }, [viewer, recent, check, stale, message.id, router]);
+
+  if (!message.imageUrl || (!check && !recent)) return null;
+  if (viewer === 'student') {
+    return message.aiCheckSentAt && check?.state === 'done' ? (
+      <div className="w-full rounded-lg border border-line bg-surface p-3">
+        <p className="mb-2 text-xs font-medium text-ink-subtle">Your teacher sent you the AI’s check of this photo</p>
+        <CheckedPhoto src={message.imageUrl} check={check} />
+      </div>
+    ) : null;
+  }
+  return (
+    <div className="w-full rounded-lg border border-dashed border-line-strong bg-canvas p-3">
+      <p className="mb-2 text-xs font-medium text-ink-subtle">
+        AI check · {viewer === 'teacher' ? 'only you see this until you send it' : message.aiCheckSentAt ? 'sent to the student' : 'not sent to the student'}
+      </p>
+      {(!check || check.state === 'checking') && <p className="text-sm text-ink-muted">The AI is checking this photo…</p>}
+      {check?.state === 'failed' && <p className="text-sm text-ink-muted">{check.reason}</p>}
+      {check?.state === 'done' && (
+        <>
+          <CheckedPhoto src={message.imageUrl} check={check} fixes="shown" />
+          {viewer === 'teacher' &&
+            (message.aiCheckSentAt ? (
+              <p className="mt-2 text-sm font-medium text-success">Sent to the student.</p>
+            ) : (
+              <Button
+                size="sm"
+                className="mt-2"
+                disabled={sending}
+                onClick={async () => {
+                  setSending(true);
+                  await sendCheckToStudent(message.id);
+                  router.refresh();
+                }}
+              >
+                {sending ? 'Sending…' : 'Send to student'}
+              </Button>
+            ))}
+        </>
+      )}
+    </div>
+  );
+}
 
 function SendButton() {
   const { pending } = useFormStatus();
@@ -31,6 +93,7 @@ export function DoubtChat({
   messages,
   readOnly,
   allowAttachments = true,
+  viewer,
 }: {
   batchId: string;
   studentId: string;
@@ -38,6 +101,7 @@ export function DoubtChat({
   messages: DoubtMessageRow[];
   readOnly: boolean;
   allowAttachments?: boolean;
+  viewer: Viewer;
 }) {
   const [state, formAction] = useFormState(postDoubtMessage, undefined);
   const router = useRouter();
@@ -102,6 +166,7 @@ export function DoubtChat({
                     )}
                     {message.body && <p className="whitespace-pre-wrap">{message.body}</p>}
                   </div>
+                  {message.imageUrl && message.senderId === message.studentId && <PhotoCheck message={message} viewer={viewer} />}
                 </div>
               </div>
             );

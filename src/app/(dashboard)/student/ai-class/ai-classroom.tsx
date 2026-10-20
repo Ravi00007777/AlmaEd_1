@@ -12,6 +12,8 @@ import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, FRACTIONS_CLASS, THINKIN
 import { discussion, type Solution } from '@/lib/doubt-discussion';
 import { postDoubtMessage } from '@/lib/doubt-actions';
 import { cn } from '@/components/ui/cn';
+import { CheckedPhoto, smallPhoto } from '@/components/work-check';
+import type { WorkCheck } from '@/lib/work-check';
 
 type Doubt =
   | { state: 'asking'; question: string }
@@ -52,6 +54,8 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
   const [done, setDone] = useState(false);
   const [doubt, setDoubt] = useState<Doubt | null>(null);
   const [question, setQuestion] = useState('');
+  // "Check my work": a photo of the student's working, marked by the AI (/api/work-check).
+  const [photo, setPhoto] = useState<{ src: string; check?: WorkCheck; left?: number; error?: string } | null>(null);
   const [explaining, setExplaining] = useState(0); // >0: the answer is playing in the video (a replay bumps it)
   const at = useRef(0); // the lesson line to come back to after a doubt
   const [now, setNow] = useState(0); // the lesson line playing (for the lesson plan)
@@ -209,6 +213,22 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
       setHearing(false);
     };
   }, [handsFree, heardTick]);
+
+  const checkPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    if (photo) URL.revokeObjectURL(photo.src);
+    const src = URL.createObjectURL(file);
+    setPhoto({ src });
+    try {
+      const form = new FormData();
+      form.set('photo', await smallPhoto(file), 'work.jpg');
+      if (question.trim()) form.set('note', question.trim());
+      const data = await fetch('/api/work-check', { method: 'POST', body: form }).then((r) => r.json());
+      setPhoto({ src, check: data.check, left: data.left, error: data.check ? undefined : data.error ?? 'The AI couldn’t check this photo.' });
+    } catch {
+      setPhoto({ src, error: 'No connection. Check your internet and try again.' });
+    }
+  };
 
   const backToLesson = () => {
     setExplaining(0);
@@ -378,6 +398,23 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
               )}
             </div>
           </form>
+
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            <p className="text-sm text-ink-muted">Stuck on a sum in your notebook? Send a photo of your working: the AI ticks what’s right and circles the first mistake with a hint. 5 a day.</p>
+            <label className="self-start">
+              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => checkPhoto(e.target.files?.[0])} disabled={!!photo && !photo.check && !photo.error} />
+              <span className="inline-flex h-9 cursor-pointer items-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-canvas">
+                {photo && !photo.check && !photo.error ? 'Checking your work…' : 'Check my work (photo)'}
+              </span>
+            </label>
+            {photo?.check && (
+              <>
+                <CheckedPhoto src={photo.src} check={photo.check} />
+                <p className="text-xs text-ink-subtle">{photo.left} photo check{photo.left === 1 ? '' : 's'} left today.</p>
+              </>
+            )}
+            {photo?.error && <p className="text-sm text-ink">{photo.error}</p>}
+          </div>
 
           {doubt && (
             <div className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4" aria-live="polite">

@@ -158,6 +158,7 @@ export default async function TeacherBatchPage({
                 counts={doubtCounts}
               />
               <DoubtChat
+                viewer="teacher"
                 batchId={batch.id}
                 studentId={selectedStudentId!}
                 currentUserId={session!.user.id}
