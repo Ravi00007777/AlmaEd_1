@@ -39,6 +39,7 @@ export function VideoCall({
   interactive = false,
   onRaiseHand,
   listening: micOpen = false,
+  onMuteChange,
 }: {
   lesson: Lesson;
   onFinished?: () => void;
@@ -63,6 +64,8 @@ export function VideoCall({
   onRaiseHand?: () => void;
   /** The student's mic is open for a doubt: shown on the call. */
   listening?: boolean;
+  /** The Mute button really turns the student's mic off (e.g. stops hands-free doubts). */
+  onMuteChange?: (muted: boolean) => void;
 }) {
   const [step, setStep] = useState(initialStep);
   const stepped = useRef(onStep);
@@ -479,7 +482,14 @@ export function VideoCall({
             {sound ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
           </CallButton>
         )}
-        <CallButton label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={() => setMuted((m) => !m)}>
+        <CallButton
+          label={muted ? 'Unmute' : 'Mute'}
+          active={muted}
+          onClick={() => {
+            setMuted(!muted);
+            onMuteChange?.(!muted);
+          }}
+        >
           <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v2" />
           {muted && <path d="M4 4l16 16" />}
         </CallButton>

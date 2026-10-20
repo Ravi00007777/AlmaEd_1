@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Almo } from '@/components/landing/almo';
 import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
-import { canListen, listenOnce } from '@/components/landing/listen';
+import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
 import { unlockAudio } from '@/components/landing/device-voice';
 import { DOUBT_CLASS as ASK, LESSONS, voiceFile, type Lesson } from '@/components/landing/lessons';
 import { discussion, type Solution } from '@/lib/doubt-discussion';
@@ -19,7 +19,8 @@ type Doubt =
 
 // An unanswered doubt goes to the batch teacher's doubt chat: on its own with one batch; with
 // several, the student taps which one.
-type Forward = { state: 'choose' } | { state: 'sending' } | { state: 'sent'; batch: { id: string; name: string } } | { state: 'error'; message: string };
+// `tap`: the student picks (or confirms) the batch; a doubt heard hands-free is never sent by itself.
+type Forward = { state: 'choose'; tap?: boolean } | { state: 'sending' } | { state: 'sent'; batch: { id: string; name: string } } | { state: 'error'; message: string };
 
 // A line of the discussion (discussion() order), with the token /api/lesson/voice needs to speak it.
 type Line = { who: 'mentor' | 'student'; text: string; token: string };
@@ -55,6 +56,12 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
   useEffect(() => {
     setMic(canListen());
   }, []);
+  // Hands-free doubts in the doubt class: once the teacher has finished talking (askIdle), the mic
+  // listens by itself, again and again, and what the student says is asked. Mute in the call stops it.
+  const [askIdle, setAskIdle] = useState(false);
+  const [micMuted, setMicMuted] = useState(false);
+  const [hearing, setHearing] = useState(false);
+  const [heardTick, setHeardTick] = useState(0); // listen again after a silence
 
   const voice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
@@ -79,7 +86,8 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
   }, [doubt]);
 
   // The discussion's lines are spoken in the human voices, made on demand (all lines at once, as the
-  // video asks for them up front); a line whose voice fails uses the device voice. The question is shown, not said.
+  // video asks for them up front); a line whose voice fails, or isn't ready within 1.5 s (so the
+  // answer starts within seconds), uses the device voice. The question is shown, not said.
   const clips = useRef(new Map<string, Promise<VoiceClip | null>>()); // by line token, so a replay reuses them
   const answerVoice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
@@ -95,7 +103,8 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
             .catch(() => device),
         );
       }
-      return clips.current.get(line.token)!;
+      const device: VoiceClip = { text: line.text, who: line.who };
+      return Promise.race([clips.current.get(line.token)!, new Promise<VoiceClip>((r) => setTimeout(() => r(device), 1500))]);
     },
     [doubt],
   );
@@ -108,6 +117,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
     setDone(false);
     setDoubt(null);
     setExplaining(0);
+    setAskIdle(false);
     at.current = 0;
   };
 
@@ -146,8 +156,9 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
     else setDoubt({ state: 'failed', question: '…', reason: 'I didn’t hear you. Check the mic is allowed, then try again or type your doubt.' });
   };
 
-  const askQuestion = async (q: string) => {
+  const askQuestion = async (q: string, heardHandsFree = false) => {
     if (!lesson || q.length < 3 || doubt?.state === 'asking') return;
+    setAskIdle(false);
     setDoubt({ state: 'asking', question: q });
     try {
       const res = await fetch('/api/lesson', {
@@ -164,16 +175,38 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
         const reason = FALLBACK[data.fallback] ?? 'The AI teacher can’t answer right now.';
         // A study doubt the AI couldn't answer goes to the teacher; an off-topic one doesn't.
         const toTeacher = data.fallback !== 'off-topic' && data.fallback !== 'empty' && batches.length > 0;
-        setDoubt({ state: 'failed', question: q, reason, forward: toTeacher ? { state: 'choose' } : undefined });
+        setDoubt({ state: 'failed', question: q, reason, forward: toTeacher ? { state: 'choose', tap: heardHandsFree } : undefined });
         if (toTeacher) {
           setQuestion('');
-          if (batches.length === 1) forward(q, batches[0]!);
+          if (batches.length === 1 && !heardHandsFree) forward(q, batches[0]!);
         }
       }
     } catch {
       setDoubt({ state: 'failed', question: q, reason: 'No connection. Check your internet and try again.' });
     }
   };
+
+  const askLatest = useRef(askQuestion);
+  askLatest.current = askQuestion;
+  const handsFree =
+    lesson?.key === 'ask' && mic && !micMuted && askIdle && explaining === 0 && doubt?.state !== 'asking' && !listening;
+  useEffect(() => {
+    if (!handsFree || micBlocked()) return;
+    let stopped = false;
+    const l = listenOnce();
+    setHearing(true);
+    l.heard.then(([heard]) => {
+      if (stopped) return;
+      setHearing(false);
+      if (heard && heard.trim().length >= 3) askLatest.current(heard.slice(0, 300), true);
+      else if (!micBlocked()) setTimeout(() => !stopped && setHeardTick((t) => t + 1), 300);
+    });
+    return () => {
+      stopped = true;
+      l.stop();
+      setHearing(false);
+    };
+  }, [handsFree, heardTick]);
 
   const backToLesson = () => {
     setExplaining(0);
@@ -228,6 +261,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               onSoundChange={setSound}
               voice={answerVoice}
               interactive
+              initialStep={1}
               onFinished={() => setExplaining(0)}
             />
           ) : (
@@ -241,9 +275,10 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               voice={voice}
               interactive
               onRaiseHand={mic ? speakDoubt : undefined}
-              listening={listening}
+              listening={listening || hearing}
+              onMuteChange={setMicMuted}
               paused={doubt?.state === 'asking' || listening}
-              onFinished={() => lesson.key !== 'ask' && setDone(true)}
+              onFinished={() => (lesson.key === 'ask' ? setAskIdle(true) : setDone(true))}
             />
           )}
           {done && (
@@ -269,8 +304,12 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
           <div>
             <p className="font-semibold text-ink">Ask the AI teacher a doubt</p>
             <p className="text-sm text-ink-muted">
-              {mic ? 'Tap Speak your doubt (or Raise hand in the class) and say it, or type it. ' : ''}The teacher answers it live in the class,
-              then carries on. 10 doubts a day.
+              {mic && lesson.key === 'ask'
+                ? 'Just say your doubt: when the teacher stops talking, it listens (Mute in the call to stop). Or type it. '
+                : mic
+                  ? 'Tap Speak your doubt (or Raise hand in the class) and say it, or type it. '
+                  : ''}
+              The teacher answers it live in the class, then carries on. 10 doubts a day.
             </p>
           </div>
 
@@ -338,7 +377,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               {doubt.state === 'failed' && (
                 <>
                   <p className="text-sm text-ink">{doubt.reason}</p>
-                  {doubt.forward?.state === 'choose' && batches.length > 1 && (
+                  {doubt.forward?.state === 'choose' && (batches.length > 1 || doubt.forward.tap) && (
                     <div className="flex flex-col gap-2">
                       <p className="text-sm text-ink-muted">Send it to your teacher:</p>
                       <div className="flex flex-wrap gap-2">
@@ -350,7 +389,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
                       </div>
                     </div>
                   )}
-                  {(doubt.forward?.state === 'sending' || (doubt.forward?.state === 'choose' && batches.length === 1)) && (
+                  {(doubt.forward?.state === 'sending' || (doubt.forward?.state === 'choose' && batches.length === 1 && !doubt.forward.tap)) && (
                     <p className="text-sm text-ink-muted">Sending it to your teacher…</p>
                   )}
                   {doubt.forward?.state === 'sent' && (
