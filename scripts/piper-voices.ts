@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import stored from '../src/lib/fraction-doubts.json';
-import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, THINKING, voiceFile, type Step } from '../src/components/landing/lessons';
+import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, OPENERS, THINKING, voiceFile, type Step } from '../src/components/landing/lessons';
 import { discussion, type Solution } from '../src/lib/doubt-discussion';
 import { speakPiper } from '../src/lib/piper-voice';
 
@@ -24,6 +24,7 @@ const CLASS_LINES: Step[] = [
   ...FRACTIONS_CLASS.steps,
   ...hints(FRACTIONS_CLASS.steps),
   ...CLASS_PRAISE.map(mentor),
+  ...OPENERS.map(mentor),
   mentor(THINKING),
   ...DOUBT_CLASS.steps,
   ...(stored as { solution: Solution }[]).flatMap(({ solution }) => [...discussion(solution), ...(solution.quiz ? [mentor(solution.quiz.hint)] : [])]),

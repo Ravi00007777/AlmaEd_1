@@ -133,8 +133,11 @@ export const LESSONS: Lesson[] = [
 // The student AI class's own praise, recorded in the same voice as its lessons (scripts/say-doubt-voices.ts).
 export const CLASS_PRAISE = ['Correct! Well done.', 'Yes! That is right. Super!'];
 
-/** What the AI class teacher says while working out a doubt that takes a moment (recorded). */
-export const THINKING = 'Good question! Let me work it out on the board.';
+/** What the AI class teacher says the moment a doubt is asked (recorded), in turn: the answer's voice takes a moment. */
+export const OPENERS = ['Good question!', 'Nice question!', 'Okay, let us work it out.'];
+
+/** Said after the opener if the answer still hasn't come (one the AI writes takes a few seconds; recorded). */
+export const THINKING = 'Let me work it out on the board. One moment.';
 
 /** The voice the student AI class's clips are recorded in (public/voice/joe, scripts/piper-voices.ts). */
 export const CLASS_VOICE = 'joe';

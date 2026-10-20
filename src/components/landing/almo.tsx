@@ -6,6 +6,8 @@
 // `view="head"` is the face-and-scarf crop (the class's picture-in-picture, the corner guide);
 // `view="full"` is the whole cub (by the ask box, walking along the hero).
 
+import { TalkingMouth } from './talking-mouth';
+
 export type AlmoMood = 'hello' | 'hmm' | 'yay' | 'keep-going';
 
 const INK = '#26235C';
@@ -151,7 +153,7 @@ export function Almo({ mood = 'hello', view = 'head', talking = false, handUp = 
         <path d="M187 218 Q200 210 213 218 Q211 230 200 234 Q189 230 187 218 Z" fill="#F58CA5" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
         <path d="M200 234 V240" fill="none" stroke={INK} strokeWidth="4" strokeLinecap="round" />
         {talking ? (
-          <ellipse cx="200" cy="251" rx="13" ry="10" fill="#C93A52" stroke={INK} strokeWidth="4" className="svg-part anim-talk" />
+          <TalkingMouth ink={INK} />
         ) : mood === 'hello' ? (
           <>
             <path d="M184 240 Q200 268 216 240 Z" fill="#C93A52" stroke={INK} strokeWidth="4" strokeLinejoin="round" />

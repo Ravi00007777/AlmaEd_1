@@ -231,12 +231,11 @@ export function VideoCall({
     });
   };
 
-  // With sound on, download the whole lesson's clips straight away, so no line waits for one.
+  // With sound on, download the whole lesson's clips straight away, so no line waits for one. Each
+  // as soon as its address is known (a line may wait for something before it, e.g. an opener).
   useEffect(() => {
     if (!sound || !voice) return;
-    Promise.all(lesson.steps.map((_, i) => voice(i))).then((clips) =>
-      preloadClips(clips.flatMap((c) => (c?.url ? [c.url] : []))),
-    );
+    lesson.steps.forEach((_, i) => voice(i).then((c) => c?.url && preloadClips([c.url])));
   }, [sound, voice, lesson]);
 
   // Sound switched on: replay the current line, voiced. Switched off: stop the voice, move on.
