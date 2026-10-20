@@ -3,8 +3,9 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { spokenLines, writeSolution } from '@/lib/ai-lesson';
 
-// Google's free tier allows only a few answers a day for the whole app, so each student gets 3.
-const PER_DAY = 3;
+// Google's free tier allows only so many answers a day for the whole app (per model; ai-lesson.ts
+// moves on to the next model when one runs out), so each student gets 10.
+const PER_DAY = 10;
 
 // Student AI class: the AI teacher's worked solution for a typed doubt. Any problem (no key, over
 // the limit, Gemini down, an off-topic doubt) answers { fallback } and the page says why.
