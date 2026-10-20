@@ -11,7 +11,7 @@ import { anotherExample, followUpKind, slower } from '@/lib/follow-up';
 const PER_DAY = 10;
 
 // Student AI class: the AI teacher's worked solution for a doubt, from the fastest source that has
-// it: a ready answer (hand-checked, recorded voice), a fraction sum worked out in code (exact), else
+// it: a fraction sum worked out in code (exact), a ready answer (hand-checked, recorded voice), else
 // Gemini with the class's material (checked: a wrong sum is never shown). The first two are instant,
 // free and not counted. Any problem (no key, over the limit, Gemini down, an off-topic doubt)
 // answers { fallback } and the page says why.
@@ -40,10 +40,11 @@ export async function POST(request: Request) {
       const example = anotherExample(earlier.question);
       if (example) return live(firstSentenceApart(example.solution), Math.max(0, PER_DAY - used), example.question);
     }
-    const ready = kind ? null : storedAnswer(question);
-    if (ready) return NextResponse.json({ solution: ready, lines: spokenLines(ready, session.user.id, true), left: Math.max(0, PER_DAY - used) });
+    // A sum is worked out first (exact); a ready answer only for a doubt that isn't one.
     const solved = solveFraction(question);
     if (solved) return live(firstSentenceApart(solved), Math.max(0, PER_DAY - used));
+    const ready = kind ? null : storedAnswer(question);
+    if (ready) return NextResponse.json({ solution: ready, lines: spokenLines(ready, session.user.id, true), left: Math.max(0, PER_DAY - used), asked: question });
     const apiKey = process.env.GEMINI_API_KEY;
     if (replay && (!apiKey || used >= PER_DAY)) return live(replay, Math.max(0, PER_DAY - used), earlier!.question);
     if (!apiKey) return NextResponse.json({ fallback: 'unavailable' });

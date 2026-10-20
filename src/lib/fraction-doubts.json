@@ -210,7 +210,9 @@
       "how do i find equivalent fractions",
       "what is equivalent fraction",
       "how to make equivalent fractions",
-      "how to find equivalent fraction"
+      "how to find equivalent fraction",
+      "how to make a fraction with a bigger bottom number",
+      "how to change the bottom number of a fraction"
     ],
     "solution": {
       "subject": "Maths",
@@ -1634,7 +1636,10 @@
       "how can a fraction be more than one",
       "what is a fraction greater than one",
       "fractions greater than one",
-      "how can the top number be bigger than the bottom number"
+      "how can the top number be bigger than the bottom number",
+      "how do i know if a fraction is more than one",
+      "how to know a fraction is bigger than one",
+      "when is a fraction more than one"
     ],
     "solution": {
       "subject": "Maths",
@@ -1920,6 +1925,100 @@
         ],
         "answer": 0,
         "hint": "Multiply the top and the bottom of one third by the same number."
+      }
+    }
+  },
+  {
+    "asks": [
+      "why is it called a fraction",
+      "why is it called fraction",
+      "where does the word fraction come from",
+      "what does the word fraction mean"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "Why the name fraction",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "The word fraction comes from an old Latin word that means broken.",
+          "board": "fraction = broken"
+        },
+        {
+          "who": "mentor",
+          "say": "When we break a roti into equal pieces and take some of them, we have a broken part of the whole. That is a fraction.",
+          "board": "3 pieces of 4 = 3/4",
+          "pics": [
+            {
+              "shaded": 3,
+              "parts": 4
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "So a fraction is a part of a whole that is broken into equal parts.",
+          "board": "part of a whole"
+        }
+      ],
+      "answer": "Fraction comes from a Latin word meaning broken: a part of a whole broken into equal parts.",
+      "quiz": {
+        "question": "A roti is broken into 4 equal pieces and you take 3. What fraction is that?",
+        "options": [
+          "3/4",
+          "4/3",
+          "1/4"
+        ],
+        "answer": 0,
+        "hint": "The bottom is how many equal pieces there are. The top is how many you take."
+      }
+    }
+  },
+  {
+    "asks": [
+      "can the denominator be zero",
+      "can the bottom number be zero",
+      "can we divide by zero",
+      "what if the denominator is zero",
+      "can the numerator be zero",
+      "what is a fraction with zero on top"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "Zero in a fraction",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "The top can be zero. Zero fifths means a roti cut into 5 equal pieces, and you take none of them. That is just 0.",
+          "board": "0/5 = 0",
+          "pics": [
+            {
+              "shaded": 0,
+              "parts": 5
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "But the bottom can never be zero. The bottom says how many equal pieces the whole is cut into, and you can't cut a roti into zero pieces.",
+          "board": "bottom ≠ 0"
+        },
+        {
+          "who": "mentor",
+          "say": "So the top can be 0, but the bottom must be 1 or more.",
+          "board": "top can be 0"
+        }
+      ],
+      "answer": "The top of a fraction can be 0 (0/5 = 0), but the bottom can never be 0.",
+      "quiz": {
+        "question": "Which of these is not a fraction we can use?",
+        "options": [
+          "0/4",
+          "4/4",
+          "4/0"
+        ],
+        "answer": 2,
+        "hint": "Can a whole be cut into zero pieces?"
       }
     }
   }
