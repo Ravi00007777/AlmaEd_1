@@ -9,7 +9,7 @@ import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-c
 import { canListen, listenOnce } from '@/components/landing/listen';
 import { unlockAudio } from '@/components/landing/device-voice';
 import { LESSONS, voiceFile, type Lesson } from '@/components/landing/lessons';
-import type { Solution } from '@/lib/ai-lesson';
+import { discussion, type Solution } from '@/lib/doubt-discussion';
 import { postDoubtMessage } from '@/lib/doubt-actions';
 
 type Doubt =
@@ -21,8 +21,8 @@ type Doubt =
 // several, the student taps which one.
 type Forward = { state: 'choose' } | { state: 'sending' } | { state: 'sent'; batch: { id: string; name: string } } | { state: 'error'; message: string };
 
-// A line the teacher says, with the token /api/lesson/voice needs to speak it.
-type Line = { text: string; token: string };
+// A line of the discussion (discussion() order), with the token /api/lesson/voice needs to speak it.
+type Line = { who: 'mentor' | 'student'; text: string; token: string };
 
 const FALLBACK: Record<string, string> = {
   limit: 'You’ve used today’s 3 AI doubts.',
@@ -59,7 +59,8 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
     [lesson],
   );
 
-  // The answer as a little lesson for the video: the student's question, then the teacher's steps.
+  // The answer as a little class for the video: the student's question, then the discussion (the
+  // cartoon student's follow-ups, the teacher's explanation, pictures, a quiz).
   const answer = useMemo<Lesson | null>(() => {
     if (doubt?.state !== 'answered') return null;
     const { solution } = doubt;
@@ -68,22 +69,19 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
       chip: 'Doubt',
       subject: solution.subject,
       title: `Your doubt: ${solution.title}`,
-      steps: [
-        { who: 'student', text: doubt.question },
-        ...doubt.lines.map((l, i) => ({ who: 'mentor' as const, text: l.text, board: solution.steps[i]?.board || undefined, aha: i === doubt.lines.length - 1 })),
-      ],
+      steps: [{ who: 'student', text: doubt.question }, ...discussion(solution)],
     };
   }, [doubt]);
 
-  // The teacher's lines are spoken in the human voice, made on demand (all lines at once, as the video
-  // asks for them up front); a line whose voice fails uses the device voice. The question is shown, not said.
+  // The discussion's lines are spoken in the human voices, made on demand (all lines at once, as the
+  // video asks for them up front); a line whose voice fails uses the device voice. The question is shown, not said.
   const clips = useRef(new Map<string, Promise<VoiceClip | null>>()); // by line token, so a replay reuses them
   const answerVoice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
       const line = doubt?.state === 'answered' ? doubt.lines[i - 1] : undefined;
       if (!line) return Promise.resolve(null);
       if (!clips.current.has(line.token)) {
-        const device: VoiceClip = { text: line.text, who: 'mentor' };
+        const device: VoiceClip = { text: line.text, who: line.who };
         clips.current.set(
           line.token,
           fetch('/api/lesson/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(line) })
@@ -212,6 +210,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               sound={sound}
               onSoundChange={setSound}
               voice={answerVoice}
+              interactive
               onFinished={() => setExplaining(0)}
             />
           ) : (
@@ -298,11 +297,16 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
 
               {doubt.state === 'answered' && (
                 <>
-                  <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-ink">
+                  <ul className="flex flex-col gap-1 text-sm text-ink">
                     {doubt.solution.steps.map((s, i) => (
-                      <li key={i}>{s.say}</li>
+                      <li key={i}>
+                        <span className={s.who === 'mentor' ? 'font-semibold text-primary-700' : 'font-semibold text-accent'}>
+                          {s.who === 'mentor' ? 'Mentor' : 'You'}:
+                        </span>{' '}
+                        {s.say}
+                      </li>
                     ))}
-                  </ol>
+                  </ul>
                   <p className="rounded-lg bg-primary-50 px-3 py-2 text-sm font-medium text-primary-700">{doubt.solution.answer}</p>
                   <p className="text-xs text-ink-subtle">
                     {doubt.left} doubt{doubt.left === 1 ? '' : 's'} left today. AI answers can be wrong: check with your teacher if unsure.

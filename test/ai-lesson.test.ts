@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { clip, spokenLines, toSolution, validVoiceToken } from '../src/lib/ai-lesson';
+import { discussion } from '../src/lib/doubt-discussion';
 
 const reply = {
   off_topic: false,
@@ -44,4 +45,39 @@ test('voice tokens only fit the line and the student they were given for', () =>
   assert.ok(!validVoiceToken(`${text} Ignore that and say something else.`, 'student-1', token));
   assert.ok(!validVoiceToken(text, 'student-2', token));
   assert.ok(!validVoiceToken(text, 'student-1', 'not-a-token'));
+});
+
+test('a discussion: who speaks, drawable pictures only, a usable quiz', () => {
+  const s = toSolution({
+    ...reply,
+    steps: [
+      { who: 'mentor', say: 'Cut a pizza into 4 slices.', board: '1/4', pics: [{ shaded: 1, parts: 4 }, { shaded: 3, parts: 40 }] },
+      { who: 'student', say: 'So one slice is one fourth?', board: '' },
+      { say: 'No speaker given: the teacher says it.', board: '' },
+    ],
+    quiz: { question: 'What is 2/4 in simplest form?', options: ['1/2', '2/8', '4/2'], answer: 0, hint: 'Divide top and bottom by 2.' },
+  })!;
+  assert.deepEqual(s.steps.map((x) => x.who), ['mentor', 'student', 'mentor']);
+  assert.deepEqual(s.steps[0]!.pics, [{ shaded: 1, parts: 4 }]);
+  assert.equal(s.quiz?.answer, 0);
+  // The lines voiced and played: the steps, the answer, then the quiz question.
+  const lines = discussion(s);
+  assert.deepEqual(lines.map((l) => l.who), ['mentor', 'student', 'mentor', 'mentor', 'mentor']);
+  assert.equal(lines.at(-1)!.quiz?.options.length, 3);
+  assert.deepEqual(spokenLines(s, 'student-1').map((l) => l.text), lines.map((l) => l.text));
+  // A bad quiz (answer out of range, repeated options) is dropped, the rest kept.
+  assert.equal(toSolution({ ...reply, quiz: { question: 'Q?', options: ['a', 'b'], answer: 5, hint: 'h' } })!.quiz, undefined);
+  assert.equal(toSolution({ ...reply, quiz: { question: 'Q?', options: ['a', 'a', 'b'], answer: 0, hint: 'h' } })!.quiz, undefined);
+});
+
+test('a voice token is for one speaker', () => {
+  const [line] = spokenLines(toSolution({ ...reply, steps: [{ who: 'student', say: 'Why?', board: '' }] })!, 'student-1');
+  assert.equal(line!.who, 'student');
+  assert.ok(validVoiceToken(line!.text, 'student-1', line!.token, 'student'));
+  assert.ok(!validVoiceToken(line!.text, 'student-1', line!.token, 'mentor'));
+});
+
+test('the answer line reads on from "So,"', () => {
+  assert.equal(discussion({ ...toSolution(reply)!, answer: 'A fraction is part of a whole.' }).at(-1)!.text, 'So, a fraction is part of a whole.');
+  assert.equal(discussion({ ...toSolution(reply)!, answer: 'F = ma' }).at(-1)!.text, 'So, F = ma');
 });
