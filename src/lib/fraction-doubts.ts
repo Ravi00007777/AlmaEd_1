@@ -8,7 +8,7 @@ import type { Solution } from './doubt-discussion';
 const BANK = stored as { asks: string[]; solution: Solution }[];
 
 const FILLER = new Set(
-  'a an the is are am was what whats how do does did i we you me my it its this that can could please explain tell about of in on to into and or for with mean means meaning define definition plz pls sir maam teacher actually exactly two some way ways us our should would will so then them get'.split(' '),
+  'a an the is are am was what whats how do does did i we you me my it its this that can could please explain tell about of in on to into and or for with mean means meaning define definition plz pls sir maam teacher actually exactly two some way ways us our should would will so then them get by just'.split(' '),
 );
 
 /** The words that carry a question's meaning: lower case, no filler, plurals and -ing cut off. */
