@@ -104,6 +104,8 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   // The teacher's opener (and "let me work it out", if the answer is slow), playing from the moment a
   // doubt is asked: the answer's first line starts once it ends.
   const opening = useRef<Promise<unknown>>(Promise.resolve());
+  // The last answer, sent with the next doubt so "I didn't get it" or "why?" is answered about it.
+  const earlier = useRef<{ question: string; answer: string; said: string[] } | null>(null);
   const openers = useRef(0);
   const classClip = (text: string) => voiceFile({ who: 'mentor', text }, CLASS_VOICE);
 
@@ -118,6 +120,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     setAskIdle(false);
     at.current = 0;
     setNow(0);
+    earlier.current = null;
     // Wakes the teacher's voice on the server (its model takes a few seconds to load), so the first
     // live answer is spoken at once.
     fetch('/api/lesson/voice?warm=1').catch(() => {});
@@ -162,11 +165,13 @@ export function AiClassroom({ studentName }: { studentName: string }) {
       const res = await fetch('/api/lesson', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title }),
+        body: JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title, earlier: earlier.current }),
       });
       const data = await res.json();
       arrived = true;
       if (data.solution) {
+        const solution: Solution = data.solution;
+        earlier.current = { question: data.asked ?? q, answer: solution.answer, said: solution.steps.map((s) => s.say) };
         setDoubt({ state: 'answered', question: q, solution: data.solution, lines: data.lines, left: data.left });
         setExplaining((n) => n + 1);
         setQuestion('');
@@ -444,6 +449,16 @@ export function AiClassroom({ studentName }: { studentName: string }) {
 
               {doubt.state !== 'asking' && (
                 <div className="flex flex-wrap gap-2">
+                  {doubt.state === 'answered' && (
+                    <>
+                      <Button variant="secondary" onClick={() => askQuestion('I didn’t get it. Can you explain it in a simpler way?')}>
+                        I didn’t get it
+                      </Button>
+                      <Button variant="secondary" onClick={() => askQuestion('Can you show me another example?')}>
+                        Another example
+                      </Button>
+                    </>
+                  )}
                   {doubt.state === 'answered' && explaining === 0 && (
                     <Button variant="secondary" onClick={() => setExplaining((n) => n + 1)}>
                       Watch the answer again

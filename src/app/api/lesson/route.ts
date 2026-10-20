@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { firstSentenceApart, spokenLines, writeSolution } from '@/lib/ai-lesson';
+import { firstSentenceApart, spokenLines, writeSolution, type Earlier, type Solution } from '@/lib/ai-lesson';
 import { storedAnswer } from '@/lib/fraction-doubts';
 import { solveFraction } from '@/lib/fraction-solver';
+import { anotherExample, followUpKind, slower } from '@/lib/follow-up';
 
 // Google's free tier allows only so many answers a day for the whole app (per model; ai-lesson.ts
 // moves on to the next model when one runs out), so each student gets 10.
@@ -22,30 +23,52 @@ export async function POST(request: Request) {
   const question = typeof body?.question === 'string' ? body.question.trim().slice(0, 300) : '';
   const topic = typeof body?.topic === 'string' ? body.topic.trim().slice(0, 60) : '';
   if (question.length < 3) return NextResponse.json({ fallback: 'empty' }, { status: 400 });
+  const earlier = earlierAnswer(body?.earlier);
 
   const visitor = `student:${session.user.id}`;
   try {
     const since = new Date(Date.now() - 24 * 3600e3);
     const used = await prisma.aiLessonUse.count({ where: { visitor, createdAt: { gt: since } } });
-    const ready = storedAnswer(question);
+    // `asked`: the doubt this answers, for the next follow-up (a new example's own sum; the same doubt when replayed).
+    const live = (solution: Solution, left: number, asked = question) => NextResponse.json({ solution, lines: spokenLines(solution, session.user.id), left, asked });
+    // A follow-up to the last answer: "another example" of a sum is made and worked out here; for "I
+    // didn't get it" the AI explains it again, and if it can't, the same working is replayed slowly.
+    const kind = earlier ? followUpKind(question) : null;
+    const before = earlier && (storedAnswer(earlier.question) ?? solveFraction(earlier.question));
+    const replay = kind === 'again' && before ? slower(before) : null;
+    if (kind === 'another' && earlier) {
+      const example = anotherExample(earlier.question);
+      if (example) return live(firstSentenceApart(example.solution), Math.max(0, PER_DAY - used), example.question);
+    }
+    const ready = kind ? null : storedAnswer(question);
     if (ready) return NextResponse.json({ solution: ready, lines: spokenLines(ready, session.user.id, true), left: Math.max(0, PER_DAY - used) });
     const solved = solveFraction(question);
-    if (solved) {
-      const live = firstSentenceApart(solved);
-      return NextResponse.json({ solution: live, lines: spokenLines(live, session.user.id), left: Math.max(0, PER_DAY - used) });
-    }
+    if (solved) return live(firstSentenceApart(solved), Math.max(0, PER_DAY - used));
     const apiKey = process.env.GEMINI_API_KEY;
+    if (replay && (!apiKey || used >= PER_DAY)) return live(replay, Math.max(0, PER_DAY - used), earlier!.question);
     if (!apiKey) return NextResponse.json({ fallback: 'unavailable' });
     if (used >= PER_DAY) return NextResponse.json({ fallback: 'limit' });
 
-    const solution = await writeSolution(topic ? `${question} (asked during a class on ${topic})` : question, apiKey);
-    if (!solution) return NextResponse.json({ fallback: 'off-topic' });
+    const solution = await writeSolution(topic ? `${question} (asked during a class on ${topic})` : question, apiKey, earlier).catch((err) => {
+      if (!replay) throw err;
+      console.warn('[lesson] AI follow-up failed, replaying slowly:', err instanceof Error ? err.message : err);
+      return replay;
+    });
+    if (!solution || solution === replay) return replay ? live(replay, Math.max(0, PER_DAY - used), earlier!.question) : NextResponse.json({ fallback: 'off-topic' });
 
     await prisma.aiLessonUse.create({ data: { visitor } });
-    const live = firstSentenceApart(solution);
-    return NextResponse.json({ solution: live, lines: spokenLines(live, session.user.id), left: PER_DAY - used - 1 });
+    // A follow-up the AI answered is still about the earlier doubt.
+    return live(firstSentenceApart(solution), PER_DAY - used - 1, kind && earlier ? earlier.question : question);
   } catch (err) {
     console.error('[lesson] AI solution failed:', err instanceof Error ? err.message : err);
     return NextResponse.json({ fallback: 'error' });
   }
+}
+
+// The answer the student just had (sent back by the class with the next doubt), kept short.
+function earlierAnswer(raw: unknown): Earlier | undefined {
+  const e = raw as Partial<Record<keyof Earlier, unknown>> | null | undefined;
+  if (typeof e?.question !== 'string' || typeof e.answer !== 'string' || !Array.isArray(e.said)) return undefined;
+  const said = e.said.filter((s): s is string => typeof s === 'string').slice(0, 10).map((s) => s.slice(0, 200));
+  return { question: e.question.slice(0, 300), answer: e.answer.slice(0, 200), said };
 }
