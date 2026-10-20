@@ -8,7 +8,7 @@ import { Almo } from '@/components/landing/almo';
 import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
 import { canListen, listenOnce } from '@/components/landing/listen';
 import { unlockAudio } from '@/components/landing/device-voice';
-import { LESSONS, voiceFile, type Lesson } from '@/components/landing/lessons';
+import { DOUBT_CLASS as ASK, LESSONS, voiceFile, type Lesson } from '@/components/landing/lessons';
 import { discussion, type Solution } from '@/lib/doubt-discussion';
 import { postDoubtMessage } from '@/lib/doubt-actions';
 
@@ -28,17 +28,6 @@ type Line = { who: 'mentor' | 'student'; text: string; token: string };
 // (no lesson: the teacher greets the student and waits for fraction doubts; each answer plays as a
 // discussion in the call, then it waits again). The AI refuses doubts on anything else (ai-lesson.ts).
 const CLASSES = LESSONS.filter((l) => l.key === 'fractions');
-const ASK: Lesson = {
-  key: 'ask',
-  chip: 'Ask anything',
-  subject: 'Maths',
-  title: 'Fraction doubts',
-  steps: [
-    { who: 'mentor', text: 'Hi! I am your AI teacher. Ask me any doubt about fractions. Tap Raise hand and say it, or type it.', board: 'Ask me about fractions!' },
-    // Where the call comes back to after each answer.
-    { who: 'mentor', text: 'I am listening. Any more doubts about fractions? Raise your hand, or type it.' },
-  ],
-};
 
 const FALLBACK: Record<string, string> = {
   limit: 'You’ve used today’s 10 AI doubts.',

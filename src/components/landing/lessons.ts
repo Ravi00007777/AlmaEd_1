@@ -125,6 +125,19 @@ export const LESSONS: Lesson[] = [
   },
 ];
 
+/** The AI class's live doubt class: no lesson, just the teacher waiting for doubts (recorded like the lessons). */
+export const DOUBT_CLASS: Lesson = {
+  key: 'ask',
+  chip: 'Ask anything',
+  subject: 'Maths',
+  title: 'Fraction doubts',
+  steps: [
+    { who: 'mentor', text: 'Hi! I am your AI teacher. Ask me any doubt about fractions. Tap Raise hand and say it, or type it.', board: 'Ask me about fractions!' },
+    // Where the call comes back to after each answer.
+    { who: 'mentor', text: 'I am listening. Any more doubts about fractions? Raise your hand, or type it.' },
+  ],
+};
+
 /**
  * The recorded voice for a line: named after who says it and its exact words, so changing a
  * line can never play an old recording over it; the new line simply has no clip until

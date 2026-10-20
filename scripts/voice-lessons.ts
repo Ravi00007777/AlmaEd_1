@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { LESSONS, PRAISE, voiceFile, type Step } from '../src/components/landing/lessons';
+import { DOUBT_CLASS, LESSONS, PRAISE, voiceFile, type Step } from '../src/components/landing/lessons';
 import { speak } from '../src/lib/tts';
 
 const key = process.env.GEMINI_API_KEY;
@@ -19,13 +19,15 @@ const tmp = mkdtempSync(join(tmpdir(), 'almaed-voice-'));
 // line again even though it exists: so each lesson can stay in one GEMINI_TTS_MODEL.
 const only = process.env.VOICE_LESSONS?.split(',').map((k) => k.trim());
 const redo = new Set(process.env.VOICE_REDO?.split(',').map((f) => f.trim()));
-// Quiz hints (line `fractions-9-hint`) and the praise for a right answer (`praise-0`) are lines too.
+// Quiz hints (line `fractions-9-hint`), the praise for a right answer (`praise-0`) and the doubt
+// class's greetings (`doubt-class-0`) are lines too.
 const line = (s: Step, id: string) => ({ file: voiceFile(s).replace('/voice/', '').replace('.m4a', ''), line: id, text: s.text, who: s.who });
 const lines = [
   ...LESSONS.filter((l) => !only || only.includes(l.key)).flatMap((l) =>
     l.steps.flatMap((s, i) => [line(s, `${l.key}-${i}`), ...(s.quiz ? [line({ who: 'mentor', text: s.quiz.hint }, `${l.key}-${i}-hint`)] : [])]),
   ),
   ...PRAISE.map((text, i) => line({ who: 'mentor', text }, `praise-${i}`)),
+  ...DOUBT_CLASS.steps.map((s, i) => line(s, `doubt-class-${i}`)),
 ];
 
 async function main() {
