@@ -85,13 +85,14 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
     };
   }, [doubt]);
 
-  // The discussion is spoken in the device voices: they start at once, and one voice per speaker
-  // throughout. (Gemini's voice, /api/lesson/voice, took seconds a line and its free tier allows only a
-  // few lines a day, so answers switched voice mid-way and sounded broken.) The question is shown, not said.
+  // A ready answer's lines have recorded clips (scripts/say-doubt-voices.ts); any other line, or a
+  // clip that won't play, falls back to the device voice. (Gemini's voice, /api/lesson/voice, took
+  // seconds a line and its free tier allows only a few lines a day, so answers switched voice mid-way
+  // and sounded broken.) The question is shown, not said.
   const answerVoice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
       const line = doubt?.state === 'answered' ? doubt.lines[i - 1] : undefined;
-      return Promise.resolve(line ? { text: line.text, who: line.who } : null);
+      return Promise.resolve(line ? { url: voiceFile(line), text: line.text, who: line.who } : null);
     },
     [doubt],
   );
