@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Almo } from '@/components/landing/almo';
-import { VideoCall, type VoiceClip } from '@/components/landing/video-call';
+import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
+import { canListen, listenOnce } from '@/components/landing/listen';
 import { unlockAudio } from '@/components/landing/device-voice';
 import { LESSONS, voiceFile, type Lesson } from '@/components/landing/lessons';
 import type { Solution } from '@/lib/ai-lesson';
@@ -44,6 +45,16 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
   const [question, setQuestion] = useState('');
   const [explaining, setExplaining] = useState(0); // >0: the answer is playing in the video (a replay bumps it)
   const at = useRef(0); // the lesson line to come back to after a doubt
+  const [mic, setMic] = useState(false); // the browser can turn a spoken doubt into text
+  const [listening, setListening] = useState(false);
+  useEffect(() => setMic(canListen()), []);
+
+  const speakDoubt = async () => {
+    setListening(true);
+    const [heard] = await listenOnce().heard;
+    setListening(false);
+    if (heard) setQuestion((q) => (q.trim() ? `${q.trim()} ${heard}` : heard).slice(0, 300));
+  };
 
   const voice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
@@ -202,6 +213,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               sound={sound}
               onSoundChange={setSound}
               voice={voice}
+              interactive
               paused={doubt?.state === 'asking'}
               onFinished={() => setDone(true)}
             />
@@ -240,9 +252,17 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               placeholder={`e.g. I didn’t understand ${lesson.title.toLowerCase()}. Can you explain again?`}
               className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100"
             />
-            <Button type="submit" className="self-start" disabled={question.trim().length < 3 || doubt?.state === 'asking'}>
-              {doubt?.state === 'asking' ? 'Thinking…' : 'Ask doubt'}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={question.trim().length < 3 || doubt?.state === 'asking'}>
+                {doubt?.state === 'asking' ? 'Thinking…' : 'Ask doubt'}
+              </Button>
+              {mic && (
+                <Button type="button" variant="secondary" onClick={speakDoubt} disabled={listening}>
+                  <MicIcon />
+                  {listening ? 'Listening…' : 'Speak your doubt'}
+                </Button>
+              )}
+            </div>
           </form>
 
           {doubt && (
