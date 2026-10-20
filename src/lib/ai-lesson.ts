@@ -1,9 +1,12 @@
-// Student AI class: a short worked solution for a typed doubt, written by Google's Gemini API (free
-// tier), which the AI teacher then teaches in the class video: says each step, writes it on the board. The class itself keeps to
-// its built-in lessons with recorded voices. Free-tier content may be used by Google to improve
+// Student AI class: a doubt's answer, written by Google's Gemini API (free tier) as a short class
+// discussion (src/lib/doubt-discussion.ts) that the cartoon teacher and student then act out in the
+// class video: follow-up questions, the whiteboard, pictures, and a quick quiz. The class itself keeps
+// to its built-in lessons with recorded voices. Free-tier content may be used by Google to improve
 // its products, which the page says under the doubt box.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import type { Pic } from '@/components/landing/lessons';
+import { discussion, type Solution, type SolutionQuiz, type SolutionStep } from './doubt-discussion';
 
 // Gemini 3.8 Flash answers first; on the free key it can take 20-90 s or more, so after 15 s (or
 // an error, e.g. its daily limit) 3.5 Flash-lite answers instead, in a second or two. Low thinking,
@@ -15,14 +18,23 @@ const MODELS = [
 const THINKING = process.env.GEMINI_THINKING || 'low';
 
 const SYSTEM = `You are an IIT-graduate mentor at AlmaEd, an Indian coaching institute, answering a student's doubt
-(school, JEE or NEET level) with a short worked solution.
+(school, JEE or NEET level) in a live 1-on-1 video class.
 
-Teach it like a friendly teacher in a live class, in simple words for a school student.
-Write 2 to 6 steps. Each step has "say": what you say aloud, one or two short sentences, at most 160 characters;
-and "board": what you write on the whiteboard for it, at most 28 characters (a formula, a working line or a
-few key words; empty if nothing). Plain text: no markdown, no LaTeX; use symbols like ², √, ×, ÷, →, π, θ, Δ.
-Then the final answer in at most 120 characters.
-For a concept question, the steps explain the idea and the answer sums it up in one line.
+Write the answer as a short discussion between the teacher ("mentor") and the student ("student"), in simple
+words for a school student, with everyday examples (pizza, sweets, money, cricket). 4 to 8 steps, the teacher
+first; the student's lines are short follow-up questions or "so that means…" realisations that move it forward,
+and the teacher explains. Each step has "who"; "say": the words spoken, one or two short sentences, at most 160
+characters; and "board": what the teacher writes on the whiteboard for it, at most 28 characters (a formula, a
+working line or a few key words; empty if nothing). Plain text: no markdown, no LaTeX; use symbols like ², √, ×,
+÷, →, π, θ, Δ.
+Where a picture helps with fractions, parts of a whole or sharing, add "pics" to a step: up to 2 pictures, each
+{"shaded","parts"} for a pizza cut into "parts" equal slices with "shaded" coloured (parts 1 to 12), or with
+"sweets" too for that many sweets shared into "parts" equal groups with "shaded" groups coloured (at most 24
+sweets). Otherwise leave pics out.
+Then the final answer in at most 120 characters (for a concept question, the idea in one line).
+Then a quiz to check the student understood: "question" (at most 100 characters), 3 short "options" (at most 14
+characters each, all different), "answer" (the index of the right option, 0 to 2) and a "hint" for a wrong
+answer that helps without giving the answer away (at most 120 characters).
 Be correct: check every number, formula and unit.
 Only academic topics. If the text is not a study question, or is unsafe or inappropriate for a student,
 set off_topic to true and return no steps. Never ask for or mention personal details.`;
@@ -35,9 +47,30 @@ const SCHEMA = {
     title: { type: 'string', description: 'The topic, at most 40 characters' },
     steps: {
       type: 'array',
-      items: { type: 'object', properties: { say: { type: 'string' }, board: { type: 'string' } }, required: ['say', 'board'] },
+      items: {
+        type: 'object',
+        properties: {
+          who: { type: 'string', enum: ['mentor', 'student'] },
+          say: { type: 'string' },
+          board: { type: 'string' },
+          pics: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { shaded: { type: 'integer' }, parts: { type: 'integer' }, sweets: { type: 'integer' } },
+              required: ['shaded', 'parts'],
+            },
+          },
+        },
+        required: ['who', 'say', 'board'],
+      },
     },
     answer: { type: 'string' },
+    quiz: {
+      type: 'object',
+      properties: { question: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, answer: { type: 'integer' }, hint: { type: 'string' } },
+      required: ['question', 'options', 'answer', 'hint'],
+    },
   },
   required: ['off_topic', 'subject', 'title', 'steps', 'answer'],
 };
@@ -46,12 +79,34 @@ const Reply = z.object({
   off_topic: z.boolean(),
   subject: z.string(),
   title: z.string(),
-  steps: z.array(z.object({ say: z.string(), board: z.string() })),
+  steps: z.array(
+    z.object({
+      who: z.enum(['mentor', 'student']).catch('mentor'),
+      say: z.string(),
+      board: z.string().catch(''),
+      pics: z.array(z.object({ shaded: z.number().int(), parts: z.number().int(), sweets: z.number().int().optional() })).optional().catch(undefined),
+    }),
+  ),
   answer: z.string(),
+  quiz: z.object({ question: z.string(), options: z.array(z.string()), answer: z.number().int(), hint: z.string() }).optional().catch(undefined),
 });
 
-export type SolutionStep = { say: string; board: string };
-export type Solution = { subject: string; title: string; steps: SolutionStep[]; answer: string };
+export type { Solution, SolutionQuiz, SolutionStep } from './doubt-discussion';
+
+// Pictures the board can draw (see Pic in lessons.ts); anything else is dropped.
+const drawable = (p: Pic) =>
+  p.parts >= 1 && p.parts <= 12 && p.shaded >= 0 && (p.sweets ? p.sweets <= 24 && p.sweets % p.parts === 0 && p.shaded <= p.parts : p.shaded <= p.parts * 2);
+
+// A quiz the class can ask: 2 to 4 different short options and a real right one.
+function toQuiz(q: z.infer<typeof Reply>['quiz']): SolutionQuiz | undefined {
+  if (!q) return undefined;
+  const options = q.options.map((o) => clip(o, 18)).filter(Boolean);
+  const question = clip(q.question, 120);
+  const hint = clip(q.hint, 160);
+  if (options.length < 2 || options.length > 4 || new Set(options).size !== options.length) return undefined;
+  if (q.answer < 0 || q.answer >= options.length || !question || !hint) return undefined;
+  return { question, options, answer: q.answer, hint };
+}
 
 /** Shortens at a word boundary with "…", so a long line never ends mid-word. */
 export function clip(text: string, max: number) {
@@ -67,9 +122,12 @@ export function toSolution(raw: unknown): Solution | null {
   const parsed = Reply.safeParse(raw);
   if (!parsed.success || parsed.data.off_topic) return null;
   const steps = parsed.data.steps
-    .map((s) => ({ say: clip(s.say, 200), board: clip(s.board, 32) }))
+    .map((s): SolutionStep => {
+      const pics = s.pics?.filter(drawable).slice(0, 2);
+      return { who: s.who, say: clip(s.say, 200), board: clip(s.board, 30), ...(pics?.length ? { pics } : {}) };
+    })
     .filter((s) => s.say)
-    .slice(0, 8);
+    .slice(0, 10);
   const answer = clip(parsed.data.answer, 160);
   if (steps.length < 1 || !answer) return null;
   return {
@@ -77,6 +135,7 @@ export function toSolution(raw: unknown): Solution | null {
     title: clip(parsed.data.title, 48) || 'Your question',
     steps,
     answer,
+    quiz: toQuiz(parsed.data.quiz),
   };
 }
 
@@ -124,15 +183,15 @@ async function ask(question: string, apiKey: string, model: string, waitMs: numb
  * voice costs money per line) and not any text someone sends it.
  */
 export function spokenLines(solution: Solution, studentId: string) {
-  return [...solution.steps.map((s) => s.say), `So, ${solution.answer}`].map((text) => ({ text, token: voiceToken(text, studentId) }));
+  return discussion(solution).map(({ who, text }) => ({ who, text, token: voiceToken(text, studentId, who) }));
 }
 
-export function voiceToken(text: string, studentId: string) {
-  return createHmac('sha256', process.env.NEXTAUTH_SECRET ?? '').update(`voice|${studentId}|${text}`).digest('hex');
+export function voiceToken(text: string, studentId: string, who: 'mentor' | 'student' = 'mentor') {
+  return createHmac('sha256', process.env.NEXTAUTH_SECRET ?? '').update(`voice|${studentId}|${who}|${text}`).digest('hex');
 }
 
-export function validVoiceToken(text: string, studentId: string, token: string) {
-  const want = Buffer.from(voiceToken(text, studentId), 'hex');
+export function validVoiceToken(text: string, studentId: string, token: string, who: 'mentor' | 'student' = 'mentor') {
+  const want = Buffer.from(voiceToken(text, studentId, who), 'hex');
   const got = Buffer.from(token, 'hex');
   return got.length === want.length && timingSafeEqual(got, want);
 }

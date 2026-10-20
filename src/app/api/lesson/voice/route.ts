@@ -2,7 +2,7 @@ import { auth } from '@/lib/auth';
 import { validVoiceToken } from '@/lib/ai-lesson';
 import { speak } from '@/lib/tts';
 
-// Student AI class: one line of a doubt's answer in the AI teacher's human voice (Gemini TTS, paid
+// Student AI class: one line of a doubt's discussion in the teacher's or the cartoon student's human voice (Gemini TTS, paid
 // per line). Only lines /api/lesson gave this student (token) are spoken. Any failure answers an
 // error and the class uses the device voice for that line instead.
 export async function POST(request: Request) {
@@ -14,10 +14,11 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const text = typeof body?.text === 'string' ? body.text : '';
   const token = typeof body?.token === 'string' ? body.token : '';
-  if (!text || !validVoiceToken(text, session.user.id, token)) return new Response(null, { status: 403 });
+  const who = body?.who === 'student' ? 'student' : 'mentor';
+  if (!text || !validVoiceToken(text, session.user.id, token, who)) return new Response(null, { status: 403 });
 
   try {
-    const wav = await speak(text, 'mentor', apiKey);
+    const wav = await speak(text, who, apiKey);
     return new Response(new Uint8Array(wav), { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=3600' } });
   } catch (err) {
     console.error('[lesson/voice] failed:', err instanceof Error ? err.message : err);
