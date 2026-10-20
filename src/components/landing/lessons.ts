@@ -29,6 +29,7 @@ export const LESSONS: Lesson[] = [
       { who: 'mentor', text: 'Find two numbers that multiply to make 6 and add up to 5.', board: 'multiply to 6, add to 5' },
       { who: 'student', text: 'It’s 2 and 3! Because 2 × 3 is 6 and 2 + 3 is 5.', aha: true },
       { who: 'mentor', text: 'Yes! So x is 2 or x is 3. Put them back in to check.', board: 'x = 2  or  x = 3' },
+      { who: 'mentor', text: 'Your turn! Which two numbers multiply to make 12 and add up to 7?', board: 'Quiz: × to 12, + to 7?', quiz: { options: ['2 and 6', '3 and 4', '1 and 12'], answer: 1, hint: 'Try the pairs that make 12: 1 and 12, 2 and 6, 3 and 4. Which pair adds up to 7?' } },
     ],
   },
   {
@@ -42,6 +43,7 @@ export const LESSONS: Lesson[] = [
       { who: 'mentor', text: 'Exactly! A 2 kg box speeding up by 3 m/s every second needs 2 times 3.', board: 'F = 2 × 3' },
       { who: 'student', text: 'That’s 6 newtons!', aha: true },
       { who: 'mentor', text: 'Right! Newton is just the unit we use for force.', board: 'F = 6 N' },
+      { who: 'mentor', text: 'Your turn! What force speeds up a 5 kg box by 2 metres per second, every second?', board: 'Quiz: F = 5 × 2 = ?', quiz: { options: ['7 N', '10 N', '3 N'], answer: 1, hint: 'Force is mass times acceleration. Multiply 5 by 2.' } },
     ],
   },
   {
@@ -55,6 +57,7 @@ export const LESSONS: Lesson[] = [
       { who: 'mentor', text: 'A giant number: 6.022 × 10²³. And one mole of water weighs 18 grams.', board: '1 mole = 6.022 × 10²³' },
       { who: 'student', text: 'So 18 grams of water is exactly one mole of water!', aha: true },
       { who: 'mentor', text: 'Perfect! For water, divide the grams by 18 to get the moles.', board: 'moles = grams ÷ 18' },
+      { who: 'mentor', text: 'Your turn! How many moles are in 36 grams of water?', board: 'Quiz: 36 g of water = ? mol', quiz: { options: ['1', '2', '18'], answer: 1, hint: 'One mole of water weighs 18 grams. Divide 36 by 18.' } },
     ],
   },
   {
@@ -68,6 +71,7 @@ export const LESSONS: Lesson[] = [
       { who: 'mentor', text: 'Its leaves take in sunlight, water, and carbon dioxide from the air.', board: 'light + water + CO₂' },
       { who: 'student', text: 'And turn them into food!', aha: true },
       { who: 'mentor', text: 'Yes! Sugar for the plant, and oxygen for us to breathe.', board: '→ sugar + oxygen' },
+      { who: 'mentor', text: 'Quick question! Which gas do plants give out for us to breathe?', board: 'Quiz: plants give out?', quiz: { options: ['Carbon dioxide', 'Oxygen', 'Nitrogen'], answer: 1, hint: 'Plants take in carbon dioxide, and give out the gas we need to stay alive.' } },
     ],
   },
   {

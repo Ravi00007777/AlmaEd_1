@@ -23,4 +23,8 @@ test('a spoken answer picks its option', () => {
   assert.equal(matchSpoken([], opts), null);
   assert.equal(matchSpoken(['banana', 'five sevenths'], ['5/7', '6/7']), 0);
   assert.equal(matchSpoken(['yes'], ['Yes', 'No']), 0);
+  assert.equal(matchSpoken(['three and four'], ['2 and 6', '3 and 4', '1 and 12']), 1);
+  assert.equal(matchSpoken(['ten newtons'], ['7 N', '10 N', '3 N']), 1);
+  assert.equal(matchSpoken(['eighteen'], ['1', '2', '18']), 2);
+  assert.equal(matchSpoken(['oxygen'], ['Carbon dioxide', 'Oxygen', 'Nitrogen']), 1);
 });
