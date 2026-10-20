@@ -1,0 +1,33 @@
+// The AI class teacher's voice, made on our own server: Piper "joe" (a free, open neural voice, CC0
+// recordings) run by sherpa-onnx, about half a second a line. The same voice records the class's
+// fixed lines (scripts/piper-voices.ts), so the teacher sounds the same in lessons and live answers.
+// The model is in tts/ (English-only espeak data), traced into the function by next.config.js.
+import path from 'node:path';
+import { speakable } from './speakable';
+import { pcmToWav } from './tts';
+
+type Engine = { generate: (o: { text: string; sid: number; speed: number }) => { samples: Float32Array; sampleRate: number } };
+
+const DIR = path.join(process.cwd(), 'tts', 'en_US-joe-medium');
+// A touch slower than normal: clearer for a Class 5 student.
+export const PIPER_SPEED = 0.95;
+
+let engine: Engine | null = null;
+function tts(): Engine {
+  if (!engine) {
+    const sherpa = require('sherpa-onnx-node');
+    engine = new sherpa.OfflineTts({
+      model: { vits: { model: path.join(DIR, 'en_US-joe-medium.onnx'), tokens: path.join(DIR, 'tokens.txt'), dataDir: path.join(DIR, 'espeak-ng-data') }, numThreads: 2, provider: 'cpu' },
+      maxNumSentences: 1,
+    }) as Engine;
+  }
+  return engine;
+}
+
+/** One line in the teacher's voice, as 16-bit WAV. */
+export function speakPiper(text: string): Buffer {
+  const { samples, sampleRate } = tts().generate({ text: speakable(text), sid: 0, speed: PIPER_SPEED });
+  const pcm = Buffer.alloc(samples.length * 2);
+  samples.forEach((s, i) => pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, s)) * 32767), i * 2));
+  return pcmToWav(pcm, sampleRate);
+}

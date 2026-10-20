@@ -4,19 +4,23 @@
 // and may add a line to the whiteboard; `aha` is the student's "I get it" moment.
 //
 // `pics` draws on the board too: pizzas with `shaded` of `parts` slices coloured (more than `parts`
-// spills onto another pizza), or with `sweets`, that many sweets in `parts` equal groups with
-// `shaded` groups coloured. A `quiz` step is the teacher's question: in the AI class the student
+// spills onto another pizza), a bar (`kind: 'bar'`: a chocolate, a grid or a fraction-kit strip, in
+// `parts` boxes), a number line (`kind: 'line'`: `shaded` jumps of 1/`parts` from 0), or with
+// `sweets`, that many sweets in `parts` equal groups with `shaded` groups coloured. A `quiz` step is the teacher's question: in the AI class the student
 // taps or says an answer, a wrong one gets the `hint` (spoken), a right one praise, then the
 // class goes on; elsewhere the right answer just lights up.
 
-export type Pic = { shaded: number; parts: number; sweets?: number };
+export type Pic = { shaded: number; parts: number; sweets?: number; kind?: 'pizza' | 'bar' | 'line' };
 export type Quiz = { options: string[]; answer: number; hint: string };
 export type Step = { who: 'mentor' | 'student'; text: string; board?: string; aha?: boolean; pics?: Pic[]; quiz?: Quiz };
 
 /** What the teacher says to a right quiz answer, taking turns. */
 export const PRAISE = ['Well done! That is exactly right.', 'Super! You got it.'];
-// praise: what the teacher says for a right quiz answer (PRAISE when not set).
-export type Lesson = { key: string; chip: string; subject: string; title: string; steps: Step[]; praise?: string[] };
+// praise: what the teacher says for a right quiz answer (PRAISE when not set). clips: the folder of the
+// voice its clips are recorded in (public/voice/<clips>/; the home page's Gemini voice when not set).
+// plan: its parts in order, each from step `from`, with what the student learns (shown in the class).
+export type LessonPart = { title: string; goal: string; from: number };
+export type Lesson = { key: string; chip: string; subject: string; title: string; steps: Step[]; praise?: string[]; clips?: string; plan?: LessonPart[] };
 
 export const LESSONS: Lesson[] = [
   {
@@ -129,11 +133,108 @@ export const LESSONS: Lesson[] = [
 // The student AI class's own praise, recorded in the same voice as its lessons (scripts/say-doubt-voices.ts).
 export const CLASS_PRAISE = ['Correct! Well done.', 'Yes! That is right. Super!'];
 
+/** What the AI class teacher says while working out a doubt that takes a moment (recorded). */
+export const THINKING = 'Good question! Let me work it out on the board.';
+
+/** The voice the student AI class's clips are recorded in (public/voice/joe, scripts/piper-voices.ts). */
+export const CLASS_VOICE = 'joe';
+
+const m = (text: string, board: string, extra: Omit<Step, 'who' | 'text' | 'board'> = {}): Step => ({ who: 'mentor', text, board, ...extra });
+
+// The lesson plan: NCERT Maths Mela (Class 5) chapter 2, Fractions, part by part in the book's order,
+// in our own words, with its examples (chocolates, grids, the fraction kit, chikki, parathas, the
+// number line, the ant) and quizzes like its "Let Us Do" questions.
+const PLAN: { title: string; goal: string; steps: Step[] }[] = [
+  {
+    title: 'Parts of the same whole',
+    goal: 'A fraction is equal parts of a whole, and we compare fractions only of the same whole.',
+    steps: [
+      m('Hi! Welcome to your fractions class. We will follow chapter 2 of your Maths Mela book, part by part. Let us begin!', 'Chapter 2: Fractions'),
+      m('A fraction is a part of a whole, when the whole is cut into equal parts. One of 4 equal parts is one fourth.', '1 of 4 equal parts = 1/4', { pics: [{ shaded: 1, parts: 4 }] }),
+      m('The bottom number tells how many equal parts the whole has. The top number tells how many of those parts we take.', 'top: taken, bottom: all', { pics: [{ shaded: 3, parts: 4, kind: 'bar' }] }),
+      m('Here is a puzzle from your book. A girl says one third of her big chocolate is more than half of her small chocolate. Can that be true?', 'big 1/3 or small 1/2?', { pics: [{ shaded: 1, parts: 3, kind: 'bar' }, { shaded: 1, parts: 2, kind: 'bar' }] }),
+      m('Yes, it can! A third of a very big chocolate can be more than half of a tiny one. So we compare fractions only of the same whole.', 'compare with the same whole'),
+      m('Your turn! To compare one half and one third fairly, what must be the same?', 'Quiz: what must match?', { quiz: { options: ['The wholes', 'The tops', 'The colours'], answer: 0, hint: 'Think of the big and the small chocolate. What must match before we compare?' } }),
+    ],
+  },
+  {
+    title: 'Playing with a grid',
+    goal: 'Shade fractions of a grid and find one third in it.',
+    steps: [
+      m('Now a grid of 6 equal boxes. Shade 1 box, and you have shaded one sixth of the grid.', '1 of 6 boxes = 1/6', { pics: [{ shaded: 1, parts: 6, kind: 'bar' }] }),
+      m('Shade 2 boxes. Two of six boxes is the same as one of three equal groups. So you have shaded one third!', '2/6 = 1/3', { pics: [{ shaded: 2, parts: 6, kind: 'bar' }, { shaded: 1, parts: 3, kind: 'bar' }] }),
+      m('In a grid of 12 boxes, one third is 4 boxes, because 12 boxes make 3 equal groups of 4.', '4/12 = 1/3', { pics: [{ shaded: 4, parts: 12, kind: 'bar' }] }),
+      m('Your turn! A grid has 8 equal boxes. How many boxes make one fourth of it?', 'Quiz: 1/4 of 8 boxes?', { quiz: { options: ['2', '4', '1'], answer: 0, hint: 'One fourth means 1 of 4 equal groups. Share the 8 boxes into 4 equal groups.' } }),
+    ],
+  },
+  {
+    title: 'Equivalent fractions',
+    goal: 'The same part can have different names: 1/2 = 2/4, 1/3 = 2/6 = 3/9 = 4/12.',
+    steps: [
+      m('Shade one of 3 equal parts. Then cut every part into 2. Now 2 of the 6 parts are shaded.', '1/3 = 2/6', { pics: [{ shaded: 1, parts: 3, kind: 'bar' }, { shaded: 2, parts: 6, kind: 'bar' }] }),
+      m('The shaded part did not change. It only got a new name. One third and two sixths are equivalent fractions: the same part, different names.', 'equivalent = same part'),
+      m('With your fraction kit, two one-fourth pieces fit exactly on a one-half piece. So one half equals two fourths.', '1/2 = 2/4', { pics: [{ shaded: 1, parts: 2, kind: 'bar' }, { shaded: 2, parts: 4, kind: 'bar' }] }),
+      m('Your turn! Using the kit, how many one-eighth pieces make one fourth?', 'Quiz: 1/4 = ? eighths', { quiz: { options: ['2', '4', '8'], answer: 0, hint: 'Cut a one-fourth piece into 2 equal pieces. What is each piece called?' } }),
+      m('Cut the parts again and again, and you get more names. One third is two sixths, three ninths, and four twelfths.', '1/3 = 2/6 = 3/9 = 4/12', { pics: [{ shaded: 3, parts: 9, kind: 'bar' }, { shaded: 4, parts: 12, kind: 'bar' }] }),
+      m('Do you see the pattern? Multiply the top and the bottom by the same number. One third, times 4 on top and bottom, is four twelfths.', '(1×4)/(3×4) = 4/12'),
+      m('Your turn! Which fraction is equal to two fifths?', 'Quiz: 2/5 = ?', { quiz: { options: ['4/10', '4/5', '2/10'], answer: 0, hint: 'Multiply the top and the bottom of two fifths by the same number, 2.' } }),
+      m('Fill the box! Three fourths equals how many sixteenths?', 'Quiz: 3/4 = ?/16', { quiz: { options: ['12', '9', '4'], answer: 0, hint: 'The bottom 4 became 16, so it was multiplied by 4. Multiply the top by 4 too.' } }),
+    ],
+  },
+  {
+    title: 'Comparing fractions',
+    goal: 'Same bottom: the bigger top is bigger. Same top: the smaller bottom is bigger.',
+    steps: [
+      m('Now let us compare. Two friends share a chikki. One eats one third, and the other eats two thirds. Who ate more?', '1/3 or 2/3?', { pics: [{ shaded: 1, parts: 3, kind: 'bar' }, { shaded: 2, parts: 3, kind: 'bar' }] }),
+      m('Both have pieces of the same size, thirds. Two pieces are more than one piece, so two thirds is more.', '2/3 > 1/3'),
+      m('So when the bottoms are the same, just compare the tops. The bigger top is the bigger fraction.', 'same bottom: bigger top'),
+      m('Your turn! Which is bigger, three eighths or five eighths?', 'Quiz: 3/8 or 5/8?', { quiz: { options: ['3/8', '5/8', 'Both same'], answer: 1, hint: 'The bottoms are the same, so compare the tops.' } }),
+      m('Now the tops are the same. One friend ate four sixths of a paratha, and the other ate four fifths. Who ate more?', '4/6 or 4/5?', { pics: [{ shaded: 4, parts: 6 }, { shaded: 4, parts: 5 }] }),
+      m('A paratha cut into 5 has bigger pieces than one cut into 6. Four big pieces are more than four small ones, so four fifths is more.', '4/5 > 4/6'),
+      m('So when the tops are the same, the smaller bottom means bigger pieces, and that fraction is bigger.', 'same top: smaller bottom'),
+      m('Your turn! Which is bigger, one third or one fifth?', 'Quiz: 1/3 or 1/5?', { quiz: { options: ['1/3', '1/5', 'Both same'], answer: 0, hint: 'Sharing among 3 people gives bigger pieces than sharing among 5.' } }),
+    ],
+  },
+  {
+    title: 'Fractions greater than 1',
+    goal: 'Count halves and fourths of parathas on a number line: 5/2 = 2 1/2, 9/4 = 2 1/4.',
+    steps: [
+      m('Next, fractions more than one. Parathas are cut into halves, and mother eats 5 half pieces. How many parathas is that?', '5 halves = ?', { pics: [{ shaded: 5, parts: 2 }] }),
+      m('Two halves make one paratha. So 4 halves are 2 parathas, and 1 half is left. Five halves is two and a half parathas.', '5/2 = 2 1/2'),
+      m('On a number line, each half is one jump. Five jumps of a half take you from 0 to two and a half.', '5 jumps of 1/2 = 2 1/2', { pics: [{ shaded: 5, parts: 2, kind: 'line' }] }),
+      m('If someone eats 6 half pieces, that is six halves: exactly 3 parathas.', '6/2 = 3', { pics: [{ shaded: 6, parts: 2, kind: 'line' }] }),
+      m('Your turn! Parathas are cut into fourths, and grandfather eats 9 pieces. How many parathas did he eat?', 'Quiz: 9 fourths = ?', { quiz: { options: ['2 1/4', '9', '4 1/2'], answer: 0, hint: 'Four fourths make one paratha. How many groups of four are in nine, and what is left?' } }),
+      m('A pizza is cut into 3 slices, and you get 4 slices from 2 such pizzas. That is four thirds: one whole pizza and one third more.', '4/3 = 1 1/3', { pics: [{ shaded: 4, parts: 3 }] }),
+      m('When the top is bigger than the bottom, the fraction is more than one whole, like five halves or nine fourths.', 'top > bottom: more than 1'),
+      m('Your turn! Which of these is more than one whole?', 'Quiz: more than 1?', { quiz: { options: ['11/9', '4/7', '5/8'], answer: 0, hint: 'Look for the fraction whose top is bigger than its bottom.' } }),
+    ],
+  },
+  {
+    title: 'Comparing with 1 and with a half',
+    goal: 'Compare quickly using 1 and 1/2 as references.',
+    steps: [
+      m('Here is a trick for comparing. Seven eighths is one piece short of a whole, so it is less than one.', '7/8 < 1', { pics: [{ shaded: 7, parts: 8, kind: 'bar' }] }),
+      m('Eight sixths is more than one, because six sixths already make a whole. So seven eighths is less than eight sixths.', '7/8 < 1 < 8/6', { pics: [{ shaded: 8, parts: 6, kind: 'bar' }] }),
+      m('Your turn! Using 1 to help you, which is bigger: eight sevenths or nine fifteenths?', 'Quiz: 8/7 or 9/15?', { quiz: { options: ['8/7', '9/15'], answer: 0, hint: 'Is each one more or less than 1? Look at whether the top is bigger than the bottom.' } }),
+      m('Another trick: compare with a half. Four eighths is exactly half, so five eighths is more than half.', '4/8 = 1/2, so 5/8 > 1/2', { pics: [{ shaded: 5, parts: 8, kind: 'bar' }] }),
+      m('And three sixths is exactly half. So five eighths is more than three sixths.', '5/8 > 3/6', { pics: [{ shaded: 5, parts: 8, kind: 'bar' }, { shaded: 3, parts: 6, kind: 'bar' }] }),
+      m('A fraction is exactly half when its top is half of its bottom, like five tenths or six twelfths.', '5/10 = 6/12 = 1/2'),
+      m('Your turn! Which of these is less than half?', 'Quiz: less than 1/2?', { quiz: { options: ['2/7', '5/8', '6/12'], answer: 0, hint: 'Half of 7 is three and a half. Is two more or less than that?' } }),
+    ],
+  },
+  {
+    title: 'Try this',
+    goal: 'Use fractions on a number line to solve a puzzle.',
+    steps: [
+      m('Last puzzle! One ant is one fourth of a centimetre long. 16 ants walk in a line. How long is the line?', 'Quiz: 16 × 1/4 cm = ?', { pics: [{ shaded: 4, parts: 4, kind: 'line' }], quiz: { options: ['4 cm', '16 cm', '2 cm'], answer: 0, hint: 'Four ants of one fourth make 1 centimetre. How many groups of four are in 16?' } }),
+      m('Brilliant! You finished the chapter: the same whole, grids, equivalent fractions, comparing, and fractions more than one. Now ask me any doubt!', 'Chapter 2 done!', { aha: true }),
+    ],
+  },
+];
+
 /**
- * The student AI class's Fractions lesson, following NCERT Maths Mela (Class 5) chapter 2 in our own
- * words: the same whole, equivalent fractions (fraction kit, cutting parts again), comparing with the
- * same bottom or top, fractions more than 1 (parathas, the number line), comparing with 1 and with a
- * half. Only the teacher speaks: the real student is the one in the call, and answers the quizzes.
+ * The student AI class's Fractions lesson: PLAN, part by part. Only the teacher speaks: the real
+ * student is the one in the call, and answers the quizzes.
  */
 export const FRACTIONS_CLASS: Lesson = {
   key: 'fractions-ncert',
@@ -141,42 +242,9 @@ export const FRACTIONS_CLASS: Lesson = {
   subject: 'Maths',
   title: 'Fractions (Class 5, NCERT)',
   praise: CLASS_PRAISE,
-  steps: [
-    { who: 'mentor', text: 'Hi! Welcome to your fractions class. We will follow chapter 2 of your Maths Mela book. Let us begin!', board: 'Chapter 2: Fractions' },
-    { who: 'mentor', text: 'A fraction is a part of a whole, when the whole is cut into equal parts. One of 4 equal parts is one fourth.', board: '1 of 4 equal parts = 1/4', pics: [{ shaded: 1, parts: 4 }] },
-    { who: 'mentor', text: 'The bottom number tells how many equal parts the whole has. The top number tells how many of those parts we take.', board: 'top: taken, bottom: all' },
-    { who: 'mentor', text: 'Here is a puzzle. A girl says one third of her big chocolate is more than half of her small chocolate. Can that be true?', board: 'big 1/3 or small 1/2?' },
-    { who: 'mentor', text: 'Yes, it can! A third of a very big chocolate can be more than half of a tiny one. So we compare fractions only of the same whole.', board: 'compare with the same whole' },
-    { who: 'mentor', text: 'Your turn! To compare one half and one third fairly, what must be the same?', board: 'Quiz: what must match?', quiz: { options: ['The wholes', 'The tops', 'The colours'], answer: 0, hint: 'Think of the big and the small chocolate. What must match before we compare?' } },
-    { who: 'mentor', text: 'Now look. Shade one of 3 equal parts. Then cut every part into 2. Now 2 of the 6 parts are shaded.', board: '1/3 = 2/6', pics: [{ shaded: 1, parts: 3 }, { shaded: 2, parts: 6 }] },
-    { who: 'mentor', text: 'The shaded part did not change. It only got a new name. One third and two sixths are equivalent fractions: the same part, different names.', board: 'equivalent = same part' },
-    { who: 'mentor', text: 'With your fraction kit, two one-fourth pieces fit exactly on a one-half piece. So one half equals two fourths.', board: '1/2 = 2/4', pics: [{ shaded: 1, parts: 2 }, { shaded: 2, parts: 4 }] },
-    { who: 'mentor', text: 'Cut the parts again and again, and you get more names. One third is two sixths, three ninths, and four twelfths.', board: '1/3 = 2/6 = 3/9 = 4/12', pics: [{ shaded: 1, parts: 3 }, { shaded: 4, parts: 12 }] },
-    { who: 'mentor', text: 'Do you see the pattern? Multiply the top and the bottom by the same number. One third, times 4 on top and bottom, is four twelfths.', board: '(1×4)/(3×4) = 4/12' },
-    { who: 'mentor', text: 'Your turn! Which fraction is equal to two fifths?', board: 'Quiz: 2/5 = ?', quiz: { options: ['4/10', '4/5', '2/10'], answer: 0, hint: 'Multiply the top and the bottom of two fifths by the same number, 2.' } },
-    { who: 'mentor', text: 'One more! How many one-sixth pieces make one third?', board: 'Quiz: 1/3 = ? sixths', quiz: { options: ['2', '3', '6'], answer: 0, hint: 'Cut one third into 2 equal pieces. Each piece is one sixth.' } },
-    { who: 'mentor', text: 'Now let us compare. Two friends share a chikki. One eats one third, and the other eats two thirds. Who ate more?', board: '1/3 or 2/3?', pics: [{ shaded: 1, parts: 3 }, { shaded: 2, parts: 3 }] },
-    { who: 'mentor', text: 'Both have pieces of the same size, thirds. Two pieces are more than one piece, so two thirds is more.', board: '2/3 > 1/3' },
-    { who: 'mentor', text: 'So when the bottoms are the same, just compare the tops. The bigger top is the bigger fraction.', board: 'same bottom: bigger top' },
-    { who: 'mentor', text: 'Your turn! Which is bigger, three eighths or five eighths?', board: 'Quiz: 3/8 or 5/8?', quiz: { options: ['3/8', '5/8', 'Both same'], answer: 1, hint: 'The bottoms are the same, so compare the tops.' } },
-    { who: 'mentor', text: 'Now the tops are the same. One friend ate four sixths of a paratha, and the other ate four fifths. Who ate more?', board: '4/6 or 4/5?', pics: [{ shaded: 4, parts: 6 }, { shaded: 4, parts: 5 }] },
-    { who: 'mentor', text: 'A paratha cut into 5 has bigger pieces than one cut into 6. Four big pieces are more than four small ones, so four fifths is more.', board: '4/5 > 4/6' },
-    { who: 'mentor', text: 'So when the tops are the same, the smaller bottom means bigger pieces, and that fraction is bigger.', board: 'same top: smaller bottom' },
-    { who: 'mentor', text: 'Your turn! Which is bigger, one third or one fifth?', board: 'Quiz: 1/3 or 1/5?', quiz: { options: ['1/3', '1/5', 'Both same'], answer: 0, hint: 'Sharing among 3 people gives bigger pieces than sharing among 5.' } },
-    { who: 'mentor', text: 'Next, fractions more than one. Parathas are cut into halves, and mother eats 5 half pieces. How many parathas is that?', board: '5 halves = ?', pics: [{ shaded: 5, parts: 2 }] },
-    { who: 'mentor', text: 'Two halves make one paratha. So 4 halves are 2 parathas, and 1 half is left. Five halves is two and a half parathas.', board: '5/2 = 2 1/2' },
-    { who: 'mentor', text: 'On a number line, each half is one jump. Five jumps of a half take you from 0 to two and a half.', board: '5 jumps of 1/2 = 2 1/2' },
-    { who: 'mentor', text: 'When the top is bigger than the bottom, the fraction is more than one whole, like five halves or nine fourths.', board: 'top > bottom: more than 1' },
-    { who: 'mentor', text: 'Your turn! Parathas are cut into fourths, and grandfather eats 9 pieces. How many parathas did he eat?', board: 'Quiz: 9 fourths = ?', quiz: { options: ['2 1/4', '9', '4 1/2'], answer: 0, hint: 'Four fourths make one paratha. How many groups of four are in nine, and what is left?' } },
-    { who: 'mentor', text: 'Here is a trick for comparing. Seven eighths is one piece short of a whole, so it is less than one.', board: '7/8 < 1', pics: [{ shaded: 7, parts: 8 }] },
-    { who: 'mentor', text: 'Eight sixths is more than one, because six sixths already make a whole. So seven eighths is less than eight sixths.', board: '7/8 < 1 < 8/6', pics: [{ shaded: 8, parts: 6 }] },
-    { who: 'mentor', text: 'Another trick: compare with a half. Four eighths is exactly half, so five eighths is more than half.', board: '4/8 = 1/2, so 5/8 > 1/2', pics: [{ shaded: 5, parts: 8 }] },
-    { who: 'mentor', text: 'And three sixths is exactly half. So five eighths is more than three sixths.', board: '5/8 > 3/6', pics: [{ shaded: 5, parts: 8 }, { shaded: 3, parts: 6 }] },
-    { who: 'mentor', text: 'A fraction is exactly half when its top is half of its bottom, like five tenths or six twelfths.', board: '5/10 = 6/12 = 1/2' },
-    { who: 'mentor', text: 'Your turn! Which of these is less than half?', board: 'Quiz: less than 1/2?', quiz: { options: ['2/7', '5/8', '6/12'], answer: 0, hint: 'Half of 7 is three and a half. Is two more or less than that?' } },
-    { who: 'mentor', text: 'Last puzzle! One ant is one fourth of a centimetre long. 16 ants walk in a line. How long is the line?', board: 'Quiz: 16 × 1/4 cm = ?', quiz: { options: ['4 cm', '16 cm', '2 cm'], answer: 0, hint: 'Four ants of one fourth make 1 centimetre. How many groups of four are in 16?' } },
-    { who: 'mentor', text: 'Brilliant! You finished the chapter: the same whole, equivalent fractions, comparing, and fractions more than one. Now ask me any doubt!', board: 'Chapter 2 done!', aha: true },
-  ],
+  clips: CLASS_VOICE,
+  steps: PLAN.flatMap((p) => p.steps),
+  plan: PLAN.map((p, i) => ({ title: p.title, goal: p.goal, from: PLAN.slice(0, i).reduce((n, q) => n + q.steps.length, 0) })),
 };
 
 /** The AI class's live doubt class: no lesson, just the teacher waiting for doubts (recorded like the lessons). */
@@ -186,6 +254,7 @@ export const DOUBT_CLASS: Lesson = {
   subject: 'Maths',
   title: 'Fraction doubts',
   praise: CLASS_PRAISE,
+  clips: CLASS_VOICE,
   steps: [
     { who: 'mentor', text: 'Hi! I am your AI teacher. Ask me any doubt about fractions. Tap Raise hand and say it, or type it.', board: 'Ask me about fractions!' },
     // Where the call comes back to after each answer.
@@ -198,12 +267,12 @@ export const DOUBT_CLASS: Lesson = {
  * line can never play an old recording over it; the new line simply has no clip until
  * scripts/voice-lessons.ts records it (the device voice speaks it meanwhile).
  */
-export function voiceFile(step: Step) {
+export function voiceFile(step: Pick<Step, 'who' | 'text'>, clips?: string) {
   // FNV-1a, 32 bit: short, stable, and the same in the browser and in the recording script.
   let h = 0x811c9dc5;
   for (const ch of `${step.who}|${step.text}`) {
     h ^= ch.codePointAt(0)!;
     h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return `/voice/${h.toString(16).padStart(8, '0')}.m4a`;
+  return `/voice/${clips ? `${clips}/` : ''}${h.toString(16).padStart(8, '0')}.m4a`;
 }

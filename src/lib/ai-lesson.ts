@@ -6,7 +6,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { Pic } from '@/components/landing/lessons';
+import { CLASS_VOICE, voiceFile } from '@/components/landing/lessons';
 import { discussion, type Solution, type SolutionQuiz, type SolutionStep } from './doubt-discussion';
+import { reference } from './fraction-knowledge';
+import { checkMaths, solveFraction, valueOf } from './fraction-solver';
 
 // Students should have an answer within about 5 s, so the fastest model answers first: 3.5
 // Flash-lite, in 1-3 s. Each model has its own free daily limit, so when one runs out (429, answered
@@ -14,7 +17,7 @@ import { discussion, type Solution, type SolutionQuiz, type SolutionStep } from 
 // on the free key, so they aren't used. Low thinking, not minimal, so numbers and formulas get checked.
 // GEMINI_MODEL replaces the first; GEMINI_FALLBACK_MODELS (comma-separated) the rest.
 const MODELS = [
-  { model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', waitMs: 8_000 },
+  { model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', waitMs: 6_000 },
   ...(process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash,gemini-3.6-flash')
     .split(',')
     .map((m) => ({ model: m.trim(), waitMs: 10_000 })),
@@ -50,9 +53,11 @@ or speak for the student. Each step has "say": the words spoken, one or two shor
 working line or a few key words; empty if nothing). Plain text: no markdown, no LaTeX; use symbols like ², √, ×,
 ÷, →, π, θ, Δ.
 Where a picture helps with fractions, parts of a whole or sharing, add "pics" to a step: up to 2 pictures, each
-{"shaded","parts"} for a pizza cut into "parts" equal slices with "shaded" coloured (parts 1 to 12), or with
-"sweets" too for that many sweets shared into "parts" equal groups with "shaded" groups coloured (at most 24
-sweets). Otherwise leave pics out.
+{"shaded","parts"} for a pizza (or paratha) cut into "parts" equal slices with "shaded" coloured (parts 1 to 12;
+"shaded" more than "parts" draws more pizzas, up to 3), with "kind":"bar" for a chocolate bar, grid or fraction-kit
+strip of "parts" boxes, with "kind":"line" for a number line from 0 with "shaded" jumps of 1/"parts", or with
+"sweets" for that many sweets shared into "parts" equal groups with "shaded" groups coloured (at most 24 sweets).
+Otherwise leave pics out.
 Then the final answer in at most 120 characters (for a concept question, the idea in one line; for a sum, the
 result itself, simplified, e.g. "3/4 ÷ 1/2 = 3/2 = 1 1/2").
 Teach it the way this class does: pizza slices and shared sweets, "top number" and "bottom number" next to
@@ -82,7 +87,7 @@ const SCHEMA = {
             type: 'array',
             items: {
               type: 'object',
-              properties: { shaded: { type: 'integer' }, parts: { type: 'integer' }, sweets: { type: 'integer' } },
+              properties: { shaded: { type: 'integer' }, parts: { type: 'integer' }, sweets: { type: 'integer' }, kind: { type: 'string', enum: ['pizza', 'bar', 'line'] } },
               required: ['shaded', 'parts'],
             },
           },
@@ -108,7 +113,10 @@ const Reply = z.object({
     z.object({
       say: z.string(),
       board: z.string().catch(''),
-      pics: z.array(z.object({ shaded: z.number().int(), parts: z.number().int(), sweets: z.number().int().optional() })).optional().catch(undefined),
+      pics: z
+        .array(z.object({ shaded: z.number().int(), parts: z.number().int(), sweets: z.number().int().optional(), kind: z.enum(['pizza', 'bar', 'line']).optional().catch(undefined) }))
+        .optional()
+        .catch(undefined),
     }),
   ),
   answer: z.string(),
@@ -164,8 +172,9 @@ export function toSolution(raw: unknown): Solution | null {
 }
 
 /**
- * Asks Gemini for a solution, the fallback model if the first is slow or fails. Throws if both
- * fail; returns null for an unusable (e.g. off-topic) reply, without asking again.
+ * Asks Gemini for a solution, the fallback model if the first is slow or fails, or writes a wrong sum
+ * (checkMaths). Throws if all fail; returns null for an unusable (e.g. off-topic) reply, without
+ * asking again.
  */
 export async function writeSolution(question: string, apiKey: string): Promise<Solution | null> {
   for (const [i, { model, waitMs }] of MODELS.entries()) {
@@ -185,7 +194,7 @@ async function ask(question: string, apiKey: string, model: string, waitMs: numb
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: `The student's doubt: ${question}` }] }],
+      contents: [{ role: 'user', parts: [{ text: prompt(question) }] }],
       generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: THINKING } },
     }),
     signal: AbortSignal.timeout(waitMs),
@@ -194,20 +203,50 @@ async function ask(question: string, apiKey: string, model: string, waitMs: numb
   const data = await res.json();
   const text: unknown = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (typeof text !== 'string') return null;
+  let solution: Solution | null;
   try {
-    return toSolution(JSON.parse(text));
+    solution = toSolution(JSON.parse(text));
   } catch {
     return null;
   }
+  return solution && checked(solution, model);
+}
+
+// The doubt, with the class's own material about it (retrieval: fraction-knowledge.ts), so the answer
+// sticks to what the class teaches.
+function prompt(question: string) {
+  const refs = reference(question);
+  return `${refs.length ? `From the class's NCERT lesson and ready answers (use these facts, words and examples; do not contradict them):\n${refs.map((r) => `- ${r}`).join('\n')}\n\n` : ''}The student's doubt: ${question}`;
 }
 
 /**
- * What the AI teacher says for a solution, line by line: the steps, then the answer. Each line
- * carries a token, so /api/lesson/voice speaks only lines this student was actually given (the
- * voice costs money per line) and not any text someone sends it.
+ * Never shows a wrong sum: every "=", "<", ">" in the answer is worked out exactly (fraction-solver.ts);
+ * a wrong one fails the model (the next one tries). A quiz whose marked answer is wrong is dropped.
  */
-export function spokenLines(solution: Solution, studentId: string) {
-  return discussion(solution).map(({ who, text }) => ({ who, text, token: voiceToken(text, studentId, who) }));
+function checked(solution: Solution, model: string): Solution {
+  const text = [...solution.steps.flatMap((s) => [s.say, s.board]), solution.answer].join(' | ');
+  if (!checkMaths(text)) throw new Error(`${model} wrote a wrong sum`);
+  const q = solution.quiz;
+  if (!q) return solution;
+  const right = solveFraction(q.question)?.answer.split('=').at(-1);
+  const want = right ? valueOf(right) : null;
+  const marked = valueOf(q.options[q.answer] ?? '');
+  const wrongQuiz = !checkMaths(`${q.question} ${q.hint}`) || (want && (!marked || want.n * marked.d !== marked.n * want.d));
+  return wrongQuiz ? { ...solution, quiz: undefined } : solution;
+}
+
+/**
+ * What the AI teacher says for a solution, line by line: the steps, the answer, the quiz, and where
+ * each line's voice is: a ready answer's recorded clip (`recorded`), else the teacher's voice made
+ * for it on our server (/api/lesson/voice). The token lets that route speak only lines this
+ * student was actually given, not any text someone sends it.
+ */
+export function spokenLines(solution: Solution, studentId: string, recorded = false) {
+  return discussion(solution).map(({ who, text }) => {
+    const token = voiceToken(text, studentId, who);
+    const url = recorded ? voiceFile({ who, text }, CLASS_VOICE) : `/api/lesson/voice?${new URLSearchParams({ text, token })}`;
+    return { who, text, token, url };
+  });
 }
 
 export function voiceToken(text: string, studentId: string, who: 'mentor' | 'student' = 'mentor') {

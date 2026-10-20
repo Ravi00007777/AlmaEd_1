@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    // The AI class teacher's voice (src/lib/piper-voice.ts): a native module, and its model files.
+    serverComponentsExternalPackages: ['sherpa-onnx-node'],
+    outputFileTracingIncludes: { '/api/lesson/voice': ['./tts/**/*', './node_modules/sherpa-onnx-*/**/*'] },
+  },
   // The class's recorded voices: browsers keep them for a day (and use a stale copy while
   // checking for a newer one), so a returning visitor's class starts without downloading them.
   async headers() {

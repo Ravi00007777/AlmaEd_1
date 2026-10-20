@@ -190,7 +190,7 @@ export function VideoCall({
     setReply(text);
     if (!sound) return new Promise((r) => setTimeout(r, 1600));
     setSpeaking(true);
-    const played = playClip(voiceFile({ who: 'mentor', text }));
+    const played = playClip(voiceFile({ who: 'mentor', text }, lesson.clips));
     stopVoice.current = played.stop;
     return played.done
       .then((r) => {
@@ -561,6 +561,8 @@ export function MicIcon() {
 
 // Board pictures: pizzas (slices coloured), or sweets in equal groups (groups coloured).
 function Picture({ pic }: { pic: Pic }) {
+  if (pic.kind === 'bar') return <Bars pic={pic} />;
+  if (pic.kind === 'line') return <NumberLine pic={pic} />;
   if (pic.sweets) {
     const each = pic.sweets / pic.parts;
     return (
@@ -599,5 +601,48 @@ function Picture({ pic }: { pic: Pic }) {
         </svg>
       ))}
     </span>
+  );
+}
+
+// A chocolate, grid or fraction-kit strip: `parts` equal boxes, `shaded` coloured (more spill onto
+// another bar).
+function Bars({ pic }: { pic: Pic }) {
+  const bars = Math.max(1, Math.ceil(pic.shaded / pic.parts));
+  return (
+    <span className="flex flex-col gap-1">
+      {Array.from({ length: bars }, (_, b) => (
+        <span key={b} className="flex h-[clamp(14px,2.6vw,22px)] w-[clamp(84px,18vw,150px)] overflow-hidden rounded-sm border-2 border-[#7c4a1e]">
+          {Array.from({ length: pic.parts }, (_, i) => (
+            <span key={i} className={cn('flex-1 border-[#7c4a1e]', i > 0 && 'border-l-2', b * pic.parts + i < pic.shaded ? 'bg-[#a0622d]' : 'bg-[#f3e3cf]')} />
+          ))}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// A number line from 0 with a tick at every 1/`parts`, whole numbers labelled, and `shaded` jumps.
+function NumberLine({ pic }: { pic: Pic }) {
+  const wholes = Math.max(1, Math.ceil(pic.shaded / pic.parts));
+  const ticks = wholes * pic.parts;
+  const x = (i: number) => 6 + (i / ticks) * 188;
+  return (
+    <svg viewBox="0 0 200 48" className="h-[clamp(36px,7vw,56px)] w-[clamp(150px,30vw,240px)]">
+      <line x1="4" y1="34" x2="196" y2="34" stroke="currentColor" strokeWidth="1.5" />
+      {Array.from({ length: pic.shaded }, (_, i) => (
+        <path key={`j${i}`} d={`M${x(i).toFixed(1)} 32 Q${((x(i) + x(i + 1)) / 2).toFixed(1)} ${pic.parts > 6 ? 22 : 14} ${x(i + 1).toFixed(1)} 32`} fill="none" stroke="#f59e0b" strokeWidth="1.8" />
+      ))}
+      {Array.from({ length: ticks + 1 }, (_, i) => (
+        <g key={i}>
+          <line x1={x(i)} y1={i % pic.parts ? 31 : 28} x2={x(i)} y2={i % pic.parts ? 37 : 40} stroke="currentColor" strokeWidth={i % pic.parts ? 1 : 1.5} />
+          {i % pic.parts === 0 && (
+            <text x={x(i)} y="47" fontSize="8" textAnchor="middle" fill="currentColor">
+              {i / pic.parts}
+            </text>
+          )}
+        </g>
+      ))}
+      <circle cx={x(pic.shaded)} cy="34" r="3" fill="#b45309" />
+    </svg>
   );
 }

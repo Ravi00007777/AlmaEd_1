@@ -7,10 +7,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Almo } from '@/components/landing/almo';
 import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
-import { unlockAudio } from '@/components/landing/device-voice';
-import { CLASS_PRAISE, DOUBT_CLASS as ASK, FRACTIONS_CLASS, voiceFile, type Lesson } from '@/components/landing/lessons';
+import { playClip, unlockAudio } from '@/components/landing/device-voice';
+import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, FRACTIONS_CLASS, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
 import { discussion, type Solution } from '@/lib/doubt-discussion';
 import { postDoubtMessage } from '@/lib/doubt-actions';
+import { cn } from '@/components/ui/cn';
 
 type Doubt =
   | { state: 'asking'; question: string }
@@ -22,8 +23,8 @@ type Doubt =
 // `tap`: the student picks (or confirms) the batch; a doubt heard hands-free is never sent by itself.
 type Forward = { state: 'choose'; tap?: boolean } | { state: 'sending' } | { state: 'sent'; batch: { id: string; name: string } } | { state: 'error'; message: string };
 
-// A line of the discussion (discussion() order), with the token /api/lesson/voice needs to speak it.
-type Line = { who: 'mentor' | 'student'; text: string; token: string };
+// A line of the answer (discussion() order) and where its voice is.
+type Line = { who: 'mentor' | 'student'; text: string; token: string; url: string };
 
 // The AI class teaches one chapter for now, Fractions (Class 5, NCERT Maths Mela chapter 2): its lesson
 // and a live doubt class (no lesson: the teacher greets the student and waits for fraction doubts; each
@@ -53,6 +54,7 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
   const [question, setQuestion] = useState('');
   const [explaining, setExplaining] = useState(0); // >0: the answer is playing in the video (a replay bumps it)
   const at = useRef(0); // the lesson line to come back to after a doubt
+  const [now, setNow] = useState(0); // the lesson line playing (for the lesson plan)
   const [mic, setMic] = useState(false); // the browser can turn a spoken doubt into text
   const [listening, setListening] = useState(false);
   useEffect(() => {
@@ -68,7 +70,7 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
   const voice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
       const s = lesson?.steps[i];
-      return Promise.resolve(s ? { url: voiceFile(s), text: s.text, who: s.who } : null);
+      return Promise.resolve(s ? { url: voiceFile(s, lesson?.clips), text: s.text, who: s.who } : null);
     },
     [lesson],
   );
@@ -84,18 +86,18 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
       subject: solution.subject,
       title: `Your doubt: ${solution.title}`,
       praise: CLASS_PRAISE,
+      clips: CLASS_VOICE,
       steps: [{ who: 'student', text: doubt.question }, ...discussion(solution)],
     };
   }, [doubt]);
 
-  // A ready answer's lines have recorded clips (scripts/say-doubt-voices.ts); any other line, or a
-  // clip that won't play, falls back to the device voice. (Gemini's voice, /api/lesson/voice, took
-  // seconds a line and its free tier allows only a few lines a day, so answers switched voice mid-way
-  // and sounded broken.) The question is shown, not said.
+  // Each line comes with where its voice is (line.url, from /api/lesson): a ready answer's recorded clip,
+  // or the teacher's voice made on our server for it (/api/lesson/voice); if that fails, the device
+  // voice. All in the same Piper voice as the lessons. The question is shown, not said.
   const answerVoice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
       const line = doubt?.state === 'answered' ? doubt.lines[i - 1] : undefined;
-      return Promise.resolve(line ? { url: voiceFile(line), text: line.text, who: line.who } : null);
+      return Promise.resolve(line ? { url: line.url, text: line.text, who: line.who } : null);
     },
     [doubt],
   );
@@ -110,6 +112,10 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
     setExplaining(0);
     setAskIdle(false);
     at.current = 0;
+    setNow(0);
+    // Wakes the teacher's voice on the server (its model takes a few seconds to load), so the first
+    // live answer is spoken at once.
+    fetch('/api/lesson/voice?warm=1').catch(() => {});
   };
 
   const leave = () => {
@@ -151,6 +157,9 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
     if (!lesson || q.length < 3 || doubt?.state === 'asking') return;
     setAskIdle(false);
     setDoubt({ state: 'asking', question: q });
+    // Most answers come at once; one the AI writes takes a few seconds, so if none has come in 0.7 s
+    // the teacher says so straight away (a recorded line) and the student isn't left in silence.
+    const thinking = setTimeout(() => sound && playClip(voiceFile({ who: 'mentor', text: THINKING }, CLASS_VOICE)), 700);
     try {
       const res = await fetch('/api/lesson', {
         method: 'POST',
@@ -158,6 +167,7 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
         body: JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title }),
       });
       const data = await res.json();
+      clearTimeout(thinking);
       if (data.solution) {
         setDoubt({ state: 'answered', question: q, solution: data.solution, lines: data.lines, left: data.left });
         setExplaining((n) => n + 1);
@@ -173,6 +183,7 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
         }
       }
     } catch {
+      clearTimeout(thinking);
       setDoubt({ state: 'failed', question: q, reason: 'No connection. Check your internet and try again.' });
     }
   };
@@ -261,7 +272,10 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
               lesson={lesson}
               studentName={studentName}
               initialStep={at.current}
-              onStep={(s) => (at.current = s)}
+              onStep={(s) => {
+                at.current = s;
+                setNow(s);
+              }}
               sound={sound}
               onSoundChange={setSound}
               voice={voice}
@@ -289,6 +303,40 @@ export function AiClassroom({ studentId, studentName, batches }: { studentId: st
         <Button variant="outline" className="self-start" onClick={leave}>
           Leave class
         </Button>
+        {lesson.plan && (
+          <Card>
+            <CardContent className="pt-5">
+              <p className="font-semibold text-ink">Lesson plan</p>
+              <p className="text-sm text-ink-muted">Following NCERT Maths Mela, chapter 2. Tap a part to go to it.</p>
+              <ol className="mt-3 flex flex-col gap-1">
+                {lesson.plan.map((p, i) => {
+                  const current = now >= p.from && now < (lesson.plan![i + 1]?.from ?? lesson.steps.length);
+                  return (
+                    <li key={p.title}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          at.current = p.from;
+                          setNow(p.from);
+                          setDone(false);
+                          setExplaining(0);
+                          setRun((r) => r + 1);
+                        }}
+                        aria-current={current ? 'step' : undefined}
+                        className={cn('w-full rounded-lg px-3 py-2 text-left text-sm', current ? 'bg-primary-50 text-ink' : 'text-ink-muted hover:bg-canvas')}
+                      >
+                        <span className={cn('font-medium', current && 'text-primary-700')}>
+                          {i + 1}. {p.title}
+                        </span>
+                        <span className="block text-xs text-ink-subtle">{p.goal}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <Card>
