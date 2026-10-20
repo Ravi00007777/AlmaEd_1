@@ -1,7 +1,8 @@
 // Ready answers to the common Fractions (Class 5) doubts, so the AI class answers them at once
 // (no Gemini call, no wait, not counted in the student's daily doubts). Each was written by Gemini and
 // checked by hand; fraction-doubts.json holds them, with ways a student may ask (`asks`). A doubt
-// with numbers in it ("add 1/3 and 2/5") is a sum to work out, so it always goes to Gemini.
+// with a fraction or several numbers in it ("add 1/3 and 2/5") is a sum to work out, never a ready
+// answer; a single number is fine ("how do I know a fraction is more than 1").
 import stored from './fraction-doubts.json';
 import type { Solution } from './doubt-discussion';
 
@@ -37,7 +38,7 @@ const KNOWN = new Set(ASKS.flatMap((a) => [...a.words]));
 
 /** The ready answer for a doubt, or null when none fits well enough (then Gemini answers). */
 export function storedAnswer(question: string): Solution | null {
-  if (/\d/.test(question)) return null;
+  if (/\d\s*\/\s*\d/.test(question) || (question.match(/\d+/g) ?? []).length > 1) return null;
   const words = new Set([...keywords(question)].filter((w) => KNOWN.has(w)));
   let best: { score: number; solution: Solution } | null = null;
   for (const a of ASKS) {

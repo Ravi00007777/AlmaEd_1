@@ -34,8 +34,12 @@ export function normalise(question: string): string {
   t = t.replace(/\b(a|an)\s+(half|third|fourth|quarter|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\b/g, 'one $2');
   t = t.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b/g, (w) => String(UNITS.indexOf(w)));
   t = t.replace(/\b(\d+)[\s-]+(halves|half|thirds?|fourths?|quarters?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?|elevenths?|twelfths?)\b/g, (_, n, w) => `${n}/${BOTTOM_WORDS[w]}`);
-  t = t.replace(/(?<![\d/])\b(\d+)\s*(?:by|over|upon)\s*(\d+)\b/g, '$1/$2');
+  // "3 by 4" is 3/4, but not in "multiply 3 by 1/4" or "divide 6 by 2".
+  t = t.replace(/(?<![\d/])\b(\d+)\s*(over|upon|by)\s*(\d+)\b(?!\/)/g, (m, a, w, b) => (w === 'by' && /\b(multipl|divid|times)/.test(t) ? m : `${a}/${b}`));
   t = t.replace(/\b(\d+)\s+and\s+(\d+\/\d+)/g, '$1 $2'); // 2 and 1/2 → 2 1/2
+  // "half of 10", "how many halves in 3": no number before the word means one of it.
+  t = t.replace(/\b(half|quarter|third|fourth|fifth|sixth|eighth|tenth)\s+of\b/g, (_, w) => `1/${BOTTOM_WORDS[w]} of`);
+  t = t.replace(/\bhow many (halves|thirds|fourths|quarters|fifths|sixths|sevenths|eighths|ninths|tenths|twelfths)\b/g, (_, w) => `how many 1/${BOTTOM_WORDS[w]}`);
   t = t.replace(/[×x✕]\s*(?=\d)/g, '* ').replace(/÷/g, ' divided by ').replace(/[−–]/g, '-');
   return t.replace(/\s+/g, ' ').trim();
 }
@@ -80,7 +84,7 @@ function finish(r: Frac, steps: SolutionStep[]): Frac {
   const s = simplest(r);
   if (s.n !== r.n) {
     const g = r.n / s.n;
-    steps.push(step(`Simplify it: divide the top and the bottom by ${g}. ${say(r)} is ${say(s)}.`, `${show(r)} = ${show(s)}`));
+    steps.push(step(`Simplify it: divide the top and the bottom by ${g}. ${cap(say(r))} is ${say(s)}.`, `${show(r)} = ${show(s)}`));
   }
   if (s.n > s.d && s.d > 1 && s.n % s.d) steps.push(step(`That is more than one whole: ${say(s)} is ${sayMixed(s)}.`, `${show(s)} = ${show(s, true)}`, pic(s)));
   return s;
@@ -97,16 +101,31 @@ const quizOf = (question: string, right: string, wrong: string[], hint: string):
 
 // ---- The sums -------------------------------------------------------------------------------
 
-type Op = 'add' | 'sub' | 'mul' | 'div' | 'of' | 'compare' | 'simplify' | 'equivalent' | 'mixed' | 'improper' | 'decimal' | 'howmany';
+type Op = 'add' | 'sub' | 'mul' | 'div' | 'of' | 'compare' | 'simplify' | 'equivalent' | 'mixed' | 'improper' | 'decimal' | 'howmany' | 'order' | 'part' | 'reciprocal';
+
+// "What fraction of a day is 6 hours?": how many of the smaller unit make one of the bigger.
+const WHOLES: Record<string, [number, string]> = {
+  day: [24, 'hours'], hour: [60, 'minutes'], minute: [60, 'seconds'], week: [7, 'days'], year: [12, 'months'],
+  metre: [100, 'centimetres'], meter: [100, 'centimetres'], kilogram: [1000, 'grams'], kg: [1000, 'grams'], litre: [1000, 'millilitres'],
+  rupee: [100, 'paise'], dozen: [12, 'things'],
+};
+const wholeUnit = (t: string) => /what fraction of (?:a |an |the |one )?(day|hour|minute|week|year|metre|meter|kilogram|kg|litre|rupee|dozen)\b/.exec(t)?.[1];
 
 function opOf(t: string, nums: Num[]): Op | null {
   if (/how many .*\b(make|in|fit)\b/.test(t) && nums.length === 2) return 'howmany';
+  if (nums.length >= 3 && nums.length <= 5 && nums.every((x) => !x.whole) && /\b(arrange|order|ascending|descending|smallest|biggest|largest|greatest)\b/.test(t)) return 'order';
+  if (/what fraction\b/.test(t) && nums.every((x) => x.whole) && (nums.length === 2 || (nums.length === 1 && wholeUnit(t)))) return 'part';
+  if (nums.length === 1 && !nums[0]!.whole && /\breciprocal\b/.test(t)) return 'reciprocal';
+  if (nums.length === 2 && !nums[0]!.whole && !nums[1]!.whole && /\b(same as|equal to|equals|equivalent to)\b/.test(t)) return 'compare';
   if (/\b(compare|bigger|greater|larger|smaller|less|more|biggest|smallest)\b|[<>]/.test(t) && nums.length === 2 && !/\b(add|plus|subtract|minus)\b/.test(t)) return 'compare';
-  if (/\b(add|plus|sum|total|altogether)\b|\+/.test(t)) return 'add';
-  if (/\b(subtract|minus|take away|difference|less)\b|\btake\b.*\baway\b|\s-\s/.test(t)) return 'sub';
+  if (/\b(add|plus|sum|total|altogether|together|in all)\b|\+/.test(t)) return 'add';
+  if (/\b(subtract|minus|take away|difference|less|left|remain|remains|remaining)\b|\btake\b.*\baway\b|\s-\s/.test(t)) return 'sub';
   if (/divided by|\bdivide\b/.test(t)) return 'div';
   if (/\b(multiply|times|product)\b|\*/.test(t)) return 'mul';
+  if (nums.length === 2 && !nums[0]!.whole && !nums[1]!.whole && /\bof\b/.test(t)) return 'mul'; // 1/2 of 1/2
   if (nums.length === 2 && !nums[0]!.whole && nums[1]!.whole && /\bof\b/.test(t)) return 'of';
+  // "12 sweets, I gave 1/3 to my friend: how many did I give?"
+  if (nums.length === 2 && nums[0]!.whole !== nums[1]!.whole && /\bhow (many|much)\b/.test(t) && /\b(gave|give|ate|eat|eats|spent|spend|used|use|got|get|gets|took|take|share|shared|of)\b/.test(t)) return 'of';
   if (nums.length === 1 && /\b(simplify|simplest|lowest|reduce)\b/.test(t)) return 'simplify';
   if (nums.length === 1 && /\bequivalent\b/.test(t)) return 'equivalent';
   if (nums.length === 1 && /\bdecimal\b/.test(t)) return 'decimal';
@@ -170,7 +189,7 @@ function compare(a: Frac, b: Frac): Solution {
     steps.push(step(`The bottoms are different, so make them the same. ${L} works for both: ${renamed([[a, A], [b, B]])}.`, `${show(A)} or ${show(B)}?`, [...pic(a, 'bar'), ...pic(b, 'bar')]));
     steps.push(step(`Now the pieces are the same size, so compare the tops: ${A.n} and ${B.n}.`, equal ? `${show(A)} = ${show(B)}` : `${show(A)} ${A.n > B.n ? '>' : '<'} ${show(B)}`));
   }
-  steps.push(equal ? step(`They are equal! ${say(a)} and ${say(b)} are equivalent fractions.`, `${show(a)} = ${show(b)}`) : step(`So ${say(big)} is bigger than ${say(small)}.`, `${show(big)} > ${show(small)}`));
+  steps.push(equal ? step(`They are equal! ${cap(say(a))} and ${say(b)} are equivalent fractions.`, `${show(a)} = ${show(b)}`) : step(`So ${say(big)} is bigger than ${say(small)}.`, `${show(big)} > ${show(small)}`));
   return {
     subject: 'Maths',
     title: 'Comparing fractions',
@@ -186,7 +205,7 @@ function mulDiv(a: Frac, b: Frac, divide: boolean): Solution | null {
   let by = b;
   if (divide) {
     by = frac(b.d, b.n);
-    steps.push(step(`To divide by a fraction, flip it and multiply. ${say(b)} flipped is ${show(by)}.`, `${show(a)} ÷ ${show(b)} = ${show(a)} × ${show(by)}`));
+    steps.push(step(`To divide by a fraction, flip it and multiply. ${cap(say(b))} flipped is ${show(by)}.`, `${show(a)} ÷ ${show(b)} = ${show(a)} × ${show(by)}`));
   }
   const r = frac(a.n * by.n, a.d * by.d);
   steps.push(step(`Multiply the tops, ${a.n} times ${by.n} is ${r.n}, and the bottoms, ${a.d} times ${by.d} is ${r.d}.`, `${show(a)} × ${show(by)} = ${show(r)}`));
@@ -243,6 +262,45 @@ function howMany(piece: Frac, whole: Frac): Solution | null {
   };
 }
 
+function order(fs: Frac[], descending: boolean, pick: 'smallest' | 'biggest' | null): Solution {
+  const L = fs.reduce((l, f) => lcm(l, f.d), 1);
+  const named = fs.map((f) => ({ f, F: frac(f.n * (L / f.d), L) }));
+  const sorted = [...named].sort((x, y) => (descending ? y.F.n - x.F.n : x.F.n - y.F.n));
+  const sign = descending ? ' > ' : ' < ';
+  const line = sorted.map((x) => show(x.f)).join(sign);
+  const ties = sorted.some((x, i) => i > 0 && x.F.n === sorted[i - 1]!.F.n);
+  const steps = [
+    step(fs.every((f) => f.d === fs[0]!.d) ? `The bottoms are all ${L}, so the pieces are the same size.` : `Make all the bottoms the same: ${L} works for all of them. ${cap(renamed(named.map((x) => [x.f, x.F])))}.`, named.map((x) => show(x.F)).join(', ').slice(0, 30), fs.slice(0, 2).flatMap((f) => pic(f, 'bar'))),
+    step(`Now compare the tops: ${sorted.map((x) => x.F.n).join(', ')}, ${descending ? 'biggest first' : 'smallest first'}.`, sorted.map((x) => show(x.F)).join(ties ? ', ' : sign).slice(0, 30)),
+  ];
+  if (pick) {
+    const one = pick === 'smallest' ? sorted.at(descending ? -1 : 0)! : sorted.at(descending ? 0 : -1)!;
+    steps.push(step(`So the ${pick} is ${say(one.f)}.`, `${pick}: ${show(one.f)}`));
+    return { subject: 'Maths', title: 'Ordering fractions', steps, answer: `The ${pick} is ${show(one.f)}`, quiz: quizOf('Which is the smallest: one half, one fourth or one eighth?', '1/8', ['1/2', '1/4'], 'The tops are the same, so the biggest bottom has the smallest pieces.') };
+  }
+  steps.push(step(`So, in order: ${sorted.map((x) => say(x.f)).join(', ')}.`, ties ? sorted.map((x) => show(x.f)).join(', ') : line));
+  return { subject: 'Maths', title: 'Ordering fractions', steps, answer: ties ? sorted.map((x) => show(x.f)).join(', ') : line, quiz: quizOf('Which is the smallest: one half, one fourth or one eighth?', '1/8', ['1/2', '1/4'], 'The tops are the same, so the biggest bottom has the smallest pieces.') };
+}
+
+// "A cake cut into 8 pieces, I ate 3": 3 of 8 equal parts. With a unit: "6 hours of a day" is 6 of 24.
+function partOf(part: number, whole: number, unit: [string, string] | null): Solution | null {
+  if (!whole || part > whole) return null;
+  const r = frac(part, whole);
+  const steps: SolutionStep[] = [
+    unit
+      ? step(`One ${unit[0]} has ${whole} ${unit[1]}. So ${part} ${unit[1]} is ${part} parts out of ${whole} equal parts.`, `${part} of ${whole} = ${show(r)}`)
+      : step(`The whole has ${whole} equal parts and we take ${part} of them. That is ${part} over ${whole}.`, `${part} out of ${whole} = ${show(r)}`, pic(r)),
+  ];
+  const s = finish(r, steps);
+  return {
+    subject: 'Maths',
+    title: 'What fraction is it',
+    steps,
+    answer: `${part} out of ${whole} = ${show(s)}`,
+    quiz: quizOf('A roti is cut into 4 equal pieces. You eat 1. What fraction did you eat?', '1/4', ['4/1', '1/3'], 'Count the equal pieces: that is the bottom. The pieces you ate are the top.'),
+  };
+}
+
 /** The question worked out exactly, or null when it isn't a fraction sum this can do (then the AI answers). */
 export function solveFraction(question: string): Solution | null {
   const t = normalise(question);
@@ -260,7 +318,22 @@ export function solveFraction(question: string): Solution | null {
     case 'div':
       return nums.length === 2 ? mulDiv(a!, b!, op === 'div') : null;
     case 'of':
-      return fractionOf(a!, b!.n);
+      return a!.whole ? fractionOf(b!, a!.n) : fractionOf(a!, b!.n);
+    case 'order':
+      return order(nums, /\b(descending|biggest first|largest first|greatest first)\b/.test(t), /\b(smallest|least)\b/.test(t) ? 'smallest' : /\b(biggest|largest|greatest)\b/.test(t) && !/\barrange|order\b/.test(t) ? 'biggest' : null);
+    case 'part': {
+      const unit = wholeUnit(t);
+      return partOf(nums.length === 2 ? Math.min(a!.n, b!.n) : a!.n, unit ? WHOLES[unit]![0] : Math.max(a!.n, b!.n), unit ? [unit, WHOLES[unit]![1]] : null);
+    }
+    case 'reciprocal': {
+      const r = frac(a!.d, a!.n);
+      if (!a!.n) return null;
+      const steps = [
+        step(`To find the reciprocal, flip the fraction: the top goes to the bottom and the bottom goes to the top.`, `${show(a!)} → ${show(r)}`),
+        step(`Check: a number times its reciprocal is 1. The tops, ${a!.n} times ${a!.d}, make ${a!.n * a!.d}, and the bottoms, ${a!.d} times ${a!.n}, make ${a!.n * a!.d}: ${a!.n * a!.d} over ${a!.n * a!.d} is 1.`, `${show(a!)} × ${show(r)} = 1`),
+      ];
+      return { subject: 'Maths', title: 'Reciprocal', steps, answer: `The reciprocal of ${show(a!)} is ${show(r)}`, quiz: quizOf('What is the reciprocal of two fifths?', '5/2', ['2/5', '5/5'], 'Flip it: the top goes to the bottom.') };
+    }
     case 'compare':
       return compare(a!, b!);
     case 'howmany':
