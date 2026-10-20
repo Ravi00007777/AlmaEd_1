@@ -7,7 +7,7 @@ type Recognition = {
   maxAlternatives: number;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e: { error?: string }) => void) | null;
   start: () => void;
   abort: () => void;
 };
@@ -20,6 +20,10 @@ const Ctor = (): (new () => Recognition) | undefined =>
 
 /** Whether this browser can listen. Check it in an effect, not while rendering (the server can't). */
 export const canListen = () => !!Ctor();
+
+// The mic was refused (or there is none): listening again would fail at once, over and over.
+let blocked = false;
+export const micBlocked = () => blocked;
 
 /**
  * Listens for one phrase (stops by itself at a pause). Resolves with what it may have heard, best
@@ -35,7 +39,10 @@ export function listenOnce(): { heard: Promise<string[]>; stop: () => void } {
   const heard = new Promise<string[]>((resolve) => {
     let got: string[] = [];
     r.onresult = (e) => (got = Array.from(e.results[0] ?? [], (a) => a.transcript.trim()).filter(Boolean));
-    r.onerror = () => resolve([]);
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') blocked = true;
+      resolve([]);
+    };
     r.onend = () => resolve(got);
   });
   try {
