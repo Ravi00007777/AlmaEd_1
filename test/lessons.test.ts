@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASS_PRAISE, DOUBT_CLASS, FRACTIONS_CLASS, LESSONS, PRAISE, voiceFile } from '../src/components/landing/lessons';
+import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, LESSONS, PRAISE, THINKING, voiceFile } from '../src/components/landing/lessons';
 
 // The home page lessons and the student AI class's NCERT lesson.
 const ALL = [...LESSONS, FRACTIONS_CLASS];
@@ -14,12 +14,15 @@ test('every lesson writes on the board and has an aha moment', () => {
 
 test('every line has its own voice file, named after its speaker and words', () => {
   const files = [
-    ...ALL.flatMap((l) => l.steps.flatMap((s) => [voiceFile(s), ...(s.quiz ? [voiceFile({ who: 'mentor', text: s.quiz.hint })] : [])])),
-    ...[...PRAISE, ...CLASS_PRAISE].map((text) => voiceFile({ who: 'mentor', text })),
-    ...DOUBT_CLASS.steps.map(voiceFile),
+    ...ALL.flatMap((l) => l.steps.flatMap((s) => [voiceFile(s, l.clips), ...(s.quiz ? [voiceFile({ who: 'mentor', text: s.quiz.hint }, l.clips)] : [])])),
+    ...PRAISE.map((text) => voiceFile({ who: 'mentor', text })),
+    ...[...CLASS_PRAISE, THINKING].map((text) => voiceFile({ who: 'mentor', text }, CLASS_VOICE)),
+    ...DOUBT_CLASS.steps.map((s) => voiceFile(s, DOUBT_CLASS.clips)),
   ];
   assert.equal(new Set(files).size, files.length);
-  for (const f of files) assert.match(f, /^\/voice\/[0-9a-f]{8}\.m4a$/);
+  for (const f of files) assert.match(f, /^\/voice\/(joe\/)?[0-9a-f]{8}\.m4a$/);
+  // The AI class's clips are in their own voice's folder.
+  assert.equal(voiceFile({ who: 'mentor', text: 'Hi' }, CLASS_VOICE), voiceFile({ who: 'mentor', text: 'Hi' }).replace('/voice/', '/voice/joe/'));
   // Same words, same file; changed words or speaker, a new file (so an old clip never plays).
   assert.equal(voiceFile({ who: 'mentor', text: 'Hi' }), voiceFile({ who: 'mentor', text: 'Hi' }));
   assert.notEqual(voiceFile({ who: 'mentor', text: 'Hi' }), voiceFile({ who: 'mentor', text: 'Hi!' }));
@@ -54,4 +57,12 @@ test('pictures are drawable', () => {
 test('in the AI class lesson only the teacher speaks: the student in the call is the real student', () => {
   assert.ok(FRACTIONS_CLASS.steps.every((s) => s.who === 'mentor'));
   assert.ok(FRACTIONS_CLASS.steps.filter((s) => s.quiz).length >= 5);
+});
+
+test('the lesson plan covers the lesson in order, one part after another', () => {
+  const plan = FRACTIONS_CLASS.plan!;
+  assert.ok(plan.length >= 6);
+  assert.equal(plan[0]!.from, 0);
+  for (let i = 1; i < plan.length; i++) assert.ok(plan[i]!.from > plan[i - 1]!.from, plan[i]!.title);
+  assert.ok(plan.at(-1)!.from < FRACTIONS_CLASS.steps.length);
 });

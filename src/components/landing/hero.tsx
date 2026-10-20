@@ -58,7 +58,7 @@ export function Hero() {
   // next lesson in the loop, starts at once. A line not recorded yet uses the device voice.
   useEffect(() => {
     if (!sound) return;
-    preloadClips(LESSONS.flatMap((l) => l.steps.map(voiceFile)));
+    preloadClips(LESSONS.flatMap((l) => l.steps.map((s) => voiceFile(s))));
   }, [sound]);
 
   const voice = useCallback(

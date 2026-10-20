@@ -1,25 +1,26 @@
 import { auth } from '@/lib/auth';
 import { validVoiceToken } from '@/lib/ai-lesson';
-import { speak } from '@/lib/tts';
+import { speakPiper } from '@/lib/piper-voice';
 
-// Student AI class: one line of a doubt's discussion in the teacher's or the cartoon student's human voice (Gemini TTS, paid
-// per line). Only lines /api/lesson gave this student (token) are spoken. Any failure answers an
-// error and the class uses the device voice for that line instead.
-export async function POST(request: Request) {
+// Student AI class: one teacher line of a live doubt's answer, in the teacher's voice (Piper, on this
+// server: free, about half a second). Only lines /api/lesson gave this student (token) are spoken. GET,
+// so the class can download every line of an answer at once. Any failure answers an error and the
+// class uses the device voice for that line instead.
+export async function GET(request: Request) {
   const session = await auth();
   if (session?.user.role !== 'STUDENT') return new Response(null, { status: 401 });
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return new Response(null, { status: 503 });
-
-  const body = await request.json().catch(() => null);
-  const text = typeof body?.text === 'string' ? body.text : '';
-  const token = typeof body?.token === 'string' ? body.token : '';
-  const who = body?.who === 'student' ? 'student' : 'mentor';
-  if (!text || !validVoiceToken(text, session.user.id, token, who)) return new Response(null, { status: 403 });
+  const params = new URL(request.url).searchParams;
+  // ?warm=1, when a student joins: loads the voice now, so the first answer isn't kept waiting for it.
+  if (params.has('warm')) {
+    speakPiper('Hi');
+    return new Response(null, { status: 204 });
+  }
+  const text = params.get('text') ?? '';
+  const token = params.get('token') ?? '';
+  if (!text || !validVoiceToken(text, session.user.id, token, 'mentor')) return new Response(null, { status: 403 });
 
   try {
-    const wav = await speak(text, who, apiKey);
-    return new Response(new Uint8Array(wav), { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=3600' } });
+    return new Response(new Uint8Array(speakPiper(text)), { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=86400' } });
   } catch (err) {
     console.error('[lesson/voice] failed:', err instanceof Error ? err.message : err);
     return new Response(null, { status: 502 });
