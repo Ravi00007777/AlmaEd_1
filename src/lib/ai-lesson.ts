@@ -9,11 +9,16 @@ import type { Pic } from '@/components/landing/lessons';
 import { discussion, type Solution, type SolutionQuiz, type SolutionStep } from './doubt-discussion';
 
 // Gemini 3.8 Flash answers first; on the free key it can take 20-90 s or more, so after 15 s (or
-// an error, e.g. its daily limit) 3.5 Flash-lite answers instead, in a second or two. Low thinking,
-// not minimal (which 3.8 doesn't take), so numbers and formulas get checked.
+// an error) 3.5 Flash-lite answers instead, in a second or two. Each model has its own free daily
+// limit, so when one runs out (429, answered at once) the next one answers: more free answers in
+// all (3.7 Flash was as slow as 3.8, so it isn't one). Low thinking, not minimal (which 3.8
+// doesn't take), so numbers and formulas get checked.
+// GEMINI_MODEL replaces the first; GEMINI_FALLBACK_MODELS (comma-separated) the rest.
 const MODELS = [
   { model: process.env.GEMINI_MODEL || 'gemini-3.8-flash', waitMs: 15_000 },
-  { model: process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite', waitMs: 20_000 },
+  ...(process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash-lite,gemini-3.5-flash,gemini-3.6-flash')
+    .split(',')
+    .map((m) => ({ model: m.trim(), waitMs: 20_000 })),
 ];
 const THINKING = process.env.GEMINI_THINKING || 'low';
 

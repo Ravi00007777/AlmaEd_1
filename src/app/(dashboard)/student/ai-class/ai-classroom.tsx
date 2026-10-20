@@ -39,7 +39,7 @@ const ASK: Lesson = {
 };
 
 const FALLBACK: Record<string, string> = {
-  limit: 'You’ve used today’s 3 AI doubts.',
+  limit: 'You’ve used today’s 10 AI doubts.',
   'off-topic': 'I can only help with study questions. Try asking about the lesson.',
   empty: 'Type your doubt first.',
 };
@@ -279,7 +279,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
             <p className="font-semibold text-ink">Ask the AI teacher a doubt</p>
             <p className="text-sm text-ink-muted">
               {mic ? 'Tap Speak your doubt (or Raise hand in the class) and say it, or type it. ' : ''}The teacher answers it live in the class,
-              then carries on. 3 doubts a day.
+              then carries on. 10 doubts a day.
             </p>
           </div>
 
