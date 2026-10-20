@@ -176,10 +176,16 @@ export function toSolution(raw: unknown): Solution | null {
  * (checkMaths). Throws if all fail; returns null for an unusable (e.g. off-topic) reply, without
  * asking again.
  */
-export async function writeSolution(question: string, apiKey: string): Promise<Solution | null> {
+/**
+ * The answer the student just had in the class, sent back with their next doubt, so a follow-up ("I
+ * didn't get it", "why?", "another example") is answered about it, in a new way.
+ */
+export type Earlier = { question: string; answer: string; said: string[] };
+
+export async function writeSolution(question: string, apiKey: string, earlier?: Earlier): Promise<Solution | null> {
   for (const [i, { model, waitMs }] of MODELS.entries()) {
     try {
-      return await ask(question, apiKey, model, waitMs);
+      return await ask(question, apiKey, model, waitMs, earlier);
     } catch (err) {
       if (i === MODELS.length - 1) throw err;
       console.warn(`[lesson] ${model} failed, trying the fallback:`, err instanceof Error ? err.message : err);
@@ -188,13 +194,13 @@ export async function writeSolution(question: string, apiKey: string): Promise<S
   return null;
 }
 
-async function ask(question: string, apiKey: string, model: string, waitMs: number): Promise<Solution | null> {
+async function ask(question: string, apiKey: string, model: string, waitMs: number, earlier?: Earlier): Promise<Solution | null> {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: prompt(question) }] }],
+      contents: [{ role: 'user', parts: [{ text: prompt(question, earlier) }] }],
       generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: THINKING } },
     }),
     signal: AbortSignal.timeout(waitMs),
@@ -214,9 +220,16 @@ async function ask(question: string, apiKey: string, model: string, waitMs: numb
 
 // The doubt, with the class's own material about it (retrieval: fraction-knowledge.ts), so the answer
 // sticks to what the class teaches.
-function prompt(question: string) {
-  const refs = reference(question);
-  return `${refs.length ? `From the class's NCERT lesson and ready answers (use these facts, words and examples; do not contradict them):\n${refs.map((r) => `- ${r}`).join('\n')}\n\n` : ''}The student's doubt: ${question}`;
+// With the answer the student just had (`earlier`), so a follow-up is about it and explained afresh.
+export function prompt(question: string, earlier?: Earlier) {
+  const refs = reference(earlier ? `${earlier.question} ${question}` : question);
+  const before = earlier
+    ? `Earlier in this class the student asked: "${earlier.question}"\nYou explained: "${earlier.said.join(' ')}"\nAnswer: "${earlier.answer}"\n` +
+      'If the new doubt is about that ("I didn\'t get it", "why?", "another example", a step they missed), explain it again in a ' +
+      'different way: simpler words, smaller steps, a new everyday example and a different picture, without repeating your ' +
+      'earlier sentences; answer exactly what they ask about it. If it is a new doubt, just answer it.\n\n'
+    : '';
+  return `${refs.length ? `From the class's NCERT lesson and ready answers (use these facts, words and examples; do not contradict them):\n${refs.map((r) => `- ${r}`).join('\n')}\n\n` : ''}${before}The student's doubt: ${question}`;
 }
 
 /**

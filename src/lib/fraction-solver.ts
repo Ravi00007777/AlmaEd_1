@@ -103,7 +103,7 @@ function opOf(t: string, nums: Num[]): Op | null {
   if (/how many .*\b(make|in|fit)\b/.test(t) && nums.length === 2) return 'howmany';
   if (/\b(compare|bigger|greater|larger|smaller|less|more|biggest|smallest)\b|[<>]/.test(t) && nums.length === 2 && !/\b(add|plus|subtract|minus)\b/.test(t)) return 'compare';
   if (/\b(add|plus|sum|total|altogether)\b|\+/.test(t)) return 'add';
-  if (/\b(subtract|minus|take away|difference|less)\b|\s-\s/.test(t)) return 'sub';
+  if (/\b(subtract|minus|take away|difference|less)\b|\btake\b.*\baway\b|\s-\s/.test(t)) return 'sub';
   if (/divided by|\bdivide\b/.test(t)) return 'div';
   if (/\b(multiply|times|product)\b|\*/.test(t)) return 'mul';
   if (nums.length === 2 && !nums[0]!.whole && nums[1]!.whole && /\bof\b/.test(t)) return 'of';
@@ -253,7 +253,9 @@ export function solveFraction(question: string): Solution | null {
   switch (op) {
     case 'add':
     case 'sub':
-      return nums.length === 2 ? addSub(a!, b!, op === 'sub') : null;
+      if (nums.length !== 2) return null;
+      // "subtract 1/4 from 5/6", "take 1/4 away from 5/6": the second number minus the first.
+      return op === 'sub' && /\b(subtract|take)\b.*\bfrom\b/.test(t) ? addSub(b!, a!, true) : addSub(a!, b!, op === 'sub');
     case 'mul':
     case 'div':
       return nums.length === 2 ? mulDiv(a!, b!, op === 'div') : null;

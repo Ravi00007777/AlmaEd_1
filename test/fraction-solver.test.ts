@@ -56,3 +56,8 @@ test('the class’s own lessons and ready answers pass the check', () => {
   for (const { asks, solution } of stored as { asks: string[]; solution: Solution }[])
     for (const s of solution.steps) assert.ok(checkMaths(`${s.say} | ${s.board}`), `${asks[0]}: ${s.say} [${s.board}]`);
 });
+
+test('"subtract a from b" and "take a away from b" are b minus a', () => {
+  assert.equal(solveFraction('subtract 1/4 from 5/6')!.answer, '5/6 − 1/4 = 7/12');
+  assert.equal(solveFraction('take 1/4 away from 3/4')!.answer, '3/4 − 1/4 = 1/2');
+});
