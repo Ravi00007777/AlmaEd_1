@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, LESSONS, OPENERS, PRAISE, STILL_THINKING, DOUBT_SORRY, THINKING, voiceFile } from '../src/components/landing/lessons';
+import { existsSync } from 'node:fs';
+import gemini from '../src/components/landing/gemini-clips.json';
+import { CLASS_LINES } from '../src/lib/class-lines';
+import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, LESSONS, OPENERS, PRAISE, STILL_THINKING, DOUBT_SORRY, THINKING, clipName, voiceFile } from '../src/components/landing/lessons';
 
 // The home page lessons and the student AI class's NCERT lesson.
 const ALL = [...LESSONS, FRACTIONS_CLASS];
@@ -65,4 +68,9 @@ test('the lesson plan covers the lesson in order, one part after another', () =>
   assert.equal(plan[0]!.from, 0);
   for (let i = 1; i < plan.length; i++) assert.ok(plan[i]!.from > plan[i - 1]!.from, plan[i]!.title);
   assert.ok(plan.at(-1)!.from < FRACTIONS_CLASS.steps.length);
+});
+
+test('every class line has its Piper backup, and every Gemini clip listed exists', () => {
+  for (const s of CLASS_LINES) assert.ok(existsSync(`public/voice/joe/${clipName(s)}.m4a`), `no joe clip: ${s.text}`);
+  for (const name of gemini) assert.ok(existsSync(`public/voice/gemini/${name}.m4a`), `listed but missing: ${name}`);
 });

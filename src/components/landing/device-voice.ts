@@ -41,24 +41,17 @@ type Playing = { done: Promise<'ok' | 'failed'>; stop: () => void };
 // with no network wait between lines. null = no such clip (not recorded yet).
 const cached = new Map<string, Promise<string | null>>();
 
-/**
- * Downloads a lesson's clips in the background (once each), ready before they are needed. Recorded
- * clips all at once; a live answer's lines (made by the server, /api/) one at a time, in order: asked
- * all at once, the first line waited for the others (about 2.5 s); in turn it is ready in about 0.5 s.
- */
-let previous: Promise<unknown> = Promise.resolve();
+/** Downloads a lesson's clips in the background (once each, all at once), ready before they are needed. */
 export function preloadClips(urls: string[]) {
   for (const url of urls) {
     if (cached.has(url)) continue;
-    const made = url.startsWith('/api/');
-    const clip = (made ? previous : Promise.resolve()).then(() =>
+    cached.set(
+      url,
       fetch(url)
         .then((r) => (r.ok && (r.headers.get('content-type') ?? '').startsWith('audio') ? r.blob() : null))
         .then((b) => (b ? URL.createObjectURL(b) : null))
         .catch(() => url), // offline or blocked: let the player try the address itself
     );
-    cached.set(url, clip);
-    if (made) previous = clip;
   }
 }
 
@@ -107,7 +100,7 @@ export function voiceLevel(): number | null {
 
 /**
  * Plays a recorded clip on the unlocked element, from memory when preloaded. Resolves 'failed' at
- * once for a clip that doesn't exist, or if it can't load or start in 5 s (15 s for a server-made line).
+ * once for a clip that doesn't exist, or if it can't load or start in 5 s (20 s for a server-made line).
  */
 export function playClip(url: string): Playing {
   const a = player();
@@ -131,9 +124,9 @@ export function playClip(url: string): Playing {
   };
   a.onended = () => end('ok');
   a.onerror = () => end('failed');
-  // A line the server makes (/api/) can take longer to arrive (a cold start): it gets 15 s, since the
-  // device voice it would fall back to is silent on some computers.
-  timers.push(setTimeout(() => !started && end('failed'), url.startsWith('/api/') ? 15_000 : 5000));
+  // A line the server makes (/api/: Gemini's voice takes 5-10 s, up to 12 s before Piper) gets 20 s,
+  // since the device voice it would fall back to is silent on some computers.
+  timers.push(setTimeout(() => !started && end('failed'), url.startsWith('/api/') ? 20_000 : 5000));
   let stopped = false;
   (cached.get(url) ?? Promise.resolve(url)).then((src) => {
     if (stopped) return;

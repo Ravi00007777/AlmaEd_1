@@ -10,6 +10,8 @@
 // taps or says an answer, a wrong one gets the `hint` (spoken), a right one praise, then the
 // class goes on; elsewhere the right answer just lights up.
 
+import geminiClips from './gemini-clips.json';
+
 export type Pic = { shaded: number; parts: number; sweets?: number; kind?: 'pizza' | 'bar' | 'line' };
 export type Quiz = { options: string[]; answer: number; hint: string };
 export type Step = { who: 'mentor' | 'student'; text: string; board?: string; aha?: boolean; pics?: Pic[]; quiz?: Quiz };
@@ -149,8 +151,13 @@ export const DOUBT_SORRY: Record<string, string> = {
   error: 'Sorry, I could not work that out just now. Please ask me again in a minute.',
 };
 
-/** The voice the student AI class's clips are recorded in (public/voice/joe, scripts/piper-voices.ts). */
+/**
+ * The voice the student AI class's clips are recorded in: Piper "joe" (public/voice/joe,
+ * scripts/piper-voices.ts) for every line, and the Gemini teacher voice (public/voice/gemini,
+ * scripts/gemini-class-voices.ts) for the lines listed in gemini-clips.json, which play instead.
+ */
 export const CLASS_VOICE = 'joe';
+const GEMINI_CLIPS = new Set<string>(geminiClips);
 
 const m = (text: string, board: string, extra: Omit<Step, 'who' | 'text' | 'board'> = {}): Step => ({ who: 'mentor', text, board, ...extra });
 
@@ -280,12 +287,19 @@ export const DOUBT_CLASS: Lesson = {
  * line can never play an old recording over it; the new line simply has no clip until
  * scripts/voice-lessons.ts records it (the device voice speaks it meanwhile).
  */
-export function voiceFile(step: Pick<Step, 'who' | 'text'>, clips?: string) {
-  // FNV-1a, 32 bit: short, stable, and the same in the browser and in the recording script.
+/** A line's clip name: FNV-1a (32 bit) of speaker and words, short, stable, the same in the browser and the scripts. */
+export function clipName(step: Pick<Step, 'who' | 'text'>) {
   let h = 0x811c9dc5;
   for (const ch of `${step.who}|${step.text}`) {
     h ^= ch.codePointAt(0)!;
     h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return `/voice/${clips ? `${clips}/` : ''}${h.toString(16).padStart(8, '0')}.m4a`;
+  return h.toString(16).padStart(8, '0');
+}
+
+export function voiceFile(step: Pick<Step, 'who' | 'text'>, clips?: string) {
+  const name = clipName(step);
+  // A class line recorded in the Gemini voice plays that recording.
+  const folder = clips === CLASS_VOICE && GEMINI_CLIPS.has(name) ? 'gemini' : clips;
+  return `/voice/${folder ? `${folder}/` : ''}${name}.m4a`;
 }
