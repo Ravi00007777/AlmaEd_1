@@ -5,9 +5,13 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
-// Flash-lite at low thinking answers in a second or two (gemini-3.8-flash took 12-30 s); the low
-// level, not minimal, so numbers and formulas get checked.
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+// Gemini 3.8 Flash answers first; on the free key it can take 20-90 s or more, so after 15 s (or
+// an error, e.g. its daily limit) 3.5 Flash-lite answers instead, in a second or two. Low thinking,
+// not minimal (which 3.8 doesn't take), so numbers and formulas get checked.
+const MODELS = [
+  { model: process.env.GEMINI_MODEL || 'gemini-3.8-flash', waitMs: 15_000 },
+  { model: process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite', waitMs: 20_000 },
+];
 const THINKING = process.env.GEMINI_THINKING || 'low';
 
 const SYSTEM = `You are an IIT-graduate mentor at AlmaEd, an Indian coaching institute, answering a student's doubt
@@ -76,9 +80,24 @@ export function toSolution(raw: unknown): Solution | null {
   };
 }
 
-/** Asks Gemini for a solution. Throws on HTTP or network errors; returns null for an unusable reply. */
+/**
+ * Asks Gemini for a solution, the fallback model if the first is slow or fails. Throws if both
+ * fail; returns null for an unusable (e.g. off-topic) reply, without asking again.
+ */
 export async function writeSolution(question: string, apiKey: string): Promise<Solution | null> {
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+  for (const [i, { model, waitMs }] of MODELS.entries()) {
+    try {
+      return await ask(question, apiKey, model, waitMs);
+    } catch (err) {
+      if (i === MODELS.length - 1) throw err;
+      console.warn(`[lesson] ${model} failed, trying the fallback:`, err instanceof Error ? err.message : err);
+    }
+  }
+  return null;
+}
+
+async function ask(question: string, apiKey: string, model: string, waitMs: number): Promise<Solution | null> {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
@@ -86,7 +105,7 @@ export async function writeSolution(question: string, apiKey: string): Promise<S
       contents: [{ role: 'user', parts: [{ text: `The student's doubt: ${question}` }] }],
       generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: THINKING } },
     }),
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(waitMs),
   });
   if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = await res.json();
