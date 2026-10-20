@@ -41,17 +41,24 @@ type Playing = { done: Promise<'ok' | 'failed'>; stop: () => void };
 // with no network wait between lines. null = no such clip (not recorded yet).
 const cached = new Map<string, Promise<string | null>>();
 
-/** Downloads a lesson's clips in the background (once each), ready before they are needed. */
+/**
+ * Downloads a lesson's clips in the background (once each), ready before they are needed. Recorded
+ * clips all at once; a live answer's lines (made by the server, /api/) one at a time, in order: asked
+ * all at once, the first line waited for the others (about 2.5 s); in turn it is ready in about 0.5 s.
+ */
 export function preloadClips(urls: string[]) {
+  let previous: Promise<unknown> = Promise.resolve();
   for (const url of urls) {
     if (cached.has(url)) continue;
-    cached.set(
-      url,
+    const made = url.startsWith('/api/');
+    const clip = (made ? previous : Promise.resolve()).then(() =>
       fetch(url)
         .then((r) => (r.ok && (r.headers.get('content-type') ?? '').startsWith('audio') ? r.blob() : null))
         .then((b) => (b ? URL.createObjectURL(b) : null))
         .catch(() => url), // offline or blocked: let the player try the address itself
     );
+    cached.set(url, clip);
+    if (made) previous = clip;
   }
 }
 
