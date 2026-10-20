@@ -85,26 +85,13 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
     };
   }, [doubt]);
 
-  // The discussion's lines are spoken in the human voices, made on demand (all lines at once, as the
-  // video asks for them up front); a line whose voice fails, or isn't ready within 1.5 s (so the
-  // answer starts within seconds), uses the device voice. The question is shown, not said.
-  const clips = useRef(new Map<string, Promise<VoiceClip | null>>()); // by line token, so a replay reuses them
+  // The discussion is spoken in the device voices: they start at once, and one voice per speaker
+  // throughout. (Gemini's voice, /api/lesson/voice, took seconds a line and its free tier allows only a
+  // few lines a day, so answers switched voice mid-way and sounded broken.) The question is shown, not said.
   const answerVoice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
       const line = doubt?.state === 'answered' ? doubt.lines[i - 1] : undefined;
-      if (!line) return Promise.resolve(null);
-      if (!clips.current.has(line.token)) {
-        const device: VoiceClip = { text: line.text, who: line.who };
-        clips.current.set(
-          line.token,
-          fetch('/api/lesson/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(line) })
-            .then((r) => (r.ok ? r.blob() : null))
-            .then((b) => (b ? { ...device, url: URL.createObjectURL(b) } : device))
-            .catch(() => device),
-        );
-      }
-      const device: VoiceClip = { text: line.text, who: line.who };
-      return Promise.race([clips.current.get(line.token)!, new Promise<VoiceClip>((r) => setTimeout(() => r(device), 1500))]);
+      return Promise.resolve(line ? { text: line.text, who: line.who } : null);
     },
     [doubt],
   );

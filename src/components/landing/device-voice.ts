@@ -138,8 +138,10 @@ function pick(who: 'mentor' | 'student'): SpeechSynthesisVoice | null {
 export function sayOnDevice(text: string, who: 'mentor' | 'student'): Playing {
   if (!deviceVoiceAvailable()) return { done: Promise.resolve('failed'), stop: () => {} };
   const synth = window.speechSynthesis;
-  // Chrome stops long utterances after ~15 s: speak sentence by sentence.
-  const parts = speakable(text).match(/[^.!?]+[.!?]*/g)?.map((p) => p.trim()).filter(Boolean) ?? [];
+  // A line in one go, so it flows without gaps; Chrome stops utterances after ~15 s, so a long one
+  // (more than about 10 s of speech) goes sentence by sentence.
+  const said = speakable(text);
+  const parts = said.length <= 180 ? [said] : (said.match(/[^.!?]+[.!?]*/g)?.map((p) => p.trim()).filter(Boolean) ?? []);
   let stopped = false;
   let current: SpeechSynthesisUtterance | null = null;
 
@@ -149,8 +151,8 @@ export function sayOnDevice(text: string, who: 'mentor' | 'student'): Playing {
       const u = new SpeechSynthesisUtterance(part);
       u.voice = voice;
       u.lang = voice?.lang ?? 'en-IN';
-      u.rate = who === 'mentor' ? 0.95 : 1.05;
-      u.pitch = who === 'mentor' ? 0.95 : 1.3;
+      u.rate = who === 'mentor' ? 1 : 1.05;
+      u.pitch = who === 'mentor' ? 1 : 1.3;
       current = u;
       speaking.add(u);
       let overrun: ReturnType<typeof setTimeout> | undefined;
