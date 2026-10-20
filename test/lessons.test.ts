@@ -1,9 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DOUBT_CLASS, LESSONS, PRAISE, voiceFile } from '../src/components/landing/lessons';
+import { CLASS_PRAISE, DOUBT_CLASS, FRACTIONS_CLASS, LESSONS, PRAISE, voiceFile } from '../src/components/landing/lessons';
+
+// The home page lessons and the student AI class's NCERT lesson.
+const ALL = [...LESSONS, FRACTIONS_CLASS];
 
 test('every lesson writes on the board and has an aha moment', () => {
-  for (const l of LESSONS) {
+  for (const l of ALL) {
     assert.ok(l.steps.some((s) => s.board), l.key);
     assert.ok(l.steps.some((s) => s.aha), l.key);
   }
@@ -11,8 +14,8 @@ test('every lesson writes on the board and has an aha moment', () => {
 
 test('every line has its own voice file, named after its speaker and words', () => {
   const files = [
-    ...LESSONS.flatMap((l) => l.steps.flatMap((s) => [voiceFile(s), ...(s.quiz ? [voiceFile({ who: 'mentor', text: s.quiz.hint })] : [])])),
-    ...PRAISE.map((text) => voiceFile({ who: 'mentor', text })),
+    ...ALL.flatMap((l) => l.steps.flatMap((s) => [voiceFile(s), ...(s.quiz ? [voiceFile({ who: 'mentor', text: s.quiz.hint })] : [])])),
+    ...[...PRAISE, ...CLASS_PRAISE].map((text) => voiceFile({ who: 'mentor', text })),
     ...DOUBT_CLASS.steps.map(voiceFile),
   ];
   assert.equal(new Set(files).size, files.length);
@@ -24,11 +27,11 @@ test('every line has its own voice file, named after its speaker and words', () 
 });
 
 test('whiteboard lines fit the board', () => {
-  for (const l of LESSONS) for (const s of l.steps) if (s.board) assert.ok(s.board.length <= 30, s.board);
+  for (const l of ALL) for (const s of l.steps) if (s.board) assert.ok(s.board.length <= 30, s.board);
 });
 
 test('quizzes are the teacher’s, with one right answer among distinct options', () => {
-  for (const l of LESSONS)
+  for (const l of ALL)
     for (const s of l.steps) {
       if (!s.quiz) continue;
       assert.equal(s.who, 'mentor', s.text);
@@ -39,11 +42,16 @@ test('quizzes are the teacher’s, with one right answer among distinct options'
 });
 
 test('pictures are drawable', () => {
-  for (const l of LESSONS)
+  for (const l of ALL)
     for (const s of l.steps)
       for (const p of s.pics ?? []) {
         assert.ok(p.parts >= 1 && p.parts <= 12 && p.shaded >= 0, s.text);
         if (p.sweets) assert.ok(p.sweets % p.parts === 0 && p.shaded <= p.parts, s.text);
-        else assert.ok(p.shaded <= p.parts * 2, s.text);
+        else assert.ok(p.shaded <= p.parts * 3, s.text); // up to 3 wholes (five halves of a paratha)
       }
+});
+
+test('in the AI class lesson only the teacher speaks: the student in the call is the real student', () => {
+  assert.ok(FRACTIONS_CLASS.steps.every((s) => s.who === 'mentor'));
+  assert.ok(FRACTIONS_CLASS.steps.filter((s) => s.quiz).length >= 5);
 });

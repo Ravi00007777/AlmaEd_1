@@ -14,8 +14,8 @@ export default async function StudentAiClassPage() {
 
   return (
     <div>
-      <PageHeader title="AI classes" description="Fractions (Class 5). Join any time: the AI teacher explains the lesson and answers your fraction doubts." />
-      <AiClassroom studentId={session!.user.id} batches={memberships.map((m) => m.batch)} />
+      <PageHeader title="AI classes" description="Fractions (Class 5, NCERT Maths Mela chapter 2). Join any time: the AI teacher explains the lesson and answers your fraction doubts." />
+      <AiClassroom studentId={session!.user.id} studentName={session!.user.name?.split(' ')[0] || 'You'} batches={memberships.map((m) => m.batch)} />
     </div>
   );
 }

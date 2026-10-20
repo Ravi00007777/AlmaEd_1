@@ -1,5 +1,5 @@
-// A doubt's answer as a little class discussion: the cartoon student asks follow-ups, the teacher
-// explains (whiteboard, pictures) and it ends with a quick quiz. Shared by the server (which voices
+// A doubt's answer as a little class: the teacher explains it to the student (whiteboard, pictures)
+// and it ends with a quick quiz. (Older answers also had cartoon student lines; now only the teacher speaks.) Shared by the server (which voices
 // the lines, src/lib/ai-lesson.ts) and the AI class page (which plays them in the video), so both
 // list the same lines in the same order. No server-only imports here.
 import type { Pic, Step } from '@/components/landing/lessons';

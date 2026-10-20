@@ -8,7 +8,7 @@ import { Almo } from '@/components/landing/almo';
 import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
 import { unlockAudio } from '@/components/landing/device-voice';
-import { DOUBT_CLASS as ASK, LESSONS, voiceFile, type Lesson } from '@/components/landing/lessons';
+import { CLASS_PRAISE, DOUBT_CLASS as ASK, FRACTIONS_CLASS, voiceFile, type Lesson } from '@/components/landing/lessons';
 import { discussion, type Solution } from '@/lib/doubt-discussion';
 import { postDoubtMessage } from '@/lib/doubt-actions';
 
@@ -25,10 +25,12 @@ type Forward = { state: 'choose'; tap?: boolean } | { state: 'sending' } | { sta
 // A line of the discussion (discussion() order), with the token /api/lesson/voice needs to speak it.
 type Line = { who: 'mentor' | 'student'; text: string; token: string };
 
-// The AI class teaches one chapter for now, Fractions (Class 5): its lesson and a live doubt class
-// (no lesson: the teacher greets the student and waits for fraction doubts; each answer plays as a
-// discussion in the call, then it waits again). The AI refuses doubts on anything else (ai-lesson.ts).
-const CLASSES = LESSONS.filter((l) => l.key === 'fractions');
+// The AI class teaches one chapter for now, Fractions (Class 5, NCERT Maths Mela chapter 2): its lesson
+// and a live doubt class (no lesson: the teacher greets the student and waits for fraction doubts; each
+// answer plays in the call, then it waits again). The AI refuses doubts on anything else (ai-lesson.ts).
+// The student in the call is the real student (their name on Almo's tile): only the teacher speaks,
+// and the student answers the quizzes and asks doubts.
+const CLASSES = [FRACTIONS_CLASS];
 
 const FALLBACK: Record<string, string> = {
   limit: 'You’ve used today’s 10 AI doubts.',
@@ -42,7 +44,7 @@ const FALLBACK: Record<string, string> = {
  * video (says each step in the human voice, writes it on the whiteboard) and the class carries on
  * from the line it stopped at.
  */
-export function AiClassroom({ studentId, batches }: { studentId: string; batches: { id: string; name: string }[] }) {
+export function AiClassroom({ studentId, studentName, batches }: { studentId: string; studentName: string; batches: { id: string; name: string }[] }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [run, setRun] = useState(0);
   const [sound, setSound] = useState(true);
@@ -81,17 +83,19 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
       chip: 'Doubt',
       subject: solution.subject,
       title: `Your doubt: ${solution.title}`,
+      praise: CLASS_PRAISE,
       steps: [{ who: 'student', text: doubt.question }, ...discussion(solution)],
     };
   }, [doubt]);
 
-  // The discussion is spoken in the device voices: they start at once, and one voice per speaker
-  // throughout. (Gemini's voice, /api/lesson/voice, took seconds a line and its free tier allows only a
-  // few lines a day, so answers switched voice mid-way and sounded broken.) The question is shown, not said.
+  // A ready answer's lines have recorded clips (scripts/say-doubt-voices.ts); any other line, or a
+  // clip that won't play, falls back to the device voice. (Gemini's voice, /api/lesson/voice, took
+  // seconds a line and its free tier allows only a few lines a day, so answers switched voice mid-way
+  // and sounded broken.) The question is shown, not said.
   const answerVoice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
       const line = doubt?.state === 'answered' ? doubt.lines[i - 1] : undefined;
-      return Promise.resolve(line ? { text: line.text, who: line.who } : null);
+      return Promise.resolve(line ? { url: voiceFile(line), text: line.text, who: line.who } : null);
     },
     [doubt],
   );
@@ -243,7 +247,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
             <VideoCall
               key={`doubt-${explaining}`}
               lesson={answer}
-              studentName="You"
+              studentName={studentName}
               sound={sound}
               onSoundChange={setSound}
               voice={answerVoice}
@@ -255,6 +259,7 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
             <VideoCall
               key={`${lesson.key}-${run}`}
               lesson={lesson}
+              studentName={studentName}
               initialStep={at.current}
               onStep={(s) => (at.current = s)}
               sound={sound}

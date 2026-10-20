@@ -212,7 +212,8 @@ export function VideoCall({
     setSolved(true);
     let live = true;
     cancelQuiz.current = () => (live = false);
-    say(PRAISE[praised.current++ % PRAISE.length]!).then(() => live && moveOn.current());
+    const praise = lesson.praise ?? PRAISE;
+    say(praise[praised.current++ % praise.length]!).then(() => live && moveOn.current());
   };
 
   const sayAnswer = () => {
