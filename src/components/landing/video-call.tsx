@@ -509,7 +509,9 @@ export function VideoCall({
         </CallButton>
         <button
           type="button"
-          onClick={() => setEnded(true)}
+          // A call with somewhere to go after it (onFinished: e.g. a doubt's answer back to the lesson) ends
+          // there; the home page's demo shows "Great class today!" and plays again.
+          onClick={() => (finished.current ? finished.current() : setEnded(true))}
           aria-label="End class"
           className="inline-flex h-9 items-center gap-1.5 rounded-full bg-danger px-4 text-xs font-semibold text-white transition-colors hover:bg-danger/90"
         >
