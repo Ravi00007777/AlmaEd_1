@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { spokenLines, writeSolution } from '@/lib/ai-lesson';
+import { storedAnswer } from '@/lib/fraction-doubts';
 
 // Google's free tier allows only so many answers a day for the whole app (per model; ai-lesson.ts
 // moves on to the next model when one runs out), so each student gets 10.
@@ -24,6 +25,9 @@ export async function POST(request: Request) {
   try {
     const since = new Date(Date.now() - 24 * 3600e3);
     const used = await prisma.aiLessonUse.count({ where: { visitor, createdAt: { gt: since } } });
+    // A common doubt has a ready answer: at once, free, and not counted.
+    const ready = storedAnswer(question);
+    if (ready) return NextResponse.json({ solution: ready, lines: spokenLines(ready, session.user.id), left: Math.max(0, PER_DAY - used) });
     if (used >= PER_DAY) return NextResponse.json({ fallback: 'limit' });
 
     const solution = await writeSolution(topic ? `${question} (asked during a class on ${topic})` : question, apiKey);

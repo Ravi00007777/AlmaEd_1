@@ -1,0 +1,1795 @@
+[
+ {
+  "asks": [
+   "what is a fraction",
+   "what is a fraction",
+   "explain fraction",
+   "what are fractions",
+   "meaning of fraction",
+   "what is fraction in maths",
+   "define fraction"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "What is a fraction?",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you order a pizza cut into 4 equal slices and you eat 1 slice. That 1 part out of 4 is a fraction!",
+     "board": "1 slice out of 4",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So a fraction shows a part of a whole thing?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! We write it as 1/4. The top number 1 is the numerator, and the bottom number 4 is the denominator.",
+     "board": "1/4 = Part / Whole"
+    },
+    {
+     "who": "student",
+     "say": "What do the top and bottom numbers tell us?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "The denominator tells total equal parts, and the numerator tells how many parts we take or talk about.",
+     "board": "Numerator / Denominator"
+    }
+   ],
+   "answer": "A fraction represents a part of a whole, written as Numerator / Denominator.",
+   "quiz": {
+    "question": "In the fraction 3/8, what does the number 8 represent?",
+    "options": [
+     "Parts taken",
+     "Total parts",
+     "Whole pizza"
+    ],
+    "answer": 1,
+    "hint": "Look at the bottom number, it tells us how many equal pieces the whole is divided into."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what is the numerator",
+   "what is the numerator",
+   "what is numerator",
+   "meaning of numerator",
+   "what does the top number of a fraction mean",
+   "what is the top number in a fraction"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "What is the Numerator?",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you slice a pizza into 4 equal slices and take 3 slices. How would you write that as a fraction?",
+     "board": "3/4",
+     "pics": [
+      {
+       "shaded": 3,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "I would write it as 3/4!",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! In 3/4, the top number 3 is called the numerator. It tells us how many parts we are counting.",
+     "board": "Numerator = Top Number"
+    },
+    {
+     "who": "student",
+     "say": "So the top number is always the numerator?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Yes! The bottom number is the denominator, which shows total equal parts. The top number, the numerator, shows selected parts.",
+     "board": "3 (Numerator) / 4"
+    }
+   ],
+   "answer": "The numerator is the top number in a fraction that shows how many equal parts are taken.",
+   "quiz": {
+    "question": "In the fraction 5/8, which number is the numerator?",
+    "options": [
+     "5",
+     "8",
+     "13"
+    ],
+    "answer": 0,
+    "hint": "Remember, the numerator is the number written on top."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what is the denominator",
+   "what is the denominator",
+   "what is denominator",
+   "meaning of denominator",
+   "what does the bottom number of a fraction mean",
+   "what is the bottom number in a fraction"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Understanding the Denominator",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you order a pizza and cut it into 4 equal slices. The total number of equal parts is the denominator.",
+     "board": "Pizza: 4 equal slices",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So the denominator is always the bottom number in a fraction?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! In the fraction 1/4, 4 is the denominator. It shows how many equal parts make up the whole thing.",
+     "board": "1/4 → 4 is denominator"
+    },
+    {
+     "who": "student",
+     "say": "What if I have 8 sweets and share them into 2 equal groups?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Then 2 is your denominator because you made 2 equal groups! Denominator tells us the total number of parts.",
+     "board": "Sweets: 2 equal groups",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 2,
+       "sweets": 8
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So denominator is just the total equal parts of a whole!",
+     "board": ""
+    }
+   ],
+   "answer": "The denominator is the bottom number in a fraction showing total equal parts of a whole.",
+   "quiz": {
+    "question": "In the fraction 3/5, which number is the denominator?",
+    "options": [
+     "3",
+     "5",
+     "8"
+    ],
+    "answer": 1,
+    "hint": "Remember, denominator is the total number of equal parts at the bottom!"
+   }
+  }
+ },
+ {
+  "asks": [
+   "why must the parts be equal in a fraction",
+   "why must the parts be equal",
+   "why should parts be equal in fraction",
+   "why do fractions need equal parts",
+   "can fraction parts be unequal"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Equal Parts in Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine cutting a pizza into unequal slices and calling one half. Fair?",
+     "board": "Unequal slices"
+    },
+    {
+     "who": "student",
+     "say": "No, because one person gets a bigger piece than the other!",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! Fractions always need equal parts so everyone gets the exact same amount.",
+     "board": "Equal parts = Fair",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So the denominator shows total equal pieces?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Spot on! Bottom number is total equal parts, top is what we take.",
+     "board": "Fraction = Part/Whole"
+    }
+   ],
+   "answer": "Fractions require equal parts so every share is identical and fair.",
+   "quiz": {
+    "question": "Can 1/3 be written if a pizza is cut into 3 unequal pieces?",
+    "options": [
+     "Yes",
+     "No",
+     "Maybe"
+    ],
+    "answer": 1,
+    "hint": "Think about whether unequal pieces can be counted as standard fraction parts."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what are equivalent fractions and how do i find them",
+   "what are equivalent fractions",
+   "how do i find equivalent fractions",
+   "what is equivalent fraction",
+   "how to make equivalent fractions",
+   "how to find equivalent fraction"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Equivalent Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Equivalent fractions are fractions that represent the exact same value or part of a whole, even if they look different.",
+     "board": "1/2 = 2/4 = 4/8"
+    },
+    {
+     "who": "student",
+     "say": "So if I eat 1 out of 2 pizza slices, it is the same as eating 2 out of 4 slices?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! Imagine a pizza cut into 2 pieces, you eat 1. Cut the same pizza into 4 pieces, and eating 2 gives you the same amount.",
+     "board": "1/2 = 2/4",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 2
+      },
+      {
+       "shaded": 2,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "How do I find equivalent fractions without drawing pizzas?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Multiply or divide both the top and bottom numbers by the same number!",
+     "board": "1/2 × 3/3 = 3/6"
+    },
+    {
+     "who": "student",
+     "say": "So if I multiply top and bottom by 5, I get another equivalent fraction?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Yes! 1/2 becomes 5/10, which is also equal to 1/2.",
+     "board": "1/2 × 5/5 = 5/10",
+     "pics": [
+      {
+       "shaded": 5,
+       "parts": 10
+      }
+     ]
+    }
+   ],
+   "answer": "Multiply or divide both numerator and denominator by the same number to get equivalent fractions.",
+   "quiz": {
+    "question": "Which fraction is equivalent to 2/3?",
+    "options": [
+     "4/6",
+     "3/4",
+     "5/6"
+    ],
+    "answer": 0,
+    "hint": "Multiply both the top and bottom of 2/3 by 2."
+   }
+  }
+ },
+ {
+  "asks": [
+   "why does multiplying the top and bottom by the same number not change a fraction",
+   "why does multiplying top and bottom not change the fraction",
+   "why multiplying numerator and denominator by same number gives same fraction",
+   "why do equivalent fractions have same value"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Equivalent Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have a pizza cut into 2 equal pieces and you eat 1 piece. That is 1/2 of the pizza.",
+     "board": "1/2",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 2
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So I ate half the pizza. What if we cut both pieces into 2 smaller pieces again?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Now the whole pizza has 4 pieces, and you have eaten 2 of them. That is 2/4.",
+     "board": "2/4",
+     "pics": [
+      {
+       "shaded": 2,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "Oh! The amount of pizza I ate is still the same, but we multiplied top and bottom by 2!",
+     "board": "1×2 / 2×2 = 2/4"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! Multiplying top and bottom by the same number just cuts each slice into equal parts.",
+     "board": "1/2 = 2/4"
+    }
+   ],
+   "answer": "Multiplying numerator and denominator by the same number gives an equivalent fraction representing the same value.",
+   "quiz": {
+    "question": "Which fraction is equivalent to 3/4 by multiplying top and bottom by 2?",
+    "options": [
+     "6/4",
+     "3/8",
+     "6/8"
+    ],
+    "answer": 2,
+    "hint": "Remember to multiply both the top number and the bottom number by 2."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what is the simplest form of a fraction and how do i simplify",
+   "what is simplest form",
+   "how do i simplify a fraction",
+   "how to simplify fraction",
+   "what is lowest terms",
+   "how to reduce a fraction",
+   "how to write fraction in simplest form"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Simplest Form of Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you share 4 out of 8 pizza slices with a friend. That is 4/8 of the pizza.",
+     "board": "4/8 pizza",
+     "pics": [
+      {
+       "shaded": 4,
+       "parts": 8
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "But 4/8 is the exact same as half the pizza, right?",
+     "board": "4/8 = 1/2"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! 1/2 is the simplest form, because no number except 1 divides both 1 and 2.",
+     "board": "HCF(1, 2) = 1"
+    },
+    {
+     "who": "student",
+     "say": "So to simplify, I just divide top and bottom by their HCF?",
+     "board": "Divide by HCF"
+    },
+    {
+     "who": "mentor",
+     "say": "Spot on! Divide numerator and denominator by their highest common factor to get the simplest form.",
+     "board": "a÷c / b÷c"
+    }
+   ],
+   "answer": "Simplest form means numerator and denominator have no common factor other than 1.",
+   "quiz": {
+    "question": "What is the simplest form of 6/9?",
+    "options": [
+     "2/3",
+     "3/2",
+     "1/3"
+    ],
+    "answer": 0,
+    "hint": "Divide both 6 and 9 by their highest common factor, which is 3."
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i compare fractions with the same denominator",
+   "how do i compare fractions with the same denominator",
+   "compare fractions with same denominator",
+   "compare like fractions",
+   "which fraction is bigger same denominator"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Comparing Like Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have a pizza cut into 4 equal slices. You eat 1 slice, and your friend eats 3.",
+     "board": "Total slices = 4",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 4
+      },
+      {
+       "shaded": 3,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So I ate 1/4 of the pizza, and my friend ate 3/4.",
+     "board": "1/4 and 3/4"
+    },
+    {
+     "who": "mentor",
+     "say": "Correct! Since both pizzas have 4 equal parts, the denominator is the same. We call these like fractions.",
+     "board": "Same denominator: 4"
+    },
+    {
+     "who": "student",
+     "say": "So to see who ate more, do we just look at the top numbers?",
+     "board": "Compare numerators"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! The one with the bigger numerator is larger because the slice sizes are equal.",
+     "board": "3/4 > 1/4"
+    }
+   ],
+   "answer": "When denominators are the same, the fraction with the greater numerator is larger.",
+   "quiz": {
+    "question": "Which fraction is greater: 2/7 or 5/7?",
+    "options": [
+     "2/7",
+     "5/7",
+     "Equal"
+    ],
+    "answer": 1,
+    "hint": "Look at the numerators 2 and 5. Which number is larger?"
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i compare fractions with the same numerator",
+   "how do i compare fractions with the same numerator",
+   "compare fractions with same numerator",
+   "which fraction is bigger same numerator"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Comparing Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine we have two pizzas cut into different pieces, but we take 1 piece from each. Which is bigger?",
+     "board": "Numerator same",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 4
+      },
+      {
+       "shaded": 1,
+       "parts": 8
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "The pizza cut into 4 pieces has bigger slices than the one cut into 8 pieces!",
+     "board": "1/4 vs 1/8"
+    },
+    {
+     "who": "mentor",
+     "say": "Correct! The denominator tells us total parts. Smaller denominator means bigger pieces.",
+     "board": "1/4 > 1/8"
+    },
+    {
+     "who": "student",
+     "say": "So when numerators are the same, the fraction with the smaller denominator is larger?",
+     "board": "Smaller denom = bigger"
+    },
+    {
+     "who": "mentor",
+     "say": "Spot on! Fewer shares mean each share gets a bigger chunk of the whole.",
+     "board": "Rule: 1/a > 1/b if a < b"
+    }
+   ],
+   "answer": "When numerators are the same, the fraction with the smaller denominator is greater.",
+   "quiz": {
+    "question": "Which fraction is greater: 3/5 or 3/7?",
+    "options": [
+     "3/5",
+     "3/7",
+     "Equal"
+    ],
+    "answer": 0,
+    "hint": "Think about sharing a pizza among 5 people vs 7 people. Who gets a bigger slice?"
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i compare fractions with different denominators",
+   "how do i compare fractions with different denominators",
+   "compare unlike fractions",
+   "how to compare fractions",
+   "how do i know which fraction is bigger",
+   "which fraction is greater"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Comparing Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have two pizza slices, 1/2 and 1/3. Which one is bigger?",
+     "board": "1/2 vs 1/3"
+    },
+    {
+     "who": "student",
+     "say": "Hard to say because the bottom numbers, denominators, are different!",
+     "board": "Different denominators"
+    },
+    {
+     "who": "mentor",
+     "say": "Right! To compare, we must make the denominators the same using LCM.",
+     "board": "Find LCM of 2 and 3 = 6"
+    },
+    {
+     "who": "student",
+     "say": "So we convert both fractions to have 6 as the denominator?",
+     "board": "Make denominators 6"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! 1/2 becomes 3/6 and 1/3 becomes 2/6. Now easily compare.",
+     "board": "3/6 > 2/6 so 1/2 > 1/3"
+    }
+   ],
+   "answer": "To compare fractions with different denominators, first find the LCM and convert them to like fractions.",
+   "quiz": {
+    "question": "Which fraction is bigger: 1/4 or 1/3?",
+    "options": [
+     "1/4",
+     "1/3",
+     "Both equal"
+    ],
+    "answer": 1,
+    "hint": "Convert both to a common denominator of 12 and then check the numerators."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what is a proper fraction",
+   "what is a proper fraction",
+   "proper fraction meaning",
+   "define proper fraction"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Proper Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have a pizza cut into 4 equal slices and you eat 3 of them.",
+     "board": "3 out of 4",
+     "pics": [
+      {
+       "shaded": 3,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So we write that as 3 over 4 right?",
+     "board": "3/4"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! The top number 3 is the numerator, and the bottom 4 is the denominator.",
+     "board": "Numerator / Denominator"
+    },
+    {
+     "who": "student",
+     "say": "And why is it called a proper fraction?",
+     "board": "Proper fraction?"
+    },
+    {
+     "who": "mentor",
+     "say": "Because the top part is smaller than the bottom. It is strictly less than one whole pizza!",
+     "board": "Numerator < Denominator"
+    }
+   ],
+   "answer": "A proper fraction has a numerator smaller than its denominator, representing less than one whole.",
+   "quiz": {
+    "question": "Which of these is a proper fraction?",
+    "options": [
+     "5/4",
+     "3/3",
+     "2/5"
+    ],
+    "answer": 2,
+    "hint": "Check where the top number is smaller than the bottom number."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what is an improper fraction",
+   "what is an improper fraction",
+   "improper fraction meaning",
+   "define improper fraction"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Improper Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine we order a pizza cut into 4 equal slices, and you eat all 4 plus 1 more slice from another pizza.",
+     "board": "4 slices per pizza",
+     "pics": [
+      {
+       "shaded": 4,
+       "parts": 4
+      },
+      {
+       "shaded": 1,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So I ate 5 slices in total, but each pizza only had 4 slices!",
+     "board": "Total = 5 slices"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! We write this as 5 over 4. Here the top number is bigger than the bottom number.",
+     "board": "5 ÷ 4 or 5/4"
+    },
+    {
+     "who": "student",
+     "say": "So that means an improper fraction is when the numerator is bigger than the denominator?",
+     "board": "Numerator > Denominator"
+    },
+    {
+     "who": "mentor",
+     "say": "Spot on! It means you have more than one whole item. Like having 5 quarters of a pizza.",
+     "board": "Improper fraction > 1"
+    }
+   ],
+   "answer": "An improper fraction has a numerator greater than or equal to its denominator, representing a value equal to or greater than one.",
+   "quiz": {
+    "question": "Which of these is an improper fraction?",
+    "options": [
+     "3/4",
+     "5/5",
+     "7/4"
+    ],
+    "answer": 2,
+    "hint": "Look for the fraction where the top number (numerator) is greater than or equal to the bottom number."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what is a mixed fraction",
+   "what is a mixed fraction",
+   "what is a mixed number",
+   "mixed fraction meaning",
+   "define mixed fraction"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Mixed Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have 2 whole pizzas and half of another pizza. How do we write that in math?",
+     "board": "2 whole + 1/2",
+     "pics": [
+      {
+       "shaded": 8,
+       "parts": 4
+      },
+      {
+       "shaded": 1,
+       "parts": 2
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "Can we write it as 2 and a half together?",
+     "board": "2 1/2"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! That is a mixed fraction. It has a whole number and a proper fraction together.",
+     "board": "Whole number + Fraction"
+    },
+    {
+     "who": "student",
+     "say": "So a mixed fraction is a whole number and a fraction written together?",
+     "board": "e.g. 3 3/4"
+    },
+    {
+     "who": "mentor",
+     "say": "Yes! We can also write it as an improper fraction: 2 1/2 is 5/2, because 2 wholes are 4 halves, plus 1 half.",
+     "board": "2 1/2 = 5/2"
+    }
+   ],
+   "answer": "A mixed fraction combines a whole number and a proper fraction together.",
+   "quiz": {
+    "question": "Which of these is a mixed fraction?",
+    "options": [
+     "3/4",
+     "5 1/2",
+     "7/3"
+    ],
+    "answer": 1,
+    "hint": "Look for one that has a whole number standing next to a fraction!"
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i change an improper fraction into a mixed fraction",
+   "how do i change an improper fraction into a mixed fraction",
+   "convert improper fraction to mixed fraction",
+   "improper to mixed",
+   "how to write improper fraction as mixed number"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Improper to Mixed Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have 7 slices of pizza and each whole pizza has 4 slices. That is 7 over 4.",
+     "board": "7 ÷ 4",
+     "pics": [
+      {
+       "shaded": 7,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So the numerator is bigger than the denominator. How do I write it as a mixed fraction?",
+     "board": "7/4"
+    },
+    {
+     "who": "mentor",
+     "say": "We divide the numerator by the denominator. 7 divided by 4 gives 1 with a remainder of 3.",
+     "board": "7 ÷ 4 = 1 R 3"
+    },
+    {
+     "who": "student",
+     "say": "Ah, so the whole number part is 1 because we have 1 whole pizza?",
+     "board": "Whole = 1"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! And the remainder 3 becomes the new numerator over the same denominator 4.",
+     "board": "1 3/4"
+    }
+   ],
+   "answer": "Divide numerator by denominator. Quotient is the whole number, remainder is the new numerator.",
+   "quiz": {
+    "question": "Convert 9/4 into a mixed fraction.",
+    "options": [
+     "2 1/4",
+     "1 1/4",
+     "2 3/4"
+    ],
+    "answer": 0,
+    "hint": "Divide 9 by 4. How many times does 4 go into 9, and what is left over?"
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i change a mixed fraction into an improper fraction",
+   "how do i change a mixed fraction into an improper fraction",
+   "convert mixed fraction to improper fraction",
+   "mixed to improper",
+   "how to write mixed number as improper fraction"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Mixed to Improper Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have 2 whole pizzas and half a pizza more. That is 2 and 1/2.",
+     "board": "2 1/2"
+    },
+    {
+     "who": "student",
+     "say": "How do I write this as a single fraction instead of whole numbers and parts?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "First, multiply the whole number 2 by the denominator 2 of the fraction part.",
+     "board": "2 × 2 = 4"
+    },
+    {
+     "who": "student",
+     "say": "So I get 4 slices from the 2 whole pizzas. What do I do with the remaining 1 slice?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Add that numerator 1 to your product. That gives the new numerator over the same denominator.",
+     "board": "4 + 1 = 5, so 5/2"
+    },
+    {
+     "who": "student",
+     "say": "So I multiply whole number by denominator and add the numerator, keeping the denominator same!",
+     "board": "((W × D) + N) / D"
+    }
+   ],
+   "answer": "Multiply whole number by denominator, add numerator, and put it over the same denominator.",
+   "quiz": {
+    "question": "Convert 3 1/4 into an improper fraction.",
+    "options": [
+     "13/4",
+     "7/4",
+     "12/4"
+    ],
+    "answer": 0,
+    "hint": "Multiply the whole number 3 by the denominator 4, then add the numerator 1."
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i find a fraction of a number",
+   "how do i find a fraction of a number",
+   "fraction of a number",
+   "how to find fraction of a quantity",
+   "how to find part of a number using fraction"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Fraction of a Number",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have 12 chocolates and you want to find half of them. How do you do it?",
+     "board": "1/2 of 12"
+    },
+    {
+     "who": "student",
+     "say": "I divide 12 by 2 and get 6 chocolates!",
+     "board": "12 ÷ 2 = 6"
+    },
+    {
+     "who": "mentor",
+     "say": "Correct! Now what if we want three-quarters of 12 chocolates?",
+     "board": "3/4 of 12"
+    },
+    {
+     "who": "student",
+     "say": "So first I divide by the bottom number, and then multiply by the top number?",
+     "board": "(12 ÷ 4) × 3"
+    },
+    {
+     "who": "mentor",
+     "say": "Spot on! 12 divided by 4 is 3, and 3 times 3 is 9.",
+     "board": "3 × 3 = 9"
+    }
+   ],
+   "answer": "To find a fraction of a number, divide the number by the denominator and multiply by the numerator.",
+   "quiz": {
+    "question": "What is 2/3 of 15?",
+    "options": [
+     "5",
+     "10",
+     "30"
+    ],
+    "answer": 1,
+    "hint": "First divide 15 by 3, then multiply the result by 2."
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i add fractions with the same denominator",
+   "how do i add fractions with the same denominator",
+   "add like fractions",
+   "adding fractions with same denominator",
+   "how to add fractions"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Adding Like Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have a pizza cut into 4 equal slices. You eat 1 slice, and your friend eats 2 slices.",
+     "board": "1/4 and 2/4",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 4
+      },
+      {
+       "shaded": 2,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So we want to find out how many slices we ate in total?",
+     "board": "1/4 + 2/4 = ?"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! When the bottom numbers are the same, they are like fractions. We just add the top numbers.",
+     "board": "1 + 2 = 3"
+    },
+    {
+     "who": "student",
+     "say": "Does the bottom denominator stay the same?",
+     "board": "Denominator 4"
+    },
+    {
+     "who": "mentor",
+     "say": "Yes! The size of the slice doesn't change, so 4 stays as 4. The total is 3/4.",
+     "board": "3/4"
+    }
+   ],
+   "answer": "Add the numerators and keep the denominator the same when adding like fractions.",
+   "quiz": {
+    "question": "What is 2/7 + 3/7?",
+    "options": [
+     "5/7",
+     "5/14",
+     "6/7"
+    ],
+    "answer": 0,
+    "hint": "Remember to only add the top numbers and keep the bottom number the same!"
+   }
+  }
+ },
+ {
+  "asks": [
+   "why don't we add the denominators",
+   "why dont we add the denominators",
+   "why not add denominators",
+   "why do we not add bottom numbers",
+   "why denominator stays same when adding"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Adding Fractions: Denominators",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have 1 slice of a 4-slice pizza, and your friend gives you 2 more slices of the same pizza.",
+     "board": "1/4 + 2/4",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 4
+      },
+      {
+       "shaded": 2,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So I have 3 slices in total out of the 4 slices?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! The denominator 4 just tells us the size of each slice. The size of the slices does not change.",
+     "board": "1/4 + 2/4 = 3/4",
+     "pics": [
+      {
+       "shaded": 3,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So if we added denominators, it would say 3/8?",
+     "board": "Why not 3/8?"
+    },
+    {
+     "who": "mentor",
+     "say": "Yes, and 3/8 means 3 slices of an 8-slice pizza, which are much smaller slices! That would be wrong.",
+     "board": "1/4 + 2/4 ≠ 3/8"
+    },
+    {
+     "who": "student",
+     "say": "So that means the denominator just names the part size, so we only add the top numbers!",
+     "board": "Add numerators only"
+    }
+   ],
+   "answer": "Denominators tell us the slice size, which does not change. We only add the numerators (number of slices).",
+   "quiz": {
+    "question": "What is 2/5 + 1/5?",
+    "options": [
+     "3/10",
+     "3/5",
+     "3/25"
+    ],
+    "answer": 1,
+    "hint": "Add only the top numbers (numerators) and keep the bottom number (denominator) the same."
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i add fractions with different denominators",
+   "how do i add fractions with different denominators",
+   "add unlike fractions",
+   "adding fractions with different denominators",
+   "how to add fractions with different bottom numbers"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Adding Fractions with Unlike Denominators",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have 1/2 of a pizza and 1/4 of another pizza. You can't add them directly because the slices are different sizes!",
+     "board": "1/2 + 1/4 = ?",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 2
+      },
+      {
+       "shaded": 1,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So how do I make all the slices the same size?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "We find a common denominator! Cut the 1/2 slice into 2 smaller slices, so it becomes 2/4.",
+     "board": "1/2 = 2/4",
+     "pics": [
+      {
+       "shaded": 2,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "Ah, so now both fractions have 4 as the bottom number!",
+     "board": "2/4 + 1/4 = ?"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! Now just add the top numbers together and keep the bottom number the same.",
+     "board": "(2 + 1)/4 = 3/4",
+     "pics": [
+      {
+       "shaded": 3,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So 1/2 plus 1/4 gives 3/4 of a pizza in total!",
+     "board": "1/2 + 1/4 = 3/4"
+    }
+   ],
+   "answer": "To add fractions with different denominators, convert them to equivalent fractions with a common denominator first.",
+   "quiz": {
+    "question": "What is 1/3 + 1/6?",
+    "options": [
+     "2/9",
+     "3/6",
+     "2/6"
+    ],
+    "answer": 1,
+    "hint": "Convert 1/3 to an equivalent fraction with 6 as the denominator first."
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i find a common denominator",
+   "how do i find a common denominator",
+   "what is common denominator",
+   "how to find lcm of denominators",
+   "how to make denominators same"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Common Denominator",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "To add fractions with different bottoms, like 1/2 and 1/3, we need a common denominator.",
+     "board": "1/2 + 1/3 = ?"
+    },
+    {
+     "who": "student",
+     "say": "How do we find that common bottom number?",
+     "board": "LCM of 2 and 3"
+    },
+    {
+     "who": "mentor",
+     "say": "We find the LCM of the denominators, just like finding when two bus schedules match up!",
+     "board": "LCM(2,3) = 6"
+    },
+    {
+     "who": "student",
+     "say": "So we change both fractions to have 6 at the bottom?",
+     "board": "Denominators = 6"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! Multiply numerator and denominator by the same number to keep them equal.",
+     "board": "3/6 + 2/6 = 5/6"
+    }
+   ],
+   "answer": "Find the LCM of the denominators to make bottom numbers equal before adding or subtracting.",
+   "quiz": {
+    "question": "What is the common denominator for 1/3 and 1/4?",
+    "options": [
+     "7",
+     "12",
+     "6"
+    ],
+    "answer": 1,
+    "hint": "Find the smallest number that both 3 and 4 can divide into evenly (their LCM)."
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i subtract fractions",
+   "how do i subtract fractions",
+   "subtract fractions",
+   "subtraction of fractions",
+   "how to minus fractions",
+   "how to take away fractions"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Subtracting Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "To subtract fractions with the same bottom number, subtract the top numbers and keep the bottom the same. Imagine taking slices from a pizza!",
+     "board": "3/4 - 1/4",
+     "pics": [
+      {
+       "shaded": 3,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So if I have 3 slices out of 4, and I eat 1 slice, how many are left?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! 3 minus 1 is 2, so you have 2 slices out of 4 left.",
+     "board": "3/4 - 1/4 = 2/4",
+     "pics": [
+      {
+       "shaded": 2,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "What if the bottom numbers are different, like 1/2 - 1/4?",
+     "board": "1/2 - 1/4"
+    },
+    {
+     "who": "mentor",
+     "say": "First make the bottom numbers equal! Multiply top and bottom of 1/2 by 2 to get 2/4. Then subtract 1/4.",
+     "board": "2/4 - 1/4 = 1/4",
+     "pics": [
+      {
+       "shaded": 2,
+       "parts": 4
+      },
+      {
+       "shaded": 1,
+       "parts": 4
+      }
+     ]
+    }
+   ],
+   "answer": "Make denominators same using LCM, then subtract numerators and keep denominator same.",
+   "quiz": {
+    "question": "What is 5/6 - 2/6?",
+    "options": [
+     "3/6",
+     "3/0",
+     "7/6"
+    ],
+    "answer": 0,
+    "hint": "Subtract the top numbers and keep the bottom number unchanged."
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i multiply fractions",
+   "how do i multiply fractions",
+   "multiply fractions",
+   "multiplication of fractions",
+   "how to multiply two fractions"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Multiplying Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "To multiply fractions, just multiply the top numbers together and the bottom numbers together. It is very simple!",
+     "board": "2/3 × 4/5"
+    },
+    {
+     "who": "student",
+     "say": "So I do not need to find a common denominator like in addition?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "No common denominator needed! For 2/3 × 4/5, multiply numerators: 2 × 4 = 8. Then denominators: 3 × 5 = 15.",
+     "board": "2 × 4 / 3 × 5 = 8/15"
+    },
+    {
+     "who": "student",
+     "say": "So that means 2/3 of 4/5 is equal to 8/15?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! Think of it as taking 2/3 of a 4/5 slice of pizza. You get 8/15 of the whole pizza.",
+     "board": "2/3 × 4/5 = 8/15"
+    }
+   ],
+   "answer": "Multiply the numerators together and multiply the denominators together. Simplify if needed.",
+   "quiz": {
+    "question": "What is 1/2 × 3/4?",
+    "options": [
+     "4/6",
+     "3/8",
+     "3/6"
+    ],
+    "answer": 1,
+    "hint": "Multiply top by top (1 × 3) and bottom by bottom (2 × 4)."
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i divide fractions",
+   "how do i divide fractions",
+   "divide fractions",
+   "division of fractions",
+   "how to divide one fraction by another",
+   "keep change flip"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Dividing Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Dividing fractions is easy! Remember keep, change, flip?",
+     "board": "Keep, Change, Flip"
+    },
+    {
+     "who": "student",
+     "say": "What does keep, change, flip mean?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Keep the first fraction, change division to multiplication, and flip the second fraction!",
+     "board": "a/b ÷ c/d = a/b × d/c"
+    },
+    {
+     "who": "student",
+     "say": "So for 1/2 ÷ 1/4, I make it 1/2 × 4/1?",
+     "board": "1/2 × 4/1"
+    },
+    {
+     "who": "mentor",
+     "say": "Spot on! Now multiply straight across: 1 × 4 is 4, and 2 × 1 is 2. So the answer is 4/2, which is 2.",
+     "board": "1/2 × 4/1 = 4/2 = 2"
+    }
+   ],
+   "answer": "To divide fractions, multiply the first fraction by the reciprocal of the second.",
+   "quiz": {
+    "question": "What is 1/3 ÷ 1/6?",
+    "options": [
+     "2",
+     "1/2",
+     "1/9"
+    ],
+    "answer": 0,
+    "hint": "Flip 1/6 to 6/1, then multiply by 1/3."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what is a reciprocal",
+   "what is a reciprocal",
+   "reciprocal meaning",
+   "what is reciprocal of a fraction",
+   "how to find reciprocal"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Reciprocal of Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have a pizza slice of 2/3. To find its reciprocal, we simply flip it upside down!",
+     "board": "2/3 flipped is 3/2"
+    },
+    {
+     "who": "student",
+     "say": "So the numerator becomes the denominator and the denominator becomes the numerator?",
+     "board": "a/b → b/a"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! When you multiply a number by its reciprocal, you always get 1.",
+     "board": "2/3 × 3/2 = 6/6 = 1"
+    },
+    {
+     "who": "student",
+     "say": "What is the reciprocal of a whole number like 5?",
+     "board": "Reciprocal of 5"
+    },
+    {
+     "who": "mentor",
+     "say": "Write 5 as 5/1 first, then flip it to get 1/5.",
+     "board": "5 = 5/1 → 1/5"
+    }
+   ],
+   "answer": "The reciprocal of a fraction is obtained by swapping its numerator and denominator.",
+   "quiz": {
+    "question": "What is the reciprocal of 3/4?",
+    "options": [
+     "4/3",
+     "3/4",
+     "1/3"
+    ],
+    "answer": 0,
+    "hint": "Just flip the fraction upside down by swapping the top and bottom numbers."
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i change a fraction into a decimal",
+   "how do i change a fraction into a decimal",
+   "convert fraction to decimal",
+   "fraction to decimal",
+   "how to write fraction as decimal"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Fraction to Decimal",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have a pizza cut into 10 slices, and you take 3. That is 3 out of 10, written as 3/10.",
+     "board": "3/10"
+    },
+    {
+     "who": "student",
+     "say": "How do I write that as a decimal?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "When the bottom number is 10, 100, or 1000, it is super easy! 3 divided by 10 is 0.3.",
+     "board": "3/10 = 0.3"
+    },
+    {
+     "who": "student",
+     "say": "So what if the bottom number is not 10, like 3/4?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Then we just divide the top number by the bottom number using long division. 3 ÷ 4 gives 0.75.",
+     "board": "3 ÷ 4 = 0.75"
+    }
+   ],
+   "answer": "To change a fraction to a decimal, divide the numerator by the denominator.",
+   "quiz": {
+    "question": "What is 1/2 written as a decimal?",
+    "options": [
+     "0.2",
+     "0.5",
+     "0.12"
+    ],
+    "answer": 1,
+    "hint": "Think of half a rupee or divide 1 by 2."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what is a unit fraction",
+   "what is a unit fraction",
+   "unit fraction meaning",
+   "define unit fraction"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Unit Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you share a pizza into 4 equal parts and take just 1 piece. What fraction is that?",
+     "board": "1 / 4",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "That is 1 out of 4, so it is 1/4.",
+     "board": "Numerator = 1"
+    },
+    {
+     "who": "mentor",
+     "say": "Correct! A fraction where the numerator is always 1 is called a unit fraction.",
+     "board": "Unit Fraction: 1/x"
+    },
+    {
+     "who": "student",
+     "say": "So 1/2 or 1/10 are also unit fractions?",
+     "board": "1/2, 1/10"
+    },
+    {
+     "who": "mentor",
+     "say": "Spot on! Any fraction with 1 as the numerator represents one single part of a whole.",
+     "board": "Top number is 1"
+    }
+   ],
+   "answer": "A unit fraction is a fraction with a numerator of 1, representing one equal part of a whole.",
+   "quiz": {
+    "question": "Which of these is a unit fraction?",
+    "options": [
+     "3/4",
+     "1/5",
+     "2/3"
+    ],
+    "answer": 1,
+    "hint": "Remember, a unit fraction always has 1 as the top number."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what are like and unlike fractions",
+   "what are like and unlike fractions",
+   "what are like fractions",
+   "what are unlike fractions",
+   "like fractions meaning",
+   "unlike fractions meaning"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Like and Unlike Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine we share pizzas. When the denominators are the same, the slices are the same size!",
+     "board": "Same denominator",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 4
+      },
+      {
+       "shaded": 3,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "Ah, like 1/4 and 3/4 have the same bottom number 4!",
+     "board": "1/4 and 3/4"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! Fractions with the same denominator are called like fractions. They are easy to add.",
+     "board": "Like fractions"
+    },
+    {
+     "who": "student",
+     "say": "So what if the bottom numbers are different, like 1/3 and 1/4?",
+     "board": "1/3 vs 1/4"
+    },
+    {
+     "who": "mentor",
+     "say": "Those are unlike fractions because the slice sizes differ. We must make denominators same to add them.",
+     "board": "Unlike fractions"
+    }
+   ],
+   "answer": "Like fractions have the same denominator, while unlike fractions have different denominators.",
+   "quiz": {
+    "question": "Are 2/5 and 4/5 like or unlike fractions?",
+    "options": [
+     "Like",
+     "Unlike",
+     "Equivalent"
+    ],
+    "answer": 0,
+    "hint": "Check the bottom numbers (denominators). Are they the same?"
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i arrange fractions in ascending order",
+   "how do i arrange fractions in ascending order",
+   "ascending order of fractions",
+   "arrange fractions from smallest to largest",
+   "how to order fractions",
+   "descending order of fractions"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Ordering Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "To arrange fractions like 1/2, 2/3, and 1/4 in ascending order, we first make their denominators equal.",
+     "board": "1/2, 2/3, 1/4"
+    },
+    {
+     "who": "student",
+     "say": "How do we find a common denominator for 2, 3, and 4?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "We find the LCM of 2, 3, and 4. The smallest number that 2, 3, and 4 all divide into is 12.",
+     "board": "LCM(2, 3, 4) = 12"
+    },
+    {
+     "who": "student",
+     "say": "So we convert each fraction to have 12 at the bottom?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Yes! 1/2 becomes 6/12, 2/3 becomes 8/12, and 1/4 becomes 3/12.",
+     "board": "6/12, 8/12, 3/12"
+    },
+    {
+     "who": "student",
+     "say": "So that means we just compare the numerators now?",
+     "board": ""
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! Since 3 < 6 < 8, the order is 3/12, 6/12, 8/12. In original fractions, that is 1/4 < 1/2 < 2/3.",
+     "board": "1/4 < 1/2 < 2/3"
+    }
+   ],
+   "answer": "To order fractions, make their denominators equal using LCM, then arrange by their numerators.",
+   "quiz": {
+    "question": "Which set of fractions is arranged in ascending order?",
+    "options": [
+     "1/2, 1/3, 1/4",
+     "1/4, 1/3, 1/2",
+     "1/3, 1/4, 1/2"
+    ],
+    "answer": 1,
+    "hint": "When numerators are equal to 1, larger denominators mean smaller slice sizes."
+   }
+  }
+ },
+ {
+  "asks": [
+   "what do half and quarter mean",
+   "what do half and quarter mean",
+   "what is a half",
+   "what is a quarter",
+   "meaning of half and quarter",
+   "what is one fourth"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Half and Quarter",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Imagine you have a pizza. If you cut it into 2 equal parts, each part is called a half.",
+     "board": "1/2 = one half",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 2
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So half means one piece out of two equal pieces?",
+     "board": "Numerator 1, Denom 2"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! Now, if you cut that pizza into 4 equal parts instead, each piece is a quarter.",
+     "board": "1/4 = one quarter",
+     "pics": [
+      {
+       "shaded": 1,
+       "parts": 4
+      }
+     ]
+    },
+    {
+     "who": "student",
+     "say": "So a quarter is smaller than a half, because the same pizza is cut into more pieces!",
+     "board": "1/4 < 1/2"
+    }
+   ],
+   "answer": "Half is one of two equal parts (1/2), and a quarter is one of four equal parts (1/4).",
+   "quiz": {
+    "question": "Which is bigger, half of a pizza or a quarter of the same pizza?",
+    "options": [
+     "Half",
+     "Quarter",
+     "Both equal"
+    ],
+    "answer": 0,
+    "hint": "Think about sharing with fewer friends: fewer pieces mean bigger slices!"
+   }
+  }
+ },
+ {
+  "asks": [
+   "how do i add mixed fractions",
+   "how do i add mixed fractions",
+   "add mixed fractions",
+   "adding mixed numbers",
+   "how to add mixed numbers"
+  ],
+  "solution": {
+   "subject": "Maths",
+   "title": "Adding Mixed Fractions",
+   "steps": [
+    {
+     "who": "mentor",
+     "say": "Think of mixed fractions like whole pizzas and pizza slices. Let us add 1 1/2 and 2 1/4.",
+     "board": "1 1/2 + 2 1/4"
+    },
+    {
+     "who": "student",
+     "say": "So we add the whole pizzas first, right?",
+     "board": "1 + 2 = 3"
+    },
+    {
+     "who": "mentor",
+     "say": "Exactly! Now we add the fractions 1/2 and 1/4 together.",
+     "board": "1/2 + 1/4"
+    },
+    {
+     "who": "student",
+     "say": "But the denominators are different. Do we make them the same?",
+     "board": "Make denominators same"
+    },
+    {
+     "who": "mentor",
+     "say": "Yes! 1/2 becomes 2/4. Now add it to 1/4 to get 3/4.",
+     "board": "2/4 + 1/4 = 3/4"
+    },
+    {
+     "who": "student",
+     "say": "So we just combine the whole number and the new fraction?",
+     "board": "3 + 3/4 = 3 3/4"
+    }
+   ],
+   "answer": "Add whole numbers and fractions separately, making denominators the same for the fractions.",
+   "quiz": {
+    "question": "What is 1 1/3 + 1 1/3?",
+    "options": [
+     "2 1/3",
+     "2 2/3",
+     "3 1/3"
+    ],
+    "answer": 1,
+    "hint": "Add the whole numbers (1+1) and the fractions (1/3+1/3) separately."
+   }
+  }
+ }
+]
