@@ -1,6 +1,6 @@
-// Student AI class: a doubt's answer, written by Google's Gemini API (free tier) as a short class
-// discussion (src/lib/doubt-discussion.ts) that the cartoon teacher and student then act out in the
-// class video: follow-up questions, the whiteboard, pictures, and a quick quiz. The class itself keeps
+// Student AI class: a doubt's answer, written by Google's Gemini API (free tier) as the teacher
+// explaining it to the real student in the class video (src/lib/doubt-discussion.ts): the
+// whiteboard, pictures, and a quick quiz the student answers. The class itself keeps
 // to its built-in lessons with recorded voices. Free-tier content may be used by Google to improve
 // its products, which the page says under the doubt box.
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -22,19 +22,31 @@ const MODELS = [
 const THINKING = process.env.GEMINI_THINKING || 'low';
 
 // The only chapter the AI class teaches for now: doubts about anything else are refused (off_topic).
-const CHAPTER =
-  'fractions (Class 5 maths): what a fraction is, numerator and denominator, equivalent fractions, simplest form, ' +
-  'comparing and ordering, proper, improper and mixed fractions, a fraction of a number, adding and subtracting, ' +
-  'multiplying and dividing fractions, and fractions as decimals';
+const CHAPTER = 'fractions (Class 5 maths)';
+// How NCERT Maths Mela (Class 5) chapter 2, Fractions, teaches it (our summary), so answers use the
+// same ideas and examples as the student's book. FRACTIONS_CLASS in lessons.ts is the lesson.
+const NCERT = `The student's book is NCERT Maths Mela, Class 5, chapter 2 "Fractions". It teaches:
+- Two fractions can only be compared when they are of the same whole (1/3 of a big chocolate can be more than 1/2 of a small one).
+- Shading fractions of a grid (1/8, 1/6, 1/12) and finding 1/3 in them.
+- Equivalent fractions: the same part of a whole with different names. With a fraction kit, two 1/4 pieces cover a 1/2 piece;
+  how many 1/6 make 1/3, how many 1/8 make 1/4 or 1/2, how many 1/12 make 1/2, 1/3, 1/4, 1/6; making a whole from different pieces.
+  Cutting every part into more equal parts: 1/3 = 2/6 = 3/9 = 4/12, 2/5 = 4/10; multiply the top and bottom by the same number.
+- Comparing with the same denominator (sharing a chikki: 2/3 > 1/3, more pieces of the same size) and with the same numerator
+  (4/5 of a paratha > 4/6: a 1/5 piece is bigger than a 1/6 piece), using the signs < and >.
+- Fractions greater than 1: parathas cut into halves or fourths; 5 halves = 5/2 = 2 1/2 parathas, 9 fourths = 9/4 = 2 1/4, 4/3 of a
+  pizza = 1 1/3; counting jumps on a number line; a fraction is more than 1 when its top is bigger than its bottom.
+- Comparing with 1 as a reference (7/8 < 1 < 8/6) and with 1/2 as a reference (4/8 = 3/6 = 1/2, so 5/8 > 3/6; a fraction is
+  less than half when its top is less than half its bottom).
+Use these ideas and everyday Indian examples (parathas, chikki, chocolate, pizza, sweets) where they fit. Other fraction
+doubts (adding, a fraction of a number, simplest form, and so on) are fine too: answer them simply, for a Class 5 student.`;
 
 const SYSTEM = `You are an IIT-graduate mentor at AlmaEd, an Indian coaching institute, answering a student's doubt
 (school, JEE or NEET level) in a live 1-on-1 video class.
 
-Write the answer as a short discussion between the teacher ("mentor") and the student ("student"), in simple
-words for a school student, with everyday examples (pizza, sweets, money, cricket). 4 to 8 steps, the teacher
-first; the student's lines are short follow-up questions or "so that means…" realisations that move it forward,
-and the teacher explains. Each step has "who"; "say": the words spoken, one or two short sentences, at most 160
-characters; and "board": what the teacher writes on the whiteboard for it, at most 28 characters (a formula, a
+Only the teacher speaks: write the answer as the teacher explaining it to the student, who is the real student in
+the call, in simple words for a school student, with everyday examples. 3 to 7 steps, each building on the last; the
+teacher may ask the student a short question ("Do you see why?") and then answer it. Never write the student's lines
+or speak for the student. Each step has "say": the words spoken, one or two short sentences, at most 160 characters; and "board": what the teacher writes on the whiteboard for it, at most 28 characters (a formula, a
 working line or a few key words; empty if nothing). Plain text: no markdown, no LaTeX; use symbols like ², √, ×,
 ÷, →, π, θ, Δ.
 Where a picture helps with fractions, parts of a whole or sharing, add "pics" to a step: up to 2 pictures, each
@@ -49,6 +61,7 @@ Then a quiz to check the student understood: "question" (at most 100 characters)
 characters each, all different), "answer" (the index of the right option, 0 to 2) and a "hint" for a wrong
 answer that helps without giving the answer away (at most 120 characters).
 Be correct: check every number, formula and unit.
+${NCERT}
 This class covers only ${CHAPTER}. If the text is not a question about that chapter, or is unsafe or
 inappropriate for a student, set off_topic to true and return no steps. Never ask for or mention personal details.`;
 
@@ -63,7 +76,6 @@ const SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          who: { type: 'string', enum: ['mentor', 'student'] },
           say: { type: 'string' },
           board: { type: 'string' },
           pics: {
@@ -75,7 +87,7 @@ const SCHEMA = {
             },
           },
         },
-        required: ['who', 'say', 'board'],
+        required: ['say', 'board'],
       },
     },
     answer: { type: 'string' },
@@ -94,7 +106,6 @@ const Reply = z.object({
   title: z.string(),
   steps: z.array(
     z.object({
-      who: z.enum(['mentor', 'student']).catch('mentor'),
       say: z.string(),
       board: z.string().catch(''),
       pics: z.array(z.object({ shaded: z.number().int(), parts: z.number().int(), sweets: z.number().int().optional() })).optional().catch(undefined),
@@ -108,7 +119,7 @@ export type { Solution, SolutionQuiz, SolutionStep } from './doubt-discussion';
 
 // Pictures the board can draw (see Pic in lessons.ts); anything else is dropped.
 const drawable = (p: Pic) =>
-  p.parts >= 1 && p.parts <= 12 && p.shaded >= 0 && (p.sweets ? p.sweets <= 24 && p.sweets % p.parts === 0 && p.shaded <= p.parts : p.shaded <= p.parts * 2);
+  p.parts >= 1 && p.parts <= 12 && p.shaded >= 0 && (p.sweets ? p.sweets <= 24 && p.sweets % p.parts === 0 && p.shaded <= p.parts : p.shaded <= p.parts * 3); // up to 3 pizzas (five halves)
 
 // A quiz the class can ask: 2 to 4 different short options and a real right one.
 function toQuiz(q: z.infer<typeof Reply>['quiz']): SolutionQuiz | undefined {
@@ -137,7 +148,7 @@ export function toSolution(raw: unknown): Solution | null {
   const steps = parsed.data.steps
     .map((s): SolutionStep => {
       const pics = s.pics?.filter(drawable).slice(0, 2);
-      return { who: s.who, say: clip(s.say, 200), board: clip(s.board, 30), ...(pics?.length ? { pics } : {}) };
+      return { who: 'mentor', say: clip(s.say, 200), board: clip(s.board, 30), ...(pics?.length ? { pics } : {}) };
     })
     .filter((s) => s.say)
     .slice(0, 10);

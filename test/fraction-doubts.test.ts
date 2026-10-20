@@ -5,7 +5,7 @@ import { storedAnswer } from '../src/lib/fraction-doubts';
 import { existsSync } from 'node:fs';
 import { toSolution } from '../src/lib/ai-lesson';
 import { discussion, type Solution } from '../src/lib/doubt-discussion';
-import { DOUBT_CLASS, voiceFile } from '../src/components/landing/lessons';
+import { CLASS_PRAISE, DOUBT_CLASS, FRACTIONS_CLASS, voiceFile } from '../src/components/landing/lessons';
 
 const title = (q: string) => storedAnswer(q)?.answer.slice(0, 40) ?? null;
 
@@ -44,7 +44,17 @@ test('every ready answer is a usable discussion: pictures, quiz, board lines all
   }
 });
 
-test('the doubt class and every ready answer line has a recorded clip (scripts/say-doubt-voices.ts)', () => {
-  const lines = [...DOUBT_CLASS.steps, ...(stored as { solution: Solution }[]).flatMap(({ solution }) => discussion(solution))];
+test('the AI class lesson, its hints and praise, the doubt class and every ready answer line have a clip (scripts/say-doubt-voices.ts)', () => {
+  const lines = [
+    ...FRACTIONS_CLASS.steps,
+    ...FRACTIONS_CLASS.steps.flatMap((s) => (s.quiz ? [{ who: 'mentor' as const, text: s.quiz.hint }] : [])),
+    ...CLASS_PRAISE.map((text) => ({ who: 'mentor' as const, text })),
+    ...DOUBT_CLASS.steps,
+    ...(stored as { solution: Solution }[]).flatMap(({ solution }) => [...discussion(solution), ...(solution.quiz ? [{ who: 'mentor' as const, text: solution.quiz.hint }] : [])]),
+  ];
   for (const s of lines) assert.ok(existsSync(`public${voiceFile(s)}`), `no clip: ${s.text}`);
+});
+
+test('ready answers: only the teacher speaks (the student in the call is the real student)', () => {
+  for (const { asks, solution } of stored as { asks: string[]; solution: Solution }[]) assert.ok(solution.steps.every((s) => s.who === 'mentor'), asks[0]);
 });
