@@ -37,6 +37,8 @@ export function VideoCall({
   onStep,
   studentName = 'Almo',
   interactive = false,
+  onRaiseHand,
+  listening: micOpen = false,
 }: {
   lesson: Lesson;
   onFinished?: () => void;
@@ -57,11 +59,17 @@ export function VideoCall({
   studentName?: string;
   /** Quiz steps wait for the student's answer (tapped or said); otherwise the answer just lights up. */
   interactive?: boolean;
+  /** Raise hand asks a doubt (e.g. opens the mic) instead of just showing the hand. */
+  onRaiseHand?: () => void;
+  /** The student's mic is open for a doubt: shown on the call. */
+  listening?: boolean;
 }) {
   const [step, setStep] = useState(initialStep);
   const stepped = useRef(onStep);
   stepped.current = onStep;
-  useEffect(() => stepped.current?.(step), [step]);
+  useEffect(() => {
+    stepped.current?.(step); // braces: an effect may only return a cleanup function
+  }, [step]);
   const [speaking, setSpeaking] = useState(false);
   const stopVoice = useRef<() => void>(() => {});
   const [replay, setReplay] = useState(0); // turning sound on replays the current line, voiced
@@ -94,7 +102,9 @@ export function VideoCall({
   const [reply, setReply] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [mic, setMic] = useState(false);
-  useEffect(() => setMic(canListen()), []);
+  useEffect(() => {
+    setMic(canListen());
+  }, []);
   const stopListening = useRef(() => {});
   const cancelQuiz = useRef(() => {}); // a step change cancels a pending praise's move on
   const praised = useRef(0);
@@ -382,7 +392,12 @@ export function VideoCall({
             Tap to hear the class
           </button>
         )}
-        {handUp && (
+        {micOpen && (
+          <span className="anim-pop absolute left-1/2 top-3 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white">
+            <MicIcon /> Listening… ask your doubt
+          </span>
+        )}
+        {handUp && !micOpen && (
           <span className="anim-pop absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-white">
             ✋ {studentName} raised a hand
           </span>
@@ -472,7 +487,14 @@ export function VideoCall({
           <path d="M15 10l5-3v10l-5-3M3 7h12v10H3z" />
           {camOff && <path d="M3 3l18 18" />}
         </CallButton>
-        <CallButton label="Raise hand" active={handUp} onClick={() => setHandUp(true)}>
+        <CallButton
+          label={onRaiseHand ? 'Raise hand and ask a doubt' : 'Raise hand'}
+          active={handUp || micOpen}
+          onClick={() => {
+            setHandUp(true);
+            onRaiseHand?.();
+          }}
+        >
           <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5V4a1.5 1.5 0 0 1 3 0v8m0-6.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5.2-3L3 15.5a1.5 1.5 0 0 1 2.4-1.8L8 16" />
         </CallButton>
         <button

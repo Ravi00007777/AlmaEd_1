@@ -47,14 +47,9 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
   const at = useRef(0); // the lesson line to come back to after a doubt
   const [mic, setMic] = useState(false); // the browser can turn a spoken doubt into text
   const [listening, setListening] = useState(false);
-  useEffect(() => setMic(canListen()), []);
-
-  const speakDoubt = async () => {
-    setListening(true);
-    const [heard] = await listenOnce().heard;
-    setListening(false);
-    if (heard) setQuestion((q) => (q.trim() ? `${q.trim()} ${heard}` : heard).slice(0, 300));
-  };
+  useEffect(() => {
+    setMic(canListen());
+  }, []);
 
   const voice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
@@ -130,11 +125,26 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
     setDoubt((d) => (d?.state === 'failed' && d.question === question ? { ...d, forward: next } : d));
   };
 
-  const ask = async (e: React.FormEvent) => {
+  const ask = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = question.trim();
-    if (!lesson || q.length < 3 || doubt?.state === 'asking') return;
     if (sound) unlockAudio(); // inside the tap, so the answer can be spoken
+    askQuestion(question.trim());
+  };
+
+  // The mic (Speak your doubt, or Raise hand in the call): the class pauses so the mic doesn't hear
+  // the teacher, and what the student says is asked straight away.
+  const speakDoubt = async () => {
+    if (listening || doubt?.state === 'asking') return;
+    if (sound) unlockAudio(); // inside the tap, so the answer can be spoken
+    setListening(true);
+    const [heard] = await listenOnce().heard;
+    setListening(false);
+    if (heard) askQuestion(heard.slice(0, 300));
+    else setDoubt({ state: 'failed', question: '…', reason: 'I didn’t hear you. Check the mic is allowed, then try again or type your doubt.' });
+  };
+
+  const askQuestion = async (q: string) => {
+    if (!lesson || q.length < 3 || doubt?.state === 'asking') return;
     setDoubt({ state: 'asking', question: q });
     try {
       const res = await fetch('/api/lesson', {
@@ -214,7 +224,9 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
               onSoundChange={setSound}
               voice={voice}
               interactive
-              paused={doubt?.state === 'asking'}
+              onRaiseHand={mic ? speakDoubt : undefined}
+              listening={listening}
+              paused={doubt?.state === 'asking' || listening}
               onFinished={() => setDone(true)}
             />
           )}
@@ -240,7 +252,10 @@ export function AiClassroom({ studentId, batches }: { studentId: string; batches
         <CardContent className="flex flex-col gap-4 pt-5">
           <div>
             <p className="font-semibold text-ink">Ask the AI teacher a doubt</p>
-            <p className="text-sm text-ink-muted">The teacher answers it live in the class, then carries on. 3 doubts a day.</p>
+            <p className="text-sm text-ink-muted">
+              {mic ? 'Tap Speak your doubt (or Raise hand in the class) and say it, or type it. ' : ''}The teacher answers it live in the class,
+              then carries on. 3 doubts a day.
+            </p>
           </div>
 
           <form onSubmit={ask} className="flex flex-col gap-2">
