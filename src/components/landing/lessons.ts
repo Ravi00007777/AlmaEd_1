@@ -139,6 +139,16 @@ export const OPENERS = ['Good question!', 'Nice question!', 'Okay, let us work i
 /** Said after the opener if the answer still hasn't come (one the AI writes takes a few seconds; recorded). */
 export const THINKING = 'Let me work it out on the board. One moment.';
 
+/** Said every few seconds while the AI is still writing an answer (it can take up to a minute; recorded). */
+export const STILL_THINKING = 'I am still working on it. Almost there!';
+
+/** What the teacher says when a doubt can't be answered, by reason (shown and said; recorded). */
+export const DOUBT_SORRY: Record<string, string> = {
+  limit: 'You have asked all your doubts for today. Ask me again tomorrow!',
+  'off-topic': 'In this class, I can only help with fractions. Ask me a fraction doubt!',
+  error: 'Sorry, I could not work that out just now. Please ask me again in a minute.',
+};
+
 /** The voice the student AI class's clips are recorded in (public/voice/joe, scripts/piper-voices.ts). */
 export const CLASS_VOICE = 'joe';
 

@@ -5,7 +5,7 @@ import { storedAnswer } from '../src/lib/fraction-doubts';
 import { existsSync } from 'node:fs';
 import { toSolution } from '../src/lib/ai-lesson';
 import { discussion, type Solution } from '../src/lib/doubt-discussion';
-import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, OPENERS, THINKING, voiceFile } from '../src/components/landing/lessons';
+import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, OPENERS, STILL_THINKING, DOUBT_SORRY, THINKING, voiceFile } from '../src/components/landing/lessons';
 
 const title = (q: string) => storedAnswer(q)?.answer.slice(0, 40) ?? null;
 
@@ -48,7 +48,7 @@ test('the AI class lesson, its hints and praise, the doubt class and every ready
   const lines = [
     ...FRACTIONS_CLASS.steps,
     ...FRACTIONS_CLASS.steps.flatMap((s) => (s.quiz ? [{ who: 'mentor' as const, text: s.quiz.hint }] : [])),
-    ...[...CLASS_PRAISE, ...OPENERS, THINKING].map((text) => ({ who: 'mentor' as const, text })),
+    ...[...CLASS_PRAISE, ...OPENERS, THINKING, STILL_THINKING, ...Object.values(DOUBT_SORRY)].map((text) => ({ who: 'mentor' as const, text })),
     ...DOUBT_CLASS.steps,
     ...(stored as { solution: Solution }[]).flatMap(({ solution }) => [...discussion(solution), ...(solution.quiz ? [{ who: 'mentor' as const, text: solution.quiz.hint }] : [])]),
   ];

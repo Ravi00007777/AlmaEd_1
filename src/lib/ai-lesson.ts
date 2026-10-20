@@ -11,16 +11,18 @@ import { discussion, type Solution, type SolutionQuiz, type SolutionStep } from 
 import { reference } from './fraction-knowledge';
 import { checkMaths, solveFraction, valueOf } from './fraction-solver';
 
-// Students should have an answer within about 5 s, so the fastest model answers first: 3.5
-// Flash-lite, in 1-3 s. Each model has its own free daily limit, so when one runs out (429, answered
-// at once) or is slow, the next one answers: more free answers in all. 3.8 and 3.7 Flash take 15-90 s
-// on the free key, so they aren't used. Low thinking, not minimal, so numbers and formulas get checked.
+// The fastest model answers first: 3.5 Flash-lite (1-15 s on the free key). The free key allows each
+// Flash model only 20 answers a day for the whole app (measured 2026-10-20), so when one runs out (429,
+// answered at once) or fails, the next one answers: more free answers in all. 3.8 and 3.7 Flash are
+// last: free, but slow (about 50 s), so they get a minute. The class keeps talking while it waits.
+// Low thinking (3.7/3.8 don't take minimal), so numbers and formulas get checked.
 // GEMINI_MODEL replaces the first; GEMINI_FALLBACK_MODELS (comma-separated) the rest.
+const SLOW = /3\.[78]-flash/;
 const MODELS = [
-  { model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', waitMs: 6_000 },
-  ...(process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash,gemini-3.6-flash')
+  { model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', waitMs: 20_000 },
+  ...(process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash,gemini-3.6-flash,gemini-3.8-flash,gemini-3.7-flash')
     .split(',')
-    .map((m) => ({ model: m.trim(), waitMs: 10_000 })),
+    .map((m) => ({ model: m.trim(), waitMs: SLOW.test(m) ? 60_000 : 15_000 })),
 ];
 const THINKING = process.env.GEMINI_THINKING || 'low';
 
@@ -183,9 +185,13 @@ export function toSolution(raw: unknown): Solution | null {
 export type Earlier = { question: string; answer: string; said: string[] };
 
 export async function writeSolution(question: string, apiKey: string, earlier?: Earlier): Promise<Solution | null> {
+  // At most 75 s in all, however many models are slow: the student is waiting (the teacher says so).
+  const deadline = Date.now() + 75_000;
   for (const [i, { model, waitMs }] of MODELS.entries()) {
+    const left = deadline - Date.now();
+    if (left < 3_000) throw new Error('no model answered in time');
     try {
-      return await ask(question, apiKey, model, waitMs, earlier);
+      return await ask(question, apiKey, model, Math.min(waitMs, left), earlier);
     } catch (err) {
       if (i === MODELS.length - 1) throw err;
       console.warn(`[lesson] ${model} failed, trying the fallback:`, err instanceof Error ? err.message : err);
