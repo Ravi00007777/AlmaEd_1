@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LESSONS, voiceFile } from '../src/components/landing/lessons';
+import { LESSONS, PRAISE, voiceFile } from '../src/components/landing/lessons';
 
 test('every lesson writes on the board and has an aha moment', () => {
   for (const l of LESSONS) {
@@ -10,7 +10,10 @@ test('every lesson writes on the board and has an aha moment', () => {
 });
 
 test('every line has its own voice file, named after its speaker and words', () => {
-  const files = LESSONS.flatMap((l) => l.steps.map(voiceFile));
+  const files = [
+    ...LESSONS.flatMap((l) => l.steps.flatMap((s) => [voiceFile(s), ...(s.quiz ? [voiceFile({ who: 'mentor', text: s.quiz.hint })] : [])])),
+    ...PRAISE.map((text) => voiceFile({ who: 'mentor', text })),
+  ];
   assert.equal(new Set(files).size, files.length);
   for (const f of files) assert.match(f, /^\/voice\/[0-9a-f]{8}\.m4a$/);
   // Same words, same file; changed words or speaker, a new file (so an old clip never plays).
@@ -21,4 +24,25 @@ test('every line has its own voice file, named after its speaker and words', () 
 
 test('whiteboard lines fit the board', () => {
   for (const l of LESSONS) for (const s of l.steps) if (s.board) assert.ok(s.board.length <= 30, s.board);
+});
+
+test('quizzes are the teacher’s, with one right answer among distinct options', () => {
+  for (const l of LESSONS)
+    for (const s of l.steps) {
+      if (!s.quiz) continue;
+      assert.equal(s.who, 'mentor', s.text);
+      assert.equal(new Set(s.quiz.options).size, s.quiz.options.length, s.text);
+      assert.ok(s.quiz.answer >= 0 && s.quiz.answer < s.quiz.options.length, s.text);
+      assert.ok(s.quiz.hint, s.text);
+    }
+});
+
+test('pictures are drawable', () => {
+  for (const l of LESSONS)
+    for (const s of l.steps)
+      for (const p of s.pics ?? []) {
+        assert.ok(p.parts >= 1 && p.parts <= 12 && p.shaded >= 0, s.text);
+        if (p.sweets) assert.ok(p.sweets % p.parts === 0 && p.shaded <= p.parts, s.text);
+        else assert.ok(p.shaded <= p.parts * 2, s.text);
+      }
 });

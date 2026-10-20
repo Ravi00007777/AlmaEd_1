@@ -5,8 +5,10 @@ import { Patrick_Hand } from 'next/font/google';
 import { cn } from '@/components/ui/cn';
 import { StudentAvatar } from './characters';
 import { Almo, type AlmoMood } from './almo';
-import type { Lesson } from './lessons';
+import { PRAISE, voiceFile, type Lesson, type Pic } from './lessons';
 import { playClip, preloadClips, sayOnDevice, unlockAudio } from './device-voice';
+import { canListen, listenOnce } from './listen';
+import { matchSpoken } from '@/lib/spoken-answer';
 
 /** A step's voice: a recorded clip, falling back to the device voice (always, without a clip). */
 export type VoiceClip = { url?: string; text: string; who: 'mentor' | 'student' };
@@ -34,6 +36,7 @@ export function VideoCall({
   initialStep = 0,
   onStep,
   studentName = 'Almo',
+  interactive = false,
 }: {
   lesson: Lesson;
   onFinished?: () => void;
@@ -52,6 +55,8 @@ export function VideoCall({
   onStep?: (step: number) => void;
   /** The student's name on the picture-in-picture and in the captions. */
   studentName?: string;
+  /** Quiz steps wait for the student's answer (tapped or said); otherwise the answer just lights up. */
+  interactive?: boolean;
 }) {
   const [step, setStep] = useState(initialStep);
   const stepped = useRef(onStep);
@@ -74,9 +79,30 @@ export function VideoCall({
   const [seconds, setSeconds] = useState(12 * 60 + 4);
   const finished = useRef(onFinished);
   finished.current = onFinished;
+  const moveOn = useRef(() => {});
+  moveOn.current = () => {
+    if (step < lesson.steps.length - 1) setStep(step + 1);
+    else if (finished.current) finished.current();
+    else {
+      setRound((r) => r + 1);
+      setStep(0);
+    }
+  };
+  // The quiz on this step: wrong picks, solved, the teacher's hint or praise, and the mic.
+  const [wrong, setWrong] = useState<number[]>([]);
+  const [solved, setSolved] = useState(false);
+  const [reply, setReply] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [mic, setMic] = useState(false);
+  useEffect(() => setMic(canListen()), []);
+  const stopListening = useRef(() => {});
+  const cancelQuiz = useRef(() => {}); // a step change cancels a pending praise's move on
+  const praised = useRef(0);
 
   const current = lesson.steps[step]!;
   const doneTyping = typed >= current.text.length;
+  const quiz = current.quiz;
+  const waitsForAnswer = !!quiz && interactive && !solved;
 
   // One step at a time: type the caption (and, with sound on, play its voice), hold, move on.
   // A step moves on only once its caption is fully typed AND its voice has finished: timers can
@@ -84,22 +110,19 @@ export function VideoCall({
   useEffect(() => {
     if (ended || paused) return;
     const text = lesson.steps[step]!.text;
+    const waits = interactive && !!lesson.steps[step]!.quiz; // moves on from pick() instead
     setTyped(0);
+    setWrong([]);
+    setSolved(false);
+    setReply(null);
     let i = 0;
     let cancelled = false;
     let typedDone = false;
     let voiceDone = !(soundRef.current && voiceRef.current);
     let next: ReturnType<typeof setTimeout> | undefined;
     const advance = () => {
-      if (cancelled || !typedDone || !voiceDone || next) return;
-      next = setTimeout(() => {
-        if (step < lesson.steps.length - 1) setStep(step + 1);
-        else if (finished.current) finished.current();
-        else {
-          setRound((r) => r + 1);
-          setStep(0);
-        }
-      }, voiceRef.current && soundRef.current ? 900 : HOLD_MS);
+      if (cancelled || !typedDone || !voiceDone || next || waits) return;
+      next = setTimeout(() => moveOn.current(), voiceRef.current && soundRef.current ? 900 : HOLD_MS);
     };
     const typing = setInterval(() => {
       i += 1;
@@ -142,9 +165,57 @@ export function VideoCall({
       clearTimeout(next);
       stopVoice.current();
       stopVoice.current = () => {};
+      stopListening.current();
+      cancelQuiz.current();
       setSpeaking(false);
     };
-  }, [step, lesson, ended, round, replay, paused]);
+  }, [step, lesson, ended, round, replay, paused, interactive]);
+
+  // The teacher says a hint or praise: its recorded clip, else the device voice; shown either way.
+  const say = (text: string): Promise<unknown> => {
+    stopVoice.current();
+    setReply(text);
+    if (!sound) return new Promise((r) => setTimeout(r, 1600));
+    setSpeaking(true);
+    const played = playClip(voiceFile({ who: 'mentor', text }));
+    stopVoice.current = played.stop;
+    return played.done
+      .then((r) => {
+        if (r === 'ok') return;
+        const said = sayOnDevice(text, 'mentor');
+        stopVoice.current = said.stop;
+        return said.done;
+      })
+      .finally(() => setSpeaking(false));
+  };
+
+  const pick = (i: number) => {
+    if (!waitsForAnswer || !doneTyping || wrong.includes(i)) return;
+    if (i !== quiz.answer) {
+      setWrong((w) => [...w, i]);
+      say(quiz.hint);
+      return;
+    }
+    setSolved(true);
+    let live = true;
+    cancelQuiz.current = () => (live = false);
+    say(PRAISE[praised.current++ % PRAISE.length]!).then(() => live && moveOn.current());
+  };
+
+  const sayAnswer = () => {
+    if (!quiz || listening) return;
+    stopVoice.current();
+    setListening(true);
+    setReply(null);
+    const l = listenOnce();
+    stopListening.current = l.stop;
+    l.heard.then((heard) => {
+      setListening(false);
+      const i = matchSpoken(heard, quiz.options);
+      if (i !== null) pick(i);
+      else setReply(heard[0] ? `I heard “${heard[0]}”. Say it again, or tap your answer.` : 'I didn’t hear you. Say it again, or tap your answer.');
+    });
+  };
 
   // With sound on, download the whole lesson's clips straight away, so no line waits for one.
   useEffect(() => {
@@ -189,13 +260,17 @@ export function VideoCall({
   // The teacher (the snow-leopard mascot) is proud on the student's aha, thinks while a question is
   // asked, and otherwise smiles; it waves a paw at the board while explaining what is on it.
   const teacherMood: AlmoMood =
-    current.aha && doneTyping && !speaking
+    (current.aha && doneTyping && !speaking) || (quiz && solved)
       ? 'yay'
+      : quiz && wrong.length
+        ? 'hmm'
       : current.who === 'student' && current.text.trim().endsWith('?')
         ? 'hmm'
         : 'hello';
-  // The board holds about four lines; a longer lesson keeps its latest four.
-  const board = lesson.steps.slice(0, step + 1).filter((s) => s.board).slice(-4);
+  // The board holds about four lines (three under a picture); a longer lesson keeps its latest.
+  // Pictures belong to the latest board line.
+  const pics = lesson.steps.slice(0, step + 1).filter((s) => s.board).at(-1)?.pics;
+  const board = lesson.steps.slice(0, step + 1).filter((s) => s.board).slice(pics ? -3 : -4);
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
   return (
@@ -251,6 +326,13 @@ export function VideoCall({
               </span>
             ))}
           </div>
+          {pics && (
+            <div key={`${round}-${step}-pics`} className="anim-write mt-auto flex items-end justify-end gap-2" aria-hidden="true">
+              {pics.map((p, i) => (
+                <Picture key={i} pic={p} />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* The teacher (the snow-leopard mascot) on the main picture */}
@@ -321,6 +403,50 @@ export function VideoCall({
         </span>
         <span className="text-ink">{current.text.slice(0, typed)}</span>
         {!doneTyping && <span className="anim-caret ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 bg-ink" />}
+        {quiz && doneTyping && (
+          <span className="mt-2 flex flex-wrap items-center gap-2">
+            {quiz.options.map((o, i) => {
+              const right = i === quiz.answer && (solved || !interactive) && !speaking;
+              return (
+                <button
+                  key={o}
+                  type="button"
+                  disabled={!waitsForAnswer || wrong.includes(i)}
+                  onClick={() => pick(i)}
+                  className={cn(
+                    'min-w-[3.5rem] rounded-lg border-2 px-3 py-1.5 font-semibold transition-colors',
+                    right
+                      ? 'border-success bg-success-soft text-success'
+                      : wrong.includes(i)
+                        ? 'border-line text-ink-subtle line-through'
+                        : 'border-primary-600 text-primary-700 enabled:hover:bg-primary-50',
+                  )}
+                >
+                  {o}
+                </button>
+              );
+            })}
+            {waitsForAnswer && mic && (
+              <button
+                type="button"
+                onClick={sayAnswer}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold',
+                  listening ? 'anim-pulse-ring border-danger bg-danger-soft text-danger' : 'border-line-strong text-ink-muted hover:bg-surface-muted',
+                )}
+              >
+                <MicIcon />
+                {listening ? 'Listening…' : 'Say it'}
+              </button>
+            )}
+          </span>
+        )}
+        {quiz && reply && (
+          <span className="mt-1.5 block">
+            <span className="mr-1.5 font-semibold text-primary-700">Mentor:</span>
+            <span className="text-ink">{reply}</span>
+          </span>
+        )}
       </figcaption>
 
       {/* Controls: they really toggle the cartoon */}
@@ -387,6 +513,57 @@ function SoundBars() {
     <span className="inline-flex h-2.5 items-end gap-[2px]" aria-hidden="true">
       {[0, 120, 240].map((d) => (
         <span key={d} className="anim-talk w-[2px] origin-bottom bg-accent-bright" style={{ height: '100%', animationDelay: `${d}ms` }} />
+      ))}
+    </span>
+  );
+}
+
+export function MicIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v2" />
+    </svg>
+  );
+}
+
+// Board pictures: pizzas (slices coloured), or sweets in equal groups (groups coloured).
+function Picture({ pic }: { pic: Pic }) {
+  if (pic.sweets) {
+    const each = pic.sweets / pic.parts;
+    return (
+      <span className="flex gap-1">
+        {Array.from({ length: pic.parts }, (_, g) => (
+          <span key={g} className={cn('grid grid-cols-2 gap-0.5 rounded-md border-2 p-1', g < pic.shaded ? 'border-accent bg-accent-soft' : 'border-line')}>
+            {Array.from({ length: each }, (_, i) => (
+              <span key={i} className={cn('h-[clamp(6px,1.2vw,10px)] w-[clamp(6px,1.2vw,10px)] rounded-full', g < pic.shaded ? 'bg-accent' : 'bg-line-strong')} />
+            ))}
+          </span>
+        ))}
+      </span>
+    );
+  }
+  const pizzas = Math.max(1, Math.ceil(pic.shaded / pic.parts));
+  return (
+    <span className="flex gap-1">
+      {Array.from({ length: pizzas }, (_, p) => (
+        <svg key={p} viewBox="-50 -50 100 100" className="h-[clamp(36px,8vw,64px)] w-[clamp(36px,8vw,64px)]">
+          {Array.from({ length: pic.parts }, (_, i) => {
+            const on = p * pic.parts + i < pic.shaded;
+            if (pic.parts === 1) return <circle key={i} r="46" fill={on ? '#f59e0b' : '#fef3c7'} stroke="#b45309" strokeWidth="3" />;
+            const a = (n: number) => (n / pic.parts) * 2 * Math.PI - Math.PI / 2;
+            const [x1, y1, x2, y2] = [46 * Math.cos(a(i)), 46 * Math.sin(a(i)), 46 * Math.cos(a(i + 1)), 46 * Math.sin(a(i + 1))];
+            return (
+              <path
+                key={i}
+                d={`M0 0L${x1.toFixed(2)} ${y1.toFixed(2)}A46 46 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}Z`}
+                fill={on ? '#f59e0b' : '#fef3c7'}
+                stroke="#b45309"
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+            );
+          })}
+        </svg>
       ))}
     </span>
   );
