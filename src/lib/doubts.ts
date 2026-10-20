@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import type { StoredCheck } from '@/lib/work-check';
 
 // TEMPORARY: this session's long-running dev server has a stale in-memory
 // Prisma Client that predates the DoubtMessage migration, so
@@ -16,6 +17,8 @@ export type DoubtMessageRow = {
   senderRole: string;
   body: string | null;
   imageUrl: string | null;
+  aiCheck: StoredCheck | null;
+  aiCheckSentAt: Date | null;
   createdAt: Date;
 };
 
@@ -23,7 +26,7 @@ export async function getDoubtThread(batchId: string, studentId: string): Promis
   return prisma.$queryRaw<DoubtMessageRow[]>`
     SELECT m.id, m."batchId", m."studentId", m."senderId",
            u.name AS "senderName", u.role AS "senderRole",
-           m.body, m."imageUrl", m."createdAt"
+           m.body, m."imageUrl", m."aiCheck", m."aiCheckSentAt", m."createdAt"
     FROM "DoubtMessage" m
     JOIN "User" u ON u.id = m."senderId"
     WHERE m."batchId" = ${batchId} AND m."studentId" = ${studentId}

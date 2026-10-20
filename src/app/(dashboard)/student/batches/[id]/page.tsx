@@ -145,6 +145,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
         </CardHeader>
         <CardContent>
           <DoubtChat
+            viewer="student"
             batchId={batch.id}
             studentId={studentId}
             currentUserId={studentId}

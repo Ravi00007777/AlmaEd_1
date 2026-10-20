@@ -250,6 +250,10 @@ model DoubtMessage {
   sender    User     @relation("DoubtMessageSender", fields: [senderId], references: [id])
   body      String?
   imageUrl  String?
+  // The AI's marks on a student's photo (src/lib/work-check.ts, StoredCheck), made when the teacher
+  // opens the thread; the student sees them once the teacher sends them (aiCheckSentAt).
+  aiCheck       Json?
+  aiCheckSentAt DateTime?
   // WhatsApp message this row was relayed as (or came from). Written by the
   // relay: null on a teacher's message means not sent to WhatsApp yet.
   waMessageId String?  @unique
