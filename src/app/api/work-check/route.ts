@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   if (!apiKey) return NextResponse.json({ error: 'The AI check is off right now.' });
   const visitor = `photo:${session.user.id}`;
   const used = await prisma.aiLessonUse.count({ where: { visitor, createdAt: { gt: new Date(Date.now() - 24 * 3600e3) } } });
-  if (used >= CHECKS_PER_DAY) return NextResponse.json({ error: `You have used your ${CHECKS_PER_DAY} photo checks today. Try again tomorrow, or send it to your teacher in your batch’s Doubts.` });
+  if (used >= CHECKS_PER_DAY) return NextResponse.json({ error: `You have used your ${CHECKS_PER_DAY} photo checks today. Try again tomorrow.` });
 
   try {
     const note = form?.get('note');
@@ -27,6 +27,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ check, left: CHECKS_PER_DAY - used - 1 });
   } catch (err) {
     console.error('[work-check] AI class photo failed:', err instanceof Error ? err.message : err);
-    return NextResponse.json({ error: 'The AI couldn’t check this photo. Try a clearer photo, or send it to your teacher.' });
+    return NextResponse.json({ error: 'The AI couldn’t check this photo. Try a clearer photo.' });
   }
 }
