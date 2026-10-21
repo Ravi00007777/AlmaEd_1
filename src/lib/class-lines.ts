@@ -1,5 +1,5 @@
 // Every fixed line the student AI class's teacher says, for recording its voice (scripts/piper-voices.ts,
-// scripts/gemini-class-voices.ts): the NCERT Fractions lesson and its quiz hints, the praise, the
+// scripts/teacher-voices.ts): the NCERT Fractions lesson and its quiz hints, the praise, the
 // opener and "let me work it out" lines, the sorry lines, the doubt class's greetings and the ready
 // fraction answers. The student's lines (the question shown in the call) aren't said.
 import stored from './fraction-doubts.json';
