@@ -135,9 +135,1809 @@
         }
       ]
     },
-    "what-2.check": {
-      "src": "/ai-classes/audio/class5-fractions/what-2.check.m4a",
-      "text": "You ate 3 pieces of a roti cut into 4 equal pieces. What fraction did you eat?",
+    "what-3": {
+      "src": "/ai-classes/audio/class5-fractions/what-3.m4a",
+      "text": "The parts must be equal. If one piece is big and one is small, they are not halves. Equal sharing is what makes a fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.05
+        },
+        {
+          "start": 2.35,
+          "end": 6.4
+        },
+        {
+          "start": 6.7,
+          "end": 9.8
+        }
+      ]
+    },
+    "what-4": {
+      "src": "/ai-classes/audio/class5-fractions/what-4.m4a",
+      "text": "Here is a chocolate bar with 6 equal pieces. Two pieces are eaten. Two sixths of the bar is gone.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.65
+        },
+        {
+          "start": 3.95,
+          "end": 5.95
+        },
+        {
+          "start": 6.25,
+          "end": 8.75
+        }
+      ]
+    },
+    "what-5": {
+      "src": "/ai-classes/audio/class5-fractions/what-5.m4a",
+      "text": "The whole can be a group too. Here are 8 sweets, shared into 4 equal groups. One fourth of 8 sweets is 2 sweets.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.33
+        },
+        {
+          "start": 2.63,
+          "end": 6.5
+        },
+        {
+          "start": 6.8,
+          "end": 9.85
+        }
+      ]
+    },
+    "what-6": {
+      "src": "/ai-classes/audio/class5-fractions/what-6.m4a",
+      "text": "One whole cut into 2 equal parts gives halves. Cut into 3 equal parts, it gives thirds. Cut into 4, it gives fourths, also called quarters.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.7
+        },
+        {
+          "start": 4,
+          "end": 7.45
+        },
+        {
+          "start": 7.75,
+          "end": 11.75
+        }
+      ]
+    },
+    "what-7": {
+      "src": "/ai-classes/audio/class5-fractions/what-7.m4a",
+      "text": "When all the parts are taken, we have the whole. Four fourths make one whole. Two halves make one whole too.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.23
+        },
+        {
+          "start": 3.52,
+          "end": 5.88
+        },
+        {
+          "start": 6.17,
+          "end": 8.63
+        }
+      ]
+    },
+    "what-8": {
+      "src": "/ai-classes/audio/class5-fractions/what-8.m4a",
+      "text": "If no part is taken, the fraction is zero. Zero fourths means nothing is shaded.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.58
+        },
+        {
+          "start": 3.88,
+          "end": 6.85
+        }
+      ]
+    },
+    "what-9": {
+      "src": "/ai-classes/audio/class5-fractions/what-9.m4a",
+      "text": "Fractions are everywhere. Half a glass of milk, a quarter of an hour, three fourths of a cricket pitch. You use them every day!",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.23
+        },
+        {
+          "start": 2.52,
+          "end": 7.47
+        },
+        {
+          "start": 7.78,
+          "end": 9.98
+        }
+      ]
+    },
+    "what-10": {
+      "src": "/ai-classes/audio/class5-fractions/what-10.m4a",
+      "text": "Remember, a fraction is equal parts of one whole. The bottom number says how many equal parts. The top number says how many we take.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.77
+        },
+        {
+          "start": 4.08,
+          "end": 7.38
+        },
+        {
+          "start": 7.67,
+          "end": 10.35
+        }
+      ]
+    },
+    "parts-1": {
+      "src": "/ai-classes/audio/class5-fractions/parts-1.m4a",
+      "text": "A fraction has two numbers, one on top and one at the bottom. The line between them means out of.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.4
+        },
+        {
+          "start": 4.7,
+          "end": 7.3
+        }
+      ]
+    },
+    "parts-2": {
+      "src": "/ai-classes/audio/class5-fractions/parts-2.m4a",
+      "text": "The bottom number is the denominator. It tells how many equal parts the whole is cut into.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.05
+        },
+        {
+          "start": 3.35,
+          "end": 7.1
+        }
+      ]
+    },
+    "parts-3": {
+      "src": "/ai-classes/audio/class5-fractions/parts-3.m4a",
+      "text": "The top number is the numerator. It tells how many of those parts we take.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.65
+        },
+        {
+          "start": 2.95,
+          "end": 6.07
+        }
+      ]
+    },
+    "parts-4": {
+      "src": "/ai-classes/audio/class5-fractions/parts-4.m4a",
+      "text": "So in two fifths, 5 is the denominator and 2 is the numerator. Here is a trick: denominator and down both start with d.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.35
+        },
+        {
+          "start": 5.65,
+          "end": 9.75
+        }
+      ]
+    },
+    "parts-5": {
+      "src": "/ai-classes/audio/class5-fractions/parts-5.m4a",
+      "text": "The bigger the denominator, the more pieces we cut. More pieces means each piece is smaller.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.7
+        },
+        {
+          "start": 4,
+          "end": 7.08
+        }
+      ]
+    },
+    "parts-6": {
+      "src": "/ai-classes/audio/class5-fractions/parts-6.m4a",
+      "text": "Look at one half and one eighth of a pizza. One eighth is much smaller, because the pizza is cut into 8 pieces.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.1
+        },
+        {
+          "start": 3.4,
+          "end": 8.43
+        }
+      ]
+    },
+    "parts-7": {
+      "src": "/ai-classes/audio/class5-fractions/parts-7.m4a",
+      "text": "The numerator can change while the denominator stays. One sixth, two sixths, three sixths: we take more and more pieces.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.95
+        },
+        {
+          "start": 4.25,
+          "end": 9.38
+        }
+      ]
+    },
+    "parts-8": {
+      "src": "/ai-classes/audio/class5-fractions/parts-8.m4a",
+      "text": "When the top and the bottom are the same number, we take every piece. Six sixths is one whole.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.53
+        },
+        {
+          "start": 4.83,
+          "end": 7.15
+        }
+      ]
+    },
+    "parts-9": {
+      "src": "/ai-classes/audio/class5-fractions/parts-9.m4a",
+      "text": "A fraction can tell about a group too. In a class of 10 children, 3 wear glasses. So three tenths of the class wear glasses.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.9
+        },
+        {
+          "start": 3.2,
+          "end": 6.85
+        },
+        {
+          "start": 7.15,
+          "end": 10.2
+        }
+      ]
+    },
+    "parts-10": {
+      "src": "/ai-classes/audio/class5-fractions/parts-10.m4a",
+      "text": "Let us say it together. The top is the numerator, the parts we take. The bottom is the denominator, all the equal parts.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.98
+        },
+        {
+          "start": 2.27,
+          "end": 5.72
+        },
+        {
+          "start": 6.03,
+          "end": 9.88
+        }
+      ]
+    },
+    "line-1": {
+      "src": "/ai-classes/audio/class5-fractions/line-1.m4a",
+      "text": "Fractions have places on a number line, just like whole numbers. Here is the line from 0 to 1.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.65
+        },
+        {
+          "start": 4.95,
+          "end": 7.72
+        }
+      ]
+    },
+    "line-2": {
+      "src": "/ai-classes/audio/class5-fractions/line-2.m4a",
+      "text": "To show halves, cut the gap from 0 to 1 into 2 equal parts. The middle point is one half.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.95
+        },
+        {
+          "start": 5.25,
+          "end": 7.67
+        }
+      ]
+    },
+    "line-3": {
+      "src": "/ai-classes/audio/class5-fractions/line-3.m4a",
+      "text": "For fourths, cut the gap into 4 equal parts. Each jump is one fourth.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.6
+        },
+        {
+          "start": 3.9,
+          "end": 6.2
+        }
+      ]
+    },
+    "line-4": {
+      "src": "/ai-classes/audio/class5-fractions/line-4.m4a",
+      "text": "Count the jumps from 0. One jump is one fourth, two jumps are two fourths, and three jumps are three fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.23
+        },
+        {
+          "start": 2.52,
+          "end": 8.35
+        }
+      ]
+    },
+    "line-5": {
+      "src": "/ai-classes/audio/class5-fractions/line-5.m4a",
+      "text": "Four jumps of one fourth take us to 1. So four fourths is one whole.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.1
+        },
+        {
+          "start": 3.4,
+          "end": 5.85
+        }
+      ]
+    },
+    "line-6": {
+      "src": "/ai-classes/audio/class5-fractions/line-6.m4a",
+      "text": "Fractions can go past 1. Five jumps of one fourth land at five fourths, a little after 1.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.45
+        },
+        {
+          "start": 2.75,
+          "end": 7.75
+        }
+      ]
+    },
+    "line-7": {
+      "src": "/ai-classes/audio/class5-fractions/line-7.m4a",
+      "text": "Two fourths sits at the same place as one half. Same point, same amount.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.5
+        },
+        {
+          "start": 3.8,
+          "end": 6.1
+        }
+      ]
+    },
+    "line-8": {
+      "src": "/ai-classes/audio/class5-fractions/line-8.m4a",
+      "text": "The further right a fraction sits, the bigger it is. Three fourths is to the right of one fourth, so it is bigger.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.6
+        },
+        {
+          "start": 3.9,
+          "end": 8.05
+        }
+      ]
+    },
+    "line-9": {
+      "src": "/ai-classes/audio/class5-fractions/line-9.m4a",
+      "text": "Here is a line cut into thirds. The marks are one third, two thirds, and then 1.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.6
+        },
+        {
+          "start": 2.9,
+          "end": 6.55
+        }
+      ]
+    },
+    "line-10": {
+      "src": "/ai-classes/audio/class5-fractions/line-10.m4a",
+      "text": "Number lines help us compare and count fractions. Here the line is cut into eighths, and we mark five eighths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.65
+        },
+        {
+          "start": 3.95,
+          "end": 8.07
+        }
+      ]
+    },
+    "equiv-1": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-1.m4a",
+      "text": "Look at these two bars. One half is shaded on the first. Two fourths is shaded on the second.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2
+        },
+        {
+          "start": 2.3,
+          "end": 5.05
+        },
+        {
+          "start": 5.35,
+          "end": 8.2
+        }
+      ]
+    },
+    "equiv-2": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-2.m4a",
+      "text": "The shaded parts are exactly the same size. So one half and two fourths are equal. We call them equivalent fractions.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.5
+        },
+        {
+          "start": 3.8,
+          "end": 6.55
+        },
+        {
+          "start": 6.85,
+          "end": 9.43
+        }
+      ]
+    },
+    "equiv-3": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-3.m4a",
+      "text": "Cut each half into 2 pieces, and we get fourths. Cut each half into 3 pieces, and we get sixths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.75
+        },
+        {
+          "start": 4.05,
+          "end": 7.75
+        }
+      ]
+    },
+    "equiv-4": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-4.m4a",
+      "text": "This ladder shows one half, two fourths and three sixths. They are all the same amount.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.05
+        },
+        {
+          "start": 4.35,
+          "end": 6.42
+        }
+      ]
+    },
+    "equiv-5": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-5.m4a",
+      "text": "To make an equivalent fraction, multiply the top and the bottom by the same number. Multiply one third by 2 on top and bottom, and we get two sixths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.6
+        },
+        {
+          "start": 5.9,
+          "end": 10.9
+        }
+      ]
+    },
+    "equiv-6": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-6.m4a",
+      "text": "It works with 3 as well. Multiply the top and bottom of one third by 3, and we get three ninths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.2
+        },
+        {
+          "start": 2.5,
+          "end": 7.72
+        }
+      ]
+    },
+    "equiv-7": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-7.m4a",
+      "text": "Why does it work? We cut every piece into smaller equal pieces. The amount shaded does not change.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.8
+        },
+        {
+          "start": 2.1,
+          "end": 5.8
+        },
+        {
+          "start": 6.1,
+          "end": 8.68
+        }
+      ]
+    },
+    "equiv-8": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-8.m4a",
+      "text": "We can also divide the top and the bottom by the same number. Four eighths becomes one half when we divide both by 4.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.33
+        },
+        {
+          "start": 4.63,
+          "end": 8.68
+        }
+      ]
+    },
+    "equiv-9": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-9.m4a",
+      "text": "When no number divides both the top and the bottom, the fraction is in its simplest form. One half is the simplest form of four eighths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 6.13
+        },
+        {
+          "start": 6.42,
+          "end": 10
+        }
+      ]
+    },
+    "equiv-10": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-10.m4a",
+      "text": "Equivalent fractions help when we share. Three sixths of a pizza is the same as half a pizza.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.73
+        },
+        {
+          "start": 3.02,
+          "end": 7.2
+        }
+      ]
+    },
+    "equiv-11": {
+      "src": "/ai-classes/audio/class5-fractions/equiv-11.m4a",
+      "text": "Try this one. Is two thirds equal to four sixths? Multiply the top and bottom of two thirds by 2, and see.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.7
+        },
+        {
+          "start": 2,
+          "end": 4.97
+        },
+        {
+          "start": 5.28,
+          "end": 9.57
+        }
+      ]
+    },
+    "compare-1": {
+      "src": "/ai-classes/audio/class5-fractions/compare-1.m4a",
+      "text": "Which is more, three eighths or five eighths of a cake? Both are eighths, so the pieces are the same size.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.73
+        },
+        {
+          "start": 4.03,
+          "end": 7.8
+        }
+      ]
+    },
+    "compare-2": {
+      "src": "/ai-classes/audio/class5-fractions/compare-2.m4a",
+      "text": "Five pieces are more than three pieces of the same size. So five eighths is bigger than three eighths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.03
+        },
+        {
+          "start": 4.33,
+          "end": 7.35
+        }
+      ]
+    },
+    "compare-3": {
+      "src": "/ai-classes/audio/class5-fractions/compare-3.m4a",
+      "text": "Fractions with the same denominator are called like fractions. To compare them, just compare the tops.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.35
+        },
+        {
+          "start": 4.65,
+          "end": 7.63
+        }
+      ]
+    },
+    "compare-4": {
+      "src": "/ai-classes/audio/class5-fractions/compare-4.m4a",
+      "text": "Now look at one half and one third. These are unlike fractions, because the bottoms are different.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.58
+        },
+        {
+          "start": 2.88,
+          "end": 7.1
+        }
+      ]
+    },
+    "compare-5": {
+      "src": "/ai-classes/audio/class5-fractions/compare-5.m4a",
+      "text": "When the tops are the same, look at the bottoms. One half is bigger than one third. A whole cut into 2 has bigger pieces than a whole cut into 3.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.17
+        },
+        {
+          "start": 3.47,
+          "end": 6.2
+        },
+        {
+          "start": 6.5,
+          "end": 11.43
+        }
+      ]
+    },
+    "compare-6": {
+      "src": "/ai-classes/audio/class5-fractions/compare-6.m4a",
+      "text": "So with the same top, the smaller bottom wins. Four fifths is bigger than four sixths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.58
+        },
+        {
+          "start": 3.88,
+          "end": 6.9
+        }
+      ]
+    },
+    "compare-7": {
+      "src": "/ai-classes/audio/class5-fractions/compare-7.m4a",
+      "text": "What if the tops and the bottoms are both different, like two thirds and three fourths? We make the bottoms the same first.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.38
+        },
+        {
+          "start": 5.67,
+          "end": 8.32
+        }
+      ]
+    },
+    "compare-8": {
+      "src": "/ai-classes/audio/class5-fractions/compare-8.m4a",
+      "text": "Two thirds is the same as eight twelfths. Three fourths is the same as nine twelfths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.08
+        },
+        {
+          "start": 3.38,
+          "end": 6.6
+        }
+      ]
+    },
+    "compare-9": {
+      "src": "/ai-classes/audio/class5-fractions/compare-9.m4a",
+      "text": "Now the bottoms match. Nine twelfths is bigger than eight twelfths, so three fourths is bigger than two thirds.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.1
+        },
+        {
+          "start": 2.4,
+          "end": 8.25
+        }
+      ]
+    },
+    "compare-10": {
+      "src": "/ai-classes/audio/class5-fractions/compare-10.m4a",
+      "text": "One half is a handy helper. Three eighths is less than half, because half of 8 is 4.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.6
+        },
+        {
+          "start": 2.9,
+          "end": 7.05
+        }
+      ]
+    },
+    "compare-11": {
+      "src": "/ai-classes/audio/class5-fractions/compare-11.m4a",
+      "text": "Five eighths is more than half, because 5 is more than 4. So five eighths is bigger than three eighths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.3
+        },
+        {
+          "start": 4.6,
+          "end": 7.63
+        }
+      ]
+    },
+    "addsub-1": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-1.m4a",
+      "text": "Riya ate two eighths of a pizza. Her brother ate three eighths. How much did they eat together?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.7
+        },
+        {
+          "start": 3,
+          "end": 5.25
+        },
+        {
+          "start": 5.55,
+          "end": 7.9
+        }
+      ]
+    },
+    "addsub-2": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-2.m4a",
+      "text": "The pieces are all eighths, so they are the same size. We just count them: 2 pieces and 3 pieces make 5 pieces.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.8
+        },
+        {
+          "start": 4.1,
+          "end": 8.9
+        }
+      ]
+    },
+    "addsub-3": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-3.m4a",
+      "text": "Together they ate five eighths. Add the tops, and keep the bottom the same.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.38
+        },
+        {
+          "start": 2.67,
+          "end": 5.9
+        }
+      ]
+    },
+    "addsub-4": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-4.m4a",
+      "text": "Never add the bottoms! Eighths plus eighths are still eighths, just like apples plus apples are still apples.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.15
+        },
+        {
+          "start": 2.45,
+          "end": 8.32
+        }
+      ]
+    },
+    "addsub-5": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-5.m4a",
+      "text": "Let us try one more. One sixth plus four sixths is five sixths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.95
+        },
+        {
+          "start": 2.25,
+          "end": 5.8
+        }
+      ]
+    },
+    "addsub-6": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-6.m4a",
+      "text": "Sometimes the answer makes a whole. Three fourths plus one fourth is four fourths, which is 1.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.63
+        },
+        {
+          "start": 2.92,
+          "end": 7.3
+        }
+      ]
+    },
+    "addsub-7": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-7.m4a",
+      "text": "Subtracting works the same way. You have seven eighths of a chocolate bar, and you give away three eighths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.55
+        },
+        {
+          "start": 2.85,
+          "end": 7.67
+        }
+      ]
+    },
+    "addsub-8": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-8.m4a",
+      "text": "Take away 3 pieces from 7 pieces, and 4 pieces are left. So seven eighths minus three eighths is four eighths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.97
+        },
+        {
+          "start": 5.27,
+          "end": 9.02
+        }
+      ]
+    },
+    "addsub-9": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-9.m4a",
+      "text": "Four eighths can be made simpler. Four eighths is the same as one half.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.5
+        },
+        {
+          "start": 2.8,
+          "end": 5.78
+        }
+      ]
+    },
+    "addsub-10": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-10.m4a",
+      "text": "Subtract the tops, and keep the bottom. If the tops are the same, the answer is zero.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3
+        },
+        {
+          "start": 3.3,
+          "end": 6.85
+        }
+      ]
+    },
+    "addsub-11": {
+      "src": "/ai-classes/audio/class5-fractions/addsub-11.m4a",
+      "text": "Remember, like fractions are easy to add and subtract. Work with the tops, keep the bottom, and simplify at the end.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.03
+        },
+        {
+          "start": 4.33,
+          "end": 8.53
+        }
+      ]
+    },
+    "mixed-1": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-1.m4a",
+      "text": "Mother made 2 rotis and cut each one into halves. You ate 3 halves. That is more than one whole roti!",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.98
+        },
+        {
+          "start": 4.28,
+          "end": 6.23
+        },
+        {
+          "start": 6.53,
+          "end": 9
+        }
+      ]
+    },
+    "mixed-2": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-2.m4a",
+      "text": "Three halves is called an improper fraction. The top is bigger than the bottom, so it is more than 1.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.3
+        },
+        {
+          "start": 3.6,
+          "end": 7.55
+        }
+      ]
+    },
+    "mixed-3": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-3.m4a",
+      "text": "Two halves make one whole roti, and one half is left. So three halves is one and a half.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4
+        },
+        {
+          "start": 4.3,
+          "end": 6.97
+        }
+      ]
+    },
+    "mixed-4": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-4.m4a",
+      "text": "One and a half is a mixed number. It is a whole number and a fraction together.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.55
+        },
+        {
+          "start": 2.85,
+          "end": 6.22
+        }
+      ]
+    },
+    "mixed-5": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-5.m4a",
+      "text": "To turn an improper fraction into a mixed number, see how many wholes fit. In seven fourths, four fourths make one whole, and three fourths are left.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.9
+        },
+        {
+          "start": 5.2,
+          "end": 10.32
+        }
+      ]
+    },
+    "mixed-6": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-6.m4a",
+      "text": "Another way is to divide the top by the bottom. Four goes into seven once, with 3 left over. So it is one whole and three fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.55
+        },
+        {
+          "start": 3.85,
+          "end": 7.55
+        },
+        {
+          "start": 7.85,
+          "end": 10.7
+        }
+      ]
+    },
+    "mixed-7": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-7.m4a",
+      "text": "Now the other way. Two and one fourth: how many fourths is that?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.98
+        },
+        {
+          "start": 2.27,
+          "end": 5.72
+        }
+      ]
+    },
+    "mixed-8": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-8.m4a",
+      "text": "Each whole has 4 fourths, so 2 wholes have 8 fourths. Add the 1 more fourth, and that is 9 fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.2
+        },
+        {
+          "start": 4.5,
+          "end": 7.9
+        }
+      ]
+    },
+    "mixed-9": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-9.m4a",
+      "text": "Here is a quick rule: multiply the whole by the bottom, then add the top. Two times 4 plus 1 is 9, so the answer is nine fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.17
+        },
+        {
+          "start": 5.47,
+          "end": 10.22
+        }
+      ]
+    },
+    "mixed-10": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-10.m4a",
+      "text": "Improper fractions also sit on the number line, after 1. Five thirds is between 1 and 2.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.58
+        },
+        {
+          "start": 4.88,
+          "end": 7.75
+        }
+      ]
+    },
+    "mixed-11": {
+      "src": "/ai-classes/audio/class5-fractions/mixed-11.m4a",
+      "text": "Great work! Now you know what fractions are, how to compare them, add them, and write them as mixed numbers.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.7
+        },
+        {
+          "start": 2,
+          "end": 8.38
+        }
+      ]
+    },
+    "line.tryFirst": {
+      "src": "/ai-classes/audio/class5-fractions/line.tryFirst.m4a",
+      "text": "Your turn. Have a go first, then check your answer.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.68
+        },
+        {
+          "start": 1.98,
+          "end": 4.95
+        }
+      ]
+    },
+    "line.notQuite": {
+      "src": "/ai-classes/audio/class5-fractions/line.notQuite.m4a",
+      "text": "Not quite. Have another go.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.65
+        },
+        {
+          "start": 1.95,
+          "end": 3.8
+        }
+      ]
+    },
+    "line.similar": {
+      "src": "/ai-classes/audio/class5-fractions/line.similar.m4a",
+      "text": "Here is a similar one for you to try.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.02
+        }
+      ]
+    },
+    "line.practice": {
+      "src": "/ai-classes/audio/class5-fractions/line.practice.m4a",
+      "text": "Let us practise. Here is a question for you.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.88
+        },
+        {
+          "start": 2.17,
+          "end": 4.47
+        }
+      ]
+    },
+    "q.pw-1": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-1.m4a",
+      "text": "A roti is cut into 4 equal pieces. What fraction of the roti is one piece?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.4
+        },
+        {
+          "start": 3.7,
+          "end": 6.67
+        }
+      ]
+    },
+    "q.pw-1.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-1.h1.m4a",
+      "text": "How many equal pieces is the whole roti cut into?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.03
+        }
+      ]
+    },
+    "q.pw-1.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-1.h2.m4a",
+      "text": "Look: the roti in equal slices, with one slice coloured.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.45
+        }
+      ]
+    },
+    "q.pw-1.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-1.h3.m4a",
+      "text": "The bottom number is how many equal pieces there are in all.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.2
+        }
+      ]
+    },
+    "q.pw-1.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-1.sol.m4a",
+      "text": "One piece out of 4 equal pieces is one fourth.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4
+        }
+      ]
+    },
+    "q.pw-1.m.whole-number": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-1.m.whole-number.m4a",
+      "text": "A fraction shows a part. Write the pieces you have over all the equal pieces.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.23
+        },
+        {
+          "start": 2.52,
+          "end": 6.15
+        }
+      ]
+    },
+    "q.pw-1.m.flipped": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-1.m.flipped.m4a",
+      "text": "The bottom number is all the equal pieces; the top is the pieces you have.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.45
+        }
+      ]
+    },
+    "q.pw-2": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-2.m4a",
+      "text": "A chocolate bar has 5 equal pieces. You eat 2 of them. What fraction did you eat?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.27
+        },
+        {
+          "start": 3.57,
+          "end": 5.42
+        },
+        {
+          "start": 5.72,
+          "end": 7.88
+        }
+      ]
+    },
+    "q.pw-2.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-2.h1.m4a",
+      "text": "How many pieces are there in all, and how many did you eat?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.83
+        }
+      ]
+    },
+    "q.pw-2.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-2.h2.m4a",
+      "text": "Here is the bar, with the eaten pieces coloured.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.38
+        }
+      ]
+    },
+    "q.pw-2.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-2.h3.m4a",
+      "text": "The pieces eaten go on top, all the pieces go at the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.47
+        }
+      ]
+    },
+    "q.pw-2.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-2.sol.m4a",
+      "text": "You ate 2 of the 5 equal pieces, so you ate two fifths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.55
+        }
+      ]
+    },
+    "q.pw-2.m.flipped": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-2.m.flipped.m4a",
+      "text": "Put the pieces you ate on top and all the pieces at the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.35
+        }
+      ]
+    },
+    "q.pw-2.m.left-over": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-2.m.left-over.m4a",
+      "text": "That is what is left. The question asks what you ate.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.02
+        },
+        {
+          "start": 2.32,
+          "end": 4.72
+        }
+      ]
+    },
+    "q.pw-3": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-3.m4a",
+      "text": "A pizza has 8 equal slices. 3 slices are eaten. What fraction of the pizza is left?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.83
+        },
+        {
+          "start": 3.13,
+          "end": 5.38
+        },
+        {
+          "start": 5.67,
+          "end": 8.3
+        }
+      ]
+    },
+    "q.pw-3.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-3.h1.m4a",
+      "text": "First find how many slices are left.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.9
+        }
+      ]
+    },
+    "q.pw-3.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-3.h2.m4a",
+      "text": "Here is the pizza, with the slices still there coloured.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.8
+        }
+      ]
+    },
+    "q.pw-3.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-3.h3.m4a",
+      "text": "Take the 3 eaten slices away from all 8 slices.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.05
+        }
+      ]
+    },
+    "q.pw-3.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-3.sol.m4a",
+      "text": "8 slices take away 3 leaves 5 slices, so five eighths is left.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.45
+        }
+      ]
+    },
+    "q.pw-3.m.eaten-not-left": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-3.m.eaten-not-left.m4a",
+      "text": "That is the part eaten. How much is left?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.02
+        },
+        {
+          "start": 2.32,
+          "end": 4.22
+        }
+      ]
+    },
+    "q.pw-3.m.count-only": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-3.m.count-only.m4a",
+      "text": "Write it as a fraction: the slices left over all the slices.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.55
+        }
+      ]
+    },
+    "q.pw-4": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-4.m4a",
+      "text": "12 sweets are shared equally into 3 groups. How many sweets are in one third of them?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.55
+        },
+        {
+          "start": 3.85,
+          "end": 6.7
+        }
+      ]
+    },
+    "q.pw-4.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-4.h1.m4a",
+      "text": "One third means one of the 3 equal groups.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.55
+        }
+      ]
+    },
+    "q.pw-4.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-4.h2.m4a",
+      "text": "Here are the 3 equal groups, with one coloured.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.52
+        }
+      ]
+    },
+    "q.pw-4.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-4.h3.m4a",
+      "text": "Share 12 sweets into 3 equal groups: how many in each group?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.72
+        }
+      ]
+    },
+    "q.pw-4.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-4.sol.m4a",
+      "text": "12 shared into 3 equal groups gives 4 in each group, so one third of 12 is 4.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 6.47
+        }
+      ]
+    },
+    "q.pw-4.m.groups-not-sweets": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-4.m.groups-not-sweets.m4a",
+      "text": "3 is the number of groups. How many sweets are in one group?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.4
+        },
+        {
+          "start": 2.7,
+          "end": 5.22
+        }
+      ]
+    },
+    "q.pw-4.m.fraction-not-count": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-4.m.fraction-not-count.m4a",
+      "text": "The question asks how many sweets, so the answer is a number of sweets.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.75
+        }
+      ]
+    },
+    "q.pw-5": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-5.m4a",
+      "text": "A ribbon is cut into 6 equal parts. Riya takes 2 parts and Sam takes 1 part. What fraction of the ribbon did they take in all?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.05
+        },
+        {
+          "start": 3.35,
+          "end": 7.02
+        },
+        {
+          "start": 7.32,
+          "end": 10.67
+        }
+      ]
+    },
+    "q.pw-5.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-5.h1.m4a",
+      "text": "Count all the parts they took together.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.75
+        }
+      ]
+    },
+    "q.pw-5.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-5.h2.m4a",
+      "text": "Here is the ribbon, with the parts taken coloured.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.45
+        }
+      ]
+    },
+    "q.pw-5.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-5.h3.m4a",
+      "text": "Riya's parts and Sam's parts together, over all 6 parts.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.45
+        }
+      ]
+    },
+    "q.pw-5.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-5.sol.m4a",
+      "text": "2 parts and 1 part make 3 parts out of 6, so three sixths, which is the same as one half.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 7.13
+        }
+      ]
+    },
+    "q.pw-5.m.only-riya": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-5.m.only-riya.m4a",
+      "text": "That is only Riya's share. Add Sam's part too.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.13
+        },
+        {
+          "start": 2.42,
+          "end": 4.53
+        }
+      ]
+    },
+    "q.pw-5.m.flipped": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-5.m.flipped.m4a",
+      "text": "The parts taken go on top, all the parts at the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.05
+        }
+      ]
+    },
+    "q.pw-6": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-6.m4a",
+      "text": "There are 10 children in a group. 4 of them are girls. What fraction of the group are boys?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.4
+        },
+        {
+          "start": 2.7,
+          "end": 4.72
+        },
+        {
+          "start": 5.02,
+          "end": 7.63
+        }
+      ]
+    },
+    "q.pw-6.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-6.h1.m4a",
+      "text": "First find how many children are boys.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.88
+        }
+      ]
+    },
+    "q.pw-6.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-6.h2.m4a",
+      "text": "Here are the 10 children, with the boys coloured.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.3
+        }
+      ]
+    },
+    "q.pw-6.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-6.h3.m4a",
+      "text": "10 children take away the 4 girls gives the boys.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.85
+        }
+      ]
+    },
+    "q.pw-6.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-6.sol.m4a",
+      "text": "10 take away 4 is 6 boys, so six tenths of the group are boys.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.17
+        }
+      ]
+    },
+    "q.pw-6.m.girls-not-boys": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-6.m.girls-not-boys.m4a",
+      "text": "That is the girls. The question asks about the boys.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.95
+        },
+        {
+          "start": 2.25,
+          "end": 4.85
+        }
+      ]
+    },
+    "q.pw-6.m.count-only": {
+      "src": "/ai-classes/audio/class5-fractions/q.pw-6.m.count-only.m4a",
+      "text": "Write it as a fraction of the whole group: boys over all the children.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.75
+        }
+      ]
+    },
+    "q.nd-1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-1.m4a",
+      "text": "In the fraction 3/7, what is the numerator?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.98
+        }
+      ]
+    },
+    "q.nd-1.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-1.h1.m4a",
+      "text": "Is the numerator the top number or the bottom number?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.7
+        }
+      ]
+    },
+    "q.nd-1.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-1.h2.m4a",
+      "text": "Here is three sevenths, with the parts taken coloured.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.73
+        }
+      ]
+    },
+    "q.nd-1.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-1.h3.m4a",
+      "text": "The numerator tells how many parts we take.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.23
+        }
+      ]
+    },
+    "q.nd-1.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-1.sol.m4a",
+      "text": "The numerator is the top number, so it is 3.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.55
+        }
+      ]
+    },
+    "q.nd-1.m.bottom-number": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-1.m.bottom-number.m4a",
+      "text": "That is the denominator, the bottom number. The numerator is on top.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.33
+        },
+        {
+          "start": 3.63,
+          "end": 5.83
+        }
+      ]
+    },
+    "q.nd-2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-2.m4a",
+      "text": "In the fraction 5/9, what is the denominator?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.17
+        }
+      ]
+    },
+    "q.nd-2.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-2.h1.m4a",
+      "text": "Is the denominator the top number or the bottom number?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.92
+        }
+      ]
+    },
+    "q.nd-2.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-2.h2.m4a",
+      "text": "Here is five ninths: count all the parts.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.2
+        }
+      ]
+    },
+    "q.nd-2.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-2.h3.m4a",
+      "text": "Denominator and down both start with d.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.3
+        }
+      ]
+    },
+    "q.nd-2.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-2.sol.m4a",
+      "text": "The denominator is the bottom number, so it is 9.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.9
+        }
+      ]
+    },
+    "q.nd-2.m.top-number": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-2.m.top-number.m4a",
+      "text": "That is the numerator, on top. The denominator is down at the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.58
+        },
+        {
+          "start": 2.88,
+          "end": 5.88
+        }
+      ]
+    },
+    "q.nd-3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-3.m4a",
+      "text": "Write the fraction that has numerator 2 and denominator 9.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.6
+        }
+      ]
+    },
+    "q.nd-3.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-3.h1.m4a",
+      "text": "Which number goes on top, and which goes at the bottom?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.75
+        }
+      ]
+    },
+    "q.nd-3.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-3.h2.m4a",
+      "text": "Here are 9 equal parts, with 2 coloured.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.35
+        }
+      ]
+    },
+    "q.nd-3.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-3.h3.m4a",
+      "text": "The numerator goes on top.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.35
+        }
+      ]
+    },
+    "q.nd-3.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-3.sol.m4a",
+      "text": "Numerator 2 on top and denominator 9 at the bottom make two ninths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.47
+        }
+      ]
+    },
+    "q.nd-3.m.flipped": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-3.m.flipped.m4a",
+      "text": "The numerator goes on top and the denominator at the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.38
+        }
+      ]
+    },
+    "q.nd-4": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-4.m4a",
+      "text": "A cake is cut into 9 equal parts and 4 parts are eaten. What is the numerator of the fraction eaten?",
       "sentences": [
         {
           "start": 0,
@@ -145,17 +1945,717 @@
         },
         {
           "start": 5,
-          "end": 7.15
+          "end": 8.13
         }
       ]
     },
-    "what-2.hint": {
-      "src": "/ai-classes/audio/class5-fractions/what-2.hint.m4a",
-      "text": "Count the pieces you ate, then count all the equal pieces.",
+    "q.nd-4.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-4.h1.m4a",
+      "text": "The numerator is the parts taken. How many parts were eaten?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.77
+        },
+        {
+          "start": 3.07,
+          "end": 5.2
+        }
+      ]
+    },
+    "q.nd-4.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-4.h2.m4a",
+      "text": "Here is the cake, with the eaten parts coloured.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.33
+        }
+      ]
+    },
+    "q.nd-4.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-4.h3.m4a",
+      "text": "The fraction eaten is the parts eaten over all the parts.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.1
+        }
+      ]
+    },
+    "q.nd-4.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-4.sol.m4a",
+      "text": "4 parts out of 9 were eaten, so the fraction is four ninths and its numerator is 4.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 6.28
+        }
+      ]
+    },
+    "q.nd-4.m.denominator": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-4.m.denominator.m4a",
+      "text": "9 is all the parts, the denominator. The numerator is the parts eaten.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.2
+        },
+        {
+          "start": 3.5,
+          "end": 6.2
+        }
+      ]
+    },
+    "q.nd-5": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-5.m4a",
+      "text": "A roti is cut into 6 equal parts and all 6 parts are eaten. What fraction of the roti is eaten?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.92
+        },
+        {
+          "start": 5.22,
+          "end": 7.88
+        }
+      ]
+    },
+    "q.nd-5.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-5.h1.m4a",
+      "text": "How many parts were eaten, out of how many?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3
+        }
+      ]
+    },
+    "q.nd-5.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-5.h2.m4a",
+      "text": "Here is the roti with every part coloured.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.05
+        }
+      ]
+    },
+    "q.nd-5.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-5.h3.m4a",
+      "text": "When every part is taken, the top and the bottom are the same number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.78
+        }
+      ]
+    },
+    "q.nd-5.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-5.sol.m4a",
+      "text": "6 parts out of 6 is six sixths, which is one whole roti.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.75
+        }
+      ]
+    },
+    "q.nd-5.m.one-part": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-5.m.one-part.m4a",
+      "text": "That is only one part. All 6 parts were eaten.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.15
+        },
+        {
+          "start": 2.45,
+          "end": 4.7
+        }
+      ]
+    },
+    "q.nd-5.m.none": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-5.m.none.m4a",
+      "text": "0 parts would mean nothing was eaten.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.02
+        }
+      ]
+    },
+    "q.nd-6": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-6.m4a",
+      "text": "Which is smaller: 1/3 or 1/8? Type the smaller fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.65
+        },
+        {
+          "start": 3.95,
+          "end": 6.2
+        }
+      ]
+    },
+    "q.nd-6.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-6.h1.m4a",
+      "text": "Both have 1 on top. Look at the bottom numbers.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.1
+        },
+        {
+          "start": 2.4,
+          "end": 4.55
+        }
+      ]
+    },
+    "q.nd-6.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-6.h2.m4a",
+      "text": "Here are one third and one eighth of the same bar.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.67
+        }
+      ]
+    },
+    "q.nd-6.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-6.h3.m4a",
+      "text": "A bigger bottom number means the whole is cut into more, smaller pieces.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.1
+        }
+      ]
+    },
+    "q.nd-6.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-6.sol.m4a",
+      "text": "Eighths are smaller pieces than thirds, so one eighth is smaller.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.53
+        }
+      ]
+    },
+    "q.nd-6.m.bigger-bottom-bigger": {
+      "src": "/ai-classes/audio/class5-fractions/q.nd-6.m.bigger-bottom-bigger.m4a",
+      "text": "A bigger bottom number means more pieces, so each piece is smaller.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.7
+        }
+      ]
+    },
+    "q.nl-1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-1.m4a",
+      "text": "A line from 0 to 1 is cut into 4 equal jumps. Where do you land after 1 jump from 0?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.53
+        },
+        {
+          "start": 4.83,
+          "end": 8.07
+        }
+      ]
+    },
+    "q.nl-1.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-1.h1.m4a",
+      "text": "How many equal jumps make the whole line from 0 to 1?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.3
+        }
+      ]
+    },
+    "q.nl-1.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-1.h2.m4a",
+      "text": "Here is the line, cut into 4 equal jumps.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.65
+        }
+      ]
+    },
+    "q.nl-1.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-1.h3.m4a",
+      "text": "Each jump is one part out of 4.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.75
+        }
+      ]
+    },
+    "q.nl-1.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-1.sol.m4a",
+      "text": "Each jump is one fourth, so after 1 jump you land at one fourth.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.75
+        }
+      ]
+    },
+    "q.nl-1.m.whole-number": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-1.m.whole-number.m4a",
+      "text": "1 is the end of the line. One jump is just one part of it.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.45
+        },
+        {
+          "start": 2.75,
+          "end": 5.55
+        }
+      ]
+    },
+    "q.nl-1.m.jumps-count": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-1.m.jumps-count.m4a",
+      "text": "4 is how many jumps make the line. Where does one jump land?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.9
+        },
+        {
+          "start": 3.2,
+          "end": 5.35
+        }
+      ]
+    },
+    "q.nl-2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-2.m4a",
+      "text": "A line from 0 to 1 is cut into 2 equal parts. What fraction is at the middle point?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.33
+        },
+        {
+          "start": 4.63,
+          "end": 7.28
+        }
+      ]
+    },
+    "q.nl-2.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-2.h1.m4a",
+      "text": "How many equal parts is the line cut into?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.27
+        }
+      ]
+    },
+    "q.nl-2.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-2.h2.m4a",
+      "text": "Here is the line cut into 2 equal parts.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.35
+        }
+      ]
+    },
+    "q.nl-2.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-2.h3.m4a",
+      "text": "The middle point is one part out of 2.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.08
+        }
+      ]
+    },
+    "q.nl-2.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-2.sol.m4a",
+      "text": "The middle point is one of 2 equal parts, so it is one half.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.45
+        }
+      ]
+    },
+    "q.nl-2.m.parts-count": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-2.m.parts-count.m4a",
+      "text": "2 is how many parts there are. Write the middle point as a fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.63
+        },
+        {
+          "start": 2.92,
+          "end": 5.55
+        }
+      ]
+    },
+    "q.nl-3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-3.m4a",
+      "text": "A line from 0 to 1 is cut into 5 equal parts. Where do you land after 3 jumps from 0?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.53
+        },
+        {
+          "start": 4.83,
+          "end": 8.25
+        }
+      ]
+    },
+    "q.nl-3.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-3.h1.m4a",
+      "text": "Each jump is what fraction of the line?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.8
+        }
+      ]
+    },
+    "q.nl-3.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-3.h2.m4a",
+      "text": "Here is the line cut into fifths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.63
+        }
+      ]
+    },
+    "q.nl-3.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-3.h3.m4a",
+      "text": "Count 3 jumps of one fifth.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.5
+        }
+      ]
+    },
+    "q.nl-3.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-3.sol.m4a",
+      "text": "3 jumps of one fifth land at three fifths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.55
+        }
+      ]
+    },
+    "q.nl-3.m.count-only": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-3.m.count-only.m4a",
+      "text": "Write where you land as a fraction of the line.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.25
+        }
+      ]
+    },
+    "q.nl-3.m.flipped": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-3.m.flipped.m4a",
+      "text": "The jumps go on top and the parts in the whole line at the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.42
+        }
+      ]
+    },
+    "q.nl-4": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-4.m4a",
+      "text": "A line from 0 to 1 is cut into eighths. How many jumps of one eighth does it take to reach 1?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.48
+        },
+        {
+          "start": 3.77,
+          "end": 7.45
+        }
+      ]
+    },
+    "q.nl-4.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-4.h1.m4a",
+      "text": "How many eighths make one whole?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.35
+        }
+      ]
+    },
+    "q.nl-4.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-4.h2.m4a",
+      "text": "Here is the line cut into eighths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.6
+        }
+      ]
+    },
+    "q.nl-4.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-4.h3.m4a",
+      "text": "Count the jumps from 0 all the way to 1.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.38
+        }
+      ]
+    },
+    "q.nl-4.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-4.sol.m4a",
+      "text": "It takes 8 jumps of one eighth to reach 1, because eight eighths make one whole.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.35
+        }
+      ]
+    },
+    "q.nl-4.m.one-jump": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-4.m.one-jump.m4a",
+      "text": "One jump only reaches one eighth. Keep counting to 1.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.83
+        },
+        {
+          "start": 3.13,
+          "end": 5.15
+        }
+      ]
+    },
+    "q.nl-4.m.fraction-not-count": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-4.m.fraction-not-count.m4a",
+      "text": "That is one jump. How many jumps reach 1?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.88
+        },
+        {
+          "start": 2.17,
+          "end": 4.35
+        }
+      ]
+    },
+    "q.nl-5": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-5.m4a",
+      "text": "Start at 0 and make jumps of one fourth. Where do you land after 5 jumps?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.33
+        },
+        {
+          "start": 3.63,
+          "end": 6.22
+        }
+      ]
+    },
+    "q.nl-5.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-5.h1.m4a",
+      "text": "How many jumps of one fourth reach 1?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.95
+        }
+      ]
+    },
+    "q.nl-5.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-5.h2.m4a",
+      "text": "Here is the line from 0 to 2 in fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.48
+        }
+      ]
+    },
+    "q.nl-5.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-5.h3.m4a",
+      "text": "Four jumps reach 1. One more jump goes past it.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.1
+        },
+        {
+          "start": 2.4,
+          "end": 4.88
+        }
+      ]
+    },
+    "q.nl-5.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-5.sol.m4a",
+      "text": "5 jumps of one fourth land at five fourths, which is one and one fourth.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.38
+        }
+      ]
+    },
+    "q.nl-5.m.flipped": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-5.m.flipped.m4a",
+      "text": "The jumps go on top: 5 jumps of fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.48
+        }
+      ]
+    },
+    "q.nl-5.m.count-only": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-5.m.count-only.m4a",
+      "text": "Write where you land as a fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.48
+        }
+      ]
+    },
+    "q.nl-6": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-6.m4a",
+      "text": "A line from 0 to 2 has each whole cut into thirds. Where do you land after 4 jumps of one third?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.33
+        },
+        {
+          "start": 4.63,
+          "end": 8.05
+        }
+      ]
+    },
+    "q.nl-6.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-6.h1.m4a",
+      "text": "Each jump is one third of one whole, not of the whole line.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.08
+        }
+      ]
+    },
+    "q.nl-6.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-6.h2.m4a",
+      "text": "Here is the line from 0 to 2, cut into thirds.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.95
+        }
+      ]
+    },
+    "q.nl-6.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-6.h3.m4a",
+      "text": "Three jumps reach 1, and one more jump goes past it.",
       "sentences": [
         {
           "start": 0,
           "end": 4.15
+        }
+      ]
+    },
+    "q.nl-6.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-6.sol.m4a",
+      "text": "4 jumps of one third land at four thirds, which is one and one third.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.4
+        }
+      ]
+    },
+    "q.nl-6.m.whole-line": {
+      "src": "/ai-classes/audio/class5-fractions/q.nl-6.m.whole-line.m4a",
+      "text": "Each jump is a third of one whole, not a sixth of the whole line.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.5
+        }
+      ]
+    },
+    "q.eq-1": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-1.m4a",
+      "text": "What number goes in the box? 1/2 = the box/4",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.3
+        }
+      ]
+    },
+    "q.eq-1.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-1.h1.m4a",
+      "text": "Which number times the bottom gives 4? Use the same number on the top.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.83
+        },
+        {
+          "start": 3.13,
+          "end": 5.65
+        }
+      ]
+    },
+    "q.eq-1.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-1.h2.m4a",
+      "text": "Here is one half next to fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.58
+        }
+      ]
+    },
+    "q.eq-1.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-1.h3.m4a",
+      "text": "Multiply the top by the same number as the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.88
+        }
+      ]
+    },
+    "q.eq-1.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-1.sol.m4a",
+      "text": "2 times 2 is 4 at the bottom, so the top is 1 times 2, which is 2. One half is two fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.58
+        },
+        {
+          "start": 5.88,
+          "end": 8.13
         }
       ]
     }

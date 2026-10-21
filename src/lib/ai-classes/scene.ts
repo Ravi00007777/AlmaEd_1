@@ -51,15 +51,16 @@ export const Beat = z
     scene: z.array(SceneCommand).max(8),
     // Scene command `scene` fires when sentence `at` starts (0-based). Commands without a cue fire at once.
     cues: z.array(z.object({ at: z.number().int().min(0), scene: z.number().int().min(0) })),
-    // A question for the child; `options` are the buttons to tap (the answer is one of them).
-    check: z.object({ prompt: z.string().max(140), answer: z.string().max(20), hint: z.string().max(160), options: z.array(z.string().max(20)).min(2).max(4) }).optional(),
+    // The concept this beat teaches (concepts.json), and a practice question from the bank (questions.json)
+    // asked after it, coached with the hint ladder.
+    conceptId: z.string(),
+    practice: z.string().optional(),
     reviewStatus: z.enum(['draft', 'approved']),
   })
   .superRefine((b, ctx) => {
     const count = sentences(b.speech).length;
     if (count > 3) ctx.addIssue({ code: 'custom', message: `${b.id}: more than 3 sentences` });
     for (const c of b.cues) if (c.at >= count || c.scene >= b.scene.length) ctx.addIssue({ code: 'custom', message: `${b.id}: cue out of range` });
-    if (b.check && !b.check.options.includes(b.check.answer)) ctx.addIssue({ code: 'custom', message: `${b.id}: answer not an option` });
   });
 export type Beat = z.infer<typeof Beat>;
 

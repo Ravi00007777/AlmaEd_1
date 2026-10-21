@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initial, MAX_TRIES, step, type Event, type State } from '../src/lib/ai-classes/engine';
+import { initial, step, type Event, type State } from '../src/lib/ai-classes/engine';
 
-const BEATS = [{}, { check: {} }, {}];
+const BEATS = [{}, { practice: 'q1' }, {}];
 const run = (events: Event[], from: State = initial()) => events.reduce((s, e) => step(s, e, BEATS), from);
 
 test('the lesson plays beat by beat, stops at a check, and finishes', () => {
@@ -12,17 +12,10 @@ test('the lesson plays beat by beat, stops at a check, and finishes', () => {
   assert.deepEqual([s.mode, s.beat], ['TEACHING', 1]);
   s = run([{ type: 'BEAT_END' }], s);
   assert.equal(s.mode, 'CHECKING');
-  s = run([{ type: 'CHECKED', correct: true }], s);
+  s = run([{ type: 'CHECK_DONE' }], s);
   assert.deepEqual([s.mode, s.beat], ['TEACHING', 2]);
   s = run([{ type: 'BEAT_END' }], s);
   assert.equal(s.mode, 'FINISHED');
-});
-
-test('a wrong answer gets another try, then the lesson moves on', () => {
-  let s = run([{ type: 'START', beat: 1 }, { type: 'BEAT_END' }, { type: 'CHECKED', correct: false }]);
-  assert.deepEqual([s.mode, s.tries], ['CHECKING', 1]);
-  for (let i = 1; i < MAX_TRIES; i++) s = run([{ type: 'CHECKED', correct: false }], s);
-  assert.deepEqual([s.mode, s.beat, s.tries], ['TEACHING', 2, 0]);
 });
 
 test('raising a hand mid-beat saves the place, answers, and replays that beat from its start', () => {
@@ -41,9 +34,12 @@ test('raising a hand mid-beat saves the place, answers, and replays that beat fr
 });
 
 test('a hand raised during a check goes back to the same check', () => {
-  let s = run([{ type: 'START', beat: 1 }, { type: 'BEAT_END' }, { type: 'CHECKED', correct: false }, { type: 'RAISE_HAND' }]);
+  let s = run([{ type: 'START', beat: 1 }, { type: 'BEAT_END' }, { type: 'RAISE_HAND' }]);
   s = run([{ type: 'CANCEL' }, { type: 'RESUMED' }], s);
-  assert.deepEqual([s.mode, s.beat, s.tries], ['CHECKING', 1, 1]);
+  assert.deepEqual([s.mode, s.beat], ['CHECKING', 1]);
+  // A practice question is only left once it is done.
+  assert.equal(run([{ type: 'BEAT_END' }], s).mode, 'CHECKING');
+  assert.deepEqual([run([{ type: 'CHECK_DONE' }], s).mode, run([{ type: 'CHECK_DONE' }], s).beat], ['TEACHING', 2]);
 });
 
 test('an empty question, or a hand raised when nothing is playing, changes nothing', () => {

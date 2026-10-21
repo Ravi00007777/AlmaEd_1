@@ -25,8 +25,8 @@ export function asSymbols(text: string): string {
   return t.replace(/\s+/g, ' ').trim();
 }
 
-/** False when the text states a wrong sum or comparison. */
-export const verifyText = (text: string) => checkMaths(asSymbols(text));
+/** False when the text states a wrong sum or comparison. A question ("How many eighths make one whole?") claims nothing. */
+export const verifyText = (text: string) => (text.match(/[^.!?]+[.!?]*/g) ?? []).filter((s) => !s.trim().endsWith('?')).every((s) => checkMaths(asSymbols(s)));
 
 /** False when a scene command writes wrong maths on the board. */
 export const verifyScene = (c: SceneCommand) => (c.cmd === 'write_step' ? checkMaths(c.text) && verifyText(c.text) : true);

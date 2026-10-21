@@ -21,12 +21,11 @@ test('only the fixed scene commands, in range, are kept', () => {
   assert.deepEqual(validScene('nope'), []);
 });
 
-test('beats keep to 3 sentences, cues point at real sentences and commands, checks have their answer', () => {
-  const ok = { id: 'a-1', topic: 'a', speech: 'One. Two. Three.', scene: [{ cmd: 'clear' }], cues: [{ at: 2, scene: 0 }], reviewStatus: 'draft' };
+test('beats keep to 3 sentences, and cues point at real sentences and commands', () => {
+  const ok = { id: 'a-1', topic: 'a', conceptId: 'c', speech: 'One. Two. Three.', scene: [{ cmd: 'clear' }], cues: [{ at: 2, scene: 0 }], reviewStatus: 'draft' };
   assert.ok(Beat.safeParse(ok).success);
   assert.ok(!Beat.safeParse({ ...ok, speech: 'One. Two. Three. Four.' }).success);
   assert.ok(!Beat.safeParse({ ...ok, cues: [{ at: 3, scene: 0 }] }).success);
-  assert.ok(!Beat.safeParse({ ...ok, check: { prompt: '?', answer: '1/2', hint: 'h', options: ['1/3', '2/3'] } }).success);
   assert.deepEqual(sentences('Half is 1/2. Is it? Yes!'), ['Half is 1/2.', 'Is it?', 'Yes!']);
 });
 

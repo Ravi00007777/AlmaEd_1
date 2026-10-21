@@ -83,6 +83,7 @@
           "scene": 4
         }
       ],
+      "conceptId": "parts-of-a-whole",
       "reviewStatus": "draft"
     },
     {
@@ -125,16 +126,8 @@
           "scene": 3
         }
       ],
-      "check": {
-        "prompt": "You ate 3 pieces of a roti cut into 4 equal pieces. What fraction did you eat?",
-        "answer": "3/4",
-        "hint": "Count the pieces you ate, then count all the equal pieces.",
-        "options": [
-          "3/4",
-          "4/3",
-          "1/4"
-        ]
-      },
+      "conceptId": "parts-of-a-whole",
+      "practice": "pw-1",
       "reviewStatus": "draft"
     },
     {
@@ -178,6 +171,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "parts-of-a-whole",
       "reviewStatus": "draft"
     },
     {
@@ -221,6 +215,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "parts-of-a-whole",
       "reviewStatus": "draft"
     },
     {
@@ -264,6 +259,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "parts-of-a-whole",
       "reviewStatus": "draft"
     },
     {
@@ -308,16 +304,8 @@
           "scene": 3
         }
       ],
-      "check": {
-        "prompt": "A roti is cut into 3 equal parts. What is each part called?",
-        "answer": "one third",
-        "hint": "Count the equal parts: 2 parts are halves, 3 parts are...",
-        "options": [
-          "one third",
-          "one half",
-          "one fourth"
-        ]
-      },
+      "conceptId": "parts-of-a-whole",
+      "practice": "pw-2",
       "reviewStatus": "draft"
     },
     {
@@ -360,6 +348,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "parts-of-a-whole",
       "reviewStatus": "draft"
     },
     {
@@ -394,6 +383,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "parts-of-a-whole",
       "reviewStatus": "draft"
     },
     {
@@ -428,6 +418,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "parts-of-a-whole",
       "reviewStatus": "draft"
     },
     {
@@ -462,16 +453,8 @@
           "scene": 2
         }
       ],
-      "check": {
-        "prompt": "A pizza has 8 equal slices. You take 5. What fraction is that?",
-        "answer": "5/8",
-        "hint": "The bottom is all the slices; the top is the slices you take.",
-        "options": [
-          "5/8",
-          "8/5",
-          "3/8"
-        ]
-      },
+      "conceptId": "parts-of-a-whole",
+      "practice": "pw-3",
       "reviewStatus": "draft"
     },
     {
@@ -514,6 +497,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "numerator-denominator",
       "reviewStatus": "draft"
     },
     {
@@ -556,6 +540,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "numerator-denominator",
       "reviewStatus": "draft"
     },
     {
@@ -591,6 +576,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "numerator-denominator",
       "reviewStatus": "draft"
     },
     {
@@ -617,16 +603,8 @@
           "scene": 1
         }
       ],
-      "check": {
-        "prompt": "In 3/7, which number is the denominator?",
-        "answer": "7",
-        "hint": "The denominator is down at the bottom.",
-        "options": [
-          "7",
-          "3",
-          "10"
-        ]
-      },
+      "conceptId": "numerator-denominator",
+      "practice": "nd-1",
       "reviewStatus": "draft"
     },
     {
@@ -670,6 +648,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "numerator-denominator",
       "reviewStatus": "draft"
     },
     {
@@ -705,6 +684,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "numerator-denominator",
       "reviewStatus": "draft"
     },
     {
@@ -748,6 +728,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "numerator-denominator",
       "reviewStatus": "draft"
     },
     {
@@ -782,16 +763,8 @@
           "scene": 2
         }
       ],
-      "check": {
-        "prompt": "Which fraction is one whole?",
-        "answer": "5/5",
-        "hint": "Every piece is taken when the top and bottom are the same.",
-        "options": [
-          "5/5",
-          "1/5",
-          "4/5"
-        ]
-      },
+      "conceptId": "numerator-denominator",
+      "practice": "nd-5",
       "reviewStatus": "draft"
     },
     {
@@ -826,6 +799,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "numerator-denominator",
       "reviewStatus": "draft"
     },
     {
@@ -852,16 +826,8 @@
           "scene": 1
         }
       ],
-      "check": {
-        "prompt": "A cake is cut into 9 equal parts and 4 are eaten. What is the numerator?",
-        "answer": "4",
-        "hint": "The numerator is the parts taken.",
-        "options": [
-          "4",
-          "9",
-          "5"
-        ]
-      },
+      "conceptId": "numerator-denominator",
+      "practice": "nd-4",
       "reviewStatus": "draft"
     },
     {
@@ -889,6 +855,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "fractions-on-number-line",
       "reviewStatus": "draft"
     },
     {
@@ -918,6 +885,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "fractions-on-number-line",
       "reviewStatus": "draft"
     },
     {
@@ -955,6 +923,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "fractions-on-number-line",
       "reviewStatus": "draft"
     },
     {
@@ -986,16 +955,8 @@
           "scene": 1
         }
       ],
-      "check": {
-        "prompt": "A line from 0 to 1 is cut into 4 equal jumps. Where do 3 jumps from 0 land?",
-        "answer": "3/4",
-        "hint": "Each jump is one fourth. Count 3 of them.",
-        "options": [
-          "3/4",
-          "1/4",
-          "4/3"
-        ]
-      },
+      "conceptId": "fractions-on-number-line",
+      "practice": "nl-1",
       "reviewStatus": "draft"
     },
     {
@@ -1036,6 +997,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "fractions-on-number-line",
       "reviewStatus": "draft"
     },
     {
@@ -1065,6 +1027,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "fractions-on-number-line",
       "reviewStatus": "draft"
     },
     {
@@ -1102,6 +1065,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "fractions-on-number-line",
       "reviewStatus": "draft"
     },
     {
@@ -1140,16 +1104,8 @@
           "scene": 2
         }
       ],
-      "check": {
-        "prompt": "Which is further right on the number line?",
-        "answer": "2/3",
-        "hint": "Bigger fractions sit further right.",
-        "options": [
-          "2/3",
-          "1/3",
-          "0"
-        ]
-      },
+      "conceptId": "fractions-on-number-line",
+      "practice": "nl-3",
       "reviewStatus": "draft"
     },
     {
@@ -1180,6 +1136,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "fractions-on-number-line",
       "reviewStatus": "draft"
     },
     {
@@ -1209,16 +1166,8 @@
           "scene": 1
         }
       ],
-      "check": {
-        "prompt": "A line from 0 to 1 is cut into 8 equal parts. What is the 5th mark?",
-        "answer": "5/8",
-        "hint": "Each part is one eighth. Count 5 of them.",
-        "options": [
-          "5/8",
-          "8/5",
-          "1/5"
-        ]
-      },
+      "conceptId": "fractions-on-number-line",
+      "practice": "nl-4",
       "reviewStatus": "draft"
     },
     {
@@ -1254,6 +1203,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "equivalent-fractions",
       "reviewStatus": "draft"
     },
     {
@@ -1280,6 +1230,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "equivalent-fractions",
       "reviewStatus": "draft"
     },
     {
@@ -1307,6 +1258,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "equivalent-fractions",
       "reviewStatus": "draft"
     },
     {
@@ -1325,16 +1277,8 @@
           "scene": 0
         }
       ],
-      "check": {
-        "prompt": "Which fraction is equal to one half?",
-        "answer": "3/6",
-        "hint": "Is the top half of the bottom?",
-        "options": [
-          "3/6",
-          "2/6",
-          "1/4"
-        ]
-      },
+      "conceptId": "equivalent-fractions",
+      "practice": "eq-1",
       "reviewStatus": "draft"
     },
     {
@@ -1378,6 +1322,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "equivalent-fractions",
       "reviewStatus": "draft"
     },
     {
@@ -1413,6 +1358,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "equivalent-fractions",
       "reviewStatus": "draft"
     },
     {
@@ -1456,6 +1402,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "equivalent-fractions",
       "reviewStatus": "draft"
     },
     {
@@ -1499,6 +1446,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "equivalent-fractions",
       "reviewStatus": "draft"
     },
     {
@@ -1517,16 +1465,8 @@
           "scene": 0
         }
       ],
-      "check": {
-        "prompt": "What is the simplest form of 2/4?",
-        "answer": "1/2",
-        "hint": "Divide the top and the bottom by 2.",
-        "options": [
-          "1/2",
-          "2/8",
-          "4/2"
-        ]
-      },
+      "conceptId": "equivalent-fractions",
+      "practice": "eq-4",
       "reviewStatus": "draft"
     },
     {
@@ -1562,6 +1502,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "equivalent-fractions",
       "reviewStatus": "draft"
     },
     {
@@ -1589,15 +1530,8 @@
           "scene": 1
         }
       ],
-      "check": {
-        "prompt": "Is 2/3 the same as 4/6?",
-        "answer": "Yes",
-        "hint": "2 × 2 = 4 and 3 × 2 = 6.",
-        "options": [
-          "Yes",
-          "No"
-        ]
-      },
+      "conceptId": "equivalent-fractions",
+      "practice": "eq-2",
       "reviewStatus": "draft"
     },
     {
@@ -1633,6 +1567,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "comparing-like",
       "reviewStatus": "draft"
     },
     {
@@ -1651,6 +1586,7 @@
           "scene": 0
         }
       ],
+      "conceptId": "comparing-like",
       "reviewStatus": "draft"
     },
     {
@@ -1669,16 +1605,8 @@
           "scene": 0
         }
       ],
-      "check": {
-        "prompt": "Which is bigger: 2/7 or 6/7?",
-        "answer": "6/7",
-        "hint": "Same bottom, so compare the tops.",
-        "options": [
-          "6/7",
-          "2/7",
-          "Same"
-        ]
-      },
+      "conceptId": "comparing-like",
+      "practice": "cl-1",
       "reviewStatus": "draft"
     },
     {
@@ -1714,6 +1642,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "comparing-unlike",
       "reviewStatus": "draft"
     },
     {
@@ -1732,6 +1661,7 @@
           "scene": 0
         }
       ],
+      "conceptId": "comparing-unlike",
       "reviewStatus": "draft"
     },
     {
@@ -1775,16 +1705,8 @@
           "scene": 3
         }
       ],
-      "check": {
-        "prompt": "Which is bigger: 3/4 or 3/8?",
-        "answer": "3/4",
-        "hint": "Same top: the smaller bottom has bigger pieces.",
-        "options": [
-          "3/4",
-          "3/8",
-          "Same"
-        ]
-      },
+      "conceptId": "comparing-unlike",
+      "practice": "cu-2",
       "reviewStatus": "draft"
     },
     {
@@ -1820,6 +1742,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "comparing-unlike",
       "reviewStatus": "draft"
     },
     {
@@ -1871,6 +1794,7 @@
           "scene": 4
         }
       ],
+      "conceptId": "comparing-unlike",
       "reviewStatus": "draft"
     },
     {
@@ -1889,16 +1813,8 @@
           "scene": 0
         }
       ],
-      "check": {
-        "prompt": "Which is bigger: 1/2 or 2/5?",
-        "answer": "1/2",
-        "hint": "Make the bottoms 10: 1/2 is 5/10 and 2/5 is 4/10.",
-        "options": [
-          "1/2",
-          "2/5",
-          "Same"
-        ]
-      },
+      "conceptId": "comparing-unlike",
+      "practice": "cu-4",
       "reviewStatus": "draft"
     },
     {
@@ -1933,6 +1849,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "comparing-unlike",
       "reviewStatus": "draft"
     },
     {
@@ -1960,16 +1877,8 @@
           "scene": 1
         }
       ],
-      "check": {
-        "prompt": "Is 4/6 more or less than half?",
-        "answer": "More",
-        "hint": "Half of 6 is 3. Is 4 more than 3?",
-        "options": [
-          "More",
-          "Less",
-          "Equal"
-        ]
-      },
+      "conceptId": "comparing-unlike",
+      "practice": "cu-3",
       "reviewStatus": "draft"
     },
     {
@@ -2005,6 +1914,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "add-sub-like",
       "reviewStatus": "draft"
     },
     {
@@ -2023,6 +1933,7 @@
           "scene": 0
         }
       ],
+      "conceptId": "add-sub-like",
       "reviewStatus": "draft"
     },
     {
@@ -2049,16 +1960,8 @@
           "scene": 1
         }
       ],
-      "check": {
-        "prompt": "What is 1/5 + 2/5?",
-        "answer": "3/5",
-        "hint": "Add the tops; the bottom stays 5.",
-        "options": [
-          "3/5",
-          "3/10",
-          "2/5"
-        ]
-      },
+      "conceptId": "add-sub-like",
+      "practice": "as-1",
       "reviewStatus": "draft"
     },
     {
@@ -2084,6 +1987,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "add-sub-like",
       "reviewStatus": "draft"
     },
     {
@@ -2127,6 +2031,7 @@
           "scene": 3
         }
       ],
+      "conceptId": "add-sub-like",
       "reviewStatus": "draft"
     },
     {
@@ -2161,16 +2066,8 @@
           "scene": 2
         }
       ],
-      "check": {
-        "prompt": "What is 2/3 + 1/3?",
-        "answer": "1",
-        "hint": "Three thirds make one whole.",
-        "options": [
-          "1",
-          "3/6",
-          "2/3"
-        ]
-      },
+      "conceptId": "add-sub-like",
+      "practice": "as-4",
       "reviewStatus": "draft"
     },
     {
@@ -2197,6 +2094,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "add-sub-like",
       "reviewStatus": "draft"
     },
     {
@@ -2224,6 +2122,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "add-sub-like",
       "reviewStatus": "draft"
     },
     {
@@ -2242,16 +2141,8 @@
           "scene": 0
         }
       ],
-      "check": {
-        "prompt": "What is 5/6 - 2/6?",
-        "answer": "3/6",
-        "hint": "Take away the tops; the bottom stays 6.",
-        "options": [
-          "3/6",
-          "7/6",
-          "3/12"
-        ]
-      },
+      "conceptId": "add-sub-like",
+      "practice": "as-2",
       "reviewStatus": "draft"
     },
     {
@@ -2277,6 +2168,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "add-sub-like",
       "reviewStatus": "draft"
     },
     {
@@ -2295,16 +2187,8 @@
           "scene": 0
         }
       ],
-      "check": {
-        "prompt": "Meena drank 2/4 litre of milk, then 1/4 litre more. How much in all?",
-        "answer": "3/4",
-        "hint": "Add the tops; the bottom stays 4.",
-        "options": [
-          "3/4",
-          "3/8",
-          "1/4"
-        ]
-      },
+      "conceptId": "add-sub-like",
+      "practice": "as-5",
       "reviewStatus": "draft"
     },
     {
@@ -2331,6 +2215,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "mixed-and-improper",
       "reviewStatus": "draft"
     },
     {
@@ -2349,6 +2234,7 @@
           "scene": 0
         }
       ],
+      "conceptId": "mixed-and-improper",
       "reviewStatus": "draft"
     },
     {
@@ -2375,16 +2261,8 @@
           "scene": 1
         }
       ],
-      "check": {
-        "prompt": "Which is an improper fraction?",
-        "answer": "7/4",
-        "hint": "Look for a top bigger than its bottom.",
-        "options": [
-          "7/4",
-          "3/4",
-          "1/4"
-        ]
-      },
+      "conceptId": "mixed-and-improper",
+      "practice": "mi-1",
       "reviewStatus": "draft"
     },
     {
@@ -2410,6 +2288,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "mixed-and-improper",
       "reviewStatus": "draft"
     },
     {
@@ -2444,6 +2323,7 @@
           "scene": 2
         }
       ],
+      "conceptId": "mixed-and-improper",
       "reviewStatus": "draft"
     },
     {
@@ -2462,16 +2342,8 @@
           "scene": 0
         }
       ],
-      "check": {
-        "prompt": "Write 5/3 as a mixed number.",
-        "answer": "1 2/3",
-        "hint": "Three thirds make one whole. How many thirds are left?",
-        "options": [
-          "1 2/3",
-          "2 1/3",
-          "1 3/5"
-        ]
-      },
+      "conceptId": "mixed-and-improper",
+      "practice": "mi-3",
       "reviewStatus": "draft"
     },
     {
@@ -2498,6 +2370,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "mixed-and-improper",
       "reviewStatus": "draft"
     },
     {
@@ -2516,6 +2389,7 @@
           "scene": 0
         }
       ],
+      "conceptId": "mixed-and-improper",
       "reviewStatus": "draft"
     },
     {
@@ -2534,16 +2408,8 @@
           "scene": 0
         }
       ],
-      "check": {
-        "prompt": "Write 1 2/5 as an improper fraction.",
-        "answer": "7/5",
-        "hint": "1 × 5 + 2 is the new top.",
-        "options": [
-          "7/5",
-          "3/5",
-          "12/5"
-        ]
-      },
+      "conceptId": "mixed-and-improper",
+      "practice": "mi-2",
       "reviewStatus": "draft"
     },
     {
@@ -2573,6 +2439,7 @@
           "scene": 1
         }
       ],
+      "conceptId": "mixed-and-improper",
       "reviewStatus": "draft"
     },
     {
@@ -2598,16 +2465,8 @@
           "scene": 1
         }
       ],
-      "check": {
-        "prompt": "Which is bigger: 1 1/2 or 5/4?",
-        "answer": "1 1/2",
-        "hint": "1 1/2 is 6 fourths.",
-        "options": [
-          "1 1/2",
-          "5/4",
-          "Same"
-        ]
-      },
+      "conceptId": "mixed-and-improper",
+      "practice": "mi-4",
       "reviewStatus": "draft"
     }
   ]

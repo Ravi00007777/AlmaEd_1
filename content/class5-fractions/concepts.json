@@ -1,0 +1,67 @@
+{
+  "concepts": [
+    {
+      "id": "parts-of-a-whole",
+      "title": "Parts of a whole",
+      "prerequisites": [],
+      "remedialBeat": "what-1"
+    },
+    {
+      "id": "numerator-denominator",
+      "title": "Numerator and denominator",
+      "prerequisites": [
+        "parts-of-a-whole"
+      ],
+      "remedialBeat": "parts-1"
+    },
+    {
+      "id": "fractions-on-number-line",
+      "title": "Fractions on a number line",
+      "prerequisites": [
+        "numerator-denominator"
+      ],
+      "remedialBeat": "line-1"
+    },
+    {
+      "id": "equivalent-fractions",
+      "title": "Equivalent fractions",
+      "prerequisites": [
+        "fractions-on-number-line"
+      ],
+      "remedialBeat": "equiv-1"
+    },
+    {
+      "id": "comparing-like",
+      "title": "Comparing like fractions",
+      "prerequisites": [
+        "equivalent-fractions"
+      ],
+      "remedialBeat": "compare-1"
+    },
+    {
+      "id": "comparing-unlike",
+      "title": "Comparing unlike fractions",
+      "prerequisites": [
+        "comparing-like",
+        "equivalent-fractions"
+      ],
+      "remedialBeat": "compare-4"
+    },
+    {
+      "id": "add-sub-like",
+      "title": "Adding and subtracting like fractions",
+      "prerequisites": [
+        "comparing-unlike"
+      ],
+      "remedialBeat": "addsub-1"
+    },
+    {
+      "id": "mixed-and-improper",
+      "title": "Mixed numbers and improper fractions",
+      "prerequisites": [
+        "add-sub-like"
+      ],
+      "remedialBeat": "mixed-1"
+    }
+  ]
+}
