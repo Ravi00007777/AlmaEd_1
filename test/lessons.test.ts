@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import almo from '../src/components/landing/almo-clips.json';
 import teacher from '../src/components/landing/teacher-clips.json';
 import { CLASS_LINES } from '../src/lib/class-lines';
 import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, LESSONS, OPENERS, PRAISE, STILL_THINKING, DOUBT_SORRY, THINKING, clipName, voiceFile } from '../src/components/landing/lessons';
@@ -23,7 +24,7 @@ test('every line has its own voice file, named after its speaker and words', () 
     ...DOUBT_CLASS.steps.map((s) => voiceFile(s, DOUBT_CLASS.clips)),
   ];
   assert.equal(new Set(files).size, files.length);
-  for (const f of files) assert.match(f, /^\/voice\/((joe|teacher)\/)?[0-9a-f]{8}\.m4a$/);
+  for (const f of files) assert.match(f, /^\/voice\/((joe|teacher|almo)\/)?[0-9a-f]{8}\.m4a$/);
   // The AI class's clips are in their own voice's folder.
   assert.equal(voiceFile({ who: 'mentor', text: 'Hi' }, CLASS_VOICE), voiceFile({ who: 'mentor', text: 'Hi' }).replace('/voice/', '/voice/joe/'));
   // Same words, same file; changed words or speaker, a new file (so an old clip never plays).
@@ -73,4 +74,5 @@ test('the lesson plan covers the lesson in order, one part after another', () =>
 test('every class line has its Piper backup, and every teacher-voice clip listed exists', () => {
   for (const s of CLASS_LINES) assert.ok(existsSync(`public/voice/joe/${clipName(s)}.m4a`), `no joe clip: ${s.text}`);
   for (const name of teacher) assert.ok(existsSync(`public/voice/teacher/${name}.m4a`), `listed but missing: ${name}`);
+  for (const name of almo) assert.ok(existsSync(`public/voice/almo/${name}.m4a`), `listed but missing: ${name}`);
 });

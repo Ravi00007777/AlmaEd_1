@@ -10,6 +10,7 @@
 // taps or says an answer, a wrong one gets the `hint` (spoken), a right one praise, then the
 // class goes on; elsewhere the right answer just lights up.
 
+import almoClips from './almo-clips.json';
 import teacherClips from './teacher-clips.json';
 
 export type Pic = { shaded: number; parts: number; sweets?: number; kind?: 'pizza' | 'bar' | 'line' };
@@ -159,6 +160,8 @@ export const CLASS_VOICE = 'joe';
 // The teacher's lines recorded in the teacher's Gemini voice (public/voice/teacher, scripts/teacher-voices.ts):
 // on the home page and in the AI class, these play instead of the older recording.
 const TEACHER_CLIPS = new Set<string>(teacherClips);
+// Almo's (the home page student's) lines recorded in his student voice (public/voice/almo, same script).
+const ALMO_CLIPS = new Set<string>(almoClips);
 
 const m = (text: string, board: string, extra: Omit<Step, 'who' | 'text' | 'board'> = {}): Step => ({ who: 'mentor', text, board, ...extra });
 
@@ -300,7 +303,7 @@ export function clipName(step: Pick<Step, 'who' | 'text'>) {
 
 export function voiceFile(step: Pick<Step, 'who' | 'text'>, clips?: string) {
   const name = clipName(step);
-  // A teacher's line recorded in the teacher's voice plays that recording.
-  const folder = TEACHER_CLIPS.has(name) ? 'teacher' : clips;
+  // A line recorded in the current teacher's or Almo's voice plays that recording.
+  const folder = TEACHER_CLIPS.has(name) ? 'teacher' : ALMO_CLIPS.has(name) ? 'almo' : clips;
   return `/voice/${folder ? `${folder}/` : ''}${name}.m4a`;
 }
