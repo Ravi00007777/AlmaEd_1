@@ -333,7 +333,10 @@
       "how to simplify fraction",
       "what is lowest terms",
       "how to reduce a fraction",
-      "how to write fraction in simplest form"
+      "how to write fraction in simplest form",
+      "what is simplest form and how to find it",
+      "how to write a fraction in simplest form",
+      "how to reduce a fraction"
     ],
     "solution": {
       "subject": "Maths",
@@ -1394,7 +1397,10 @@
       "ascending order of fractions",
       "arrange fractions from smallest to largest",
       "how to order fractions",
-      "descending order of fractions"
+      "descending order of fractions",
+      "how to compare and order fractions",
+      "how to arrange fractions in order",
+      "how to compare and arrange fractions"
     ],
     "solution": {
       "subject": "Maths",
@@ -2019,6 +2025,247 @@
         ],
         "answer": 2,
         "hint": "Can a whole be cut into zero pieces?"
+      }
+    }
+  },
+  {
+    "asks": [
+      "how to divide and then multiply fraction",
+      "how to multiply and divide fractions",
+      "how do we divide and multiply fractions",
+      "multiply and divide fractions",
+      "how to divide and multiply fractions",
+      "what is the rule for multiplying and dividing fractions"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "Multiplying and dividing",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "Let us start with multiplying. Multiply the tops together, and multiply the bottoms together.",
+          "board": "1/2 × 1/3 = ?"
+        },
+        {
+          "who": "mentor",
+          "say": "One half times one third: 1 times 1 is 1 on top, and 2 times 3 is 6 at the bottom. So it is one sixth.",
+          "board": "1/2 × 1/3 = 1/6",
+          "pics": [
+            {
+              "shaded": 1,
+              "parts": 6
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "Now dividing. To divide by a fraction, flip the second fraction upside down, then multiply.",
+          "board": "÷ 1/4 → × 4/1"
+        },
+        {
+          "who": "mentor",
+          "say": "One half divided by one fourth: flip one fourth to make 4 over 1. One half times 4 is 4 halves, which is 2.",
+          "board": "1/2 ÷ 1/4 = 1/2 × 4 = 2"
+        },
+        {
+          "who": "mentor",
+          "say": "Do you see why? Two fourth pieces fit into one half. So dividing is just multiplying by the flipped fraction.",
+          "board": "two 1/4 in 1/2",
+          "pics": [
+            {
+              "shaded": 1,
+              "parts": 2,
+              "kind": "bar"
+            },
+            {
+              "shaded": 2,
+              "parts": 4,
+              "kind": "bar"
+            }
+          ]
+        }
+      ],
+      "answer": "To multiply, multiply the tops and the bottoms. To divide, flip the second fraction and multiply.",
+      "quiz": {
+        "question": "What is one half divided by one half?",
+        "options": [
+          "1",
+          "1/4",
+          "2"
+        ],
+        "answer": 0,
+        "hint": "Flip the second one half to make 2 over 1, then multiply."
+      }
+    }
+  },
+  {
+    "asks": [
+      "how to add and subtract fractions",
+      "how do we add and subtract fractions",
+      "add and subtract fractions",
+      "how to add or subtract fractions",
+      "rule for adding and subtracting fractions"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "Adding and subtracting",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "To add or take away fractions, the pieces must be the same size. That means the bottoms must be the same.",
+          "board": "same bottoms first"
+        },
+        {
+          "who": "mentor",
+          "say": "If the bottoms are the same, just add or subtract the tops, and keep the bottom. Two fifths plus one fifth is three fifths.",
+          "board": "2/5 + 1/5 = 3/5",
+          "pics": [
+            {
+              "shaded": 3,
+              "parts": 5
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "Taking away works the same way. Four fifths take away one fifth is three fifths.",
+          "board": "4/5 − 1/5 = 3/5"
+        },
+        {
+          "who": "mentor",
+          "say": "If the bottoms are different, make them the same first. One half is two fourths, so one half plus one fourth is three fourths.",
+          "board": "2/4 + 1/4 = 3/4",
+          "pics": [
+            {
+              "shaded": 2,
+              "parts": 4
+            },
+            {
+              "shaded": 1,
+              "parts": 4
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "Remember: we never add or subtract the bottoms. The bottom only tells the size of the pieces.",
+          "board": "never add the bottoms"
+        }
+      ],
+      "answer": "Make the bottoms the same, then add or subtract only the tops and keep the bottom.",
+      "quiz": {
+        "question": "What is three sevenths take away one seventh?",
+        "options": [
+          "2/7",
+          "2/0",
+          "4/7"
+        ],
+        "answer": 0,
+        "hint": "The bottoms are the same: only the tops change."
+      }
+    }
+  },
+  {
+    "asks": [
+      "what is the difference between proper and improper fraction",
+      "proper and improper fractions",
+      "difference between proper and improper fraction",
+      "what are proper and improper fractions"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "Proper and improper",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "In a proper fraction, the top is smaller than the bottom, like three fourths. It is less than one whole.",
+          "board": "3/4: top < bottom",
+          "pics": [
+            {
+              "shaded": 3,
+              "parts": 4
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "In an improper fraction, the top is the same as or bigger than the bottom, like five fourths. It is one whole or more.",
+          "board": "5/4: top > bottom",
+          "pics": [
+            {
+              "shaded": 5,
+              "parts": 4
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "Five fourths is one whole pizza and one more fourth. We can also write it as the mixed number one and one fourth.",
+          "board": "5/4 = 1 1/4"
+        }
+      ],
+      "answer": "A proper fraction is less than 1 (top smaller than bottom); an improper fraction is 1 or more (top as big or bigger).",
+      "quiz": {
+        "question": "Which one is an improper fraction?",
+        "options": [
+          "7/4",
+          "3/4",
+          "1/4"
+        ],
+        "answer": 0,
+        "hint": "Look for the top that is bigger than the bottom."
+      }
+    }
+  },
+  {
+    "asks": [
+      "what is numerator and denominator",
+      "what are numerator and denominator",
+      "numerator and denominator meaning",
+      "difference between numerator and denominator",
+      "which is numerator and which is denominator"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "Numerator and denominator",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "A fraction has two numbers. Look at three fourths.",
+          "board": "3/4",
+          "pics": [
+            {
+              "shaded": 3,
+              "parts": 4
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "The bottom number is the denominator. It tells how many equal parts the whole is cut into: here, 4.",
+          "board": "denominator = 4"
+        },
+        {
+          "who": "mentor",
+          "say": "The top number is the numerator. It tells how many of those parts we take: here, 3.",
+          "board": "numerator = 3"
+        },
+        {
+          "who": "mentor",
+          "say": "An easy way to remember: denominator and down both start with d. The denominator is down at the bottom.",
+          "board": "d for down"
+        }
+      ],
+      "answer": "The numerator (top) is how many parts we take; the denominator (bottom) is how many equal parts the whole has.",
+      "quiz": {
+        "question": "In five eighths, what is the denominator?",
+        "options": [
+          "8",
+          "5",
+          "13"
+        ],
+        "answer": 0,
+        "hint": "The denominator is the bottom number: how many equal parts."
       }
     }
   }

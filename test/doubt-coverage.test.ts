@@ -32,6 +32,12 @@ const CONCEPTS: [string, string][] = [
   ['how do i know if a fraction is more than 1', 'Fractions more than 1'],
   ['how to make a fraction with a bigger bottom number', 'Equivalent Fractions'],
   ['what are unlike fractions', 'Like and Unlike Fractions'],
+  ['how to divide and then multiply fraction', 'Multiplying and dividing'],
+  ['how to add and subtract fractions', 'Adding and subtracting'],
+  ['what is the difference between proper and improper fraction', 'Proper and improper'],
+  ['what is numerator and denominator', 'Numerator and denominator'],
+  ['how to compare and order fractions', 'Ordering Fractions'],
+  ['how to divide fractions', 'Dividing Fractions'],
 ];
 
 test('sums students ask are worked out exactly, every step checked', () => {
