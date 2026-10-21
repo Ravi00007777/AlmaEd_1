@@ -38,6 +38,11 @@ const CONCEPTS: [string, string][] = [
   ['what is numerator and denominator', 'Numerator and denominator'],
   ['how to compare and order fractions', 'Ordering Fractions'],
   ['how to divide fractions', 'Dividing Fractions'],
+  ['why do we need common denominator', 'Why the same bottom number'],
+  ['what is lcm', 'What is LCM'],
+  ['can a fraction be negative', 'Negative fractions'],
+  ['what is a decimal', 'Fractions and decimals'],
+  ['why does flipping work in division', 'Why we flip to divide'],
 ];
 
 test('sums students ask are worked out exactly, every step checked', () => {
