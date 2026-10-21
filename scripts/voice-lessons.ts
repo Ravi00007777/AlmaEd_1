@@ -1,7 +1,6 @@
-// Records the built-in home page lessons' student lines (Almo, VOICES.student) once, into
-// public/voice/<hash>.m4a (voiceFile in lessons.ts: named after the line's speaker and words, so an
-// edited line gets a new clip), so they play instantly and cost nothing per visitor. The teacher's
-// lines are recorded by scripts/teacher-voices.ts. Rerun after changing a built-in lesson:
+// The first recorder of the home page lessons, into public/voice/<hash>.m4a. Superseded by
+// scripts/teacher-voices.ts, which records the teacher's and Almo's lines in their current voices;
+// this one only fills in a student line that has no clip at all. Rerun after changing a built-in lesson:
 //   npx tsx --env-file=.env.local scripts/voice-lessons.ts
 // Needs GEMINI_API_KEY and macOS's afconvert (WAV -> AAC, about a tenth of the size). The free
 // tier allows 3 voice requests a minute, so it waits 21 s between lines and skips files already

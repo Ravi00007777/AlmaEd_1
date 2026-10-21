@@ -16,8 +16,9 @@ export const VOICES = {
       'a cheerful little girl about seven years old on a big adventure, teaching her friend watching at home; a high, bright, very excited, sing-song voice; she talks straight to the child, asks them to help, and after each question she waits with a long, hopeful pause as if listening for their answer, then cheers; slow and very clear for a young child',
   },
   student: {
-    name: process.env.GEMINI_VOICE_STUDENT || 'Leda',
-    style: 'curious, cheerful Indian teenage student thinking out loud in a live class; natural, genuinely excited when something clicks',
+    // Almo, a boy, so he never sounds like the teacher (scripts/teacher-voices.ts records his lines too).
+    name: process.env.GEMINI_VOICE_STUDENT || 'Puck',
+    style: 'a curious, cheerful Indian school boy of about eleven in a live class, thinking out loud; natural, a little unsure when he asks, genuinely excited when something clicks',
   },
 } as const;
 
