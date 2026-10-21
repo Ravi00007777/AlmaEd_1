@@ -9,10 +9,11 @@ const MODEL = process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts';
 
 export const VOICES = {
   mentor: {
-    // A bright, cheerful young explorer teaching a child: talks straight to them, asks and waits.
-    name: process.env.GEMINI_VOICE_MENTOR || 'Laomedeia',
+    // A cheerful little girl on an adventure, teaching the child at home: high, bright, sing-song,
+    // asks them to help and waits for the answer, then cheers.
+    name: process.env.GEMINI_VOICE_MENTOR || 'Leda',
     style:
-      'a bright, cheerful, energetic young explorer girl teaching a 10-year-old; she talks straight to the child, sounds excited about every idea, speaks clearly and not too fast, and after a question she pauses as if waiting for the child to answer; friendly Indian English',
+      'a cheerful little girl about seven years old on a big adventure, teaching her friend watching at home; a high, bright, very excited, sing-song voice; she talks straight to the child, asks them to help, and after each question she waits with a long, hopeful pause as if listening for their answer, then cheers; slow and very clear for a young child',
   },
   student: {
     name: process.env.GEMINI_VOICE_STUDENT || 'Leda',
