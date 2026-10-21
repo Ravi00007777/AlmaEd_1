@@ -25,8 +25,11 @@ export const deviceVoiceAvailable = () => typeof window !== 'undefined' && 'spee
 /** Call inside the tap that turns sound on: lets clips and device speech play afterwards. */
 export function unlockAudio() {
   const a = player();
-  a.src = SILENCE;
-  a.play().catch(() => {});
+  // A clip playing means the element is unlocked already: the silence would cut it off.
+  if (!playing) {
+    a.src = SILENCE;
+    a.play().catch(() => {});
+  }
   if (deviceVoiceAvailable()) {
     window.speechSynthesis.resume();
     const u = new SpeechSynthesisUtterance(' ');
@@ -112,50 +115,64 @@ export function voiceLevel(): number | null {
  * Plays a recorded clip on the unlocked element, from memory when preloaded. Resolves 'failed' at
  * once for a clip that doesn't exist, or if it can't load or start in 12 s (20 s for a server-made line).
  */
+// One clip at a time, in the order asked: a clip asked for while another plays waits for it to end
+// (the teacher's "Good question!" finishes before the answer's first line; a sorry line before the
+// lesson's next line). Taking the element over instead cut the other clip off, and the cut-off line
+// later fell back to the device voice: two voices at once, in two different voices.
+let turn: Promise<unknown> = Promise.resolve();
+
 export function playClip(url: string): Playing {
   const a = player();
   let settle: (r: 'ok' | 'failed') => void = () => {};
   const done = new Promise<'ok' | 'failed'>((resolve) => (settle = resolve));
   let started = false;
+  let stopped = false;
+  let over = false;
   const timers: ReturnType<typeof setTimeout>[] = [];
   const now: NonNullable<typeof playing> = { url };
-  playing = now;
-  envelope(url).then((env) => (now.env = env));
-  const end = (r: 'ok' | 'failed') => {
-    if (playing === now) playing = null;
-    timers.forEach(clearTimeout);
-    a.onended = a.onerror = a.onplaying = null;
-    settle(r);
-  };
   // The element's events count only once it holds this clip: until then they belong to what it played
   // before (the silent unlock sound, the last line), and taking its "playing" for this clip's start, with
   // its length, ended a slow-loading line early and the next one cut it off.
   let src: string | null = null;
   const mine = () => src !== null && a.src === src;
-  a.onplaying = () => {
-    if (!mine() || started) return;
-    started = true;
-    // Never longer than the clip itself (plus a little), whatever happens to 'ended'.
-    if (Number.isFinite(a.duration)) timers.push(setTimeout(() => end('ok'), (a.duration + 1.5) * 1000));
+  const end = (r: 'ok' | 'failed') => {
+    if (over) return;
+    over = true;
+    if (playing === now) playing = null;
+    timers.forEach(clearTimeout);
+    if (mine()) a.onended = a.onerror = a.onplaying = null;
+    settle(r);
   };
-  a.onended = () => mine() && end('ok');
-  a.onerror = () => mine() && end('failed');
-  // A recorded clip gets 12 s to start (a slow connection), a line the server makes (/api/: Gemini's voice
-  // takes 5-10 s, up to 12 s before Piper) 20 s: the device voice it would fall back to is silent on some computers.
-  timers.push(setTimeout(() => !started && end('failed'), url.startsWith('/api/') ? 20_000 : 12_000));
-  let stopped = false;
-  (cached.get(url) ?? Promise.resolve(url)).then((clip) => {
-    if (stopped) return;
-    if (!clip) return end('failed'); // not recorded (yet): the caller uses the device voice
-    a.src = clip;
-    src = a.src; // as the element reports it (absolute)
-    a.play().catch(() => mine() && end('failed'));
-  });
+  const go = () => {
+    if (stopped) return end('ok');
+    playing = now;
+    envelope(url).then((env) => (now.env = env));
+    a.onplaying = () => {
+      if (!mine() || started) return;
+      started = true;
+      // Never longer than the clip itself (plus a little), whatever happens to 'ended'.
+      if (Number.isFinite(a.duration)) timers.push(setTimeout(() => end('ok'), (a.duration + 1.5) * 1000));
+    };
+    a.onended = () => mine() && end('ok');
+    a.onerror = () => mine() && end('failed');
+    // A recorded clip gets 12 s to start (a slow connection), a line the server makes (/api/) 20 s,
+    // counted from its turn: the device voice it would fall back to is silent on some computers.
+    timers.push(setTimeout(() => !started && end('failed'), url.startsWith('/api/') ? 20_000 : 12_000));
+    (cached.get(url) ?? Promise.resolve(url)).then((clip) => {
+      if (stopped || over) return;
+      if (!clip) return end('failed'); // not recorded (yet): the caller uses the device voice
+      a.src = clip;
+      src = a.src; // as the element reports it (absolute)
+      a.play().catch(() => mine() && end('failed'));
+    });
+  };
+  turn = turn.then(go).then(() => done);
   return {
     done,
     stop: () => {
       stopped = true;
-      a.pause();
+      // Only its own sound: the element may already be playing the next clip.
+      if (mine()) a.pause();
       end('ok');
     },
   };
