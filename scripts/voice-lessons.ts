@@ -1,6 +1,7 @@
-// Records the built-in home page lessons' voices once, into public/voice/<hash>.m4a (voiceFile in
-// lessons.ts: named after the line's speaker and words, so an edited line gets a new clip), so
-// they play instantly and cost nothing per visitor. Rerun after changing a built-in lesson:
+// Records the built-in home page lessons' student lines (Almo, VOICES.student) once, into
+// public/voice/<hash>.m4a (voiceFile in lessons.ts: named after the line's speaker and words, so an
+// edited line gets a new clip), so they play instantly and cost nothing per visitor. The teacher's
+// lines are recorded by scripts/teacher-voices.ts. Rerun after changing a built-in lesson:
 //   npx tsx --env-file=.env.local scripts/voice-lessons.ts
 // Needs GEMINI_API_KEY and macOS's afconvert (WAV -> AAC, about a tenth of the size). The free
 // tier allows 3 voice requests a minute, so it waits 21 s between lines and skips files already
@@ -31,7 +32,7 @@ const lines = [
 ];
 
 async function main() {
-  for (const { file, line, text, who } of lines) {
+  for (const { file, line, text, who } of lines.filter((l) => l.who === 'student')) {
     if (existsSync(`public/voice/${file}.m4a`) && !redo.has(line)) continue;
     await new Promise((r) => setTimeout(r, 21_000));
     const wav = join(tmp, `${file}.wav`);

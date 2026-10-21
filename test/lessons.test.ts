@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import gemini from '../src/components/landing/gemini-clips.json';
+import teacher from '../src/components/landing/teacher-clips.json';
 import { CLASS_LINES } from '../src/lib/class-lines';
 import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS, FRACTIONS_CLASS, LESSONS, OPENERS, PRAISE, STILL_THINKING, DOUBT_SORRY, THINKING, clipName, voiceFile } from '../src/components/landing/lessons';
 
@@ -70,7 +70,7 @@ test('the lesson plan covers the lesson in order, one part after another', () =>
   assert.ok(plan.at(-1)!.from < FRACTIONS_CLASS.steps.length);
 });
 
-test('every class line has its Piper backup, and every Gemini clip listed exists', () => {
+test('every class line has its Piper backup, and every teacher-voice clip listed exists', () => {
   for (const s of CLASS_LINES) assert.ok(existsSync(`public/voice/joe/${clipName(s)}.m4a`), `no joe clip: ${s.text}`);
-  for (const name of gemini) assert.ok(existsSync(`public/voice/gemini/${name}.m4a`), `listed but missing: ${name}`);
+  for (const name of teacher) assert.ok(existsSync(`public/voice/teacher/${name}.m4a`), `listed but missing: ${name}`);
 });

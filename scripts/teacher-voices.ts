@@ -1,26 +1,35 @@
-// Records the student AI class's fixed lines (src/lib/class-lines.ts) in the Gemini teacher voice
-// (src/lib/tts.ts, the home page's voice), into public/voice/gemini/<hash>.m4a, and lists each one
-// in src/components/landing/gemini-clips.json so the class plays it instead of the Piper "joe" clip.
-// Lines already recorded are skipped, so it can be stopped and run again:
-//   npx tsx --env-file=.env.local scripts/gemini-class-voices.ts
+// Records every teacher line, the student AI class's (src/lib/class-lines.ts) and the home page's
+// lessons, in the teacher's Gemini voice (VOICES.mentor in src/lib/tts.ts), into
+// public/voice/teacher/<hash>.m4a, and lists each one in src/components/landing/teacher-clips.json so
+// it plays instead of the older recording (Piper "joe", or the home page's first Gemini voice). The
+// AI class's lines go first. Lines already recorded are skipped, so it can be stopped and run again:
+//   npx tsx --env-file=.env.local scripts/teacher-voices.ts
+// After changing the teacher's voice, empty teacher-clips.json and public/voice/teacher, then rerun.
 // Needs GEMINI_API_KEY with billing on (the free tier allows about 10 lines a day: it stops when the
 // day's quota is gone) and macOS's afconvert (WAV -> AAC).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clipName } from '../src/components/landing/lessons';
+import { DOUBT_CLASS, LESSONS, PRAISE, clipName, type Step } from '../src/components/landing/lessons';
 import { CLASS_LINES } from '../src/lib/class-lines';
 import { speak } from '../src/lib/tts';
 
 const key = process.env.GEMINI_API_KEY;
 if (!key) throw new Error('Set GEMINI_API_KEY (e.g. --env-file=.env.local)');
-const LIST = 'src/components/landing/gemini-clips.json';
+const LIST = 'src/components/landing/teacher-clips.json';
 const tmp = mkdtempSync(join(tmpdir(), 'almaed-gemini-'));
-mkdirSync('public/voice/gemini', { recursive: true });
+mkdirSync('public/voice/teacher', { recursive: true });
 
 const done = new Set<string>(JSON.parse(readFileSync(LIST, 'utf8')));
-const todo = [...new Map(CLASS_LINES.map((s) => [clipName(s), s])).entries()].filter(([name]) => !(done.has(name) && existsSync(`public/voice/gemini/${name}.m4a`)));
+const mentor = (text: string): Step => ({ who: 'mentor', text });
+const HOME_LINES = [
+  ...LESSONS.flatMap((l) => l.steps.flatMap((s) => [s, ...(s.quiz ? [mentor(s.quiz.hint)] : [])])),
+  ...PRAISE.map(mentor),
+  ...DOUBT_CLASS.steps,
+].filter((s) => s.who === 'mentor');
+const LINES = [...CLASS_LINES, ...HOME_LINES];
+const todo = [...new Map(LINES.map((s) => [clipName(s), s])).entries()].filter(([name]) => !(done.has(name) && existsSync(`public/voice/teacher/${name}.m4a`)));
 console.log(`${todo.length} to record, ${done.size} already`);
 
 const save = () => writeFileSync(LIST, `${JSON.stringify([...done].sort(), null, 2)}\n`);
@@ -31,7 +40,7 @@ async function record(name: string, text: string) {
     try {
       const wav = join(tmp, `${name}.wav`);
       writeFileSync(wav, await speak(text, 'mentor', key!));
-      execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', wav, `public/voice/gemini/${name}.m4a`]);
+      execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', wav, `public/voice/teacher/${name}.m4a`]);
       done.add(name);
       save();
       console.log(`${done.size}  ${name}  ${text}`);
@@ -61,7 +70,7 @@ async function main() {
       }
     }),
   );
-  console.log(`${done.size} of ${new Set(CLASS_LINES.map(clipName)).size} class lines in the Gemini voice`);
+  console.log(`${done.size} of ${new Set(LINES.map(clipName)).size} teacher lines in the teacher's voice`);
 }
 
 main();

@@ -10,7 +10,7 @@
 // taps or says an answer, a wrong one gets the `hint` (spoken), a right one praise, then the
 // class goes on; elsewhere the right answer just lights up.
 
-import geminiClips from './gemini-clips.json';
+import teacherClips from './teacher-clips.json';
 
 export type Pic = { shaded: number; parts: number; sweets?: number; kind?: 'pizza' | 'bar' | 'line' };
 export type Quiz = { options: string[]; answer: number; hint: string };
@@ -153,11 +153,12 @@ export const DOUBT_SORRY: Record<string, string> = {
 
 /**
  * The voice the student AI class's clips are recorded in: Piper "joe" (public/voice/joe,
- * scripts/piper-voices.ts) for every line, and the Gemini teacher voice (public/voice/gemini,
- * scripts/gemini-class-voices.ts) for the lines listed in gemini-clips.json, which play instead.
+ * scripts/piper-voices.ts), for every line.
  */
 export const CLASS_VOICE = 'joe';
-const GEMINI_CLIPS = new Set<string>(geminiClips);
+// The teacher's lines recorded in the teacher's Gemini voice (public/voice/teacher, scripts/teacher-voices.ts):
+// on the home page and in the AI class, these play instead of the older recording.
+const TEACHER_CLIPS = new Set<string>(teacherClips);
 
 const m = (text: string, board: string, extra: Omit<Step, 'who' | 'text' | 'board'> = {}): Step => ({ who: 'mentor', text, board, ...extra });
 
@@ -299,7 +300,7 @@ export function clipName(step: Pick<Step, 'who' | 'text'>) {
 
 export function voiceFile(step: Pick<Step, 'who' | 'text'>, clips?: string) {
   const name = clipName(step);
-  // A class line recorded in the Gemini voice plays that recording.
-  const folder = clips === CLASS_VOICE && GEMINI_CLIPS.has(name) ? 'gemini' : clips;
+  // A teacher's line recorded in the teacher's voice plays that recording.
+  const folder = TEACHER_CLIPS.has(name) ? 'teacher' : clips;
   return `/voice/${folder ? `${folder}/` : ''}${name}.m4a`;
 }
