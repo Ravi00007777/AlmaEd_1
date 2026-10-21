@@ -1,6 +1,7 @@
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { DashboardShell } from '@/components/dashboard-shell';
+import { aiClassesEnabled } from '@/lib/ai-classes/flag';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -9,7 +10,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     : null;
 
   return (
-    <DashboardShell name={session?.user?.name ?? ''} image={me?.image} role={session?.user?.role ?? 'STUDENT'}>
+    <DashboardShell name={session?.user?.name ?? ''} image={me?.image} role={session?.user?.role ?? 'STUDENT'} aiGeneral={aiClassesEnabled()}>
       {children}
     </DashboardShell>
   );

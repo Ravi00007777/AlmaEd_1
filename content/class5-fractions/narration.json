@@ -1,0 +1,163 @@
+{
+  "voice": "af_heart",
+  "clips": {
+    "line.welcome": {
+      "src": "/ai-classes/audio/class5-fractions/line.welcome.m4a",
+      "text": "Hi! I am Almo. Let us learn together. You can raise your hand any time to ask me a doubt.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.43
+        },
+        {
+          "start": 1.73,
+          "end": 3.5
+        },
+        {
+          "start": 3.8,
+          "end": 5.75
+        },
+        {
+          "start": 6.05,
+          "end": 9.45
+        }
+      ]
+    },
+    "line.listening": {
+      "src": "/ai-classes/audio/class5-fractions/line.listening.m4a",
+      "text": "Yes? What is your doubt?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.52
+        },
+        {
+          "start": 1.82,
+          "end": 3.6
+        }
+      ]
+    },
+    "line.bridge": {
+      "src": "/ai-classes/audio/class5-fractions/line.bridge.m4a",
+      "text": "Okay, back to where we were.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.45
+        }
+      ]
+    },
+    "line.again": {
+      "src": "/ai-classes/audio/class5-fractions/line.again.m4a",
+      "text": "Let me show you that part again.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.27
+        }
+      ]
+    },
+    "line.correct": {
+      "src": "/ai-classes/audio/class5-fractions/line.correct.m4a",
+      "text": "Yes! Well done.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.52
+        },
+        {
+          "start": 1.82,
+          "end": 3.47
+        }
+      ]
+    },
+    "line.reveal": {
+      "src": "/ai-classes/audio/class5-fractions/line.reveal.m4a",
+      "text": "Good try. Let us look at the answer together.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.7
+        },
+        {
+          "start": 2,
+          "end": 4.5
+        }
+      ]
+    },
+    "line.done": {
+      "src": "/ai-classes/audio/class5-fractions/line.done.m4a",
+      "text": "That is the end of our class. Great work today!",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.33
+        },
+        {
+          "start": 2.63,
+          "end": 4.6
+        }
+      ]
+    },
+    "what-1": {
+      "src": "/ai-classes/audio/class5-fractions/what-1.m4a",
+      "text": "Imagine one roti on your plate. Your mother cuts it into 4 equal pieces. Each piece is one fourth of the roti.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.67
+        },
+        {
+          "start": 2.97,
+          "end": 6.42
+        },
+        {
+          "start": 6.72,
+          "end": 9.68
+        }
+      ]
+    },
+    "what-2": {
+      "src": "/ai-classes/audio/class5-fractions/what-2.m4a",
+      "text": "A fraction tells us about equal parts of a whole. If you eat 3 of the 4 pieces, you ate three fourths. We write it as 3 over 4.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.63
+        },
+        {
+          "start": 3.92,
+          "end": 7.85
+        },
+        {
+          "start": 8.15,
+          "end": 10.65
+        }
+      ]
+    },
+    "what-2.check": {
+      "src": "/ai-classes/audio/class5-fractions/what-2.check.m4a",
+      "text": "You ate 3 pieces of a roti cut into 4 equal pieces. What fraction did you eat?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.7
+        },
+        {
+          "start": 5,
+          "end": 7.15
+        }
+      ]
+    },
+    "what-2.hint": {
+      "src": "/ai-classes/audio/class5-fractions/what-2.hint.m4a",
+      "text": "Count the pieces you ate, then count all the equal pieces.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.15
+        }
+      ]
+    }
+  }
+}

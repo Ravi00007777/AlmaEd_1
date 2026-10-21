@@ -26,6 +26,13 @@ type NavItem = { href: string; label: string; icon: IconComponent };
 
 const roleLabel: Record<Role, string> = { ADMIN: 'Admin', TEACHER: 'Teacher', STUDENT: 'Student' };
 
+// AI general classes (behind AI_CLASSES_ENABLED): the student section and admin's read-only view.
+const aiGeneralNav: Record<Role, NavItem | null> = {
+  ADMIN: { href: '/admin/ai-classes', label: 'AI general classes', icon: VideoIcon },
+  TEACHER: null,
+  STUDENT: { href: '/student/ai-general', label: 'AI general classes', icon: VideoIcon },
+};
+
 const navByRole: Record<Role, NavItem[]> = {
   ADMIN: [
     { href: '/admin', label: 'Overview', icon: HomeIcon },
@@ -82,16 +89,21 @@ export function DashboardShell({
   name,
   image,
   role,
+  aiGeneral = false,
   children,
 }: {
   name: string;
   image?: string | null;
   role: Role;
+  aiGeneral?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const items = navByRole[role];
+  const extra = aiGeneral ? aiGeneralNav[role] : null;
+  // A student's goes next to AI classes; admin's at the end.
+  const at = role === 'STUDENT' ? 2 : navByRole[role].length;
+  const items = extra ? [...navByRole[role].slice(0, at), extra, ...navByRole[role].slice(at)] : navByRole[role];
 
   return (
     <div className="min-h-screen bg-canvas">

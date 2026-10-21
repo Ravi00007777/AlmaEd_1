@@ -1,0 +1,37 @@
+{
+  "id": "class5-fractions",
+  "title": "Class 5 Fractions",
+  "grade": "Class 5 (CBSE/NCERT aligned)",
+  "topics": [
+    { "id": "what", "title": "What is a fraction" }
+  ],
+  "beats": [
+    {
+      "id": "what-1",
+      "topic": "what",
+      "speech": "Imagine one roti on your plate. Your mother cuts it into 4 equal pieces. Each piece is one fourth of the roti.",
+      "scene": [
+        { "cmd": "show_circle_fraction", "n": 0, "d": 1 },
+        { "cmd": "show_circle_fraction", "n": 0, "d": 4 },
+        { "cmd": "show_circle_fraction", "n": 1, "d": 4 },
+        { "cmd": "write_step", "text": "one piece = 1/4" }
+      ],
+      "cues": [{ "at": 0, "scene": 0 }, { "at": 1, "scene": 1 }, { "at": 2, "scene": 2 }, { "at": 2, "scene": 3 }],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "what-2",
+      "topic": "what",
+      "speech": "A fraction tells us about equal parts of a whole. If you eat 3 of the 4 pieces, you ate three fourths. We write it as 3 over 4.",
+      "scene": [
+        { "cmd": "clear" },
+        { "cmd": "show_circle_fraction", "n": 3, "d": 4 },
+        { "cmd": "write_step", "text": "3/4" },
+        { "cmd": "highlight", "termId": "shaded" }
+      ],
+      "cues": [{ "at": 0, "scene": 0 }, { "at": 1, "scene": 1 }, { "at": 1, "scene": 3 }, { "at": 2, "scene": 2 }],
+      "check": { "prompt": "You ate 3 pieces of a roti cut into 4 equal pieces. What fraction did you eat?", "answer": "3/4", "hint": "Count the pieces you ate, then count all the equal pieces.", "options": ["3/4", "4/3", "1/4"] },
+      "reviewStatus": "draft"
+    }
+  ]
+}
