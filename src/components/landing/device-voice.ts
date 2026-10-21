@@ -41,16 +41,26 @@ type Playing = { done: Promise<'ok' | 'failed'>; stop: () => void };
 // with no network wait between lines. null = no such clip (not recorded yet).
 const cached = new Map<string, Promise<string | null>>();
 
-/** Downloads a lesson's clips in the background (once each, all at once), ready before they are needed. */
+// At most this many downloads at a time, in the order asked: on a slow connection the line about to
+// play isn't sharing it with the whole lesson.
+const AT_ONCE = 4;
+let downloading = 0;
+const queue: (() => void)[] = [];
+const slot = () => new Promise<void>((go) => (downloading < AT_ONCE ? (downloading++, go()) : queue.push(go)));
+const freeSlot = () => (queue.length ? queue.shift()!() : downloading--);
+
+/** Downloads a lesson's clips in the background (once each, a few at a time, in order), ready before they are needed. */
 export function preloadClips(urls: string[]) {
   for (const url of urls) {
     if (cached.has(url)) continue;
     cached.set(
       url,
-      fetch(url)
+      slot()
+        .then(() => fetch(url))
         .then((r) => (r.ok && (r.headers.get('content-type') ?? '').startsWith('audio') ? r.blob() : null))
         .then((b) => (b ? URL.createObjectURL(b) : null))
-        .catch(() => url), // offline or blocked: let the player try the address itself
+        .catch(() => url) // offline or blocked: let the player try the address itself
+        .finally(freeSlot),
     );
   }
 }
@@ -100,7 +110,7 @@ export function voiceLevel(): number | null {
 
 /**
  * Plays a recorded clip on the unlocked element, from memory when preloaded. Resolves 'failed' at
- * once for a clip that doesn't exist, or if it can't load or start in 5 s (20 s for a server-made line).
+ * once for a clip that doesn't exist, or if it can't load or start in 12 s (20 s for a server-made line).
  */
 export function playClip(url: string): Playing {
   const a = player();
@@ -117,22 +127,29 @@ export function playClip(url: string): Playing {
     a.onended = a.onerror = a.onplaying = null;
     settle(r);
   };
+  // The element's events count only once it holds this clip: until then they belong to what it played
+  // before (the silent unlock sound, the last line), and taking its "playing" for this clip's start, with
+  // its length, ended a slow-loading line early and the next one cut it off.
+  let src: string | null = null;
+  const mine = () => src !== null && a.src === src;
   a.onplaying = () => {
+    if (!mine() || started) return;
     started = true;
     // Never longer than the clip itself (plus a little), whatever happens to 'ended'.
     if (Number.isFinite(a.duration)) timers.push(setTimeout(() => end('ok'), (a.duration + 1.5) * 1000));
   };
-  a.onended = () => end('ok');
-  a.onerror = () => end('failed');
-  // A line the server makes (/api/: Gemini's voice takes 5-10 s, up to 12 s before Piper) gets 20 s,
-  // since the device voice it would fall back to is silent on some computers.
-  timers.push(setTimeout(() => !started && end('failed'), url.startsWith('/api/') ? 20_000 : 5000));
+  a.onended = () => mine() && end('ok');
+  a.onerror = () => mine() && end('failed');
+  // A recorded clip gets 12 s to start (a slow connection), a line the server makes (/api/: Gemini's voice
+  // takes 5-10 s, up to 12 s before Piper) 20 s: the device voice it would fall back to is silent on some computers.
+  timers.push(setTimeout(() => !started && end('failed'), url.startsWith('/api/') ? 20_000 : 12_000));
   let stopped = false;
-  (cached.get(url) ?? Promise.resolve(url)).then((src) => {
+  (cached.get(url) ?? Promise.resolve(url)).then((clip) => {
     if (stopped) return;
-    if (!src) return end('failed'); // not recorded (yet): the caller uses the device voice
-    a.src = src;
-    a.play().catch(() => end('failed'));
+    if (!clip) return end('failed'); // not recorded (yet): the caller uses the device voice
+    a.src = clip;
+    src = a.src; // as the element reports it (absolute)
+    a.play().catch(() => mine() && end('failed'));
   });
   return {
     done,
