@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     // `asked`: the doubt this answers, for the next follow-up (a new example's own sum; the same doubt when replayed).
     const live = (solution: Solution, left: number, asked = question) => NextResponse.json({ solution, lines: spokenLines(solution, session.user.id), left, asked });
     // A follow-up to the last answer: "another example" of a sum is made and worked out here; for "I
-    // didn't get it" the AI explains it again, and if it can't, the same working is replayed slowly.
+    // didn't get it" the same working is replayed slowly, else (an AI answer) the AI explains it again.
     const kind = earlier ? followUpKind(question) : null;
     const before = earlier && (storedAnswer(earlier.question) ?? solveFraction(earlier.question));
     const replay = kind === 'again' && before ? slower(before) : null;
@@ -45,17 +45,14 @@ export async function POST(request: Request) {
     if (solved) return live(firstSentenceApart(solved), Math.max(0, PER_DAY - used));
     const ready = kind ? null : storedAnswer(question);
     if (ready) return NextResponse.json({ solution: ready, lines: spokenLines(ready, session.user.id, true), left: Math.max(0, PER_DAY - used), asked: question });
+    // At once: Gemini takes 15-20 s.
+    if (replay) return live(replay, Math.max(0, PER_DAY - used), earlier!.question);
     const apiKey = process.env.GEMINI_API_KEY;
-    if (replay && (!apiKey || used >= PER_DAY)) return live(replay, Math.max(0, PER_DAY - used), earlier!.question);
     if (!apiKey) return NextResponse.json({ fallback: 'unavailable' });
     if (used >= PER_DAY) return NextResponse.json({ fallback: 'limit' });
 
-    const solution = await writeSolution(topic ? `${question} (asked during a class on ${topic})` : question, apiKey, earlier).catch((err) => {
-      if (!replay) throw err;
-      console.warn('[lesson] AI follow-up failed, replaying slowly:', err instanceof Error ? err.message : err);
-      return replay;
-    });
-    if (!solution || solution === replay) return replay ? live(replay, Math.max(0, PER_DAY - used), earlier!.question) : NextResponse.json({ fallback: 'off-topic' });
+    const solution = await writeSolution(topic ? `${question} (asked during a class on ${topic})` : question, apiKey, earlier);
+    if (!solution) return NextResponse.json({ fallback: 'off-topic' });
 
     await prisma.aiLessonUse.create({ data: { visitor } });
     // A follow-up the AI answered is still about the earlier doubt.

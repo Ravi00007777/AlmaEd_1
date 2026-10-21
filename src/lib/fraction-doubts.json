@@ -2268,5 +2268,279 @@
         "hint": "The denominator is the bottom number: how many equal parts."
       }
     }
+  },
+  {
+    "asks": [
+      "why do we need common denominator",
+      "why do we need a common denominator",
+      "why should denominators be same to add",
+      "what is common denominator",
+      "why cant we add fractions with different denominators",
+      "why same bottom number"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "Why the same bottom number",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "We can only add parts of the same size. Halves and quarters are different sizes.",
+          "board": "1/2 and 1/4",
+          "pics": [
+            {
+              "shaded": 1,
+              "parts": 2
+            },
+            {
+              "shaded": 1,
+              "parts": 4
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "So we cut them into the same size. One half is the same as two quarters.",
+          "board": "1/2 = 2/4",
+          "pics": [
+            {
+              "shaded": 2,
+              "parts": 4
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "Now both are quarters. Two quarters and one quarter make three quarters.",
+          "board": "2/4 + 1/4 = 3/4"
+        },
+        {
+          "who": "mentor",
+          "say": "That shared bottom number is the common denominator. It makes all the pieces the same size.",
+          "board": "same size pieces"
+        }
+      ],
+      "answer": "We need the same bottom number so all the pieces are the same size; then we add the top numbers.",
+      "quiz": {
+        "question": "What is one half written in quarters?",
+        "options": [
+          "2/4",
+          "1/4",
+          "3/4"
+        ],
+        "answer": 0,
+        "hint": "Two quarter pieces cover one half."
+      }
+    }
+  },
+  {
+    "asks": [
+      "what is lcm",
+      "what is lcm in fractions",
+      "how to find lcm",
+      "what is lowest common multiple",
+      "what is least common multiple",
+      "why do we use lcm"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "What is LCM",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "LCM means lowest common multiple: the smallest number that both numbers go into.",
+          "board": "LCM"
+        },
+        {
+          "who": "mentor",
+          "say": "Take 4 and 6. Counting in fours: 4, 8, 12. Counting in sixes: 6, 12.",
+          "board": "4, 8, 12 and 6, 12"
+        },
+        {
+          "who": "mentor",
+          "say": "12 is the first number in both lists, so the LCM of 4 and 6 is 12.",
+          "board": "LCM of 4 and 6 is 12"
+        },
+        {
+          "who": "mentor",
+          "say": "For fractions, the LCM of the bottom numbers is the best common denominator. One fourth is three twelfths, and one sixth is two twelfths.",
+          "board": "1/4 = 3/12, 1/6 = 2/12"
+        }
+      ],
+      "answer": "LCM is the smallest number both numbers go into; for fractions it gives the common bottom number.",
+      "quiz": {
+        "question": "What is the LCM of 2 and 3?",
+        "options": [
+          "6",
+          "5",
+          "1"
+        ],
+        "answer": 0,
+        "hint": "Count in twos and in threes: which number comes first in both?"
+      }
+    }
+  },
+  {
+    "asks": [
+      "can a fraction be negative",
+      "what is a negative fraction",
+      "negative fraction",
+      "is there a minus fraction"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "Negative fractions",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "Yes, it can. A negative fraction is less than zero.",
+          "board": "less than zero"
+        },
+        {
+          "who": "mentor",
+          "say": "Think of a number line. Fractions like one half sit to the right of zero.",
+          "board": "0, 1/2, 1",
+          "pics": [
+            {
+              "shaded": 1,
+              "parts": 2,
+              "kind": "line"
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "Negative fractions sit to the left of zero, like minus one half.",
+          "board": "left of zero"
+        },
+        {
+          "who": "mentor",
+          "say": "In Class 5 we only use fractions more than zero. You will meet negative ones in a higher class.",
+          "board": "Class 5: more than zero"
+        }
+      ],
+      "answer": "Yes. A negative fraction, like minus one half, is less than zero; you will learn them in a higher class.",
+      "quiz": {
+        "question": "Where is minus one half on a number line?",
+        "options": [
+          "Left of 0",
+          "Right of 1",
+          "At 0"
+        ],
+        "answer": 0,
+        "hint": "Negative numbers are less than zero."
+      }
+    }
+  },
+  {
+    "asks": [
+      "what is a decimal",
+      "what are decimals",
+      "what is a decimal fraction",
+      "how to change a fraction to a decimal",
+      "fraction to decimal"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "Fractions and decimals",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "A decimal is another way to write a fraction with 10 or 100 at the bottom.",
+          "board": "tenths and hundredths"
+        },
+        {
+          "who": "mentor",
+          "say": "One tenth is written zero point one. The point separates the wholes from the parts.",
+          "board": "1/10 is 0.1",
+          "pics": [
+            {
+              "shaded": 1,
+              "parts": 10,
+              "kind": "bar"
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "One half is five tenths, so it is zero point five.",
+          "board": "1/2 = 5/10 is 0.5",
+          "pics": [
+            {
+              "shaded": 5,
+              "parts": 10,
+              "kind": "bar"
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "You will learn decimals in their own chapter. For now, remember: a decimal is a fraction in tenths or hundredths.",
+          "board": "decimal: tenths"
+        }
+      ],
+      "answer": "A decimal is a fraction with 10 or 100 at the bottom, written with a point: one tenth is 0.1.",
+      "quiz": {
+        "question": "How is one tenth written as a decimal?",
+        "options": [
+          "0.1",
+          "1.10",
+          "10.1"
+        ],
+        "answer": 0,
+        "hint": "One tenth: no wholes, then 1 after the point."
+      }
+    }
+  },
+  {
+    "asks": [
+      "why does flipping work in division",
+      "why do we flip the fraction when dividing",
+      "why multiply by reciprocal",
+      "why do we invert and multiply",
+      "why keep change flip"
+    ],
+    "solution": {
+      "subject": "Maths",
+      "title": "Why we flip to divide",
+      "steps": [
+        {
+          "who": "mentor",
+          "say": "Dividing asks: how many of these fit in that?",
+          "board": "how many fit?"
+        },
+        {
+          "who": "mentor",
+          "say": "How many halves fit in 3 parathas? Each paratha has 2 halves, so 6 halves.",
+          "board": "3 ÷ 1/2 = 6",
+          "pics": [
+            {
+              "shaded": 6,
+              "parts": 2
+            }
+          ]
+        },
+        {
+          "who": "mentor",
+          "say": "That is the same as 3 times 2. Dividing by one half is multiplying by 2, its flip.",
+          "board": "3 × 2 = 6"
+        },
+        {
+          "who": "mentor",
+          "say": "So dividing by a fraction is multiplying by its flip, the reciprocal.",
+          "board": "÷ 1/2 is × 2/1"
+        }
+      ],
+      "answer": "Dividing by a fraction asks how many fit; that equals multiplying by its flip, so 3 ÷ 1/2 = 3 × 2 = 6.",
+      "quiz": {
+        "question": "How many halves fit in 2?",
+        "options": [
+          "4",
+          "1",
+          "2"
+        ],
+        "answer": 0,
+        "hint": "Each whole has 2 halves."
+      }
+    }
   }
 ]
