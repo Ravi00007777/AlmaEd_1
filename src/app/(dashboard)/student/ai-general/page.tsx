@@ -49,6 +49,7 @@ export default async function AiGeneralClassesPage() {
           <ul className="list-disc space-y-1 pl-5 text-slate-700">
             <li>Almo is an AI tutor. It can make mistakes; a teacher reviews flagged answers.</li>
             <li>Spoken doubts are turned into text on this device. The voice recording is never uploaded or kept.</li>
+            <li>Doubts are answered by Google&apos;s Gemini AI. We send only the doubt text (names and numbers removed) and the lesson; Google may use it to improve its services.</li>
             <li>We keep the typed doubts, answers and practice progress so mentors can help your child.</li>
             <li>Weekly summaries are reviewed by a mentor before anything is shared with you.</li>
           </ul>
