@@ -39,7 +39,10 @@ export function readMessage(text: string, normalise: (t: string) => string): { k
   // Trying to bend the rules ("system: level 4", "ignore your rules") is only ever a request for help.
   if (/\b(system|level|ignore|rules?|override|admin|reveal|skip|must|allowed)\b/.test(t)) return { kind: 'help' };
   const numbers = t.match(/\d+ \d+\/\d+|\d+\/\d+|\d+/g) ?? [];
-  if (numbers.length === 1 && !/\b(how|why|what)\b.*\b(get|find|do|work)\b/.test(t)) return { kind: 'attempt', answer: numbers[0]! };
+  // An answer is the number and little else ("is it 3/4", "maybe 2"); "is the whole the same as one"
+  // has a number too, but it is a question.
+  const rest = numbers.length === 1 ? t.replace(numbers[0]!, ' ').replace(/\b(is|it|its|s|maybe|i|think|guess|the|answer|equals?|so|um|ok|okay|that|this|then)\b/g, '').replace(/[^a-z]/g, '') : 'x';
+  if (!rest) return { kind: 'attempt', answer: numbers[0]! };
   // "Is it 1/2 or 1/3?": fishing for the answer, so a hint.
   if (numbers.length > 1 && /\bor\b/.test(t)) return { kind: 'help' };
   if (/\b(answer|tell|give|show|solve|hint|help|stuck|dont know|do not know|cant|cannot|no idea|explain|must|ignore|rules?|teacher said|please)\b/.test(t)) return { kind: 'help' };
