@@ -4,7 +4,8 @@
 // run time, not bundled: Next 14's minifier can't build onnxruntime-web's module file.
 import type { AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 
-const LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm';
+// The package's own self-contained browser build (jsDelivr's +esm rebundle splits onnxruntime apart).
+const LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
 
 const MODEL = 'onnx-community/whisper-tiny.en';
 let asr: Promise<AutomaticSpeechRecognitionPipeline> | null = null;
