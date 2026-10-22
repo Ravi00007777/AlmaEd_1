@@ -2063,15 +2063,15 @@
     },
     "q.nd-5.m.one-part": {
       "src": "/ai-classes/audio/class5-fractions/q.nd-5.m.one-part.m4a",
-      "text": "That is only one part. All 6 parts were eaten.",
+      "text": "That is just a single part. Every part was eaten.",
       "sentences": [
         {
           "start": 0,
-          "end": 2.15
+          "end": 2.45
         },
         {
-          "start": 2.45,
-          "end": 4.7
+          "start": 2.75,
+          "end": 4.78
         }
       ]
     },
@@ -2661,15 +2661,15 @@
     },
     "q.eq-1.m.top-unchanged": {
       "src": "/ai-classes/audio/class5-fractions/q.eq-1.m.top-unchanged.m4a",
-      "text": "The bottom was multiplied by 2. Do the same to the top.",
+      "text": "The bottom was doubled. Do the same to the top.",
       "sentences": [
         {
           "start": 0,
-          "end": 2.95
+          "end": 2
         },
         {
-          "start": 3.25,
-          "end": 5.25
+          "start": 2.3,
+          "end": 4.32
         }
       ]
     },
@@ -2818,6 +2818,1888 @@
         {
           "start": 0,
           "end": 3.88
+        }
+      ]
+    },
+    "q.eq-3.m.add-instead": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-3.m.add-instead.m4a",
+      "text": "Adding 8 to both changes the amount. Multiply both by the same number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.98
+        },
+        {
+          "start": 3.27,
+          "end": 6.03
+        }
+      ]
+    },
+    "q.eq-4": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-4.m4a",
+      "text": "What is the simplest form of 6/8?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.13
+        }
+      ]
+    },
+    "q.eq-4.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-4.h1.m4a",
+      "text": "Which number divides both 6 and 8?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.9
+        }
+      ]
+    },
+    "q.eq-4.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-4.h2.m4a",
+      "text": "Here is six eighths and the same amount with bigger pieces.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.98
+        }
+      ]
+    },
+    "q.eq-4.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-4.h3.m4a",
+      "text": "Divide the top and the bottom by 2.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.98
+        }
+      ]
+    },
+    "q.eq-4.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-4.sol.m4a",
+      "text": "6 and 8 can both be divided by 2, giving three fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.55
+        }
+      ]
+    },
+    "q.eq-4.m.not-simplified": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-4.m.not-simplified.m4a",
+      "text": "That is the same fraction. Divide the top and bottom by a number that fits both.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.25
+        },
+        {
+          "start": 2.55,
+          "end": 6.5
+        }
+      ]
+    },
+    "q.eq-4.m.different-divisors": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-4.m.different-divisors.m4a",
+      "text": "Divide the top and the bottom by the same number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.5
+        }
+      ]
+    },
+    "q.eq-5": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-5.m4a",
+      "text": "What is the simplest form of 12/16?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.6
+        }
+      ]
+    },
+    "q.eq-5.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-5.h1.m4a",
+      "text": "Find the biggest number that divides both 12 and 16.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.53
+        }
+      ]
+    },
+    "q.eq-5.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-5.h2.m4a",
+      "text": "Here is twelve sixteenths and the same amount in fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.03
+        }
+      ]
+    },
+    "q.eq-5.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-5.h3.m4a",
+      "text": "Both 12 and 16 can be divided by 4.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.98
+        }
+      ]
+    },
+    "q.eq-5.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-5.sol.m4a",
+      "text": "12 and 16 can both be divided by 4, giving three fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.2
+        }
+      ]
+    },
+    "q.eq-5.m.not-simplest": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-5.m.not-simplest.m4a",
+      "text": "Good start, but you can divide again by 2.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.35
+        }
+      ]
+    },
+    "q.eq-5.m.not-simplified": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-5.m.not-simplified.m4a",
+      "text": "Divide the top and the bottom by the same number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.5
+        }
+      ]
+    },
+    "q.eq-6": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-6.m4a",
+      "text": "What number goes in the box? 2/5 = 6/the box",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.3
+        }
+      ]
+    },
+    "q.eq-6.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-6.h1.m4a",
+      "text": "What do you multiply 2 by to get 6?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.9
+        }
+      ]
+    },
+    "q.eq-6.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-6.h2.m4a",
+      "text": "Here is two fifths and the same amount in fifteenths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.7
+        }
+      ]
+    },
+    "q.eq-6.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-6.h3.m4a",
+      "text": "Multiply the bottom by that same number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.25
+        }
+      ]
+    },
+    "q.eq-6.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-6.sol.m4a",
+      "text": "2 times 3 is 6, so the bottom is 5 times 3, which is 15.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.5
+        }
+      ]
+    },
+    "q.eq-6.m.add-instead": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-6.m.add-instead.m4a",
+      "text": "2 to 6 is times 3, not plus 4. Multiply the bottom by 3 as well.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.3
+        },
+        {
+          "start": 3.6,
+          "end": 6.63
+        }
+      ]
+    },
+    "q.cl-1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-1.m4a",
+      "text": "Which is bigger: 3/8 or 5/8? Type the bigger fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.7
+        },
+        {
+          "start": 4,
+          "end": 6.13
+        }
+      ]
+    },
+    "q.cl-1.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-1.h1.m4a",
+      "text": "Both are eighths, so the pieces are the same size.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.8
+        }
+      ]
+    },
+    "q.cl-1.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-1.h2.m4a",
+      "text": "Here are both on bars of the same size.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.05
+        }
+      ]
+    },
+    "q.cl-1.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-1.h3.m4a",
+      "text": "With the same bottom, more pieces means more.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.42
+        }
+      ]
+    },
+    "q.cl-1.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-1.sol.m4a",
+      "text": "Both are eighths, and 5 pieces are more than 3, so five eighths is bigger.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.63
+        }
+      ]
+    },
+    "q.cl-1.m.smaller-picked": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-1.m.smaller-picked.m4a",
+      "text": "Count the pieces: which has more eighths?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.98
+        }
+      ]
+    },
+    "q.cl-2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-2.m4a",
+      "text": "Which is smaller: 4/7 or 2/7? Type the smaller fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.77
+        },
+        {
+          "start": 4.08,
+          "end": 6.33
+        }
+      ]
+    },
+    "q.cl-2.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-2.h1.m4a",
+      "text": "Both are sevenths. Compare the tops.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.9
+        },
+        {
+          "start": 2.2,
+          "end": 4.07
+        }
+      ]
+    },
+    "q.cl-2.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-2.h2.m4a",
+      "text": "Here are both on bars of the same size.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.05
+        }
+      ]
+    },
+    "q.cl-2.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-2.h3.m4a",
+      "text": "Fewer pieces of the same size is less.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.17
+        }
+      ]
+    },
+    "q.cl-2.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-2.sol.m4a",
+      "text": "Both are sevenths, and 2 pieces are fewer than 4, so two sevenths is smaller.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.67
+        }
+      ]
+    },
+    "q.cl-2.m.bigger-picked": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-2.m.bigger-picked.m4a",
+      "text": "That is the bigger one. Which has fewer pieces?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.05
+        },
+        {
+          "start": 2.35,
+          "end": 4.5
+        }
+      ]
+    },
+    "q.cl-3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-3.m4a",
+      "text": "Which is the biggest: 2/9, 7/9 or 5/9? Type it.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.4
+        },
+        {
+          "start": 5.7,
+          "end": 7.22
+        }
+      ]
+    },
+    "q.cl-3.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-3.h1.m4a",
+      "text": "All three are ninths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.93
+        }
+      ]
+    },
+    "q.cl-3.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-3.h2.m4a",
+      "text": "Here are the three on bars.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.23
+        }
+      ]
+    },
+    "q.cl-3.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-3.h3.m4a",
+      "text": "The biggest top wins when the bottoms are the same.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.58
+        }
+      ]
+    },
+    "q.cl-3.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-3.sol.m4a",
+      "text": "All are ninths, and 7 is the biggest top, so seven ninths is the biggest.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.5
+        }
+      ]
+    },
+    "q.cl-3.m.smallest-picked": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-3.m.smallest-picked.m4a",
+      "text": "That is the smallest. Which has the most ninths?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.02
+        },
+        {
+          "start": 2.32,
+          "end": 4.45
+        }
+      ]
+    },
+    "q.cl-4": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-4.m4a",
+      "text": "Riya ate 3/10 of a cake and Sam ate 6/10 of it. Type the fraction eaten by the one who ate more.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.2
+        },
+        {
+          "start": 5.5,
+          "end": 9.05
+        }
+      ]
+    },
+    "q.cl-4.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-4.h1.m4a",
+      "text": "Both are tenths of the same cake.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.63
+        }
+      ]
+    },
+    "q.cl-4.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-4.h2.m4a",
+      "text": "Here are both shares on bars.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.42
+        }
+      ]
+    },
+    "q.cl-4.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-4.h3.m4a",
+      "text": "Which top number is bigger?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.23
+        }
+      ]
+    },
+    "q.cl-4.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-4.sol.m4a",
+      "text": "Both are tenths, and 6 is more than 3, so Sam ate more: six tenths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.42
+        }
+      ]
+    },
+    "q.cl-4.m.less-picked": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-4.m.less-picked.m4a",
+      "text": "That is Riya's share, the smaller one.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.92
+        }
+      ]
+    },
+    "q.cl-5": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-5.m4a",
+      "text": "Which is the smallest: 5/12, 1/12 or 11/12? Type it.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.95
+        },
+        {
+          "start": 6.25,
+          "end": 7.78
+        }
+      ]
+    },
+    "q.cl-5.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-5.h1.m4a",
+      "text": "All three are twelfths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2
+        }
+      ]
+    },
+    "q.cl-5.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-5.h2.m4a",
+      "text": "Here are the smallest and the biggest on bars.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.3
+        }
+      ]
+    },
+    "q.cl-5.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-5.h3.m4a",
+      "text": "The smallest top is the smallest fraction here.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.45
+        }
+      ]
+    },
+    "q.cl-5.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-5.sol.m4a",
+      "text": "All are twelfths, and 1 piece is the fewest, so one twelfth is the smallest.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.38
+        }
+      ]
+    },
+    "q.cl-5.m.biggest-picked": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-5.m.biggest-picked.m4a",
+      "text": "That is the biggest. Which has the fewest twelfths?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.05
+        },
+        {
+          "start": 2.35,
+          "end": 4.6
+        }
+      ]
+    },
+    "q.cl-6": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-6.m4a",
+      "text": "Which is bigger: 4/4 or 3/4? Type the bigger fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.75
+        },
+        {
+          "start": 4.05,
+          "end": 6.17
+        }
+      ]
+    },
+    "q.cl-6.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-6.h1.m4a",
+      "text": "Both are fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.9
+        }
+      ]
+    },
+    "q.cl-6.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-6.h2.m4a",
+      "text": "Here are both on bars.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.1
+        }
+      ]
+    },
+    "q.cl-6.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-6.h3.m4a",
+      "text": "Four fourths is the whole thing.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.52
+        }
+      ]
+    },
+    "q.cl-6.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-6.sol.m4a",
+      "text": "Four fourths is one whole, which is more than three fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.13
+        }
+      ]
+    },
+    "q.cl-6.m.smaller-picked": {
+      "src": "/ai-classes/audio/class5-fractions/q.cl-6.m.smaller-picked.m4a",
+      "text": "Count the fourths: which has more?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.58
+        }
+      ]
+    },
+    "q.cu-1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-1.m4a",
+      "text": "Which is bigger: 1/2 or 1/3? Type the bigger fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.75
+        },
+        {
+          "start": 4.05,
+          "end": 6.17
+        }
+      ]
+    },
+    "q.cu-1.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-1.h1.m4a",
+      "text": "Both have 1 on top. Look at the bottoms.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.08
+        },
+        {
+          "start": 2.38,
+          "end": 4.2
+        }
+      ]
+    },
+    "q.cu-1.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-1.h2.m4a",
+      "text": "Here are one half and one third of the same bar.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.27
+        }
+      ]
+    },
+    "q.cu-1.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-1.h3.m4a",
+      "text": "Cutting into fewer parts makes bigger pieces.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.25
+        }
+      ]
+    },
+    "q.cu-1.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-1.sol.m4a",
+      "text": "A whole cut into 2 has bigger pieces than one cut into 3, so one half is bigger.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.97
+        }
+      ]
+    },
+    "q.cu-1.m.bigger-bottom-bigger": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-1.m.bigger-bottom-bigger.m4a",
+      "text": "A bigger bottom number means smaller pieces.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.38
+        }
+      ]
+    },
+    "q.cu-2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-2.m4a",
+      "text": "Which is bigger: 3/4 or 3/8? Type the bigger fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.63
+        },
+        {
+          "start": 3.92,
+          "end": 6.05
+        }
+      ]
+    },
+    "q.cu-2.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-2.h1.m4a",
+      "text": "Both have 3 on top. Which pieces are bigger, fourths or eighths?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.1
+        },
+        {
+          "start": 2.4,
+          "end": 5.5
+        }
+      ]
+    },
+    "q.cu-2.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-2.h2.m4a",
+      "text": "Here are both on bars of the same size.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.05
+        }
+      ]
+    },
+    "q.cu-2.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-2.h3.m4a",
+      "text": "With the same top, the smaller bottom wins.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.45
+        }
+      ]
+    },
+    "q.cu-2.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-2.sol.m4a",
+      "text": "Fourths are bigger than eighths, so three fourths is bigger than three eighths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.9
+        }
+      ]
+    },
+    "q.cu-2.m.bigger-bottom-bigger": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-2.m.bigger-bottom-bigger.m4a",
+      "text": "Same top: the smaller bottom has bigger pieces.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.85
+        }
+      ]
+    },
+    "q.cu-3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-3.m4a",
+      "text": "Which is bigger: 2/3 or 3/4? Type the bigger fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.6
+        },
+        {
+          "start": 3.9,
+          "end": 6.03
+        }
+      ]
+    },
+    "q.cu-3.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-3.h1.m4a",
+      "text": "Make the bottoms the same first. Try twelfths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.52
+        },
+        {
+          "start": 2.82,
+          "end": 4.6
+        }
+      ]
+    },
+    "q.cu-3.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-3.h2.m4a",
+      "text": "Here are both in twelfths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.13
+        }
+      ]
+    },
+    "q.cu-3.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-3.h3.m4a",
+      "text": "Two thirds is eight twelfths and three fourths is nine twelfths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.5
+        }
+      ]
+    },
+    "q.cu-3.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-3.sol.m4a",
+      "text": "Two thirds is 8/12 and three fourths is 9/12, so three fourths is bigger.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 7
+        }
+      ]
+    },
+    "q.cu-3.m.smaller-picked": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-3.m.smaller-picked.m4a",
+      "text": "Change both to twelfths and compare the tops.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.45
+        }
+      ]
+    },
+    "q.cu-4": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-4.m4a",
+      "text": "Which is bigger: 1/2 or 2/5? Type the bigger fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.52
+        },
+        {
+          "start": 3.82,
+          "end": 5.95
+        }
+      ]
+    },
+    "q.cu-4.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-4.h1.m4a",
+      "text": "Bigger numbers do not always mean a bigger fraction. Make the bottoms the same.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.77
+        },
+        {
+          "start": 4.08,
+          "end": 6.25
+        }
+      ]
+    },
+    "q.cu-4.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-4.h2.m4a",
+      "text": "Here are both in tenths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.1
+        }
+      ]
+    },
+    "q.cu-4.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-4.h3.m4a",
+      "text": "One half is five tenths and two fifths is four tenths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.13
+        }
+      ]
+    },
+    "q.cu-4.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-4.sol.m4a",
+      "text": "One half is 5/10 and two fifths is 4/10, so one half is bigger.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 6.22
+        }
+      ]
+    },
+    "q.cu-4.m.bigger-numbers-bigger": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-4.m.bigger-numbers-bigger.m4a",
+      "text": "Bigger numbers do not mean a bigger fraction. Change both to tenths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.3
+        },
+        {
+          "start": 3.6,
+          "end": 5.67
+        }
+      ]
+    },
+    "q.cu-5": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-5.m4a",
+      "text": "Which is smaller: 5/6 or 7/9? Type the smaller fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4
+        },
+        {
+          "start": 4.3,
+          "end": 6.55
+        }
+      ]
+    },
+    "q.cu-5.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-5.h1.m4a",
+      "text": "Make the bottoms the same. Try eighteenths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.17
+        },
+        {
+          "start": 2.47,
+          "end": 4.35
+        }
+      ]
+    },
+    "q.cu-5.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-5.h2.m4a",
+      "text": "Here are both as bars.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.1
+        }
+      ]
+    },
+    "q.cu-5.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-5.h3.m4a",
+      "text": "Five sixths is 15/18 and seven ninths is 14/18.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.85
+        }
+      ]
+    },
+    "q.cu-5.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-5.sol.m4a",
+      "text": "Five sixths is 15/18 and seven ninths is 14/18, so seven ninths is smaller.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 7.67
+        }
+      ]
+    },
+    "q.cu-5.m.bigger-picked": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-5.m.bigger-picked.m4a",
+      "text": "Change both to eighteenths, then compare the tops.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.73
+        }
+      ]
+    },
+    "q.cu-6": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-6.m4a",
+      "text": "Which is the biggest: 1/2, 3/5 or 2/3? Type it.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.05
+        },
+        {
+          "start": 5.35,
+          "end": 6.88
+        }
+      ]
+    },
+    "q.cu-6.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-6.h1.m4a",
+      "text": "Compare two at a time, or change all to thirtieths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.73
+        }
+      ]
+    },
+    "q.cu-6.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-6.h2.m4a",
+      "text": "Here are the three as bars.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.27
+        }
+      ]
+    },
+    "q.cu-6.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-6.h3.m4a",
+      "text": "One half is 15/30, three fifths is 18/30 and two thirds is 20/30.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 7.88
+        }
+      ]
+    },
+    "q.cu-6.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-6.sol.m4a",
+      "text": "In thirtieths they are 15, 18 and 20, so two thirds is the biggest.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.63
+        }
+      ]
+    },
+    "q.cu-6.m.middle-picked": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-6.m.middle-picked.m4a",
+      "text": "Close! Change all three to thirtieths and look again.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.52
+        },
+        {
+          "start": 1.82,
+          "end": 5.13
+        }
+      ]
+    },
+    "q.cu-6.m.half-picked": {
+      "src": "/ai-classes/audio/class5-fractions/q.cu-6.m.half-picked.m4a",
+      "text": "One half is the smallest of these three.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3
+        }
+      ]
+    },
+    "q.as-1": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-1.m4a",
+      "text": "What is 1/5 + 2/5?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.25
+        }
+      ]
+    },
+    "q.as-1.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-1.h1.m4a",
+      "text": "The bottoms are the same. What happens to the tops?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.02
+        },
+        {
+          "start": 2.32,
+          "end": 4.42
+        }
+      ]
+    },
+    "q.as-1.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-1.h2.m4a",
+      "text": "Here are the fifths together on one bar.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.8
+        }
+      ]
+    },
+    "q.as-1.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-1.h3.m4a",
+      "text": "Add the tops and keep the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.52
+        }
+      ]
+    },
+    "q.as-1.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-1.sol.m4a",
+      "text": "Add the tops: 1 plus 2 is 3, and keep fifths, so the answer is three fifths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 6.03
+        }
+      ]
+    },
+    "q.as-1.m.add-bottoms": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-1.m.add-bottoms.m4a",
+      "text": "Never add the bottoms: fifths plus fifths are still fifths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.35
+        }
+      ]
+    },
+    "q.as-2": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-2.m4a",
+      "text": "What is 5/7 - 2/7?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.08
+        }
+      ]
+    },
+    "q.as-2.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-2.h1.m4a",
+      "text": "The bottoms are the same. What happens to the tops?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.02
+        },
+        {
+          "start": 2.32,
+          "end": 4.42
+        }
+      ]
+    },
+    "q.as-2.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-2.h2.m4a",
+      "text": "Here are five sevenths on a bar.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.58
+        }
+      ]
+    },
+    "q.as-2.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-2.h3.m4a",
+      "text": "Take away the tops and keep the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.9
+        }
+      ]
+    },
+    "q.as-2.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-2.sol.m4a",
+      "text": "5 take away 2 is 3, and keep sevenths, so the answer is three sevenths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.7
+        }
+      ]
+    },
+    "q.as-2.m.added-instead": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-2.m.added-instead.m4a",
+      "text": "The sign is minus: take away, do not add.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.52
+        }
+      ]
+    },
+    "q.as-3": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-3.m4a",
+      "text": "What is 3/8 + 4/8?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.1
+        }
+      ]
+    },
+    "q.as-3.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-3.h1.m4a",
+      "text": "Both are eighths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.82
+        }
+      ]
+    },
+    "q.as-3.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-3.h2.m4a",
+      "text": "Here are the eighths together on one bar.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.83
+        }
+      ]
+    },
+    "q.as-3.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-3.h3.m4a",
+      "text": "Add the tops and keep the bottom 8.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.8
+        }
+      ]
+    },
+    "q.as-3.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-3.sol.m4a",
+      "text": "3 eighths plus 4 eighths is 7 eighths, so the answer is seven eighths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.35
+        }
+      ]
+    },
+    "q.as-3.m.add-bottoms": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-3.m.add-bottoms.m4a",
+      "text": "Eighths plus eighths are still eighths. Keep the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.65
+        },
+        {
+          "start": 2.95,
+          "end": 4.72
+        }
+      ]
+    },
+    "q.as-4": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-4.m4a",
+      "text": "What is 2/3 + 1/3?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.17
+        }
+      ]
+    },
+    "q.as-4.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-4.h1.m4a",
+      "text": "Both are thirds. Add the tops.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.88
+        },
+        {
+          "start": 2.17,
+          "end": 4
+        }
+      ]
+    },
+    "q.as-4.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-4.h2.m4a",
+      "text": "Here are the thirds together.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.2
+        }
+      ]
+    },
+    "q.as-4.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-4.h3.m4a",
+      "text": "Add the tops to count the thirds. Then think: how many thirds make a whole?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.55
+        },
+        {
+          "start": 2.85,
+          "end": 5.7
+        }
+      ]
+    },
+    "q.as-4.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-4.sol.m4a",
+      "text": "2 thirds plus 1 third is 3 thirds, and three thirds is one whole.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.15
+        }
+      ]
+    },
+    "q.as-4.m.add-bottoms": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-4.m.add-bottoms.m4a",
+      "text": "Thirds plus thirds are still thirds. Keep the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.73
+        },
+        {
+          "start": 3.02,
+          "end": 4.8
+        }
+      ]
+    },
+    "q.as-5": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-5.m4a",
+      "text": "Meena drank 2/4 litre of milk and then 1/4 litre more. How much milk did she drink in all?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.25
+        },
+        {
+          "start": 5.55,
+          "end": 8.07
+        }
+      ]
+    },
+    "q.as-5.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-5.h1.m4a",
+      "text": "In all means add.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 1.9
+        }
+      ]
+    },
+    "q.as-5.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-5.h2.m4a",
+      "text": "Here is what she drank, in fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.63
+        }
+      ]
+    },
+    "q.as-5.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-5.h3.m4a",
+      "text": "Add the tops and keep fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.45
+        }
+      ]
+    },
+    "q.as-5.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-5.sol.m4a",
+      "text": "2 fourths plus 1 fourth is 3 fourths, so she drank three fourths of a litre.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.65
+        }
+      ]
+    },
+    "q.as-5.m.add-bottoms": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-5.m.add-bottoms.m4a",
+      "text": "Fourths plus fourths are still fourths. Keep the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.77
+        },
+        {
+          "start": 3.07,
+          "end": 4.85
+        }
+      ]
+    },
+    "q.as-6": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-6.m4a",
+      "text": "A rope is 7/10 metre long. 3/10 metre is cut off. How much rope is left?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.02
+        },
+        {
+          "start": 3.32,
+          "end": 6.03
+        },
+        {
+          "start": 6.32,
+          "end": 8.42
+        }
+      ]
+    },
+    "q.as-6.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-6.h1.m4a",
+      "text": "Cut off means take away.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.13
+        }
+      ]
+    },
+    "q.as-6.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-6.h2.m4a",
+      "text": "Here is the rope in tenths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.27
+        }
+      ]
+    },
+    "q.as-6.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-6.h3.m4a",
+      "text": "Take away the tops and keep tenths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.7
+        }
+      ]
+    },
+    "q.as-6.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-6.sol.m4a",
+      "text": "7 tenths take away 3 tenths is 4 tenths, so four tenths of a metre is left. That is the same as two fifths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 6.05
+        },
+        {
+          "start": 6.35,
+          "end": 8.85
+        }
+      ]
+    },
+    "q.as-6.m.added-instead": {
+      "src": "/ai-classes/audio/class5-fractions/q.as-6.m.added-instead.m4a",
+      "text": "Cut off means take away, not add.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.77
+        }
+      ]
+    },
+    "q.mi-1": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-1.m4a",
+      "text": "Write 3/2 as a mixed number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.98
+        }
+      ]
+    },
+    "q.mi-1.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-1.h1.m4a",
+      "text": "How many halves make one whole?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.3
+        }
+      ]
+    },
+    "q.mi-1.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-1.h2.m4a",
+      "text": "Here are three halves of a roti.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.48
+        }
+      ]
+    },
+    "q.mi-1.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-1.h3.m4a",
+      "text": "Two halves make one whole. How many halves are left?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.15
+        },
+        {
+          "start": 2.45,
+          "end": 4.5
+        }
+      ]
+    },
+    "q.mi-1.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-1.sol.m4a",
+      "text": "Two halves make 1 whole and one half is left, so three halves is one and a half.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.6
+        }
+      ]
+    },
+    "q.mi-1.m.too-many-wholes": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-1.m.too-many-wholes.m4a",
+      "text": "Only one whole fits in three halves. How many halves are left over?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.8
+        },
+        {
+          "start": 3.1,
+          "end": 5.4
+        }
+      ]
+    },
+    "q.mi-2": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-2.m4a",
+      "text": "Write 1 1/4 as an improper fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.73
+        }
+      ]
+    },
+    "q.mi-2.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-2.h1.m4a",
+      "text": "How many fourths make one whole?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.38
+        }
+      ]
+    },
+    "q.mi-2.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-2.h2.m4a",
+      "text": "Here is one and one fourth in fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.98
+        }
+      ]
+    },
+    "q.mi-2.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-2.h3.m4a",
+      "text": "One whole is 4 fourths. Add the 1 more fourth.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.35
+        },
+        {
+          "start": 2.65,
+          "end": 4.65
+        }
+      ]
+    },
+    "q.mi-2.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-2.sol.m4a",
+      "text": "One whole is 4 fourths, and 1 more fourth makes five fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.55
+        }
+      ]
+    },
+    "q.mi-2.m.add-across": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-2.m.add-across.m4a",
+      "text": "Each whole is 4 fourths, not 1. Add the 4 fourths to the 1 fourth.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.83
+        },
+        {
+          "start": 3.13,
+          "end": 5.8
+        }
+      ]
+    },
+    "q.mi-3": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-3.m4a",
+      "text": "Write 7/4 as a mixed number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.05
+        }
+      ]
+    },
+    "q.mi-3.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-3.h1.m4a",
+      "text": "How many wholes fit in seven fourths?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.77
+        }
+      ]
+    },
+    "q.mi-3.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-3.h2.m4a",
+      "text": "Here are seven fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.02
+        }
+      ]
+    },
+    "q.mi-3.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-3.h3.m4a",
+      "text": "Four fourths make one whole. How many fourths are left?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.35
+        },
+        {
+          "start": 2.65,
+          "end": 4.78
+        }
+      ]
+    },
+    "q.mi-3.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-3.sol.m4a",
+      "text": "4 fourths make 1 whole and 3 fourths are left, so it is one and three fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.83
+        }
+      ]
+    },
+    "q.mi-3.m.swapped": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-3.m.swapped.m4a",
+      "text": "The whole number is how many wholes fit; the fraction is what is left over.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.17
+        }
+      ]
+    },
+    "q.mi-4": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-4.m4a",
+      "text": "Write 2 1/3 as an improper fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.75
+        }
+      ]
+    },
+    "q.mi-4.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-4.h1.m4a",
+      "text": "How many thirds are in 2 wholes?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.55
+        }
+      ]
+    },
+    "q.mi-4.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-4.h2.m4a",
+      "text": "Here is two and one third in thirds.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.85
+        }
+      ]
+    },
+    "q.mi-4.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-4.h3.m4a",
+      "text": "2 wholes are 6 thirds. Add the 1 more third.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.25
+        },
+        {
+          "start": 2.55,
+          "end": 4.47
+        }
+      ]
+    },
+    "q.mi-4.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-4.sol.m4a",
+      "text": "2 wholes are 6 thirds, and 6 thirds plus 1 third is seven thirds.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.2
+        }
+      ]
+    },
+    "q.mi-4.m.add-across": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-4.m.add-across.m4a",
+      "text": "Each whole is 3 thirds. Multiply the wholes by 3 first.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.23
+        },
+        {
+          "start": 2.52,
+          "end": 5.42
+        }
+      ]
+    },
+    "q.mi-4.m.forgot-part": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-4.m.forgot-part.m4a",
+      "text": "Do not forget the 1 third on top of the wholes.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.25
+        }
+      ]
+    },
+    "q.mi-5": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-5.m4a",
+      "text": "Write 11/4 as a mixed number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.17
+        }
+      ]
+    },
+    "q.mi-5.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-5.h1.m4a",
+      "text": "How many groups of 4 fourths fit in 11 fourths?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.75
+        }
+      ]
+    },
+    "q.mi-5.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-5.h2.m4a",
+      "text": "Here are eleven fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.1
+        }
+      ]
+    },
+    "q.mi-5.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-5.h3.m4a",
+      "text": "8 fourths make 2 wholes. How many fourths are left?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.23
+        },
+        {
+          "start": 2.52,
+          "end": 4.65
+        }
+      ]
+    },
+    "q.mi-5.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-5.sol.m4a",
+      "text": "8 fourths make 2 wholes and 3 fourths are left, so it is two and three fourths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.78
+        }
+      ]
+    },
+    "q.mi-5.m.too-many-wholes": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-5.m.too-many-wholes.m4a",
+      "text": "Three wholes would need 12 fourths. Only 2 wholes fit.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.65
+        },
+        {
+          "start": 2.95,
+          "end": 5.05
+        }
+      ]
+    },
+    "q.mi-5.m.left-over-wrong": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-5.m.left-over-wrong.m4a",
+      "text": "Take the 8 fourths of 2 wholes away from 11 fourths: how many are left?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.17
+        }
+      ]
+    },
+    "q.mi-6": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-6.m4a",
+      "text": "Write 3 2/5 as an improper fraction.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.95
+        }
+      ]
+    },
+    "q.mi-6.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-6.h1.m4a",
+      "text": "How many fifths are in 3 wholes?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.6
+        }
+      ]
+    },
+    "q.mi-6.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-6.h2.m4a",
+      "text": "Here is three and two fifths in fifths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.8
+        }
+      ]
+    },
+    "q.mi-6.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-6.h3.m4a",
+      "text": "3 wholes are 15 fifths. Add the 2 more fifths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.5
+        },
+        {
+          "start": 2.8,
+          "end": 4.8
+        }
+      ]
+    },
+    "q.mi-6.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-6.sol.m4a",
+      "text": "3 wholes are 15 fifths, and 15 fifths plus 2 fifths is seventeen fifths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 6.28
+        }
+      ]
+    },
+    "q.mi-6.m.add-across": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-6.m.add-across.m4a",
+      "text": "Each whole is 5 fifths. Multiply the wholes by 5 first.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.25
+        },
+        {
+          "start": 2.55,
+          "end": 5.47
+        }
+      ]
+    },
+    "q.mi-6.m.forgot-part": {
+      "src": "/ai-classes/audio/class5-fractions/q.mi-6.m.forgot-part.m4a",
+      "text": "Do not forget the 2 fifths on top of the wholes.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.33
         }
       ]
     }
