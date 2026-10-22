@@ -1,15 +1,18 @@
 // AI general classes: speech to text on the tablet itself (Whisper tiny, English), so the child's
 // voice never leaves the device. WebGPU when the browser has it, else WASM. The model is downloaded
-// once (Hugging Face's CDN) and cached by the browser.
-import { pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
+// once (Hugging Face's CDN) and cached by the browser. transformers.js itself is loaded from jsDelivr at
+// run time, not bundled: Next 14's minifier can't build onnxruntime-web's module file.
+import type { AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
+
+const LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm';
 
 const MODEL = 'onnx-community/whisper-tiny.en';
 let asr: Promise<AutomaticSpeechRecognitionPipeline> | null = null;
 
 // pipeline()'s own types are too big for TypeScript to check here.
-const asrPipeline = pipeline as unknown as (task: string, model: string, options: object) => Promise<AutomaticSpeechRecognitionPipeline>;
-const load = (device: 'webgpu' | 'wasm') =>
-  asrPipeline('automatic-speech-recognition', MODEL, {
+type Pipeline = (task: string, model: string, options: object) => Promise<AutomaticSpeechRecognitionPipeline>;
+const load = async (device: 'webgpu' | 'wasm') =>
+  ((await import(/* webpackIgnore: true */ LIB)) as { pipeline: Pipeline }).pipeline('automatic-speech-recognition', MODEL, {
     device,
     dtype: device === 'webgpu' ? 'fp32' : 'q8',
     progress_callback: (p: { status: string; progress?: number; file?: string }) => {

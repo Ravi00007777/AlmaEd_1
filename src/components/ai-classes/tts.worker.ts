@@ -1,7 +1,9 @@
 // AI general classes: Almo's voice for live doubt answers, made on the tablet with Kokoro (the same
 // voice as the pre-rendered narration). WebGPU when available, else WASM; loaded in the background
-// once the class starts.
-import { KokoroTTS } from 'kokoro-js';
+// once the class starts. kokoro-js is loaded from jsDelivr at run time, not bundled (see stt.worker.ts).
+import type { KokoroTTS } from 'kokoro-js';
+
+const LIB = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm';
 
 const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 let tts: Promise<KokoroTTS> | null = null;
@@ -11,7 +13,7 @@ self.onmessage = async (e: MessageEvent<{ type: 'load' } | { type: 'speak'; id: 
   if (msg.type === 'load') {
     const gpu = 'gpu' in navigator;
     try {
-      tts ??= KokoroTTS.from_pretrained(MODEL, { dtype: gpu ? 'fp32' : 'q8', device: gpu ? 'webgpu' : 'wasm' });
+      tts ??= import(/* webpackIgnore: true */ LIB).then((m: { KokoroTTS: typeof KokoroTTS }) => m.KokoroTTS.from_pretrained(MODEL, { dtype: gpu ? 'fp32' : 'q8', device: gpu ? 'webgpu' : 'wasm' }));
       await tts;
       postMessage({ type: 'ready', device: gpu ? 'webgpu' : 'wasm' });
     } catch (err) {
