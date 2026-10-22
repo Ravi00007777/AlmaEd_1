@@ -11,10 +11,14 @@ export type Generate = (prompt: Prompt, schema: object, signal?: AbortSignal) =>
 const ANTHROPIC_MODEL = 'claude-haiku-5-5';
 const GEMINI_MODEL = process.env.GEMINI_DEV_MODEL || 'gemini-3.5-flash-lite';
 
+// Gemini's free tier may use prompts to improve Google's products: fine for development and for
+// testing a Vercel preview with test accounts, never on the live site with real children.
+export const geminiAllowed = (env = process.env) => env.NODE_ENV !== 'production' || env.VERCEL_ENV === 'preview';
+
 export function provider(): 'anthropic' | 'gemini' {
   const p = process.env.LLM_PROVIDER || 'anthropic';
   if (p !== 'anthropic' && p !== 'gemini') throw new Error(`LLM_PROVIDER must be anthropic or gemini, not ${p}`);
-  if (p === 'gemini' && process.env.NODE_ENV === 'production') throw new Error('LLM_PROVIDER=gemini is for local development only');
+  if (p === 'gemini' && !geminiAllowed()) throw new Error('LLM_PROVIDER=gemini is for local development and Vercel previews only');
   return p;
 }
 

@@ -57,3 +57,11 @@ test('weekStart is the Monday of the week (UTC)', () => {
   assert.equal(weekStart(new Date('2026-10-19T00:00:00Z')).toISOString(), '2026-10-19T00:00:00.000Z'); // Monday
   assert.equal(weekStart(new Date('2026-10-25T23:59:00Z')).toISOString(), '2026-10-19T00:00:00.000Z'); // Sunday
 });
+
+test('Gemini (free tier) only in development and Vercel previews, never on the live site', async () => {
+  const { geminiAllowed } = await import('../src/lib/ai-classes/llm');
+  assert.equal(geminiAllowed({ NODE_ENV: 'development' }), true);
+  assert.equal(geminiAllowed({ NODE_ENV: 'production', VERCEL_ENV: 'preview' }), true);
+  assert.equal(geminiAllowed({ NODE_ENV: 'production', VERCEL_ENV: 'production' }), false);
+  assert.equal(geminiAllowed({ NODE_ENV: 'production' }), false);
+});

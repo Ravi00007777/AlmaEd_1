@@ -81,9 +81,9 @@ aliases for transformers.js, cache header for the narration), `.env.example`, `A
     stored. The DB keeps doubt and answer text only.
 11. **Limits:** 1 doubt per 5 s and 6 per minute per student, 30 a day (`AI_CLASS_DAILY_DOUBTS`),
     counted from `ai_class_turns`.
-12. **Gemini guard:** `LLM_PROVIDER=gemini` with `NODE_ENV=production` throws at server start. Vercel
-    preview deployments also run with `NODE_ENV=production`, so previews need `LLM_PROVIDER=anthropic`
-    (the default).
+12. **Gemini guard:** `LLM_PROVIDER=gemini` is allowed in development and on Vercel previews
+    (`VERCEL_ENV=preview`, for testing with test accounts on the free key), and refused on the live site
+    (`NODE_ENV=production` otherwise): the server throws at start. Real students need `anthropic`.
 13. **Tables:** Prisma models mapped to `ai_class_sessions`, `ai_class_turns`, `ai_class_progress`
     (camelCase columns, like the rest of the schema). The SQL is generated, not run.
 14. **Admin/teacher view:** admin only (`/admin/ai-classes`): teachers have no link to these students yet.
