@@ -27,7 +27,7 @@ content/class5-fractions/narration.json     generated: each beat's audio file an
 public/ai-classes/audio/*.m4a               generated: pre-rendered narration (Kokoro)
 scripts/generate-narration.ts               renders narration with kokoro-js in Node
 scripts/ai-class-doubt-eval.ts              runs test/ai-classes/doubts.json, reports correctness, p50/p95
-src/instrumentation.ts                      refuses to start with LLM_PROVIDER=gemini in production
+src/instrumentation.ts                      stops the server on a mistyped LLM_PROVIDER
 src/lib/ai-classes/
   flag.ts       AI_CLASSES_ENABLED
   scene.ts      zod schemas: scene commands, beats, lesson
@@ -81,9 +81,10 @@ aliases for transformers.js, cache header for the narration), `.env.example`, `A
     stored. The DB keeps doubt and answer text only.
 11. **Limits:** 1 doubt per 5 s and 6 per minute per student, 30 a day (`AI_CLASS_DAILY_DOUBTS`),
     counted from `ai_class_turns`.
-12. **Gemini guard:** `LLM_PROVIDER=gemini` is allowed in development and on Vercel previews
-    (`VERCEL_ENV=preview`, for testing with test accounts on the free key), and refused on the live site
-    (`NODE_ENV=production` otherwise): the server throws at start. Real students need `anthropic`.
+12. **LLM:** the owner chose the free Gemini key (2026-10-22): `LLM_PROVIDER` defaults to `gemini`
+    everywhere, live site included. Google may use free-tier prompts, so the consent form says doubts
+    are sent to Google, and only scrubbed doubt text and the lesson are sent. `anthropic` stays as an
+    option (untested). `src/instrumentation.ts` stops a deploy with a mistyped `LLM_PROVIDER`.
 13. **Tables:** Prisma models mapped to `ai_class_sessions`, `ai_class_turns`, `ai_class_progress`
     (camelCase columns, like the rest of the schema). The SQL is generated, not run.
 14. **Admin/teacher view:** admin only (`/admin/ai-classes`): teachers have no link to these students yet.

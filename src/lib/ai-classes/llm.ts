@@ -1,24 +1,20 @@
 // AI general classes: the LLM behind Almo's doubt answers, picked by LLM_PROVIDER:
-// - anthropic (default, production): Claude Haiku (claude-haiku-5-5) with structured output. It
-//   rejects sampling parameters (temperature, top_p) and assistant prefill: neither is sent.
-// - gemini: local development with synthetic test questions only (free-tier data may be used by
-//   Google). Refused in production (see also src/instrumentation.ts).
+// - gemini (default): Gemini Flash-lite on the app's free GEMINI_API_KEY, the owner's choice. Google's
+//   free tier may use prompts to improve its products, so the parent consent form says doubts go to
+//   Google; only the scrubbed doubt text and the lesson are sent (doubt.ts).
+// - anthropic: Claude Haiku (claude-haiku-5-5) with structured output. It rejects sampling parameters
+//   (temperature, top_p) and assistant prefill: neither is sent. Never run yet (no key).
 // generate() streams the model's JSON text as it is written.
 
 export type Prompt = { system: string; user: string };
 export type Generate = (prompt: Prompt, schema: object, signal?: AbortSignal) => AsyncIterable<string>;
 
 const ANTHROPIC_MODEL = 'claude-haiku-5-5';
-const GEMINI_MODEL = process.env.GEMINI_DEV_MODEL || 'gemini-3.5-flash-lite';
+const GEMINI_MODEL = process.env.AI_CLASS_GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
-// Gemini's free tier may use prompts to improve Google's products: fine for development and for
-// testing a Vercel preview with test accounts, never on the live site with real children.
-export const geminiAllowed = (env = process.env) => env.NODE_ENV !== 'production' || env.VERCEL_ENV === 'preview';
-
-export function provider(): 'anthropic' | 'gemini' {
-  const p = process.env.LLM_PROVIDER || 'anthropic';
-  if (p !== 'anthropic' && p !== 'gemini') throw new Error(`LLM_PROVIDER must be anthropic or gemini, not ${p}`);
-  if (p === 'gemini' && !geminiAllowed()) throw new Error('LLM_PROVIDER=gemini is for local development and Vercel previews only');
+export function provider(env = process.env): 'anthropic' | 'gemini' {
+  const p = env.LLM_PROVIDER || 'gemini';
+  if (p !== 'anthropic' && p !== 'gemini') throw new Error(`LLM_PROVIDER must be gemini or anthropic, not ${p}`);
   return p;
 }
 
