@@ -17,9 +17,10 @@ const nextConfig = {
     ];
   },
   // AI general classes run Whisper and Kokoro in the browser (src/components/ai-classes/*.worker.ts);
-  // transformers.js's Node-only backends must stay out of the browser bundle.
-  webpack(config, { isServer }) {
-    if (!isServer) config.resolve.alias = { ...config.resolve.alias, sharp$: false, 'onnxruntime-node$': false };
+  // transformers.js's Node-only backends must stay out of every bundle (the server pass follows the
+  // worker imports too, and nothing on the server uses them).
+  webpack(config) {
+    config.resolve.alias = { ...config.resolve.alias, sharp$: false, 'onnxruntime-node$': false };
     return config;
   },
   images: {
