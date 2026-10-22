@@ -2658,6 +2658,168 @@
           "end": 8.13
         }
       ]
+    },
+    "q.eq-1.m.top-unchanged": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-1.m.top-unchanged.m4a",
+      "text": "The bottom was multiplied by 2. Do the same to the top.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.95
+        },
+        {
+          "start": 3.25,
+          "end": 5.25
+        }
+      ]
+    },
+    "q.eq-1.m.add-instead": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-1.m.add-instead.m4a",
+      "text": "We multiply the top and bottom by the same number, not add.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.3
+        }
+      ]
+    },
+    "q.eq-2": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-2.m4a",
+      "text": "Write 2/3 as a fraction with 6 at the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.1
+        }
+      ]
+    },
+    "q.eq-2.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-2.h1.m4a",
+      "text": "What do you multiply 3 by to get 6?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.05
+        }
+      ]
+    },
+    "q.eq-2.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-2.h2.m4a",
+      "text": "Here is two thirds next to sixths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.73
+        }
+      ]
+    },
+    "q.eq-2.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-2.h3.m4a",
+      "text": "Multiply the top by that same number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.1
+        }
+      ]
+    },
+    "q.eq-2.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-2.sol.m4a",
+      "text": "3 times 2 is 6, and 2 times 2 is 4, so two thirds is four sixths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 5.75
+        }
+      ]
+    },
+    "q.eq-2.m.bottom-only": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-2.m.bottom-only.m4a",
+      "text": "You changed only the bottom. Multiply the top by the same number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 2.45
+        },
+        {
+          "start": 2.75,
+          "end": 5.78
+        }
+      ]
+    },
+    "q.eq-2.m.add-instead": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-2.m.add-instead.m4a",
+      "text": "Adding 3 to the top and bottom changes the amount. Multiply instead.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.83
+        },
+        {
+          "start": 4.13,
+          "end": 6.22
+        }
+      ]
+    },
+    "q.eq-3": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-3.m4a",
+      "text": "Write 3/4 as a fraction with 12 at the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 4.22
+        }
+      ]
+    },
+    "q.eq-3.h1": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-3.h1.m4a",
+      "text": "What do you multiply 4 by to get 12?",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.05
+        }
+      ]
+    },
+    "q.eq-3.h2": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-3.h2.m4a",
+      "text": "Here is three fourths and the same amount in twelfths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.73
+        }
+      ]
+    },
+    "q.eq-3.h3": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-3.h3.m4a",
+      "text": "Multiply the top by that same number.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.1
+        }
+      ]
+    },
+    "q.eq-3.sol": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-3.sol.m4a",
+      "text": "4 times 3 is 12, and 3 times 3 is 9, so three fourths is nine twelfths.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 6.6
+        }
+      ]
+    },
+    "q.eq-3.m.bottom-only": {
+      "src": "/ai-classes/audio/class5-fractions/q.eq-3.m.bottom-only.m4a",
+      "text": "Multiply the top by the same number as the bottom.",
+      "sentences": [
+        {
+          "start": 0,
+          "end": 3.88
+        }
+      ]
     }
   }
 }
