@@ -3,7 +3,8 @@
 // lesson knows when each sentence starts (narration.json) and fires its scene cues then. The class
 // only ever plays these static files. Lines whose words haven't changed are skipped:
 //   npx tsx scripts/generate-narration.ts
-// Needs macOS's afconvert (WAV -> AAC .m4a). The first run downloads the model (~90 MB).
+// WAV -> AAC .m4a with macOS's afconvert, or ffmpeg elsewhere (the GitHub Actions job,
+// .github/workflows/narration.yml). The first run downloads the model (~90 MB).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -68,7 +69,8 @@ async function main() {
       const w = join(tmp, `${id}.wav`);
       writeFileSync(w, wav(all, rate));
       execFileSync('mkdir', ['-p', `public/ai-classes/audio/${c.id}`]);
-      execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', w, `public${src}`]);
+      if (process.platform === 'darwin') execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', w, `public${src}`]);
+      else execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', w, '-c:a', 'aac', '-b:a', '64k', `public${src}`]);
       narration.clips[id] = { src, text, sentences: times };
       writeFileSync(file, `${JSON.stringify(narration, null, 2)}\n`);
       made++;
