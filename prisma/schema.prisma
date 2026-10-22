@@ -466,3 +466,149 @@ model ClassRecording {
   @@index([status, endsAt])
   @@index([teacherId, isTest])
 }
+
+// AI general classes (/student/ai-general): a student's time in a class, the doubts they asked
+// (text only: never audio, and personal details scrubbed out first), and where they got to.
+// `studentId` is the User id (no relation, so the User model is unchanged).
+model AiClassSession {
+  id        String        @id @default(cuid())
+  studentId String
+  lessonId  String
+  startedAt DateTime      @default(now())
+  endedAt   DateTime?
+  turns     AiClassTurn[]
+
+  @@index([studentId, startedAt])
+  @@map("ai_class_sessions")
+}
+
+model AiClassTurn {
+  id        String         @id @default(cuid())
+  sessionId String
+  session   AiClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId String
+  beatId    String
+  question  String
+  answer    String
+  // Redirected (off-topic, unsafe, personal) or failed a check (maths, safety): for admin to look at.
+  flagged   Boolean        @default(false)
+  reason    String?
+  createdAt DateTime       @default(now())
+
+  @@index([studentId, createdAt])
+  @@index([flagged, createdAt])
+  @@map("ai_class_turns")
+}
+
+model AiClassProgress {
+  id         String   @id @default(cuid())
+  studentId  String
+  lessonId   String
+  lastBeatId String
+  // { [beatId]: true | false }: the latest answer to each check.
+  checks     Json     @default("{}")
+  updatedAt  DateTime @updatedAt
+
+  @@unique([studentId, lessonId])
+  @@map("ai_class_progress")
+}
+
+// A practice question being worked on: the hint ladder's state (src/lib/ai-classes/ladder.ts), kept
+// here so no message from the child can change it. One row per try at a question.
+model AiClassAttempt {
+  id             String    @id @default(cuid())
+  studentId      String
+  lessonId       String
+  questionId     String
+  conceptId      String
+  attempts       Int       @default(0)
+  hintLevel      Int       @default(0)
+  solved         Boolean   @default(false)
+  revealed       Boolean   @default(false)
+  // What the child's wrong answers showed (misconception ids), and their answers as typed.
+  misconceptions String[]  @default([])
+  answers        String[]  @default([])
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  @@index([studentId, startedAt])
+  @@index([conceptId, finishedAt])
+  @@map("ai_class_attempts")
+}
+
+// How well a student knows each concept (0-1, src/lib/ai-classes/mastery.ts).
+model AiClassMastery {
+  id        String   @id @default(cuid())
+  studentId String
+  lessonId  String
+  conceptId String
+  p         Float
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, lessonId, conceptId])
+  @@map("ai_class_mastery")
+}
+
+// The founding cohorts: only students in an enabled cohort see the classes.
+model AiClassCohort {
+  id        String                @id @default(cuid())
+  name      String
+  enabled   Boolean               @default(false)
+  createdAt DateTime              @default(now())
+  members   AiClassCohortMember[]
+
+  @@map("ai_class_cohorts")
+}
+
+model AiClassCohortMember {
+  id        String        @id @default(cuid())
+  cohortId  String
+  cohort    AiClassCohort @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  studentId String
+  addedAt   DateTime      @default(now())
+
+  @@unique([cohortId, studentId])
+  @@index([studentId])
+  @@map("ai_class_cohort_members")
+}
+
+// A parent's consent for their child to use the classes (scope: basic | handwriting_review).
+model AiClassConsent {
+  id         String   @id @default(cuid())
+  studentId  String
+  parentName String
+  scope      String
+  createdAt  DateTime @default(now())
+
+  @@index([studentId])
+  @@map("ai_class_consents")
+}
+
+// "Request a seat": a student not in a cohort yet asks to join; admin approves (adds them to a cohort).
+model AiClassSeatRequest {
+  id        String    @id @default(cuid())
+  studentId String
+  note      String?
+  status    String    @default("pending") // pending | approved | declined
+  createdAt DateTime  @default(now())
+  decidedAt DateTime?
+
+  @@index([status, createdAt])
+  @@map("ai_class_seat_requests")
+}
+
+// A weekly summary for a student's parents, drafted from aggregate numbers only; a mentor edits and
+// approves it. Never sent automatically.
+model AiClassSummary {
+  id         String    @id @default(cuid())
+  studentId  String
+  weekStart  DateTime
+  text       String
+  status     String    @default("draft") // draft | approved
+  approvedBy String?
+  approvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([studentId, weekStart])
+  @@map("ai_class_summaries")
+}

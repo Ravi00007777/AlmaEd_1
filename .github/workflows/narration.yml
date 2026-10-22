@@ -1,0 +1,34 @@
+# AI general classes: renders the missing Kokoro narration clips (scripts/generate-narration.ts) in the
+# cloud instead of on a laptop, and commits them to the branch it ran on. Runs when this file is
+# pushed, or by hand (Actions → narration → Run workflow) once it is on main. About 15-20 minutes;
+# clips already rendered are skipped.
+name: narration
+
+on:
+  push:
+    paths: ['.github/workflows/narration.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: narration-${{ github.ref }}
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm ci
+      - run: npx tsx scripts/generate-narration.ts
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/*/narration.json public/ai-classes/audio
+          git diff --cached --quiet || (git commit -m "AI general classes: render narration clips" && git push)

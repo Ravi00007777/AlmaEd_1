@@ -1,0 +1,2188 @@
+{
+  "questions": [
+    {
+      "id": "pw-1",
+      "conceptId": "parts-of-a-whole",
+      "difficulty": 1,
+      "prompt": "A roti is cut into 4 equal pieces. What fraction of the roti is one piece?",
+      "answer": "1/4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many equal pieces is the whole roti cut into?"
+        },
+        {
+          "text": "Look: the roti in equal slices, with one slice coloured.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_circle_fraction",
+              "n": 1,
+              "d": 4
+            }
+          ]
+        },
+        {
+          "text": "The bottom number is how many equal pieces there are in all."
+        }
+      ],
+      "solution": "One piece out of 4 equal pieces is one fourth.",
+      "misconceptions": [
+        {
+          "id": "whole-number",
+          "answers": [
+            "4"
+          ],
+          "hint": "A fraction shows a part. Write the pieces you have over all the equal pieces."
+        },
+        {
+          "id": "flipped",
+          "answers": [
+            "4/1"
+          ],
+          "hint": "The bottom number is all the equal pieces; the top is the pieces you have."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "pw-2",
+      "conceptId": "parts-of-a-whole",
+      "difficulty": 1,
+      "prompt": "A chocolate bar has 5 equal pieces. You eat 2 of them. What fraction did you eat?",
+      "answer": "2/5",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many pieces are there in all, and how many did you eat?"
+        },
+        {
+          "text": "Here is the bar, with the eaten pieces coloured.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 2,
+              "d": 5
+            }
+          ]
+        },
+        {
+          "text": "The pieces eaten go on top, all the pieces go at the bottom."
+        }
+      ],
+      "solution": "You ate 2 of the 5 equal pieces, so you ate two fifths.",
+      "misconceptions": [
+        {
+          "id": "flipped",
+          "answers": [
+            "5/2"
+          ],
+          "hint": "Put the pieces you ate on top and all the pieces at the bottom."
+        },
+        {
+          "id": "left-over",
+          "answers": [
+            "3/5"
+          ],
+          "hint": "That is what is left. The question asks what you ate."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "pw-3",
+      "conceptId": "parts-of-a-whole",
+      "difficulty": 2,
+      "prompt": "A pizza has 8 equal slices. 3 slices are eaten. What fraction of the pizza is left?",
+      "answer": "5/8",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "First find how many slices are left."
+        },
+        {
+          "text": "Here is the pizza, with the slices still there coloured.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_circle_fraction",
+              "n": 5,
+              "d": 8
+            }
+          ]
+        },
+        {
+          "text": "Take the 3 eaten slices away from all 8 slices."
+        }
+      ],
+      "solution": "8 slices take away 3 leaves 5 slices, so five eighths is left.",
+      "misconceptions": [
+        {
+          "id": "eaten-not-left",
+          "answers": [
+            "3/8"
+          ],
+          "hint": "That is the part eaten. How much is left?"
+        },
+        {
+          "id": "count-only",
+          "answers": [
+            "5"
+          ],
+          "hint": "Write it as a fraction: the slices left over all the slices."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "pw-4",
+      "conceptId": "parts-of-a-whole",
+      "difficulty": 2,
+      "prompt": "12 sweets are shared equally into 3 groups. How many sweets are in one third of them?",
+      "answer": "4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "One third means one of the 3 equal groups."
+        },
+        {
+          "text": "Here are the 3 equal groups, with one coloured.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 1,
+              "d": 3
+            }
+          ]
+        },
+        {
+          "text": "Share 12 sweets into 3 equal groups: how many in each group?"
+        }
+      ],
+      "solution": "12 shared into 3 equal groups gives 4 in each group, so one third of 12 is 4.",
+      "misconceptions": [
+        {
+          "id": "groups-not-sweets",
+          "answers": [
+            "3"
+          ],
+          "hint": "3 is the number of groups. How many sweets are in one group?"
+        },
+        {
+          "id": "fraction-not-count",
+          "answers": [
+            "1/3"
+          ],
+          "hint": "The question asks how many sweets, so the answer is a number of sweets."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "pw-5",
+      "conceptId": "parts-of-a-whole",
+      "difficulty": 3,
+      "prompt": "A ribbon is cut into 6 equal parts. Riya takes 2 parts and Sam takes 1 part. What fraction of the ribbon did they take in all?",
+      "answer": "3/6",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "Count all the parts they took together."
+        },
+        {
+          "text": "Here is the ribbon, with the parts taken coloured.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 6
+            }
+          ]
+        },
+        {
+          "text": "Riya's parts and Sam's parts together, over all 6 parts."
+        }
+      ],
+      "solution": "2 parts and 1 part make 3 parts out of 6, so three sixths, which is the same as one half.",
+      "misconceptions": [
+        {
+          "id": "only-riya",
+          "answers": [
+            "2/6"
+          ],
+          "hint": "That is only Riya's share. Add Sam's part too."
+        },
+        {
+          "id": "flipped",
+          "answers": [
+            "6/3"
+          ],
+          "hint": "The parts taken go on top, all the parts at the bottom."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "pw-6",
+      "conceptId": "parts-of-a-whole",
+      "difficulty": 3,
+      "prompt": "There are 10 children in a group. 4 of them are girls. What fraction of the group are boys?",
+      "answer": "6/10",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "First find how many children are boys."
+        },
+        {
+          "text": "Here are the 10 children, with the boys coloured.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 6,
+              "d": 10
+            }
+          ]
+        },
+        {
+          "text": "10 children take away the 4 girls gives the boys."
+        }
+      ],
+      "solution": "10 take away 4 is 6 boys, so six tenths of the group are boys.",
+      "misconceptions": [
+        {
+          "id": "girls-not-boys",
+          "answers": [
+            "4/10"
+          ],
+          "hint": "That is the girls. The question asks about the boys."
+        },
+        {
+          "id": "count-only",
+          "answers": [
+            "6"
+          ],
+          "hint": "Write it as a fraction of the whole group: boys over all the children."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nd-1",
+      "conceptId": "numerator-denominator",
+      "difficulty": 1,
+      "prompt": "In the fraction 3/7, what is the numerator?",
+      "answer": "3",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Is the numerator the top number or the bottom number?"
+        },
+        {
+          "text": "Here is three sevenths, with the parts taken coloured.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 7
+            }
+          ]
+        },
+        {
+          "text": "The numerator tells how many parts we take."
+        }
+      ],
+      "solution": "The numerator is the top number, so it is 3.",
+      "misconceptions": [
+        {
+          "id": "bottom-number",
+          "answers": [
+            "7"
+          ],
+          "hint": "That is the denominator, the bottom number. The numerator is on top."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nd-2",
+      "conceptId": "numerator-denominator",
+      "difficulty": 1,
+      "prompt": "In the fraction 5/9, what is the denominator?",
+      "answer": "9",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Is the denominator the top number or the bottom number?"
+        },
+        {
+          "text": "Here is five ninths: count all the parts.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 5,
+              "d": 9
+            }
+          ]
+        },
+        {
+          "text": "Denominator and down both start with d."
+        }
+      ],
+      "solution": "The denominator is the bottom number, so it is 9.",
+      "misconceptions": [
+        {
+          "id": "top-number",
+          "answers": [
+            "5"
+          ],
+          "hint": "That is the numerator, on top. The denominator is down at the bottom."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nd-3",
+      "conceptId": "numerator-denominator",
+      "difficulty": 2,
+      "prompt": "Write the fraction that has numerator 2 and denominator 9.",
+      "answer": "2/9",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Which number goes on top, and which goes at the bottom?"
+        },
+        {
+          "text": "Here are 9 equal parts, with 2 coloured.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 2,
+              "d": 9
+            }
+          ]
+        },
+        {
+          "text": "The numerator goes on top."
+        }
+      ],
+      "solution": "Numerator 2 on top and denominator 9 at the bottom make two ninths.",
+      "misconceptions": [
+        {
+          "id": "flipped",
+          "answers": [
+            "9/2"
+          ],
+          "hint": "The numerator goes on top and the denominator at the bottom."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nd-4",
+      "conceptId": "numerator-denominator",
+      "difficulty": 2,
+      "prompt": "A cake is cut into 9 equal parts and 4 parts are eaten. What is the numerator of the fraction eaten?",
+      "answer": "4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "The numerator is the parts taken. How many parts were eaten?"
+        },
+        {
+          "text": "Here is the cake, with the eaten parts coloured.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_circle_fraction",
+              "n": 4,
+              "d": 9
+            }
+          ]
+        },
+        {
+          "text": "The fraction eaten is the parts eaten over all the parts."
+        }
+      ],
+      "solution": "4 parts out of 9 were eaten, so the fraction is four ninths and its numerator is 4.",
+      "misconceptions": [
+        {
+          "id": "denominator",
+          "answers": [
+            "9"
+          ],
+          "hint": "9 is all the parts, the denominator. The numerator is the parts eaten."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nd-5",
+      "conceptId": "numerator-denominator",
+      "difficulty": 3,
+      "prompt": "A roti is cut into 6 equal parts and all 6 parts are eaten. What fraction of the roti is eaten?",
+      "answer": "6/6",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "How many parts were eaten, out of how many?"
+        },
+        {
+          "text": "Here is the roti with every part coloured.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_circle_fraction",
+              "n": 6,
+              "d": 6
+            }
+          ]
+        },
+        {
+          "text": "When every part is taken, the top and the bottom are the same number."
+        }
+      ],
+      "solution": "6 parts out of 6 is six sixths, which is one whole roti.",
+      "misconceptions": [
+        {
+          "id": "one-part",
+          "answers": [
+            "1/6"
+          ],
+          "hint": "That is just a single part. Every part was eaten."
+        },
+        {
+          "id": "none",
+          "answers": [
+            "0/6"
+          ],
+          "hint": "0 parts would mean nothing was eaten."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nd-6",
+      "conceptId": "numerator-denominator",
+      "difficulty": 3,
+      "prompt": "Which is smaller: 1/3 or 1/8? Type the smaller fraction.",
+      "answer": "1/8",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Both have 1 on top. Look at the bottom numbers."
+        },
+        {
+          "text": "Here are one third and one eighth of the same bar.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 1,
+              "d": 3
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 1,
+              "d": 8
+            }
+          ]
+        },
+        {
+          "text": "A bigger bottom number means the whole is cut into more, smaller pieces."
+        }
+      ],
+      "solution": "Eighths are smaller pieces than thirds, so one eighth is smaller.",
+      "misconceptions": [
+        {
+          "id": "bigger-bottom-bigger",
+          "answers": [
+            "1/3"
+          ],
+          "hint": "A bigger bottom number means more pieces, so each piece is smaller."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nl-1",
+      "conceptId": "fractions-on-number-line",
+      "difficulty": 1,
+      "prompt": "A line from 0 to 1 is cut into 4 equal jumps. Where do you land after 1 jump from 0?",
+      "answer": "1/4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many equal jumps make the whole line from 0 to 1?"
+        },
+        {
+          "text": "Here is the line, cut into 4 equal jumps.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_number_line",
+              "min": 0,
+              "max": 1,
+              "marks": [
+                "1/4"
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Each jump is one part out of 4."
+        }
+      ],
+      "solution": "Each jump is one fourth, so after 1 jump you land at one fourth.",
+      "misconceptions": [
+        {
+          "id": "whole-number",
+          "answers": [
+            "1"
+          ],
+          "hint": "1 is the end of the line. One jump is just one part of it."
+        },
+        {
+          "id": "jumps-count",
+          "answers": [
+            "4"
+          ],
+          "hint": "4 is how many jumps make the line. Where does one jump land?"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nl-2",
+      "conceptId": "fractions-on-number-line",
+      "difficulty": 1,
+      "prompt": "A line from 0 to 1 is cut into 2 equal parts. What fraction is at the middle point?",
+      "answer": "1/2",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many equal parts is the line cut into?"
+        },
+        {
+          "text": "Here is the line cut into 2 equal parts.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_number_line",
+              "min": 0,
+              "max": 1,
+              "marks": [
+                "1/2"
+              ]
+            }
+          ]
+        },
+        {
+          "text": "The middle point is one part out of 2."
+        }
+      ],
+      "solution": "The middle point is one of 2 equal parts, so it is one half.",
+      "misconceptions": [
+        {
+          "id": "parts-count",
+          "answers": [
+            "2"
+          ],
+          "hint": "2 is how many parts there are. Write the middle point as a fraction."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nl-3",
+      "conceptId": "fractions-on-number-line",
+      "difficulty": 2,
+      "prompt": "A line from 0 to 1 is cut into 5 equal parts. Where do you land after 3 jumps from 0?",
+      "answer": "3/5",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Each jump is what fraction of the line?"
+        },
+        {
+          "text": "Here is the line cut into fifths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_number_line",
+              "min": 0,
+              "max": 1,
+              "marks": [
+                "1/5"
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Count 3 jumps of one fifth."
+        }
+      ],
+      "solution": "3 jumps of one fifth land at three fifths.",
+      "misconceptions": [
+        {
+          "id": "count-only",
+          "answers": [
+            "3"
+          ],
+          "hint": "Write where you land as a fraction of the line."
+        },
+        {
+          "id": "flipped",
+          "answers": [
+            "5/3"
+          ],
+          "hint": "The jumps go on top and the parts in the whole line at the bottom."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nl-4",
+      "conceptId": "fractions-on-number-line",
+      "difficulty": 2,
+      "prompt": "A line from 0 to 1 is cut into eighths. How many jumps of one eighth does it take to reach 1?",
+      "answer": "8",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many eighths make one whole?"
+        },
+        {
+          "text": "Here is the line cut into eighths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_number_line",
+              "min": 0,
+              "max": 1,
+              "marks": [
+                "1/8"
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Count the jumps from 0 all the way to 1."
+        }
+      ],
+      "solution": "It takes 8 jumps of one eighth to reach 1, because eight eighths make one whole.",
+      "misconceptions": [
+        {
+          "id": "one-jump",
+          "answers": [
+            "1"
+          ],
+          "hint": "One jump only reaches one eighth. Keep counting to 1."
+        },
+        {
+          "id": "fraction-not-count",
+          "answers": [
+            "1/8"
+          ],
+          "hint": "That is one jump. How many jumps reach 1?"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nl-5",
+      "conceptId": "fractions-on-number-line",
+      "difficulty": 3,
+      "prompt": "Start at 0 and make jumps of one fourth. Where do you land after 5 jumps?",
+      "answer": "5/4",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "How many jumps of one fourth reach 1?"
+        },
+        {
+          "text": "Here is the line from 0 to 2 in fourths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_number_line",
+              "min": 0,
+              "max": 2,
+              "marks": [
+                "1/4"
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Four jumps reach 1. One more jump goes past it."
+        }
+      ],
+      "solution": "5 jumps of one fourth land at five fourths, which is one and one fourth.",
+      "misconceptions": [
+        {
+          "id": "flipped",
+          "answers": [
+            "4/5"
+          ],
+          "hint": "The jumps go on top: 5 jumps of fourths."
+        },
+        {
+          "id": "count-only",
+          "answers": [
+            "5"
+          ],
+          "hint": "Write where you land as a fraction."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "nl-6",
+      "conceptId": "fractions-on-number-line",
+      "difficulty": 3,
+      "prompt": "A line from 0 to 2 has each whole cut into thirds. Where do you land after 4 jumps of one third?",
+      "answer": "4/3",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "Each jump is one third of one whole, not of the whole line."
+        },
+        {
+          "text": "Here is the line from 0 to 2, cut into thirds.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_number_line",
+              "min": 0,
+              "max": 2,
+              "marks": [
+                "1/3"
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Three jumps reach 1, and one more jump goes past it."
+        }
+      ],
+      "solution": "4 jumps of one third land at four thirds, which is one and one third.",
+      "misconceptions": [
+        {
+          "id": "whole-line",
+          "answers": [
+            "4/6"
+          ],
+          "hint": "Each jump is a third of one whole, not a sixth of the whole line."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "eq-1",
+      "conceptId": "equivalent-fractions",
+      "difficulty": 1,
+      "prompt": "What number goes in the box? 1/2 = □/4",
+      "answer": "2",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Which number times the bottom gives 4? Use the same number on the top."
+        },
+        {
+          "text": "Here is one half next to fourths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_equivalent_ladder",
+              "n": 1,
+              "d": 2,
+              "k": 2
+            }
+          ]
+        },
+        {
+          "text": "Multiply the top by the same number as the bottom."
+        }
+      ],
+      "solution": "2 times 2 is 4 at the bottom, so the top is 1 times 2, which is 2. One half is two fourths.",
+      "misconceptions": [
+        {
+          "id": "top-unchanged",
+          "answers": [
+            "1"
+          ],
+          "hint": "The bottom was doubled. Do the same to the top."
+        },
+        {
+          "id": "add-instead",
+          "answers": [
+            "3"
+          ],
+          "hint": "We multiply the top and bottom by the same number, not add."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "eq-2",
+      "conceptId": "equivalent-fractions",
+      "difficulty": 1,
+      "prompt": "Write 2/3 as a fraction with 6 at the bottom.",
+      "answer": "4/6",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "What do you multiply 3 by to get 6?"
+        },
+        {
+          "text": "Here is two thirds next to sixths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_equivalent_ladder",
+              "n": 2,
+              "d": 3,
+              "k": 2
+            }
+          ]
+        },
+        {
+          "text": "Multiply the top by that same number."
+        }
+      ],
+      "solution": "3 times 2 is 6, and 2 times 2 is 4, so two thirds is four sixths.",
+      "misconceptions": [
+        {
+          "id": "bottom-only",
+          "answers": [
+            "2/6"
+          ],
+          "hint": "You changed only the bottom. Multiply the top by the same number."
+        },
+        {
+          "id": "add-instead",
+          "answers": [
+            "5/6"
+          ],
+          "hint": "Adding 3 to the top and bottom changes the amount. Multiply instead."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "eq-3",
+      "conceptId": "equivalent-fractions",
+      "difficulty": 2,
+      "prompt": "Write 3/4 as a fraction with 12 at the bottom.",
+      "answer": "9/12",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "What do you multiply 4 by to get 12?"
+        },
+        {
+          "text": "Here is three fourths and the same amount in twelfths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 4
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 9,
+              "d": 12
+            }
+          ]
+        },
+        {
+          "text": "Multiply the top by that same number."
+        }
+      ],
+      "solution": "4 times 3 is 12, and 3 times 3 is 9, so three fourths is nine twelfths.",
+      "misconceptions": [
+        {
+          "id": "bottom-only",
+          "answers": [
+            "3/12"
+          ],
+          "hint": "Multiply the top by the same number as the bottom."
+        },
+        {
+          "id": "add-instead",
+          "answers": [
+            "11/12"
+          ],
+          "hint": "Adding 8 to both changes the amount. Multiply both by the same number."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "eq-4",
+      "conceptId": "equivalent-fractions",
+      "difficulty": 2,
+      "prompt": "What is the simplest form of 6/8?",
+      "answer": "3/4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Which number divides both 6 and 8?"
+        },
+        {
+          "text": "Here is six eighths and the same amount with bigger pieces.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 6,
+              "d": 8
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 4
+            }
+          ]
+        },
+        {
+          "text": "Divide the top and the bottom by 2."
+        }
+      ],
+      "solution": "6 and 8 can both be divided by 2, giving three fourths.",
+      "misconceptions": [
+        {
+          "id": "not-simplified",
+          "answers": [
+            "6/8"
+          ],
+          "hint": "That is the same fraction. Divide the top and bottom by a number that fits both."
+        },
+        {
+          "id": "different-divisors",
+          "answers": [
+            "2/4"
+          ],
+          "hint": "Divide the top and the bottom by the same number."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "eq-5",
+      "conceptId": "equivalent-fractions",
+      "difficulty": 3,
+      "prompt": "What is the simplest form of 12/16?",
+      "answer": "3/4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Find the biggest number that divides both 12 and 16."
+        },
+        {
+          "text": "Here is twelve sixteenths and the same amount in fourths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 4
+            }
+          ]
+        },
+        {
+          "text": "Both 12 and 16 can be divided by 4."
+        }
+      ],
+      "solution": "12 and 16 can both be divided by 4, giving three fourths.",
+      "misconceptions": [
+        {
+          "id": "not-simplest",
+          "answers": [
+            "6/8"
+          ],
+          "hint": "Good start, but you can divide again by 2."
+        },
+        {
+          "id": "not-simplified",
+          "answers": [
+            "12/16"
+          ],
+          "hint": "Divide the top and the bottom by the same number."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "eq-6",
+      "conceptId": "equivalent-fractions",
+      "difficulty": 3,
+      "prompt": "What number goes in the box? 2/5 = 6/□",
+      "answer": "15",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "What do you multiply 2 by to get 6?"
+        },
+        {
+          "text": "Here is two fifths and the same amount in fifteenths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_equivalent_ladder",
+              "n": 2,
+              "d": 5,
+              "k": 3
+            }
+          ]
+        },
+        {
+          "text": "Multiply the bottom by that same number."
+        }
+      ],
+      "solution": "2 times 3 is 6, so the bottom is 5 times 3, which is 15.",
+      "misconceptions": [
+        {
+          "id": "add-instead",
+          "answers": [
+            "9"
+          ],
+          "hint": "2 to 6 is times 3, not plus 4. Multiply the bottom by 3 as well."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cl-1",
+      "conceptId": "comparing-like",
+      "difficulty": 1,
+      "prompt": "Which is bigger: 3/8 or 5/8? Type the bigger fraction.",
+      "answer": "5/8",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Both are eighths, so the pieces are the same size."
+        },
+        {
+          "text": "Here are both on bars of the same size.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 8
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 5,
+              "d": 8
+            }
+          ]
+        },
+        {
+          "text": "With the same bottom, more pieces means more."
+        }
+      ],
+      "solution": "Both are eighths, and 5 pieces are more than 3, so five eighths is bigger.",
+      "misconceptions": [
+        {
+          "id": "smaller-picked",
+          "answers": [
+            "3/8"
+          ],
+          "hint": "Count the pieces: which has more eighths?"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cl-2",
+      "conceptId": "comparing-like",
+      "difficulty": 1,
+      "prompt": "Which is smaller: 4/7 or 2/7? Type the smaller fraction.",
+      "answer": "2/7",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Both are sevenths. Compare the tops."
+        },
+        {
+          "text": "Here are both on bars of the same size.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 4,
+              "d": 7
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 2,
+              "d": 7
+            }
+          ]
+        },
+        {
+          "text": "Fewer pieces of the same size is less."
+        }
+      ],
+      "solution": "Both are sevenths, and 2 pieces are fewer than 4, so two sevenths is smaller.",
+      "misconceptions": [
+        {
+          "id": "bigger-picked",
+          "answers": [
+            "4/7"
+          ],
+          "hint": "That is the bigger one. Which has fewer pieces?"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cl-3",
+      "conceptId": "comparing-like",
+      "difficulty": 2,
+      "prompt": "Which is the biggest: 2/9, 7/9 or 5/9? Type it.",
+      "answer": "7/9",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "All three are ninths."
+        },
+        {
+          "text": "Here are the three on bars.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 2,
+              "d": 9
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 7,
+              "d": 9
+            }
+          ]
+        },
+        {
+          "text": "The biggest top wins when the bottoms are the same."
+        }
+      ],
+      "solution": "All are ninths, and 7 is the biggest top, so seven ninths is the biggest.",
+      "misconceptions": [
+        {
+          "id": "smallest-picked",
+          "answers": [
+            "2/9"
+          ],
+          "hint": "That is the smallest. Which has the most ninths?"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cl-4",
+      "conceptId": "comparing-like",
+      "difficulty": 2,
+      "prompt": "Riya ate 3/10 of a cake and Sam ate 6/10 of it. Type the fraction eaten by the one who ate more.",
+      "answer": "6/10",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Both are tenths of the same cake."
+        },
+        {
+          "text": "Here are both shares on bars.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 10
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 6,
+              "d": 10
+            }
+          ]
+        },
+        {
+          "text": "Which top number is bigger?"
+        }
+      ],
+      "solution": "Both are tenths, and 6 is more than 3, so Sam ate more: six tenths.",
+      "misconceptions": [
+        {
+          "id": "less-picked",
+          "answers": [
+            "3/10"
+          ],
+          "hint": "That is Riya's share, the smaller one."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cl-5",
+      "conceptId": "comparing-like",
+      "difficulty": 3,
+      "prompt": "Which is the smallest: 5/12, 1/12 or 11/12? Type it.",
+      "answer": "1/12",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "All three are twelfths."
+        },
+        {
+          "text": "Here are the smallest and the biggest on bars.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 1,
+              "d": 12
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 11,
+              "d": 12
+            }
+          ]
+        },
+        {
+          "text": "The smallest top is the smallest fraction here."
+        }
+      ],
+      "solution": "All are twelfths, and 1 piece is the fewest, so one twelfth is the smallest.",
+      "misconceptions": [
+        {
+          "id": "biggest-picked",
+          "answers": [
+            "11/12"
+          ],
+          "hint": "That is the biggest. Which has the fewest twelfths?"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cl-6",
+      "conceptId": "comparing-like",
+      "difficulty": 3,
+      "prompt": "Which is bigger: 4/4 or 3/4? Type the bigger fraction.",
+      "answer": "4/4",
+      "acceptedForms": [
+        "1"
+      ],
+      "hints": [
+        {
+          "text": "Both are fourths."
+        },
+        {
+          "text": "Here are both on bars.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 4,
+              "d": 4
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 4
+            }
+          ]
+        },
+        {
+          "text": "Four fourths is the whole thing."
+        }
+      ],
+      "solution": "Four fourths is one whole, which is more than three fourths.",
+      "misconceptions": [
+        {
+          "id": "smaller-picked",
+          "answers": [
+            "3/4"
+          ],
+          "hint": "Count the fourths: which has more?"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cu-1",
+      "conceptId": "comparing-unlike",
+      "difficulty": 1,
+      "prompt": "Which is bigger: 1/2 or 1/3? Type the bigger fraction.",
+      "answer": "1/2",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Both have 1 on top. Look at the bottoms."
+        },
+        {
+          "text": "Here are one half and one third of the same bar.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 1,
+              "d": 2
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 1,
+              "d": 3
+            }
+          ]
+        },
+        {
+          "text": "Cutting into fewer parts makes bigger pieces."
+        }
+      ],
+      "solution": "A whole cut into 2 has bigger pieces than one cut into 3, so one half is bigger.",
+      "misconceptions": [
+        {
+          "id": "bigger-bottom-bigger",
+          "answers": [
+            "1/3"
+          ],
+          "hint": "A bigger bottom number means smaller pieces."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cu-2",
+      "conceptId": "comparing-unlike",
+      "difficulty": 1,
+      "prompt": "Which is bigger: 3/4 or 3/8? Type the bigger fraction.",
+      "answer": "3/4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Both have 3 on top. Which pieces are bigger, fourths or eighths?"
+        },
+        {
+          "text": "Here are both on bars of the same size.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 4
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 8
+            }
+          ]
+        },
+        {
+          "text": "With the same top, the smaller bottom wins."
+        }
+      ],
+      "solution": "Fourths are bigger than eighths, so three fourths is bigger than three eighths.",
+      "misconceptions": [
+        {
+          "id": "bigger-bottom-bigger",
+          "answers": [
+            "3/8"
+          ],
+          "hint": "Same top: the smaller bottom has bigger pieces."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cu-3",
+      "conceptId": "comparing-unlike",
+      "difficulty": 2,
+      "prompt": "Which is bigger: 2/3 or 3/4? Type the bigger fraction.",
+      "answer": "3/4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Make the bottoms the same first. Try twelfths."
+        },
+        {
+          "text": "Here are both in twelfths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 8,
+              "d": 12
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 9,
+              "d": 12
+            }
+          ]
+        },
+        {
+          "text": "Two thirds is eight twelfths and three fourths is nine twelfths."
+        }
+      ],
+      "solution": "Two thirds is 8/12 and three fourths is 9/12, so three fourths is bigger.",
+      "misconceptions": [
+        {
+          "id": "smaller-picked",
+          "answers": [
+            "2/3"
+          ],
+          "hint": "Change both to twelfths and compare the tops."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cu-4",
+      "conceptId": "comparing-unlike",
+      "difficulty": 2,
+      "prompt": "Which is bigger: 1/2 or 2/5? Type the bigger fraction.",
+      "answer": "1/2",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Bigger numbers do not always mean a bigger fraction. Make the bottoms the same."
+        },
+        {
+          "text": "Here are both in tenths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 5,
+              "d": 10
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 4,
+              "d": 10
+            }
+          ]
+        },
+        {
+          "text": "One half is five tenths and two fifths is four tenths."
+        }
+      ],
+      "solution": "One half is 5/10 and two fifths is 4/10, so one half is bigger.",
+      "misconceptions": [
+        {
+          "id": "bigger-numbers-bigger",
+          "answers": [
+            "2/5"
+          ],
+          "hint": "Bigger numbers do not mean a bigger fraction. Change both to tenths."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cu-5",
+      "conceptId": "comparing-unlike",
+      "difficulty": 3,
+      "prompt": "Which is smaller: 5/6 or 7/9? Type the smaller fraction.",
+      "answer": "7/9",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Make the bottoms the same. Try eighteenths."
+        },
+        {
+          "text": "Here are both as bars.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 5,
+              "d": 6
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 7,
+              "d": 9
+            }
+          ]
+        },
+        {
+          "text": "Five sixths is 15/18 and seven ninths is 14/18."
+        }
+      ],
+      "solution": "Five sixths is 15/18 and seven ninths is 14/18, so seven ninths is smaller.",
+      "misconceptions": [
+        {
+          "id": "bigger-picked",
+          "answers": [
+            "5/6"
+          ],
+          "hint": "Change both to eighteenths, then compare the tops."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cu-6",
+      "conceptId": "comparing-unlike",
+      "difficulty": 3,
+      "prompt": "Which is the biggest: 1/2, 3/5 or 2/3? Type it.",
+      "answer": "2/3",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "Compare two at a time, or change all to thirtieths."
+        },
+        {
+          "text": "Here are the three as bars.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 5
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 2,
+              "d": 3
+            }
+          ]
+        },
+        {
+          "text": "One half is 15/30, three fifths is 18/30 and two thirds is 20/30."
+        }
+      ],
+      "solution": "In thirtieths they are 15, 18 and 20, so two thirds is the biggest.",
+      "misconceptions": [
+        {
+          "id": "middle-picked",
+          "answers": [
+            "3/5"
+          ],
+          "hint": "Close! Change all three to thirtieths and look again."
+        },
+        {
+          "id": "half-picked",
+          "answers": [
+            "1/2"
+          ],
+          "hint": "One half is the smallest of these three."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "as-1",
+      "conceptId": "add-sub-like",
+      "difficulty": 1,
+      "prompt": "What is 1/5 + 2/5?",
+      "answer": "3/5",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "The bottoms are the same. What happens to the tops?"
+        },
+        {
+          "text": "Here are the fifths together on one bar.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 5
+            }
+          ]
+        },
+        {
+          "text": "Add the tops and keep the bottom."
+        }
+      ],
+      "solution": "Add the tops: 1 plus 2 is 3, and keep fifths, so the answer is three fifths.",
+      "misconceptions": [
+        {
+          "id": "add-bottoms",
+          "answers": [
+            "3/10"
+          ],
+          "hint": "Never add the bottoms: fifths plus fifths are still fifths."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "as-2",
+      "conceptId": "add-sub-like",
+      "difficulty": 1,
+      "prompt": "What is 5/7 - 2/7?",
+      "answer": "3/7",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "The bottoms are the same. What happens to the tops?"
+        },
+        {
+          "text": "Here are five sevenths on a bar.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 5,
+              "d": 7
+            }
+          ]
+        },
+        {
+          "text": "Take away the tops and keep the bottom."
+        }
+      ],
+      "solution": "5 take away 2 is 3, and keep sevenths, so the answer is three sevenths.",
+      "misconceptions": [
+        {
+          "id": "added-instead",
+          "answers": [
+            "7/7"
+          ],
+          "hint": "The sign is minus: take away, do not add."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "as-3",
+      "conceptId": "add-sub-like",
+      "difficulty": 2,
+      "prompt": "What is 3/8 + 4/8?",
+      "answer": "7/8",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "Both are eighths."
+        },
+        {
+          "text": "Here are the eighths together on one bar.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 7,
+              "d": 8
+            }
+          ]
+        },
+        {
+          "text": "Add the tops and keep the bottom 8."
+        }
+      ],
+      "solution": "3 eighths plus 4 eighths is 7 eighths, so the answer is seven eighths.",
+      "misconceptions": [
+        {
+          "id": "add-bottoms",
+          "answers": [
+            "7/16"
+          ],
+          "hint": "Eighths plus eighths are still eighths. Keep the bottom."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "as-4",
+      "conceptId": "add-sub-like",
+      "difficulty": 2,
+      "prompt": "What is 2/3 + 1/3?",
+      "answer": "1",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "Both are thirds. Add the tops."
+        },
+        {
+          "text": "Here are the thirds together.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_circle_fraction",
+              "n": 3,
+              "d": 3
+            }
+          ]
+        },
+        {
+          "text": "Add the tops to count the thirds. Then think: how many thirds make a whole?"
+        }
+      ],
+      "solution": "2 thirds plus 1 third is 3 thirds, and three thirds is one whole.",
+      "misconceptions": [
+        {
+          "id": "add-bottoms",
+          "answers": [
+            "3/6"
+          ],
+          "hint": "Thirds plus thirds are still thirds. Keep the bottom."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "as-5",
+      "conceptId": "add-sub-like",
+      "difficulty": 3,
+      "prompt": "Meena drank 2/4 litre of milk and then 1/4 litre more. How much milk did she drink in all?",
+      "answer": "3/4",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "In all means add."
+        },
+        {
+          "text": "Here is what she drank, in fourths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 3,
+              "d": 4
+            }
+          ]
+        },
+        {
+          "text": "Add the tops and keep fourths."
+        }
+      ],
+      "solution": "2 fourths plus 1 fourth is 3 fourths, so she drank three fourths of a litre.",
+      "misconceptions": [
+        {
+          "id": "add-bottoms",
+          "answers": [
+            "3/8"
+          ],
+          "hint": "Fourths plus fourths are still fourths. Keep the bottom."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "as-6",
+      "conceptId": "add-sub-like",
+      "difficulty": 3,
+      "prompt": "A rope is 7/10 metre long. 3/10 metre is cut off. How much rope is left?",
+      "answer": "4/10",
+      "acceptedForms": [
+        "equivalent"
+      ],
+      "hints": [
+        {
+          "text": "Cut off means take away."
+        },
+        {
+          "text": "Here is the rope in tenths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 7,
+              "d": 10
+            }
+          ]
+        },
+        {
+          "text": "Take away the tops and keep tenths."
+        }
+      ],
+      "solution": "7 tenths take away 3 tenths is 4 tenths, so four tenths of a metre is left. That is the same as two fifths.",
+      "misconceptions": [
+        {
+          "id": "added-instead",
+          "answers": [
+            "10/10"
+          ],
+          "hint": "Cut off means take away, not add."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mi-1",
+      "conceptId": "mixed-and-improper",
+      "difficulty": 1,
+      "prompt": "Write 3/2 as a mixed number.",
+      "answer": "1 1/2",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many halves make one whole?"
+        },
+        {
+          "text": "Here are three halves of a roti.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_circle_fraction",
+              "n": 3,
+              "d": 2
+            }
+          ]
+        },
+        {
+          "text": "Two halves make one whole. How many halves are left?"
+        }
+      ],
+      "solution": "Two halves make 1 whole and one half is left, so three halves is one and a half.",
+      "misconceptions": [
+        {
+          "id": "too-many-wholes",
+          "answers": [
+            "2 1/2"
+          ],
+          "hint": "Only one whole fits in three halves. How many halves are left over?"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mi-2",
+      "conceptId": "mixed-and-improper",
+      "difficulty": 1,
+      "prompt": "Write 1 1/4 as an improper fraction.",
+      "answer": "5/4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many fourths make one whole?"
+        },
+        {
+          "text": "Here is one and one fourth in fourths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_circle_fraction",
+              "n": 5,
+              "d": 4
+            }
+          ]
+        },
+        {
+          "text": "One whole is 4 fourths. Add the 1 more fourth."
+        }
+      ],
+      "solution": "One whole is 4 fourths, and 1 more fourth makes five fourths.",
+      "misconceptions": [
+        {
+          "id": "add-across",
+          "answers": [
+            "2/4"
+          ],
+          "hint": "Each whole is 4 fourths, not 1. Add the 4 fourths to the 1 fourth."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mi-3",
+      "conceptId": "mixed-and-improper",
+      "difficulty": 2,
+      "prompt": "Write 7/4 as a mixed number.",
+      "answer": "1 3/4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many wholes fit in seven fourths?"
+        },
+        {
+          "text": "Here are seven fourths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_circle_fraction",
+              "n": 7,
+              "d": 4
+            }
+          ]
+        },
+        {
+          "text": "Four fourths make one whole. How many fourths are left?"
+        }
+      ],
+      "solution": "4 fourths make 1 whole and 3 fourths are left, so it is one and three fourths.",
+      "misconceptions": [
+        {
+          "id": "swapped",
+          "answers": [
+            "3 1/4"
+          ],
+          "hint": "The whole number is how many wholes fit; the fraction is what is left over."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mi-4",
+      "conceptId": "mixed-and-improper",
+      "difficulty": 2,
+      "prompt": "Write 2 1/3 as an improper fraction.",
+      "answer": "7/3",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many thirds are in 2 wholes?"
+        },
+        {
+          "text": "Here is two and one third in thirds.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_circle_fraction",
+              "n": 7,
+              "d": 3
+            }
+          ]
+        },
+        {
+          "text": "2 wholes are 6 thirds. Add the 1 more third."
+        }
+      ],
+      "solution": "2 wholes are 6 thirds, and 6 thirds plus 1 third is seven thirds.",
+      "misconceptions": [
+        {
+          "id": "add-across",
+          "answers": [
+            "3/3"
+          ],
+          "hint": "Each whole is 3 thirds. Multiply the wholes by 3 first."
+        },
+        {
+          "id": "forgot-part",
+          "answers": [
+            "6/3"
+          ],
+          "hint": "Do not forget the 1 third on top of the wholes."
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mi-5",
+      "conceptId": "mixed-and-improper",
+      "difficulty": 3,
+      "prompt": "Write 11/4 as a mixed number.",
+      "answer": "2 3/4",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many groups of 4 fourths fit in 11 fourths?"
+        },
+        {
+          "text": "Here are eleven fourths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_circle_fraction",
+              "n": 11,
+              "d": 4
+            }
+          ]
+        },
+        {
+          "text": "8 fourths make 2 wholes. How many fourths are left?"
+        }
+      ],
+      "solution": "8 fourths make 2 wholes and 3 fourths are left, so it is two and three fourths.",
+      "misconceptions": [
+        {
+          "id": "too-many-wholes",
+          "answers": [
+            "3 3/4"
+          ],
+          "hint": "Three wholes would need 12 fourths. Only 2 wholes fit."
+        },
+        {
+          "id": "left-over-wrong",
+          "answers": [
+            "2 1/4"
+          ],
+          "hint": "Take the 8 fourths of 2 wholes away from 11 fourths: how many are left?"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mi-6",
+      "conceptId": "mixed-and-improper",
+      "difficulty": 3,
+      "prompt": "Write 3 2/5 as an improper fraction.",
+      "answer": "17/5",
+      "acceptedForms": [],
+      "hints": [
+        {
+          "text": "How many fifths are in 3 wholes?"
+        },
+        {
+          "text": "Here is three and two fifths in fifths.",
+          "scene": [
+            {
+              "cmd": "clear"
+            },
+            {
+              "cmd": "show_fraction_bar",
+              "n": 2,
+              "d": 5
+            },
+            {
+              "cmd": "write_step",
+              "text": "15/5 + 2/5 = 17/5"
+            }
+          ]
+        },
+        {
+          "text": "3 wholes are 15 fifths. Add the 2 more fifths."
+        }
+      ],
+      "solution": "3 wholes are 15 fifths, and 15 fifths plus 2 fifths is seventeen fifths.",
+      "misconceptions": [
+        {
+          "id": "add-across",
+          "answers": [
+            "5/5"
+          ],
+          "hint": "Each whole is 5 fifths. Multiply the wholes by 5 first."
+        },
+        {
+          "id": "forgot-part",
+          "answers": [
+            "15/5"
+          ],
+          "hint": "Do not forget the 2 fifths on top of the wholes."
+        }
+      ],
+      "reviewStatus": "draft"
+    }
+  ]
+}

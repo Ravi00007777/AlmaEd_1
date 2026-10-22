@@ -1,0 +1,2473 @@
+{
+  "id": "class5-fractions",
+  "title": "Class 5 Fractions",
+  "grade": "Class 5 (CBSE/NCERT aligned)",
+  "topics": [
+    {
+      "id": "what",
+      "title": "What is a fraction"
+    },
+    {
+      "id": "parts",
+      "title": "Numerator and denominator"
+    },
+    {
+      "id": "line",
+      "title": "Fractions on a number line"
+    },
+    {
+      "id": "equiv",
+      "title": "Equivalent fractions"
+    },
+    {
+      "id": "compare",
+      "title": "Comparing fractions"
+    },
+    {
+      "id": "addsub",
+      "title": "Adding and subtracting like fractions"
+    },
+    {
+      "id": "mixed",
+      "title": "Mixed numbers and improper fractions"
+    }
+  ],
+  "beats": [
+    {
+      "id": "what-1",
+      "topic": "what",
+      "speech": "Imagine one roti on your plate. Your mother cuts it into 4 equal pieces. Each piece is one fourth of the roti.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 0,
+          "d": 1
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 0,
+          "d": 4
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 1,
+          "d": 4
+        },
+        {
+          "cmd": "write_step",
+          "text": "one piece = 1/4"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 2,
+          "scene": 3
+        },
+        {
+          "at": 2,
+          "scene": 4
+        }
+      ],
+      "conceptId": "parts-of-a-whole",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "what-2",
+      "topic": "what",
+      "speech": "A fraction tells us about equal parts of a whole. If you eat 3 of the 4 pieces, you ate three fourths. We write it as 3 over 4.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 3,
+          "d": 4
+        },
+        {
+          "cmd": "highlight",
+          "termId": "shaded"
+        },
+        {
+          "cmd": "write_step",
+          "text": "3/4"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 2,
+          "scene": 3
+        }
+      ],
+      "conceptId": "parts-of-a-whole",
+      "practice": "pw-1",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "what-3",
+      "topic": "what",
+      "speech": "The parts must be equal. If one piece is big and one is small, they are not halves. Equal sharing is what makes a fraction.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 0,
+          "d": 2
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 2
+        },
+        {
+          "cmd": "write_step",
+          "text": "equal parts"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 2,
+          "scene": 2
+        },
+        {
+          "at": 2,
+          "scene": 3
+        }
+      ],
+      "conceptId": "parts-of-a-whole",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "what-4",
+      "topic": "what",
+      "speech": "Here is a chocolate bar with 6 equal pieces. Two pieces are eaten. Two sixths of the bar is gone.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 0,
+          "d": 6
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 2,
+          "d": 6
+        },
+        {
+          "cmd": "write_step",
+          "text": "2/6 eaten"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 2,
+          "scene": 3
+        }
+      ],
+      "conceptId": "parts-of-a-whole",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "what-5",
+      "topic": "what",
+      "speech": "The whole can be a group too. Here are 8 sweets, shared into 4 equal groups. One fourth of 8 sweets is 2 sweets.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 0,
+          "d": 4
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 4
+        },
+        {
+          "cmd": "write_step",
+          "text": "1/4 of 8 = 2"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 2,
+          "scene": 2
+        },
+        {
+          "at": 2,
+          "scene": 3
+        }
+      ],
+      "conceptId": "parts-of-a-whole",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "what-6",
+      "topic": "what",
+      "speech": "One whole cut into 2 equal parts gives halves. Cut into 3 equal parts, it gives thirds. Cut into 4, it gives fourths, also called quarters.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 2
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 3
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 4
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 2,
+          "scene": 3
+        }
+      ],
+      "conceptId": "parts-of-a-whole",
+      "practice": "pw-2",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "what-7",
+      "topic": "what",
+      "speech": "When all the parts are taken, we have the whole. Four fourths make one whole. Two halves make one whole too.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 4,
+          "d": 4
+        },
+        {
+          "cmd": "write_step",
+          "text": "4/4 = 1"
+        },
+        {
+          "cmd": "write_step",
+          "text": "2/2 = 1"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 2,
+          "scene": 3
+        }
+      ],
+      "conceptId": "parts-of-a-whole",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "what-8",
+      "topic": "what",
+      "speech": "If no part is taken, the fraction is zero. Zero fourths means nothing is shaded.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 0,
+          "d": 4
+        },
+        {
+          "cmd": "write_step",
+          "text": "0/4 = 0"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "parts-of-a-whole",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "what-9",
+      "topic": "what",
+      "speech": "Fractions are everywhere. Half a glass of milk, a quarter of an hour, three fourths of a cricket pitch. You use them every day!",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 2
+        },
+        {
+          "cmd": "write_step",
+          "text": "1/2, 1/4, 3/4"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "parts-of-a-whole",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "what-10",
+      "topic": "what",
+      "speech": "Remember, a fraction is equal parts of one whole. The bottom number says how many equal parts. The top number says how many we take.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 2,
+          "d": 5
+        },
+        {
+          "cmd": "write_step",
+          "text": "2/5"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "parts-of-a-whole",
+      "practice": "pw-3",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "parts-1",
+      "topic": "parts",
+      "speech": "A fraction has two numbers, one on top and one at the bottom. The line between them means out of.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 3,
+          "d": 4
+        },
+        {
+          "cmd": "write_step",
+          "text": "3/4"
+        },
+        {
+          "cmd": "highlight",
+          "termId": "step"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 0,
+          "scene": 2
+        },
+        {
+          "at": 1,
+          "scene": 3
+        }
+      ],
+      "conceptId": "numerator-denominator",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "parts-2",
+      "topic": "parts",
+      "speech": "The bottom number is the denominator. It tells how many equal parts the whole is cut into.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 0,
+          "d": 5
+        },
+        {
+          "cmd": "write_step",
+          "text": "denominator: 5"
+        },
+        {
+          "cmd": "highlight",
+          "termId": "parts"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 0,
+          "scene": 2
+        },
+        {
+          "at": 1,
+          "scene": 3
+        }
+      ],
+      "conceptId": "numerator-denominator",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "parts-3",
+      "topic": "parts",
+      "speech": "The top number is the numerator. It tells how many of those parts we take.",
+      "scene": [
+        {
+          "cmd": "show_fraction_bar",
+          "n": 2,
+          "d": 5
+        },
+        {
+          "cmd": "write_step",
+          "text": "numerator: 2"
+        },
+        {
+          "cmd": "highlight",
+          "termId": "shaded"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "numerator-denominator",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "parts-4",
+      "topic": "parts",
+      "speech": "So in two fifths, 5 is the denominator and 2 is the numerator. Here is a trick: denominator and down both start with d.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "2/5"
+        },
+        {
+          "cmd": "write_step",
+          "text": "d for down"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "numerator-denominator",
+      "practice": "nd-1",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "parts-5",
+      "topic": "parts",
+      "speech": "The bigger the denominator, the more pieces we cut. More pieces means each piece is smaller.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 2
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 8
+        },
+        {
+          "cmd": "write_step",
+          "text": "1/8 < 1/2"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 1,
+          "scene": 3
+        }
+      ],
+      "conceptId": "numerator-denominator",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "parts-6",
+      "topic": "parts",
+      "speech": "Look at one half and one eighth of a pizza. One eighth is much smaller, because the pizza is cut into 8 pieces.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 1,
+          "d": 2
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 1,
+          "d": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "numerator-denominator",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "parts-7",
+      "topic": "parts",
+      "speech": "The numerator can change while the denominator stays. One sixth, two sixths, three sixths: we take more and more pieces.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 6
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 3,
+          "d": 6
+        },
+        {
+          "cmd": "write_step",
+          "text": "1/6, 2/6, 3/6"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 1,
+          "scene": 3
+        }
+      ],
+      "conceptId": "numerator-denominator",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "parts-8",
+      "topic": "parts",
+      "speech": "When the top and the bottom are the same number, we take every piece. Six sixths is one whole.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 6,
+          "d": 6
+        },
+        {
+          "cmd": "write_step",
+          "text": "6/6 = 1"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "numerator-denominator",
+      "practice": "nd-5",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "parts-9",
+      "topic": "parts",
+      "speech": "A fraction can tell about a group too. In a class of 10 children, 3 wear glasses. So three tenths of the class wear glasses.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 3,
+          "d": 10
+        },
+        {
+          "cmd": "write_step",
+          "text": "3 out of 10 = 3/10"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 2,
+          "scene": 2
+        }
+      ],
+      "conceptId": "numerator-denominator",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "parts-10",
+      "topic": "parts",
+      "speech": "Let us say it together. The top is the numerator, the parts we take. The bottom is the denominator, all the equal parts.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "top: parts taken"
+        },
+        {
+          "cmd": "write_step",
+          "text": "bottom: all parts"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        },
+        {
+          "at": 2,
+          "scene": 1
+        }
+      ],
+      "conceptId": "numerator-denominator",
+      "practice": "nd-4",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "line-1",
+      "topic": "line",
+      "speech": "Fractions have places on a number line, just like whole numbers. Here is the line from 0 to 1.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 1,
+          "marks": []
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "fractions-on-number-line",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "line-2",
+      "topic": "line",
+      "speech": "To show halves, cut the gap from 0 to 1 into 2 equal parts. The middle point is one half.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 1,
+          "marks": [
+            "1/2"
+          ]
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "fractions-on-number-line",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "line-3",
+      "topic": "line",
+      "speech": "For fourths, cut the gap into 4 equal parts. Each jump is one fourth.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 1,
+          "marks": [
+            "1/4"
+          ]
+        },
+        {
+          "cmd": "highlight",
+          "termId": "line"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "fractions-on-number-line",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "line-4",
+      "topic": "line",
+      "speech": "Count the jumps from 0. One jump is one fourth, two jumps are two fourths, and three jumps are three fourths.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 1,
+          "marks": [
+            "1/4",
+            "2/4",
+            "3/4"
+          ]
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "fractions-on-number-line",
+      "practice": "nl-1",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "line-5",
+      "topic": "line",
+      "speech": "Four jumps of one fourth take us to 1. So four fourths is one whole.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 1,
+          "marks": [
+            "1/4",
+            "2/4",
+            "3/4",
+            "4/4"
+          ]
+        },
+        {
+          "cmd": "write_step",
+          "text": "4/4 = 1"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "fractions-on-number-line",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "line-6",
+      "topic": "line",
+      "speech": "Fractions can go past 1. Five jumps of one fourth land at five fourths, a little after 1.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 2,
+          "marks": [
+            "5/4"
+          ]
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "fractions-on-number-line",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "line-7",
+      "topic": "line",
+      "speech": "Two fourths sits at the same place as one half. Same point, same amount.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 1,
+          "marks": [
+            "2/4"
+          ]
+        },
+        {
+          "cmd": "write_step",
+          "text": "2/4 = 1/2"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "fractions-on-number-line",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "line-8",
+      "topic": "line",
+      "speech": "The further right a fraction sits, the bigger it is. Three fourths is to the right of one fourth, so it is bigger.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 1,
+          "marks": [
+            "1/4",
+            "3/4"
+          ]
+        },
+        {
+          "cmd": "write_step",
+          "text": "3/4 > 1/4"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "fractions-on-number-line",
+      "practice": "nl-3",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "line-9",
+      "topic": "line",
+      "speech": "Here is a line cut into thirds. The marks are one third, two thirds, and then 1.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 1,
+          "marks": [
+            "1/3",
+            "2/3"
+          ]
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "fractions-on-number-line",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "line-10",
+      "topic": "line",
+      "speech": "Number lines help us compare and count fractions. Here the line is cut into eighths, and we mark five eighths.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 1,
+          "marks": [
+            "5/8"
+          ]
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "fractions-on-number-line",
+      "practice": "nl-4",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-1",
+      "topic": "equiv",
+      "speech": "Look at these two bars. One half is shaded on the first. Two fourths is shaded on the second.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 2
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 2,
+          "d": 4
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 2,
+          "scene": 2
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-2",
+      "topic": "equiv",
+      "speech": "The shaded parts are exactly the same size. So one half and two fourths are equal. We call them equivalent fractions.",
+      "scene": [
+        {
+          "cmd": "highlight",
+          "termId": "shaded"
+        },
+        {
+          "cmd": "write_step",
+          "text": "1/2 = 2/4"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-3",
+      "topic": "equiv",
+      "speech": "Cut each half into 2 pieces, and we get fourths. Cut each half into 3 pieces, and we get sixths.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_equivalent_ladder",
+          "n": 1,
+          "d": 2,
+          "k": 3
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-4",
+      "topic": "equiv",
+      "speech": "This ladder shows one half, two fourths and three sixths. They are all the same amount.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "1/2 = 2/4 = 3/6"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "practice": "eq-1",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-5",
+      "topic": "equiv",
+      "speech": "To make an equivalent fraction, multiply the top and the bottom by the same number. Multiply one third by 2 on top and bottom, and we get two sixths.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 3
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 2,
+          "d": 6
+        },
+        {
+          "cmd": "write_step",
+          "text": "1/3 = 2/6"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 1,
+          "scene": 3
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-6",
+      "topic": "equiv",
+      "speech": "It works with 3 as well. Multiply the top and bottom of one third by 3, and we get three ninths.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_equivalent_ladder",
+          "n": 1,
+          "d": 3,
+          "k": 3
+        },
+        {
+          "cmd": "write_step",
+          "text": "1/3 = 3/9"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-7",
+      "topic": "equiv",
+      "speech": "Why does it work? We cut every piece into smaller equal pieces. The amount shaded does not change.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 3
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 3,
+          "d": 9
+        },
+        {
+          "cmd": "highlight",
+          "termId": "shaded"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 2,
+          "scene": 3
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-8",
+      "topic": "equiv",
+      "speech": "We can also divide the top and the bottom by the same number. Four eighths becomes one half when we divide both by 4.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 4,
+          "d": 8
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 2
+        },
+        {
+          "cmd": "write_step",
+          "text": "4/8 = 1/2"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 1,
+          "scene": 3
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-9",
+      "topic": "equiv",
+      "speech": "When no number divides both the top and the bottom, the fraction is in its simplest form. One half is the simplest form of four eighths.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "simplest form: 1/2"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "practice": "eq-4",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-10",
+      "topic": "equiv",
+      "speech": "Equivalent fractions help when we share. Three sixths of a pizza is the same as half a pizza.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 3,
+          "d": 6
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 1,
+          "d": 2
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "equiv-11",
+      "topic": "equiv",
+      "speech": "Try this one. Is two thirds equal to four sixths? Multiply the top and bottom of two thirds by 2, and see.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_equivalent_ladder",
+          "n": 2,
+          "d": 3,
+          "k": 2
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 2,
+          "scene": 1
+        }
+      ],
+      "conceptId": "equivalent-fractions",
+      "practice": "eq-2",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-1",
+      "topic": "compare",
+      "speech": "Which is more, three eighths or five eighths of a cake? Both are eighths, so the pieces are the same size.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 3,
+          "d": 8
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 5,
+          "d": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 0,
+          "scene": 2
+        }
+      ],
+      "conceptId": "comparing-like",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-2",
+      "topic": "compare",
+      "speech": "Five pieces are more than three pieces of the same size. So five eighths is bigger than three eighths.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "5/8 > 3/8"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        }
+      ],
+      "conceptId": "comparing-like",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-3",
+      "topic": "compare",
+      "speech": "Fractions with the same denominator are called like fractions. To compare them, just compare the tops.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "like: same bottom"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        }
+      ],
+      "conceptId": "comparing-like",
+      "practice": "cl-1",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-4",
+      "topic": "compare",
+      "speech": "Now look at one half and one third. These are unlike fractions, because the bottoms are different.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 2
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 3
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 0,
+          "scene": 2
+        }
+      ],
+      "conceptId": "comparing-unlike",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-5",
+      "topic": "compare",
+      "speech": "When the tops are the same, look at the bottoms. One half is bigger than one third. A whole cut into 2 has bigger pieces than a whole cut into 3.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "1/2 > 1/3"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        }
+      ],
+      "conceptId": "comparing-unlike",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-6",
+      "topic": "compare",
+      "speech": "So with the same top, the smaller bottom wins. Four fifths is bigger than four sixths.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 4,
+          "d": 5
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 4,
+          "d": 6
+        },
+        {
+          "cmd": "write_step",
+          "text": "4/5 > 4/6"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 1,
+          "scene": 3
+        }
+      ],
+      "conceptId": "comparing-unlike",
+      "practice": "cu-2",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-7",
+      "topic": "compare",
+      "speech": "What if the tops and the bottoms are both different, like two thirds and three fourths? We make the bottoms the same first.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 2,
+          "d": 3
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 3,
+          "d": 4
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 0,
+          "scene": 2
+        }
+      ],
+      "conceptId": "comparing-unlike",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-8",
+      "topic": "compare",
+      "speech": "Two thirds is the same as eight twelfths. Three fourths is the same as nine twelfths.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 8,
+          "d": 12
+        },
+        {
+          "cmd": "write_step",
+          "text": "2/3 = 8/12"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 9,
+          "d": 12
+        },
+        {
+          "cmd": "write_step",
+          "text": "3/4 = 9/12"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 0,
+          "scene": 2
+        },
+        {
+          "at": 1,
+          "scene": 3
+        },
+        {
+          "at": 1,
+          "scene": 4
+        }
+      ],
+      "conceptId": "comparing-unlike",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-9",
+      "topic": "compare",
+      "speech": "Now the bottoms match. Nine twelfths is bigger than eight twelfths, so three fourths is bigger than two thirds.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "3/4 > 2/3"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        }
+      ],
+      "conceptId": "comparing-unlike",
+      "practice": "cu-4",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-10",
+      "topic": "compare",
+      "speech": "One half is a handy helper. Three eighths is less than half, because half of 8 is 4.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 3,
+          "d": 8
+        },
+        {
+          "cmd": "write_step",
+          "text": "3/8 < 1/2"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "comparing-unlike",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "compare-11",
+      "topic": "compare",
+      "speech": "Five eighths is more than half, because 5 is more than 4. So five eighths is bigger than three eighths.",
+      "scene": [
+        {
+          "cmd": "show_fraction_bar",
+          "n": 5,
+          "d": 8
+        },
+        {
+          "cmd": "write_step",
+          "text": "3/8 < 1/2 < 5/8"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "comparing-unlike",
+      "practice": "cu-3",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-1",
+      "topic": "addsub",
+      "speech": "Riya ate two eighths of a pizza. Her brother ate three eighths. How much did they eat together?",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 2,
+          "d": 8
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 5,
+          "d": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-2",
+      "topic": "addsub",
+      "speech": "The pieces are all eighths, so they are the same size. We just count them: 2 pieces and 3 pieces make 5 pieces.",
+      "scene": [
+        {
+          "cmd": "highlight",
+          "termId": "shaded"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-3",
+      "topic": "addsub",
+      "speech": "Together they ate five eighths. Add the tops, and keep the bottom the same.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "2/8 + 3/8 = 5/8"
+        },
+        {
+          "cmd": "highlight",
+          "termId": "step"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "practice": "as-1",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-4",
+      "topic": "addsub",
+      "speech": "Never add the bottoms! Eighths plus eighths are still eighths, just like apples plus apples are still apples.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "write_step",
+          "text": "the bottom stays 8"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-5",
+      "topic": "addsub",
+      "speech": "Let us try one more. One sixth plus four sixths is five sixths.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 1,
+          "d": 6
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 5,
+          "d": 6
+        },
+        {
+          "cmd": "write_step",
+          "text": "1/6 + 4/6 = 5/6"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        },
+        {
+          "at": 1,
+          "scene": 3
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-6",
+      "topic": "addsub",
+      "speech": "Sometimes the answer makes a whole. Three fourths plus one fourth is four fourths, which is 1.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 4,
+          "d": 4
+        },
+        {
+          "cmd": "write_step",
+          "text": "3/4 + 1/4 = 4/4 = 1"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "practice": "as-4",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-7",
+      "topic": "addsub",
+      "speech": "Subtracting works the same way. You have seven eighths of a chocolate bar, and you give away three eighths.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_fraction_bar",
+          "n": 7,
+          "d": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 0,
+          "scene": 1
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-8",
+      "topic": "addsub",
+      "speech": "Take away 3 pieces from 7 pieces, and 4 pieces are left. So seven eighths minus three eighths is four eighths.",
+      "scene": [
+        {
+          "cmd": "show_fraction_bar",
+          "n": 4,
+          "d": 8
+        },
+        {
+          "cmd": "write_step",
+          "text": "7/8 - 3/8 = 4/8"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-9",
+      "topic": "addsub",
+      "speech": "Four eighths can be made simpler. Four eighths is the same as one half.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "4/8 = 1/2"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "practice": "as-2",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-10",
+      "topic": "addsub",
+      "speech": "Subtract the tops, and keep the bottom. If the tops are the same, the answer is zero.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "write_step",
+          "text": "3/5 - 3/5 = 0"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "addsub-11",
+      "topic": "addsub",
+      "speech": "Remember, like fractions are easy to add and subtract. Work with the tops, keep the bottom, and simplify at the end.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "add tops, keep bottom"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        }
+      ],
+      "conceptId": "add-sub-like",
+      "practice": "as-5",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-1",
+      "topic": "mixed",
+      "speech": "Mother made 2 rotis and cut each one into halves. You ate 3 halves. That is more than one whole roti!",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 3,
+          "d": 2
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-2",
+      "topic": "mixed",
+      "speech": "Three halves is called an improper fraction. The top is bigger than the bottom, so it is more than 1.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "3/2 > 1"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-3",
+      "topic": "mixed",
+      "speech": "Two halves make one whole roti, and one half is left. So three halves is one and a half.",
+      "scene": [
+        {
+          "cmd": "highlight",
+          "termId": "whole"
+        },
+        {
+          "cmd": "write_step",
+          "text": "3/2 = 1 1/2"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "practice": "mi-1",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-4",
+      "topic": "mixed",
+      "speech": "One and a half is a mixed number. It is a whole number and a fraction together.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "write_step",
+          "text": "mixed number: 1 1/2"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-5",
+      "topic": "mixed",
+      "speech": "To turn an improper fraction into a mixed number, see how many wholes fit. In seven fourths, four fourths make one whole, and three fourths are left.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 7,
+          "d": 4
+        },
+        {
+          "cmd": "write_step",
+          "text": "7/4 = 1 3/4"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        },
+        {
+          "at": 1,
+          "scene": 2
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-6",
+      "topic": "mixed",
+      "speech": "Another way is to divide the top by the bottom. Four goes into seven once, with 3 left over. So it is one whole and three fourths.",
+      "scene": [
+        {
+          "cmd": "highlight",
+          "termId": "whole"
+        }
+      ],
+      "cues": [
+        {
+          "at": 2,
+          "scene": 0
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "practice": "mi-3",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-7",
+      "topic": "mixed",
+      "speech": "Now the other way. Two and one fourth: how many fourths is that?",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_circle_fraction",
+          "n": 9,
+          "d": 4
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-8",
+      "topic": "mixed",
+      "speech": "Each whole has 4 fourths, so 2 wholes have 8 fourths. Add the 1 more fourth, and that is 9 fourths.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "2 1/4 = 9/4"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-9",
+      "topic": "mixed",
+      "speech": "Here is a quick rule: multiply the whole by the bottom, then add the top. Two times 4 plus 1 is 9, so the answer is nine fourths.",
+      "scene": [
+        {
+          "cmd": "write_step",
+          "text": "2 × 4 + 1 = 9"
+        }
+      ],
+      "cues": [
+        {
+          "at": 1,
+          "scene": 0
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "practice": "mi-2",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-10",
+      "topic": "mixed",
+      "speech": "Improper fractions also sit on the number line, after 1. Five thirds is between 1 and 2.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "show_number_line",
+          "min": 0,
+          "max": 2,
+          "marks": [
+            "5/3"
+          ]
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mixed-11",
+      "topic": "mixed",
+      "speech": "Great work! Now you know what fractions are, how to compare them, add them, and write them as mixed numbers.",
+      "scene": [
+        {
+          "cmd": "clear"
+        },
+        {
+          "cmd": "write_step",
+          "text": "You did it!"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0,
+          "scene": 0
+        },
+        {
+          "at": 1,
+          "scene": 1
+        }
+      ],
+      "conceptId": "mixed-and-improper",
+      "practice": "mi-4",
+      "reviewStatus": "draft"
+    }
+  ]
+}
