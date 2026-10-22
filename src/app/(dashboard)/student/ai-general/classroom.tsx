@@ -212,6 +212,7 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
           await line('done', signal);
           setMood('happy');
           if (session.current) post('/api/ai-class/session', { action: 'end', sessionId: session.current });
+          session.current = null; // ended: leaving later must not move its end time
           return;
       }
     };
@@ -220,13 +221,20 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.mode, state.beat]);
 
-  useEffect(
-    () => () => {
-      newStage();
+  // The session ends when the child leaves: closing the tab doesn't unmount, so pagehide too (the
+  // request is keepalive, so it is still sent).
+  useEffect(() => {
+    const end = () => {
       if (session.current) post('/api/ai-class/session', { action: 'end', sessionId: session.current });
-    },
-    [], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+      session.current = null;
+    };
+    window.addEventListener('pagehide', end);
+    return () => {
+      window.removeEventListener('pagehide', end);
+      newStage();
+      end();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function start() {
     unlockAudio();

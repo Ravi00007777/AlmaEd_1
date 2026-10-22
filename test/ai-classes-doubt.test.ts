@@ -77,3 +77,21 @@ test('coaching a practice question never lets the answer out, however the model 
   assert.match(prompt.user, /never to be said/);
   assert.match(prompt.user, /1\. .*\n2\. /);
 });
+
+test('Gemini: a used-up, failing or slow model hands over to the next; none answering is an error', async () => {
+  const { firstAnswering } = await import('../src/lib/ai-classes/llm');
+  const tried: string[] = [];
+  const call = (plan: Record<string, number | 'hang'>) => (model: string, signal: AbortSignal) => {
+    tried.push(model);
+    const p = plan[model]!;
+    if (p === 'hang') return new Promise<Response>((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
+    return Promise.resolve(new Response(String(p), { status: p }));
+  };
+  const res = await firstAnswering(['lite', 'flash', 'next'], call({ lite: 429, flash: 'hang', next: 200 }), undefined, 50);
+  assert.equal(res.status, 200);
+  assert.deepEqual(tried, ['lite', 'flash', 'next']);
+  await assert.rejects(firstAnswering(['a', 'b'], call({ a: 500, b: 404 }), undefined, 50), /no model answered/);
+  const gone = new AbortController();
+  gone.abort();
+  await assert.rejects(firstAnswering(['a'], call({ a: 200 }), gone.signal, 50));
+});

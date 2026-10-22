@@ -3,7 +3,8 @@
 // once the class starts. kokoro-js is loaded from jsDelivr at run time, not bundled (see stt.worker.ts).
 import type { KokoroTTS } from 'kokoro-js';
 
-const LIB = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm';
+// The package's own self-contained browser build (jsDelivr's +esm rebundle pulls in an older transformers).
+const LIB = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js';
 
 const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 let tts: Promise<KokoroTTS> | null = null;
