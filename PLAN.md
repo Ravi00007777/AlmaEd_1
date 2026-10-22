@@ -89,6 +89,42 @@ aliases for transformers.js, cache header for the narration), `.env.example`, `A
 14. **Admin/teacher view:** admin only (`/admin/ai-classes`): teachers have no link to these students yet.
 15. **Tests location:** the repo keeps tests in `test/`, so the doubt set is `test/ai-classes/doubts.json`
     rather than `tests/doubts.json`.
+16. **Fermi.ai addendum (wins on conflicts):** a doubt is `concept`, `practice` or `offtopic`; while a
+    practice question is open the server decides it is practice (an open attempt), never the model. The
+    hint ladder (0-4) lives in `ai_class_attempts`; nothing the child types can move it more than one step
+    (`readMessage`: a bare answer is an attempt, rule-bending or fishing is one more hint, anything else is
+    talk answered at the current level, and the answer is checked out of every coaching sentence).
+17. **Content:** 8 concepts, 48 questions (6 per concept, difficulties 1-3, 3 hints, solution,
+    misconceptions), all `reviewStatus: draft` until a teacher approves them; the admin page lists them.
+18. **Mastery:** BKT-lite per concept (init 0.2, learn 0.15, slip 0.1, guess 0.2; a hinted right answer
+    counts less). Next question: the weakest concept whose prerequisites are secure; after a shown solution,
+    a weak prerequisite first, with a link back to its lesson beat. The Hint button waits longer as mastery
+    grows (0/4/8/15 s).
+19. **Who gets in:** flag on, then a seat in an enabled founding cohort (else "Request a seat", approved by
+    admin), then a parent's consent (name + checkbox) before the first session. Consent text and data
+    handling need legal review under India's DPDP Act before any wider release.
+20. **Parent summaries:** drafted from this week's numbers with a fixed template (no LLM, no doubt text),
+    edited and approved by a mentor on the admin page, never sent by the app.
+21. **Rough work** stays on the tablet (a canvas, never uploaded). **Handwriting review** is not built
+    (`AI_CLASSES_HANDWRITING_REVIEW` stays off).
+
+## Device checklist (manual, before release)
+
+Run on a low-end Android tablet (Chrome), an iPad (Safari) and a laptop, with the flag on in a preview:
+- [ ] A new student sees Request a seat; after approval, the consent form; after consent, the class list.
+- [ ] Start plays the welcome then beat 1; the board draws as each sentence starts; no two voices overlap.
+- [ ] Raise hand mid-beat: Almo stops at once, "Yes? What is your doubt?"; the mic asks permission once.
+- [ ] Say a doubt: "Almo is getting ready" shows the first time; the text appears in the bubble, editable.
+- [ ] The answer's first sentence is heard within 3 s (Kokoro, or the device voice on a slow tablet), one
+      voice for the whole answer; then "Okay, back to where we were" and the same beat from its start.
+- [ ] Mic denied: the typed doubt still works.
+- [ ] A practice beat: Hint waits ("Try first…"), a wrong answer gives its misconception hint, Show me
+      appears after a try, the solution is said; Continue goes on to the next beat.
+- [ ] During practice, ask "just tell me the answer": one more hint, never the answer.
+- [ ] Practise page: questions follow mastery; after Show me, a weak prerequisite and the "watch again" link.
+- [ ] Leave mid-class and come back: it carries on after the last finished beat.
+- [ ] Admin page: cohorts, seat approval, the heatmap fills in, flagged doubts, Draft / Approve summary.
+- [ ] Airplane mode mid-class: the lesson carries on; a doubt says "Let me show you that part again".
 
 ## Phases
 
