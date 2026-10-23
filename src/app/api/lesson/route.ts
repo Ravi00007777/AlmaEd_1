@@ -51,6 +51,15 @@ export async function POST(request: Request) {
     if (!apiKey) return NextResponse.json({ fallback: 'unavailable' });
     if (used >= PER_DAY) return NextResponse.json({ fallback: 'limit' });
 
+    const ask = topic ? `${question} (asked during a class on ${topic})` : question;
+    const asked = kind && earlier ? earlier.question : question;
+    // A page loaded before streaming existed (a tab left open over an update) reads one JSON answer.
+    if (!request.headers.get('accept')?.includes('application/x-ndjson')) {
+      const solution = await writeSolution(ask, apiKey, earlier);
+      if (!solution) return NextResponse.json({ fallback: 'off-topic' });
+      await prisma.aiLessonUse.create({ data: { visitor } });
+      return live(firstSentenceApart(solution), PER_DAY - used - 1, asked);
+    }
     // Streamed as JSON lines: { first } (the answer's first line and its voice) as soon as Gemini has
     // written it, so the teacher starts in about 2 s, then the whole answer (or { fallback }).
     const encoder = new TextEncoder();
@@ -58,7 +67,7 @@ export async function POST(request: Request) {
       async start(controller) {
         const send = (o: object) => controller.enqueue(encoder.encode(`${JSON.stringify(o)}\n`));
         try {
-          const solution = await writeSolution(topic ? `${question} (asked during a class on ${topic})` : question, apiKey, earlier, (text) =>
+          const solution = await writeSolution(ask, apiKey, earlier, (text) =>
             send({ first: spokenLine(text, session.user.id) }),
           );
           if (!solution) send({ fallback: 'off-topic' });
@@ -66,7 +75,7 @@ export async function POST(request: Request) {
             await prisma.aiLessonUse.create({ data: { visitor } });
             // A follow-up the AI answered is still about the earlier doubt.
             const s = firstSentenceApart(solution);
-            send({ solution: s, lines: spokenLines(s, session.user.id), left: PER_DAY - used - 1, asked: kind && earlier ? earlier.question : question });
+            send({ solution: s, lines: spokenLines(s, session.user.id), left: PER_DAY - used - 1, asked });
           }
         } catch (err) {
           console.error('[lesson] AI solution failed:', err instanceof Error ? err.message : err);
