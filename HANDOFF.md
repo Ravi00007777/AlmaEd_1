@@ -2,6 +2,16 @@
 
 Current state of the project, for whoever picks this up next. Keep this updated as things move — it's the fastest way for a new contributor (human or AI) to know where things actually stand, without re-deriving it from the diff.
 
+## Current work (2026-10-23): AI classes, moving to Claude Code on the web
+
+The owner asked that work no longer run on their Mac (it overheated, and its disk is 98% full): continue in Claude Code on the web (claude.ai/code) on this repo. How the owner wants to work: ask questions as multiple-choice with the recommended option first; merge PRs only when asked, with `gh pr merge N --merge` and never `--delete-branch`; never delete branches or files, or reset, without asking; prod database changes are additive SQL the owner runs in Supabase (project supabase-red-car), never `prisma db push`; no paid Gemini Live Avatar.
+
+- **Open:** PR #92 (fix "No connection" on AI class doubts for tabs open over an update; an unreadable AI answer tries the next model). Build passed; waiting for "merge PR 92".
+- **AI class** (`/student/ai-class`): doubts answered by code (sums), 49 ready answers, else Gemini on the free key, streamed so Almo says the first line in ~2 s (PR #91). See AGENTS.md "AI classes".
+- **AI general classes** (`/student/ai-general`, admin `/admin/ai-classes`): live for students (`AI_CLASSES_ENABLED=true` in Vercel production), tables created, doubts on the free Gemini key (owner's choice; the consent form says so). Not yet tested by a signed-in student: next step is the owner signing in as a test student (seat → admin approves in an enabled cohort → parent consent) and walking through a lesson, a raised-hand doubt and a practice question on a real tablet (device checklist in PLAN.md). Whisper/Kokoro load from jsDelivr in the browser; untested on devices.
+- **WhatsApp relay** (separate `almaed` repo) runs on the owner's Mac: messages pause while the Mac sleeps (lid closed on battery). The owner chose to leave it as is for now; options (free Google Cloud VM, cheap VPS, Meta Cloud API) were discussed.
+- **Owner's Mac, local only:** `tts/en_US-joe-medium/en_US-joe-medium.onnx` (Piper voice model) was deleted from the Mac's disk on 2026-10-23 by something outside the repo; it is intact in git and Vercel, so nothing live is affected. Never commit that deletion.
+
 ## Status: v1 verified end-to-end against a real Supabase project
 
 Every core flow in `ARCHITECTURE.md` has actually been click-tested in a real browser against a real Supabase database — not just typechecked/built. Verified: student self-registration, admin-created teacher accounts, admin creates a batch (teacher + students + Meet link), admin schedules/cancels classes, teacher uploads a resource (confirmed the file is really in Supabase Storage and publicly downloadable), student sees their classes/resources, admin tracks payment status, and the class-reminder cron endpoint (confirmed it actually calls Resend without erroring, and stamps `reminderSentAt` so it won't double-send).
