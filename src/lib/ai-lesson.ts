@@ -11,20 +11,25 @@ import { discussion, type Solution, type SolutionQuiz, type SolutionStep } from 
 import { reference } from './fraction-knowledge';
 import { checkMaths, solveFraction, valueOf } from './fraction-solver';
 
-// The fastest model answers first: 3.5 Flash-lite (1-15 s on the free key). The free key allows each
-// Flash model only 20 answers a day for the whole app (measured 2026-10-20), so when one runs out (429,
-// answered at once) or fails, the next one answers: more free answers in all. 3.8 and 3.7 Flash are
-// last: free, but slow (about 50 s), so they get a minute. The class keeps talking while it waits.
-// Low thinking (3.7/3.8 don't take minimal), so numbers and formulas get checked.
-// GEMINI_MODEL replaces the first; GEMINI_FALLBACK_MODELS (comma-separated) the rest.
+// The fastest model answers first: 3.5 Flash-lite. The free key allows each Flash model only 20 answers
+// a day for the whole app (measured 2026-10-20), so when one runs out (429, answered at once), fails or
+// is slow, the next one answers (`firstAnswer`): more free answers in all. Minimal thinking: low thinking made a doubt
+// take 20-30 s on Flash-lite; minimal starts in 1-2 s (measured on the AI general classes), and every
+// sum is still checked in code (`checked`), a wrong one goes to the next model. 3.7 and 3.8 Flash take
+// about 50 s and don't take minimal, so they are no longer in the default list (a doubt waits 30 s at
+// most). GEMINI_MODEL replaces the first; GEMINI_FALLBACK_MODELS (comma-separated) the rest;
+// GEMINI_THINKING sets the thinking level (3.7/3.8 always get low).
 const SLOW = /3\.[78]-flash/;
 const MODELS = [
-  { model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', waitMs: 20_000 },
-  ...(process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash,gemini-3.6-flash,gemini-3.8-flash,gemini-3.7-flash')
+  { model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', waitMs: 10_000 },
+  ...(process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash,gemini-3.6-flash')
     .split(',')
-    .map((m) => ({ model: m.trim(), waitMs: SLOW.test(m) ? 60_000 : 15_000 })),
+    .map((m) => ({ model: m.trim(), waitMs: SLOW.test(m) ? 60_000 : 10_000 })),
 ];
-const THINKING = process.env.GEMINI_THINKING || 'low';
+const THINKING = process.env.GEMINI_THINKING || 'minimal';
+const thinkingFor = (model: string) => (SLOW.test(model) ? 'low' : THINKING);
+const TOTAL_MS = 30_000;
+const HEDGE_MS = 5_000;
 
 // The only chapter the AI class teaches for now: doubts about anything else are refused (off_topic).
 const CHAPTER = 'fractions (Class 5 maths)';
@@ -184,32 +189,73 @@ export function toSolution(raw: unknown): Solution | null {
  */
 export type Earlier = { question: string; answer: string; said: string[] };
 
-export async function writeSolution(question: string, apiKey: string, earlier?: Earlier): Promise<Solution | null> {
-  // At most 75 s in all, however many models are slow: the student is waiting (the teacher says so).
-  const deadline = Date.now() + 75_000;
-  for (const [i, { model, waitMs }] of MODELS.entries()) {
-    const left = deadline - Date.now();
-    if (left < 3_000) throw new Error('no model answered in time');
-    try {
-      return await ask(question, apiKey, model, Math.min(waitMs, left), earlier);
-    } catch (err) {
-      if (i === MODELS.length - 1) throw err;
-      console.warn(`[lesson] ${model} failed, trying the fallback:`, err instanceof Error ? err.message : err);
-    }
-  }
-  return null;
+export function writeSolution(question: string, apiKey: string, earlier?: Earlier): Promise<Solution | null> {
+  return firstAnswer(MODELS, (model, waitMs, signal) => ask(question, apiKey, model, waitMs, earlier, signal));
 }
 
-async function ask(question: string, apiKey: string, model: string, waitMs: number, earlier?: Earlier): Promise<Solution | null> {
+/**
+ * The free key's speed swings: a model that usually answers in 5 s sometimes takes over 10. So the
+ * next model starts HEDGE_MS after the last one (or as soon as it fails), and the first answer wins;
+ * the others are cancelled. An answer of null (off-topic) counts as an answer. 30 s in all: the
+ * student is waiting (the teacher says so). Costs a second free answer only when the first is slow.
+ */
+export function firstAnswer<T>(models: { model: string; waitMs: number }[], ask: (model: string, waitMs: number, signal: AbortSignal) => Promise<T>, hedgeMs = HEDGE_MS, totalMs = TOTAL_MS): Promise<T> {
+  const stop = new AbortController();
+  const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(totalMs)]);
+  return new Promise((resolve, reject) => {
+    let next = 0;
+    let running = 0;
+    let done = false;
+    let last: unknown = new Error('no model answered in time');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      done = true;
+      clearTimeout(timer);
+      stop.abort();
+    };
+    const launch = () => {
+      clearTimeout(timer);
+      if (done) return;
+      if (next >= models.length) {
+        if (!running) {
+          finish();
+          reject(last);
+        }
+        return;
+      }
+      const { model, waitMs } = models[next++]!;
+      running++;
+      ask(model, waitMs, signal)
+        .then((answer) => {
+          if (done) return;
+          finish();
+          resolve(answer);
+        })
+        .catch((err) => {
+          if (done) return;
+          last = err;
+          console.warn(`[lesson] ${model} failed:`, err instanceof Error ? err.message : err);
+        })
+        .finally(() => {
+          running--;
+          launch();
+        });
+      timer = setTimeout(launch, hedgeMs);
+    };
+    launch();
+  });
+}
+
+async function ask(question: string, apiKey: string, model: string, waitMs: number, earlier: Earlier | undefined, signal: AbortSignal): Promise<Solution | null> {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: 'user', parts: [{ text: prompt(question, earlier) }] }],
-      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: THINKING } },
+      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: thinkingFor(model) } },
     }),
-    signal: AbortSignal.timeout(waitMs),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(waitMs)]),
   });
   if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = await res.json();
