@@ -72,7 +72,7 @@ test('the lesson plan covers the lesson in order, one part after another', () =>
 });
 
 test('every class line has its Piper backup, and every teacher-voice clip listed exists', () => {
-  for (const s of CLASS_LINES) assert.ok(existsSync(`public/voice/joe/${clipName(s)}.m4a`), `no joe clip: ${s.text}`);
+  for (const s of CLASS_LINES) assert.ok(existsSync(`public/voice/${CLASS_VOICE}/${clipName(s)}.m4a`), `no ${CLASS_VOICE} clip: ${s.text}`);
   for (const name of teacher) assert.ok(existsSync(`public/voice/teacher/${name}.m4a`), `listed but missing: ${name}`);
   for (const name of almo) assert.ok(existsSync(`public/voice/almo/${name}.m4a`), `listed but missing: ${name}`);
 });

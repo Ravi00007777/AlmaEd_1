@@ -4,7 +4,7 @@
 # ran on. In the cloud, not on a laptop. Runs when this file is pushed, or by hand (Actions →
 # class-voice → Run workflow) once it is on main; lines already recorded are skipped (after changing
 # the voice's pitch or tune, delete public/voice/kristin first so every line is recorded again;
-# changed or new lines are new files, recorded on the next run). Pitch +50%.
+# changed or new lines are new files, recorded on the next run). Pitch +50%; the clip check uses CLASS_VOICE.
 name: class-voice
 
 on:
