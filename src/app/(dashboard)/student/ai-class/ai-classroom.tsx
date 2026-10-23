@@ -186,7 +186,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     try {
       const res = await fetch('/api/lesson', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
         body: JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title, earlier: earlier.current }),
       });
       // JSON lines: an AI answer sends { first } ahead of the rest; every answer ends with one object.

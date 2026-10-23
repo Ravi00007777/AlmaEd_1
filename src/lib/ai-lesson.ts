@@ -369,13 +369,17 @@ async function ask(
     onFirst(first);
   }
   if (!claim()) throw new Error('another model answered first');
-  let solution: Solution | null;
+  // Off-topic is an answer (null); an answer that can't be read fails this model, so the next answers.
+  let raw: unknown;
   try {
-    solution = toSolution(JSON.parse(text));
+    raw = JSON.parse(text);
   } catch {
-    return null;
+    throw new Error(`${model} wrote unreadable JSON`);
   }
-  return solution && checked(solution, model);
+  if ((raw as { off_topic?: unknown } | null)?.off_topic === true) return null;
+  const solution = toSolution(raw);
+  if (!solution) throw new Error(`${model} wrote an unusable answer`);
+  return checked(solution, model);
 }
 
 // The doubt, with the class's own material about it (retrieval: fraction-knowledge.ts), so the answer
