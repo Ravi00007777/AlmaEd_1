@@ -153,10 +153,11 @@ export const DOUBT_SORRY: Record<string, string> = {
 };
 
 /**
- * The voice the student AI class's clips are recorded in: Piper "joe" (public/voice/joe,
- * scripts/piper-voices.ts), for every line.
+ * The voice the student AI class's clips are recorded in: Piper "kristin", made a bright girl's voice
+ * (src/lib/piper-voice.ts; public/voice/kristin, scripts/piper-voices.ts), for every line. The older
+ * man's voice ("joe") stays in public/voice/joe, unused.
  */
-export const CLASS_VOICE = 'joe';
+export const CLASS_VOICE = 'kristin';
 // The teacher's lines recorded in the teacher's Gemini voice (public/voice/teacher, scripts/teacher-voices.ts):
 // on the home page and in the AI class, these play instead of the older recording.
 const TEACHER_CLIPS = new Set<string>(teacherClips);

@@ -1,0 +1,48 @@
+# The AI class teacher's voice (src/lib/piper-voice.ts): fetches the Piper "kristin" model into tts/
+# (sherpa-onnx's packaging; English espeak data copied from the "joe" model) and records the class's
+# fixed lines (scripts/piper-voices.ts) into public/voice/kristin, then commits both to the branch it
+# ran on. In the cloud, not on a laptop. Runs when this file is pushed, or by hand (Actions →
+# class-voice → Run workflow) once it is on main; lines already recorded are skipped.
+name: class-voice
+
+on:
+  push:
+    paths: ['.github/workflows/class-voice.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: class-voice-${{ github.ref }}
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Fetch the voice model
+        run: |
+          d=tts/en_US-kristin-medium
+          if [ ! -f "$d/en_US-kristin-medium.onnx" ]; then
+            curl -sSL https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-kristin-medium.tar.bz2 | tar xj -C /tmp
+            ls /tmp/vits-piper-en_US-kristin-medium
+            mkdir -p "$d"
+            cp /tmp/vits-piper-en_US-kristin-medium/*.onnx "$d/en_US-kristin-medium.onnx"
+            cp /tmp/vits-piper-en_US-kristin-medium/tokens.txt "$d/"
+            cp /tmp/vits-piper-en_US-kristin-medium/MODEL_CARD "$d/" 2>/dev/null || true
+            cp -R tts/en_US-joe-medium/espeak-ng-data "$d/"
+          fi
+      - run: npm ci
+      - run: npx tsx scripts/piper-voices.ts
+      - run: node --import tsx --test test/lessons.test.ts test/fraction-doubts.test.ts
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tts/en_US-kristin-medium public/voice/kristin
+          git diff --cached --quiet || (git commit -m "AI class: the teacher's girl voice (Piper kristin) and its recorded lines" && git pull --rebase && git push)
