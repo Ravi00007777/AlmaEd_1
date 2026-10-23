@@ -2,7 +2,7 @@ import { auth } from '@/lib/auth';
 import { validVoiceToken } from '@/lib/ai-lesson';
 import { speakPiper } from '@/lib/piper-voice';
 
-// Student AI class: one teacher line of a live doubt's answer, in Piper "joe" on this server (free,
+// Student AI class: one teacher line of a live doubt's answer, in Piper "kristin" on this server (free,
 // about 0.3 s a line), so an answer starts within 3 s. Not Gemini's voice: it takes 5-10 s a line
 // (and the free key allows ~10 a day). Only lines /api/lesson gave this student (token) are spoken.
 // GET, so the class can download every line of an answer at once. If it fails it answers an error
