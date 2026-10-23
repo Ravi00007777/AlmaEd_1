@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Almo } from '@/components/landing/almo';
 import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
-import { playClip, preloadClips, unlockAudio } from '@/components/landing/device-voice';
+import { playClip, preloadClips, sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
 import { discussion, type Solution } from '@/lib/doubt-discussion';
 import { cn } from '@/components/ui/cn';
@@ -15,7 +15,8 @@ import type { WorkCheck } from '@/lib/work-check';
 
 type Doubt =
   | { state: 'asking'; question: string }
-  | { state: 'answered'; question: string; solution: Solution; lines: Line[]; left: number }
+  // said: the answer's first line, already said by the teacher while the rest was written.
+  | { state: 'answered'; question: string; solution: Solution; lines: Line[]; left: number; said?: string }
   | { state: 'failed'; question: string; reason: string };
 
 // A line of the answer (discussion() order) and where its voice is.
@@ -74,6 +75,13 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const answer = useMemo<Lesson | null>(() => {
     if (doubt?.state !== 'answered') return null;
     const { solution } = doubt;
+    // The first line was already said (sent ahead of the rest): the class goes on from the second,
+    // which takes over its board and pictures.
+    let lines = discussion(solution);
+    if (doubt.said) {
+      const [first, second, ...rest] = lines;
+      lines = second ? [{ ...second, board: second.board ?? first!.board, pics: second.pics ?? first!.pics }, ...rest] : rest;
+    }
     return {
       key: 'doubt',
       chip: 'Doubt',
@@ -81,7 +89,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
       title: `Your doubt: ${solution.title}`,
       praise: CLASS_PRAISE,
       clips: CLASS_VOICE,
-      steps: [{ who: 'student', text: doubt.question }, ...discussion(solution)],
+      steps: [{ who: 'student', text: doubt.question }, ...lines],
     };
   }, [doubt]);
 
@@ -92,7 +100,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const answerVoice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
       if (i === 0) return opening.current.then(() => null);
-      const line = doubt?.state === 'answered' ? doubt.lines[i - 1] : undefined;
+      const line = doubt?.state === 'answered' ? doubt.lines[i - (doubt.said ? 0 : 1)] : undefined;
       return Promise.resolve(line ? { url: line.url, text: line.text, who: line.who } : null);
     },
     [doubt],
@@ -152,32 +160,68 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     if (!lesson || q.length < 3 || doubt?.state === 'asking') return;
     setAskIdle(false);
     setDoubt({ state: 'asking', question: q });
-    // The teacher answers at once with a recorded opener while the answer and its voice are made;
-    // if the answer still isn't here when it ends (the AI writing one), "let me work it out".
+    // The teacher answers at once with a recorded opener while the answer and its voice are made.
+    // An AI answer's first line comes ahead of the rest (about 2 s in): it is said straight after the
+    // opener; if nothing has come by then, "let me work it out" first.
     let arrived = false;
+    let early: Line | null = null;
+    // Whether the opener is past the point of saying the early line (then the answer says it itself).
+    let opened = !sound;
+    let willSay = false;
+    let news: () => void = () => {};
+    const arriving = new Promise<void>((r) => (news = r));
+    const sayEarly = () => {
+      opened = true;
+      if (!early) return;
+      const line = early;
+      return playClip(line.url).done.then((r) => (r === 'ok' ? undefined : sayOnDevice(line.text, 'mentor').done));
+    };
     opening.current = sound
-      ? playClip(classClip(OPENERS[openers.current++ % OPENERS.length]!)).done.then(() => (arrived ? undefined : playClip(classClip(THINKING)).done))
+      ? playClip(classClip(OPENERS[openers.current++ % OPENERS.length]!))
+          .done.then(() => (arrived || early ? undefined : Promise.race([arriving, new Promise((r) => setTimeout(r, 1500))])))
+          .then(() => (early || arrived ? sayEarly() : playClip(classClip(THINKING)).done.then(sayEarly)))
       : Promise.resolve();
-    // An answer the AI writes can take up to a minute: the teacher says so every 12 s meanwhile.
-    const still = setInterval(() => sound && !arrived && playClip(classClip(STILL_THINKING)), 12_000);
+    // An answer the AI writes can take a while: the teacher says so every 12 s meanwhile.
+    const still = setInterval(() => sound && !arrived && !early && playClip(classClip(STILL_THINKING)), 12_000);
     try {
       const res = await fetch('/api/lesson', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title, earlier: earlier.current }),
       });
-      const data = await res.json();
+      // JSON lines: an AI answer sends { first } ahead of the rest; every answer ends with one object.
+      let data: { solution?: Solution; lines?: Line[]; left?: number; asked?: string; fallback?: string } = {};
+      const reader = res.body!.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (value) buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split('\n');
+        buffer = done ? '' : parts.pop()!;
+        for (const part of parts) {
+          if (!part.trim()) continue;
+          const e = JSON.parse(part);
+          if (e.first) {
+            early = e.first as Line;
+            willSay = !opened;
+            news();
+          } else data = e;
+        }
+        if (done) break;
+      }
+      const said = willSay && early && data.lines?.[0]?.text === (early as Line).text ? (early as Line).text : undefined;
       arrived = true;
       clearInterval(still);
       if (data.solution) {
         const solution: Solution = data.solution;
         earlier.current = { question: data.asked ?? q, answer: solution.answer, said: solution.steps.map((s) => s.say) };
-        setDoubt({ state: 'answered', question: q, solution: data.solution, lines: data.lines, left: data.left });
+        setDoubt({ state: 'answered', question: q, solution: data.solution, lines: data.lines!, left: data.left!, said });
         setExplaining((n) => n + 1);
         setQuestion('');
       } else {
         // The AI teacher answers every doubt here: none goes to the batch teacher.
-        const reason = FALLBACK[data.fallback] ?? DOUBT_SORRY.error!;
+        const reason = FALLBACK[data.fallback ?? ''] ?? DOUBT_SORRY.error!;
         setDoubt({ state: 'failed', question: q, reason });
         if (sound && reason !== FALLBACK.empty) opening.current.then(() => playClip(classClip(reason)));
       }
