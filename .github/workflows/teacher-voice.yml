@@ -1,14 +1,19 @@
 # The AI class teacher's recorded lines in Gemini's young girl's voice ("Leda", styled as a cheerful
 # seven-year-old explorer: src/lib/tts.ts), by scripts/teacher-voices.ts with ONLY=class, on GitHub's
 # servers; commits public/voice/teacher and teacher-clips.json to the branch it ran on. A recorded line
-# plays instead of the Piper clip (voiceFile). Needs the repo secret GEMINI_API_KEY, a key with billing
-# on (the free tier allows ~10 lines a day). Runs when this file is pushed, or by hand (Actions →
-# teacher-voice → Run workflow) once on main; lines already recorded are skipped.
+# plays instead of the Piper clip (voiceFile). Needs the repo secret GEMINI_API_KEY. On the free key
+# (the owner's choice) Gemini allows ~10 voice lines a day, so this runs daily and records the next ones
+# (most-heard first) until all 377 are done, about five weeks; each day's commit to main redeploys the
+# site. Also runs when this file is pushed, or by hand (Actions → teacher-voice → Run workflow); lines
+# already recorded are skipped.
 name: teacher-voice
 
 on:
   push:
     paths: ['.github/workflows/teacher-voice.yml']
+  # 08:00 IST, after the free quota's daily reset (midnight Pacific).
+  schedule:
+    - cron: '30 2 * * *'
   workflow_dispatch:
 
 permissions:

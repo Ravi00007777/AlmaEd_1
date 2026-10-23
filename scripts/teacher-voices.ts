@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DOUBT_CLASS, LESSONS, PRAISE, clipName, type Step } from '../src/components/landing/lessons';
+import { CLASS_PRAISE, DOUBT_CLASS, DOUBT_SORRY, LESSONS, OPENERS, PRAISE, STILL_THINKING, THINKING, clipName, type Step } from '../src/components/landing/lessons';
 import { CLASS_LINES } from '../src/lib/class-lines';
 import { speak } from '../src/lib/tts';
 
@@ -31,7 +31,10 @@ const HOME_LINES = [
   ...DOUBT_CLASS.steps,
 ].filter((s) => s.who === 'mentor');
 const ALMO_LINES = LESSONS.flatMap((l) => l.steps).filter((s) => s.who === 'student');
-const LINES = process.env.ONLY === 'class' ? CLASS_LINES : [...ALMO_LINES, ...CLASS_LINES, ...HOME_LINES];
+// The AI class lines heard most come first (each doubt's opener, the thinking and praise lines), so on
+// the free key's ~10 lines a day they are the first to sound right.
+const OFTEN = [...OPENERS, THINKING, STILL_THINKING, ...CLASS_PRAISE, ...Object.values(DOUBT_SORRY)].map(mentor);
+const LINES = process.env.ONLY === 'class' ? [...OFTEN, ...CLASS_LINES] : [...ALMO_LINES, ...OFTEN, ...CLASS_LINES, ...HOME_LINES];
 const path = (s: Step) => `public/voice/${GROUPS[s.who]}/${clipName(s)}.m4a`;
 const todo = [...new Map(LINES.map((s) => [clipName(s), s])).values()].filter((s) => !(done[s.who].has(clipName(s)) && existsSync(path(s))));
 console.log(`${todo.length} to record`);
