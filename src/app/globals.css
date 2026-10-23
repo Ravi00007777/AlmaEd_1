@@ -273,6 +273,37 @@
     animation: almo-tail-wag 0.36s ease-in-out infinite;
   }
 }
+/* Almo in class: breathing while still, a gentle nod and tilt while talking, a thinking tilt. The head
+   turns about his neck (200, 270 in the drawing). */
+@layer components {
+  .almo-breathe {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: almo-breathe 3.4s ease-in-out infinite;
+  }
+  .almo-head,
+  .almo-head-talk,
+  .almo-head-think {
+    transform-box: view-box;
+    transform-origin: 200px 270px;
+    transition: transform 300ms ease-out;
+  }
+  .almo-head-talk {
+    animation: almo-head-talk 2.2s ease-in-out infinite;
+  }
+  .almo-head-think {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes almo-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.012, 0.985); }
+}
+@keyframes almo-head-talk {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-2.5deg) translateY(2px); }
+  60% { transform: rotate(2deg) translateY(0); }
+}
 @keyframes almo-tail-wag {
   0%, 100% { transform: rotate(-6deg); }
   50% { transform: rotate(14deg); }
