@@ -180,10 +180,14 @@ export function playClip(url: string): Playing {
 
 // Voices on the device itself start at once and work offline. Chrome's online "Google …" voices
 // often start late or not at all, so they only win when there is nothing local.
-function ranked(): SpeechSynthesisVoice[] {
+// Women's and girls' voices on phones, tablets and computers (the teacher is a young girl, like the
+// recorded voice): first for the teacher, whatever their accent, never a man's (e.g. macOS's Rishi).
+const FEMALE = /female|woman|girl|veena|isha|heera|neerja|kalpana|swara|aditi|raveena|samantha|karen|moira|tessa|fiona|victoria|allison|ava|susan|zira|hazel|catherine|serena|kate|joanna|salli|kimberly|ivy|aria|jenny|libby|sonia|natasha|clara|emma/i;
+
+function ranked(female = false): SpeechSynthesisVoice[] {
   if (!deviceVoiceAvailable()) return [];
   const score = (v: SpeechSynthesisVoice) =>
-    (v.localService ? 5 : 0) + (v.lang.replace('_', '-') === 'en-IN' ? 4 : 0) + (NATURAL.test(v.name) ? 3 : 0);
+    (female && FEMALE.test(v.name) ? 20 : 0) + (v.localService ? 5 : 0) + (v.lang.replace('_', '-') === 'en-IN' ? 4 : 0) + (NATURAL.test(v.name) ? 3 : 0);
   return window.speechSynthesis
     .getVoices()
     .filter((v) => v.lang.toLowerCase().startsWith('en') && !NOVELTY.test(v.name))
@@ -213,7 +217,7 @@ const speaking = new Set<SpeechSynthesisUtterance>();
 const silent = new Set<string>();
 
 function pick(who: 'mentor' | 'student'): SpeechSynthesisVoice | null {
-  const voices = ranked().filter((v) => !silent.has(v.name));
+  const voices = ranked(who === 'mentor').filter((v) => !silent.has(v.name));
   return (who === 'mentor' ? voices[0] : voices.find((v) => v.name !== voices[0]?.name) ?? voices[0]) ?? null;
 }
 
@@ -234,8 +238,9 @@ export function sayOnDevice(text: string, who: 'mentor' | 'student'): Playing {
       const u = new SpeechSynthesisUtterance(part);
       u.voice = voice;
       u.lang = voice?.lang ?? 'en-IN';
-      u.rate = who === 'mentor' ? 1 : 1.05;
-      u.pitch = who === 'mentor' ? 1 : 1.3;
+      // The teacher: a young, cheerful girl's voice (higher and a little quicker), like her recordings.
+      u.rate = 1.05;
+      u.pitch = who === 'mentor' ? 1.5 : 1.3;
       current = u;
       speaking.add(u);
       let overrun: ReturnType<typeof setTimeout> | undefined;
