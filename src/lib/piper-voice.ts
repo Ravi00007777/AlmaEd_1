@@ -1,9 +1,10 @@
 // The AI class teacher's voice, made on our own server: Piper "kristin" (a free, open neural voice;
 // public-domain LibriVox recordings, so fine for a paid service) run by sherpa-onnx, about half a second
-// a line, made brighter and younger: a bright, cheerful girl's voice rather than a grown man's ("joe",
-// the voice before).
+// a line, made into a young, cheerful girl's voice (the owner asked for one like Dora the Explorer's)
+// rather than a grown man's ("joe", the voice before).
 // Piper has no pitch setting, so the line is spoken PITCH times slower and played PITCH times faster
-// (its WAV says a higher sample rate): the same speed, about two semitones higher. The same voice records the class's
+// (its WAV says a higher sample rate): the same speed, about 3.5 semitones higher (much more sounds
+// like a chipmunk). A higher noise scale than Piper's 0.667 gives a livelier, more sing-song tune. The same voice records the class's
 // fixed lines (scripts/piper-voices.ts), so the teacher sounds the same in lessons and live answers.
 // The model is in tts/ (English-only espeak data), traced into the function by next.config.js.
 import path from 'node:path';
@@ -14,7 +15,8 @@ type Engine = { generate: (o: { text: string; sid: number; speed: number }) => {
 
 const VOICE = 'en_US-kristin-medium';
 const DIR = path.join(process.cwd(), 'tts', VOICE);
-export const PITCH = 1.12;
+export const PITCH = 1.22;
+const LIVELY = 0.8;
 // A touch slower than normal: clearer for a Class 5 student.
 export const PIPER_SPEED = 0.95;
 
@@ -23,7 +25,7 @@ function tts(): Engine {
   if (!engine) {
     const sherpa = require('sherpa-onnx-node');
     engine = new sherpa.OfflineTts({
-      model: { vits: { model: path.join(DIR, `${VOICE}.onnx`), tokens: path.join(DIR, 'tokens.txt'), dataDir: path.join(DIR, 'espeak-ng-data') }, numThreads: 2, provider: 'cpu' },
+      model: { vits: { model: path.join(DIR, `${VOICE}.onnx`), tokens: path.join(DIR, 'tokens.txt'), dataDir: path.join(DIR, 'espeak-ng-data'), noiseScale: LIVELY }, numThreads: 2, provider: 'cpu' },
       maxNumSentences: 1,
     }) as Engine;
   }

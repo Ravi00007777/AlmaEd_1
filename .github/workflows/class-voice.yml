@@ -2,7 +2,8 @@
 # (sherpa-onnx's packaging; English espeak data copied from the "joe" model) and records the class's
 # fixed lines (scripts/piper-voices.ts) into public/voice/kristin, then commits both to the branch it
 # ran on. In the cloud, not on a laptop. Runs when this file is pushed, or by hand (Actions →
-# class-voice → Run workflow) once it is on main; lines already recorded are skipped.
+# class-voice → Run workflow) once it is on main; lines already recorded are skipped (after changing
+# the voice's pitch or tune, delete public/voice/kristin first so every line is recorded again).
 name: class-voice
 
 on:
