@@ -3,7 +3,8 @@
 # fixed lines (scripts/piper-voices.ts) into public/voice/kristin, then commits both to the branch it
 # ran on. In the cloud, not on a laptop. Runs when this file is pushed, or by hand (Actions →
 # class-voice → Run workflow) once it is on main; lines already recorded are skipped (after changing
-# the voice's pitch or tune, delete public/voice/kristin first so every line is recorded again).
+# the voice's pitch or tune, delete public/voice/kristin first so every line is recorded again;
+# changed or new lines are new files, recorded on the next run).
 name: class-voice
 
 on:

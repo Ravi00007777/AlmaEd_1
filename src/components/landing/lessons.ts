@@ -134,16 +134,17 @@ export const LESSONS: Lesson[] = [
 ];
 
 // The student AI class's own praise, recorded in the same voice as its lessons (scripts/say-doubt-voices.ts).
-export const CLASS_PRAISE = ['Correct! Well done.', 'Yes! That is right. Super!'];
+// Said like an excited young explorer (the owner asked for a teacher like Dora the Explorer).
+export const CLASS_PRAISE = ['We did it! Great job!', 'Yes! You got it! Super!'];
 
 /** What the AI class teacher says the moment a doubt is asked (recorded), in turn: the answer's voice takes a moment. */
-export const OPENERS = ['Good question!', 'Nice question!', 'Okay, let us work it out.'];
+export const OPENERS = ['Ooh, a great question!', 'Yay, let us find out together!', 'Let us go on a fraction adventure!'];
 
 /** Said after the opener if the answer still hasn't come (one the AI writes takes a few seconds; recorded). */
-export const THINKING = 'Let me work it out on the board. One moment.';
+export const THINKING = 'Hmm, let me look at the board. Can you think with me?';
 
 /** Said every few seconds while the AI is still writing an answer (it can take up to a minute; recorded). */
-export const STILL_THINKING = 'I am still working on it. Almost there!';
+export const STILL_THINKING = 'Almost there! Keep thinking with me!';
 
 /** What the teacher says when a doubt can't be answered, by reason (shown and said; recorded). */
 export const DOUBT_SORRY: Record<string, string> = {
