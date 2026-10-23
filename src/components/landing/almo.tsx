@@ -59,7 +59,8 @@ export function Almo({ mood = 'hello', view = 'head', talking = false, handUp = 
           </g>
         </>
       )}
-      <g className={walking ? 'almo-walk-bob' : undefined}>
+      {/* Never quite still: he breathes when he isn't walking. */}
+      <g className={walking ? 'almo-walk-bob' : 'almo-breathe'}>
         {full && (
           <>
             <ellipse cx="200" cy="348" rx="96" ry="88" fill={FUR} stroke={INK} strokeWidth="6" />
@@ -108,7 +109,8 @@ export function Almo({ mood = 'hello', view = 'head', talking = false, handUp = 
         <rect x="118" y="262" width="164" height="44" rx="22" fill={SAFFRON} stroke={INK} strokeWidth="6" />
         <path d="M142 282 V297 M170 282 V297 M200 282 V297 M230 282 V297 M258 282 V297" fill="none" stroke={CORAL} strokeWidth="5" strokeLinecap="round" />
 
-        {/* Head */}
+        {/* Head: nods along while talking, tilts while thinking */}
+        <g className={talking ? 'almo-head-talk' : mood === 'hmm' ? 'almo-head-think' : 'almo-head'}>
         <circle cx="118" cy="102" r="31" fill={FUR} stroke={INK} strokeWidth="6" />
         <circle cx="118" cy="104" r="16" fill={PINK} />
         <circle cx="282" cy="102" r="31" fill={FUR} stroke={INK} strokeWidth="6" />
@@ -194,6 +196,7 @@ export function Almo({ mood = 'hello', view = 'head', talking = false, handUp = 
           </g>
         )}
         {mood === 'keep-going' && <path d="M200 38 V54 M166 46 L174 60 M234 46 L226 60" fill="none" stroke={CORAL} strokeWidth="6" strokeLinecap="round" />}
+        </g>
       </g>
     </svg>
   );

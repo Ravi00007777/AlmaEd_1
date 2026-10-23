@@ -280,6 +280,10 @@ export function VideoCall({
       : current.who === 'student' && current.text.trim().endsWith('?')
         ? 'hmm'
         : 'hello';
+  // Where the teacher looks: at the board (top right) while explaining what is written on it, at the
+  // student's picture (bottom right) while they talk or answer a quiz, otherwise at the viewer.
+  const teacherLook =
+    current.who === 'mentor' && current.board && mentorTalking ? { x: 1, y: -0.7 } : studentTalking || (quiz && !solved) ? { x: 1, y: 0.6 } : undefined;
   // The board holds about four lines (three under a picture); a longer lesson keeps its latest.
   // Pictures belong to the latest board line.
   const pics = lesson.steps.slice(0, step + 1).filter((s) => s.board).at(-1)?.pics;
@@ -354,6 +358,7 @@ export function VideoCall({
           mood={teacherMood}
           talking={mentorTalking}
           waving={current.who === 'mentor' && !!current.board}
+          look={teacherLook}
           className="absolute bottom-0 left-[3%] w-[38%]"
         />
         <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-ink/70 px-2 py-1 text-[11px] font-medium text-white">
