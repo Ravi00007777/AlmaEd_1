@@ -29,7 +29,9 @@ const MODELS = [
 const THINKING = process.env.GEMINI_THINKING || 'minimal';
 const thinkingFor = (model: string) => (SLOW.test(model) ? 'low' : THINKING);
 const TOTAL_MS = 30_000;
-const HEDGE_MS = 5_000;
+// A model that hasn't written its first sentence by then gets a second one alongside (it usually
+// takes 1.5-2 s).
+const HEDGE_MS = 3_000;
 
 // The only chapter the AI class teaches for now: doubts about anything else are refused (off_topic).
 const CHAPTER = 'fractions (Class 5 maths)';
@@ -189,55 +191,85 @@ export function toSolution(raw: unknown): Solution | null {
  */
 export type Earlier = { question: string; answer: string; said: string[] };
 
-export function writeSolution(question: string, apiKey: string, earlier?: Earlier): Promise<Solution | null> {
-  return firstAnswer(MODELS, (model, waitMs, signal) => ask(question, apiKey, model, waitMs, earlier, signal));
+/**
+ * Gemini's answer to a doubt. onFirst(text) is called as soon as the answer's first sentence is
+ * written and its maths checked (about 1.5-2 s), so the class can say it while the rest is written;
+ * it is then the solution's first line (firstSentenceApart), unless that model fails afterwards and
+ * another one answers.
+ */
+export function writeSolution(question: string, apiKey: string, earlier?: Earlier, onFirst?: (text: string) => void): Promise<Solution | null> {
+  let told = false;
+  const first = (text: string) => {
+    if (told) return;
+    told = true;
+    onFirst?.(text);
+  };
+  return firstAnswer(MODELS, (model, waitMs, signal, claim) => ask(question, apiKey, model, waitMs, earlier, signal, claim, first));
 }
 
 /**
  * The free key's speed swings: a model that usually answers in 5 s sometimes takes over 10. So the
- * next model starts HEDGE_MS after the last one (or as soon as it fails), and the first answer wins;
- * the others are cancelled. An answer of null (off-topic) counts as an answer. 30 s in all: the
- * student is waiting (the teacher says so). Costs a second free answer only when the first is slow.
+ * next model starts HEDGE_MS after the last one (or as soon as it fails) until one of them claims the
+ * answer (it has written its first sentence, or finished): the others are cancelled then, and its
+ * answer is the one used. If it fails after claiming, the next model goes on. An answer of null
+ * (off-topic) counts as an answer. 30 s in all: the student is waiting (the teacher says so). Costs a
+ * second free answer only when the first model is slow to start.
  */
-export function firstAnswer<T>(models: { model: string; waitMs: number }[], ask: (model: string, waitMs: number, signal: AbortSignal) => Promise<T>, hedgeMs = HEDGE_MS, totalMs = TOTAL_MS): Promise<T> {
-  const stop = new AbortController();
-  const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(totalMs)]);
+export function firstAnswer<T>(
+  models: { model: string; waitMs: number }[],
+  ask: (model: string, waitMs: number, signal: AbortSignal, claim: () => boolean) => Promise<T>,
+  hedgeMs = HEDGE_MS,
+  totalMs = TOTAL_MS,
+): Promise<T> {
+  const all = AbortSignal.timeout(totalMs);
   return new Promise((resolve, reject) => {
+    const running = new Set<AbortController>();
     let next = 0;
-    let running = 0;
     let done = false;
+    let owner: AbortController | null = null;
     let last: unknown = new Error('no model answered in time');
     let timer: ReturnType<typeof setTimeout> | undefined;
     const finish = () => {
       done = true;
       clearTimeout(timer);
-      stop.abort();
+      running.forEach((c) => c.abort());
     };
     const launch = () => {
       clearTimeout(timer);
-      if (done) return;
+      if (done || owner) return;
       if (next >= models.length) {
-        if (!running) {
+        if (!running.size) {
           finish();
           reject(last);
         }
         return;
       }
       const { model, waitMs } = models[next++]!;
-      running++;
-      ask(model, waitMs, signal)
+      const mine = new AbortController();
+      running.add(mine);
+      const claim = () => {
+        if (done || (owner && owner !== mine)) return false;
+        if (!owner) {
+          owner = mine;
+          clearTimeout(timer);
+          running.forEach((c) => c !== mine && c.abort());
+        }
+        return true;
+      };
+      ask(model, waitMs, AbortSignal.any([mine.signal, all]), claim)
         .then((answer) => {
-          if (done) return;
+          if (done || owner !== mine) return;
           finish();
           resolve(answer);
         })
         .catch((err) => {
           if (done) return;
-          last = err;
+          if (owner === mine) owner = null;
+          if (!mine.signal.aborted || all.aborted) last = err;
           console.warn(`[lesson] ${model} failed:`, err instanceof Error ? err.message : err);
         })
         .finally(() => {
-          running--;
+          running.delete(mine);
           launch();
         });
       timer = setTimeout(launch, hedgeMs);
@@ -246,8 +278,74 @@ export function firstAnswer<T>(models: { model: string; waitMs: number }[], ask:
   });
 }
 
-async function ask(question: string, apiKey: string, model: string, waitMs: number, earlier: Earlier | undefined, signal: AbortSignal): Promise<Solution | null> {
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+/**
+ * The first line of an answer being written (the JSON so far): its first step's first sentence, as
+ * firstSentenceApart will cut it; undefined until it is known, null when the doubt is off-topic.
+ */
+export function firstLine(json: string): string | null | undefined {
+  if (/"off_topic"\s*:\s*true/.test(json)) return null;
+  const m = /"steps"\s*:\s*\[\s*\{[^{}]*?"say"\s*:\s*"/.exec(json);
+  if (!m) return undefined;
+  const { value, closed } = readString(json, m.index + m[0].length);
+  const say = value.trimStart();
+  const cut = say.match(/^([^]+?[.!?])\s+\S/);
+  if (cut) return cut[1]!;
+  return closed ? clip(say, 200) || undefined : undefined;
+}
+
+// A JSON string's text from position i, and whether its closing quote has been written yet.
+function readString(s: string, i: number): { value: string; closed: boolean } {
+  let raw = '';
+  for (; i < s.length; i++) {
+    const ch = s[i]!;
+    if (ch === '\\') {
+      const esc = s[i + 1] === 'u' ? 6 : 2;
+      if (i + esc > s.length) break; // an escape cut in half: wait for the rest
+      raw += s.slice(i, i + esc);
+      i += esc - 1;
+      continue;
+    }
+    if (ch === '"') return { value: JSON.parse(`"${raw}"`), closed: true };
+    raw += ch;
+  }
+  return { value: JSON.parse(`"${raw}"`), closed: false };
+}
+
+// Server-sent events from Gemini's stream: the text of each chunk.
+async function* chunks(res: Response): AsyncIterable<string> {
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let nl: number;
+    while ((nl = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, nl).trim();
+      buffer = buffer.slice(nl + 1);
+      if (!line.startsWith('data:')) continue;
+      try {
+        const parts = JSON.parse(line.slice(5))?.candidates?.[0]?.content?.parts ?? [];
+        for (const p of parts) if (typeof p?.text === 'string') yield p.text;
+      } catch {
+        // a keep-alive or partial line
+      }
+    }
+  }
+}
+
+async function ask(
+  question: string,
+  apiKey: string,
+  model: string,
+  waitMs: number,
+  earlier: Earlier | undefined,
+  signal: AbortSignal,
+  claim: () => boolean,
+  onFirst: (text: string) => void,
+): Promise<Solution | null> {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
@@ -258,9 +356,19 @@ async function ask(question: string, apiKey: string, model: string, waitMs: numb
     signal: AbortSignal.any([signal, AbortSignal.timeout(waitMs)]),
   });
   if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const data = await res.json();
-  const text: unknown = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (typeof text !== 'string') return null;
+  let text = '';
+  let first: string | null | undefined;
+  for await (const chunk of chunks(res)) {
+    text += chunk;
+    if (first !== undefined) continue;
+    first = firstLine(text);
+    if (!first) continue;
+    // Said before the rest is written: its maths is checked on its own first.
+    if (!checkMaths(first)) throw new Error(`${model} wrote a wrong sum`);
+    if (!claim()) throw new Error('another model answered first');
+    onFirst(first);
+  }
+  if (!claim()) throw new Error('another model answered first');
   let solution: Solution | null;
   try {
     solution = toSolution(JSON.parse(text));
@@ -324,6 +432,12 @@ export function spokenLines(solution: Solution, studentId: string, recorded = fa
     const url = recorded ? voiceFile({ who, text }, CLASS_VOICE) : `/api/lesson/voice?${new URLSearchParams({ text, token })}`;
     return { who, text, token, url };
   });
+}
+
+/** One line the teacher says, with its voice (see spokenLines): the live answer's first line, sent early. */
+export function spokenLine(text: string, studentId: string) {
+  const token = voiceToken(text, studentId, 'mentor');
+  return { who: 'mentor' as const, text, token, url: `/api/lesson/voice?${new URLSearchParams({ text, token })}` };
 }
 
 export function voiceToken(text: string, studentId: string, who: 'mentor' | 'student' = 'mentor') {

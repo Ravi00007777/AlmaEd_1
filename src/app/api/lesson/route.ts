@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { firstSentenceApart, spokenLines, writeSolution, type Earlier, type Solution } from '@/lib/ai-lesson';
+import { firstSentenceApart, spokenLine, spokenLines, writeSolution, type Earlier, type Solution } from '@/lib/ai-lesson';
 import { storedAnswer } from '@/lib/fraction-doubts';
 import { solveFraction } from '@/lib/fraction-solver';
 import { anotherExample, followUpKind, slower } from '@/lib/follow-up';
@@ -45,18 +45,38 @@ export async function POST(request: Request) {
     if (solved) return live(firstSentenceApart(solved), Math.max(0, PER_DAY - used));
     const ready = kind ? null : storedAnswer(question);
     if (ready) return NextResponse.json({ solution: ready, lines: spokenLines(ready, session.user.id, true), left: Math.max(0, PER_DAY - used), asked: question });
-    // At once: Gemini takes 15-20 s.
+    // At once: Gemini takes a few seconds.
     if (replay) return live(replay, Math.max(0, PER_DAY - used), earlier!.question);
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ fallback: 'unavailable' });
     if (used >= PER_DAY) return NextResponse.json({ fallback: 'limit' });
 
-    const solution = await writeSolution(topic ? `${question} (asked during a class on ${topic})` : question, apiKey, earlier);
-    if (!solution) return NextResponse.json({ fallback: 'off-topic' });
-
-    await prisma.aiLessonUse.create({ data: { visitor } });
-    // A follow-up the AI answered is still about the earlier doubt.
-    return live(firstSentenceApart(solution), PER_DAY - used - 1, kind && earlier ? earlier.question : question);
+    // Streamed as JSON lines: { first } (the answer's first line and its voice) as soon as Gemini has
+    // written it, so the teacher starts in about 2 s, then the whole answer (or { fallback }).
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        const send = (o: object) => controller.enqueue(encoder.encode(`${JSON.stringify(o)}\n`));
+        try {
+          const solution = await writeSolution(topic ? `${question} (asked during a class on ${topic})` : question, apiKey, earlier, (text) =>
+            send({ first: spokenLine(text, session.user.id) }),
+          );
+          if (!solution) send({ fallback: 'off-topic' });
+          else {
+            await prisma.aiLessonUse.create({ data: { visitor } });
+            // A follow-up the AI answered is still about the earlier doubt.
+            const s = firstSentenceApart(solution);
+            send({ solution: s, lines: spokenLines(s, session.user.id), left: PER_DAY - used - 1, asked: kind && earlier ? earlier.question : question });
+          }
+        } catch (err) {
+          console.error('[lesson] AI solution failed:', err instanceof Error ? err.message : err);
+          send({ fallback: 'error' });
+        } finally {
+          controller.close();
+        }
+      },
+    });
+    return new Response(stream, { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('[lesson] AI solution failed:', err instanceof Error ? err.message : err);
     return NextResponse.json({ fallback: 'error' });
