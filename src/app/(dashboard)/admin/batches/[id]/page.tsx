@@ -5,6 +5,7 @@ import { addCalendarUrl } from '@/lib/google-calendar';
 import { formatIstDayLabel, formatIstTime, startOfTodayIst } from '@/lib/ist';
 import { AddClassForm } from './add-class-form';
 import { ExistingGroupForm } from './existing-group-form';
+import { MeetLinkAllForm } from './meet-link-all-form';
 import { GroupLinksForm } from './group-links-form';
 import { RenameBatchForm } from './rename-batch-form';
 import { RemoveBatchButton } from './remove-batch-button';
@@ -319,6 +320,20 @@ export default async function BatchDetailPage({
         <CardContent>
           {/* keyed on the link so both forms show the new one after either changes it */}
           <AddClassForm key={batch.meetLink} batchId={batch.id} meetLink={batch.meetLink} />
+        </CardContent>
+      </Card>
+
+      <Card id="meet-link-all" className="scroll-mt-20">
+        <CardHeader>
+          <CardTitle>Meet link for all classes</CardTitle>
+          <CardDescription>
+            Paste the new link and save: it becomes the batch link and replaces the old link in every class, including
+            classes that had their own link. If the class plan sheet has a Meet link column, change it there too, or the
+            next sheet sync puts the old link back.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MeetLinkAllForm batchId={batch.id} />
         </CardContent>
       </Card>
 
