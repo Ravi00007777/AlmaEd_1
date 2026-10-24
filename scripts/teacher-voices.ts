@@ -42,28 +42,54 @@ console.log(`${todo.length} to record`);
 const save = (who: Step['who']) => writeFileSync(list(who), `${JSON.stringify([...done[who]].sort(), null, 2)}\n`);
 let stop = false;
 
+// Every Gemini voice model has its own free daily allowance (~10 lines, 3 a minute), so they take turns
+// and a used-up (or unusable) one drops out: several times the lines a day on the free key, all in the
+// same voice and style. GEMINI_TTS_MODELS (comma-separated) replaces the list.
+const MODELS = (process.env.GEMINI_TTS_MODELS || 'gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts,gemini-3.1-flash-tts-preview,gemini-2.5-flash-preview-tts,gemini-2.5-pro-preview-tts')
+  .split(',')
+  .map((m) => m.trim())
+  .filter(Boolean);
+const usable = new Set(MODELS);
+let turn = 0;
+const nextModel = () => [...usable][turn++ % Math.max(usable.size, 1)];
+const drop = (model: string, why: string) => {
+  if (!usable.delete(model)) return;
+  console.log(`${model}: ${why}; ${usable.size} model(s) left`);
+  if (!usable.size) {
+    stop = true;
+    console.log('Every voice model is used up for today: the next run carries on, or turn on billing.');
+  }
+};
+
 async function record(s: Step) {
   const name = clipName(s);
-  for (let attempt = 0; attempt < 5 && !stop; attempt++) {
+  for (let attempt = 0; attempt < 8 && !stop; attempt++) {
+    const model = nextModel();
+    if (!model) return;
     try {
       const wav = join(tmp, `${name}.wav`);
-      writeFileSync(wav, await speak(s.text, s.who, key!));
+      writeFileSync(wav, await speak(s.text, s.who, key!, 30_000, model));
       if (process.platform === 'darwin') execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', wav, path(s)]);
       else execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '64k', path(s)]);
       done[s.who].add(name);
       save(s.who);
-      console.log(`${s.who} ${name}  ${s.text}`);
+      console.log(`${s.who} ${name} (${model})  ${s.text}`);
       return;
     } catch (err) {
       const msg = String(err);
-      // The day's quota is gone (free tier): nothing more today.
-      if (/429/.test(msg) && /per ?day/i.test(msg)) {
-        stop = true;
-        console.log('Daily voice quota used up: run again tomorrow, or turn on billing.');
-        return;
+      // This model's day is used up (or it has no free allowance): the others carry on.
+      if (/429/.test(msg) && (/per ?day/i.test(msg) || /limit: ?0\b/.test(msg))) {
+        drop(model, 'used up for today');
+        continue;
       }
-      console.warn(`retry ${name}: ${msg.slice(0, 120)}`);
-      await new Promise((r) => setTimeout(r, 20_000 * (attempt + 1)));
+      // A model that can't do this (not found, not allowed, no such voice): leave it out.
+      if (/HTTP (400|403|404)/.test(msg)) {
+        drop(model, `can't be used (${msg.slice(0, 90)})`);
+        continue;
+      }
+      // A busy minute (3 a minute each) or a glitch: the next model takes a turn after a short wait.
+      console.warn(`retry ${name} (${model}): ${msg.slice(0, 120)}`);
+      await new Promise((r) => setTimeout(r, 10_000));
     }
   }
 }

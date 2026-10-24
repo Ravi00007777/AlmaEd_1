@@ -2,9 +2,9 @@
 # seven-year-old explorer: src/lib/tts.ts), by scripts/teacher-voices.ts with ONLY=class, on GitHub's
 # servers; commits public/voice/teacher and teacher-clips.json to the branch it ran on. A recorded line
 # plays instead of the Piper clip (voiceFile). Needs the repo secret GEMINI_API_KEY. On the free key
-# (the owner's choice) Gemini allows ~10 voice lines a day, so this runs daily and records the next ones
-# (most-heard first) until all 377 are done, about five weeks; each day's commit to main redeploys the
-# site. Also runs when this file is pushed, or by hand (Actions → teacher-voice → Run workflow); lines
+# (the owner's choice) each Gemini voice model allows ~10 voice lines a day, so the script takes turns
+# across all five free voice models (~50 lines a day) and this runs daily with the next ones (most-heard
+# first) until all 377 are done, about a week; each day's commit to main redeploys the site. Also runs when this file is pushed, or by hand (Actions → teacher-voice → Run workflow); lines
 # already recorded are skipped.
 name: teacher-voice
 

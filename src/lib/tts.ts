@@ -24,13 +24,13 @@ export const VOICES = {
 } as const;
 
 /** One line of the class, spoken. Returns WAV audio. Throws on HTTP or network errors. */
-export async function speak(text: string, who: keyof typeof VOICES, apiKey: string, waitMs = 30_000): Promise<Buffer> {
+export async function speak(text: string, who: keyof typeof VOICES, apiKey: string, waitMs = 30_000, model = MODEL): Promise<Buffer> {
   const voice = VOICES[who];
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
-      model: MODEL,
+      model,
       input: [{ type: 'user_input', content: [{ type: 'text', text: speakable(text), annotations: [{ type: 'speech_metadata', style: voice.style }] }] }],
       response_format: { type: 'audio' },
       generation_config: { speech_config: [{ voice: voice.name }] },
