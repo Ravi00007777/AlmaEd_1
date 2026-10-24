@@ -188,14 +188,11 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     // An answer the AI writes can take a while: after 12 s the teacher says so, once (more felt like
     // nagging while the student waited).
     const still = setTimeout(() => sound && !arrived && !early && playClip(classClip(STILL_THINKING)), 12_000);
-    try {
-      const res = await fetch('/api/lesson', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
-        body: JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title, earlier: earlier.current }),
-      });
-      // JSON lines: an AI answer sends { first } ahead of the rest; every answer ends with one object.
-      let data: { solution?: Solution; lines?: Line[]; left?: number; asked?: string; fallback?: string } = {};
+    const body = JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title, earlier: earlier.current });
+    // JSON lines: an AI answer sends { first } ahead of the rest; every answer ends with one object.
+    let data: { solution?: Solution; lines?: Line[]; left?: number; asked?: string; fallback?: string } = {};
+    async function streamed() {
+      const res = await fetch('/api/lesson', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' }, body });
       const reader = res.body!.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
@@ -214,6 +211,19 @@ export function AiClassroom({ studentName }: { studentName: string }) {
           } else data = e;
         }
         if (done) break;
+      }
+    }
+    try {
+      try {
+        await streamed();
+      } catch (err) {
+        // A connection that drops mid-stream (some networks cut streamed replies): asked once more as
+        // one plain reply, unless the whole answer had already come.
+        console.error('[ai-class] streamed answer failed, asking again:', err);
+        if (!data.solution && !data.fallback) {
+          const res = await fetch('/api/lesson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+          data = await res.json();
+        }
       }
       const said = willSay && early && data.lines?.[0]?.text === (early as Line).text ? (early as Line).text : undefined;
       arrived = true;
