@@ -101,7 +101,7 @@ const quizOf = (question: string, right: string, wrong: string[], hint: string):
 
 // ---- The sums -------------------------------------------------------------------------------
 
-type Op = 'add' | 'sub' | 'mul' | 'div' | 'of' | 'compare' | 'simplify' | 'equivalent' | 'mixed' | 'improper' | 'decimal' | 'howmany' | 'order' | 'part' | 'reciprocal';
+type Op = 'add' | 'sub' | 'mul' | 'div' | 'of' | 'compare' | 'simplify' | 'equivalent' | 'mixed' | 'improper' | 'decimal' | 'howmany' | 'order' | 'part' | 'reciprocal' | 'meaning';
 
 // "What fraction of a day is 6 hours?": how many of the smaller unit make one of the bigger.
 const WHOLES: Record<string, [number, string]> = {
@@ -131,6 +131,8 @@ function opOf(t: string, nums: Num[]): Op | null {
   if (nums.length === 1 && /\bdecimal\b/.test(t)) return 'decimal';
   if (nums.length === 1 && /\bimproper\b/.test(t) && /\s\d+\/\d+/.test(` ${nums[0]!.text}`) && nums[0]!.text.includes(' ')) return 'improper';
   if (nums.length === 1 && /\b(mixed|whole)\b/.test(t)) return 'mixed';
+  // "What is 1/4?", "what does 3/5 mean?", "explain 2/3": what that fraction is.
+  if (nums.length === 1 && !nums[0]!.whole && nums[0]!.d >= 2 && /\b(what is|whats|what does|what do|mean|meaning|means|explain|tell me about|what are)\b/.test(t)) return 'meaning';
   return null;
 }
 
@@ -370,6 +372,16 @@ export function solveFraction(question: string): Solution | null {
         step(`Add the ${a!.n - w * a!.d} more: ${w * a!.d} plus ${a!.n - w * a!.d} is ${a!.n}. So it is ${say(a!)}.`, `${show(a!, true)} = ${show(a!)}`),
       ];
       return { subject: 'Maths', title: 'Mixed to improper', steps, answer: `${show(a!, true)} = ${show(a!)}`, quiz: quizOf('What is two and a half as halves?', '5/2', ['3/2', '4/2'], 'Two wholes are four halves. Add one more half.') };
+    }
+    case 'meaning': {
+      const f = a!;
+      const steps = [
+        step(`${cap(say(f))} means the whole is cut into ${f.d} equal parts, and we take ${f.n} of them.`, `${show(f)}: ${f.n} of ${f.d} equal parts`, pic(f)),
+        step(`The bottom number, ${f.d}, tells how many equal parts the whole is cut into. The top number, ${f.n}, tells how many of those parts we take.`, `top ${f.n}, bottom ${f.d}`),
+        ...(f.n > f.d ? [step(`The top is bigger than the bottom, so it is more than one whole: ${sayMixed(f)}.`, `${show(f)} = ${show(f, true)}`)] : []),
+      ];
+      const wrong = [f.n, f.d + 1, f.d * 2].map(String);
+      return { subject: 'Maths', title: `What ${show(f)} means`, steps, answer: `${show(f)} is ${say(f)}: ${f.n} of ${f.d} equal parts`, quiz: quizOf(`In ${say(f)}, how many equal parts is the whole cut into?`, String(f.d), wrong, 'Look at the bottom number.') };
     }
     case 'decimal': {
       const v = a!.n / a!.d;

@@ -347,6 +347,7 @@ async function ask(
   claim: () => boolean,
   onFirst: (text: string) => void,
 ): Promise<Solution | null> {
+  const started = Date.now();
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
@@ -369,6 +370,8 @@ async function ask(
     if (!checkMaths(first)) throw new Error(`${model} wrote a wrong sum`);
     if (!claim()) throw new Error('another model answered first');
     onFirst(first);
+    // How long a student waited for the first words (the logs show where any slowness is).
+    console.log(`[lesson] ${model}: first line in ${Date.now() - started} ms`);
   }
   if (!claim()) throw new Error('another model answered first');
   // Off-topic is an answer (null); an answer that can't be read fails this model, so the next answers.
@@ -378,6 +381,7 @@ async function ask(
   } catch {
     throw new Error(`${model} wrote unreadable JSON`);
   }
+  console.log(`[lesson] ${model}: whole answer in ${Date.now() - started} ms`);
   if ((raw as { off_topic?: unknown } | null)?.off_topic === true) return null;
   const solution = toSolution(raw);
   if (!solution) throw new Error(`${model} wrote an unusable answer`);
