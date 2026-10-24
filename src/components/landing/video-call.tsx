@@ -9,6 +9,7 @@ import { PRAISE, voiceFile, type Lesson, type Pic } from './lessons';
 import { clipProgress, playClip, preloadClips, sayOnDevice, unlockAudio } from './device-voice';
 import { canListen, listenOnce } from './listen';
 import { matchSpoken } from '@/lib/spoken-answer';
+import { SelfView } from './camera';
 
 /** A step's voice: a recorded clip, falling back to the device voice (always, without a clip). */
 export type VoiceClip = { url?: string; text: string; who: 'mentor' | 'student' };
@@ -557,15 +558,6 @@ export function VideoCall({
       </div>
     </figure>
   );
-}
-
-/** The student's own camera, mirrored like a video call's self-view. */
-function SelfView({ stream }: { stream: MediaStream }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    if (ref.current) ref.current.srcObject = stream;
-  }, [stream]);
-  return <video ref={ref} autoPlay muted playsInline className="block aspect-[6/5] w-full object-cover" style={{ transform: 'scaleX(-1)' }} />;
 }
 
 function CallButton({ label, active, onClick, children }: { label: string; active: boolean; onClick: () => void; children: React.ReactNode }) {

@@ -10,6 +10,7 @@ import { DoubtPanel } from '@/components/ai-classes/doubt-panel';
 import { PracticePanel, practiceCall } from '@/components/ai-classes/practice-panel';
 import { liveVoice, voice } from '@/components/ai-classes/speech';
 import { Whiteboard } from '@/components/ai-classes/whiteboard';
+import { CAMERA_BLOCKED, SelfView, useCamera } from '@/components/landing/camera';
 import type { DoubtEvent } from '@/lib/ai-classes/doubt';
 import { initial, step, type Event, type State } from '@/lib/ai-classes/engine';
 import { clipId, type LineId } from '@/lib/ai-classes/lesson';
@@ -238,6 +239,7 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
 
   async function start() {
     unlockAudio();
+    startCamera();
     setStarting(true);
     const signal = newStage();
     const from = state.mode === 'FINISHED' ? 0 : startBeat;
@@ -250,6 +252,8 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
     voice.get();
     if (!signal.aborted) dispatch({ type: 'START', beat: from });
   }
+
+  const { camera, blocked: cameraBlocked, start: startCamera, toggle: toggleCamera } = useCamera();
 
   const raiseHand = () => {
     unlockAudio();
@@ -271,7 +275,23 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
             {state.mode === 'ANSWERING' && !caption ? 'Hmm, let me think…' : caption || 'Tap Start when you are ready.'}
           </p>
         </div>
+        {/* The student's own camera, like a video class: only on this device, never uploaded. */}
+        <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl border-2 border-white bg-white shadow sm:h-32 sm:w-36">
+          {camera ? (
+            <SelfView stream={camera} className="h-full w-full object-cover" />
+          ) : (
+            <button onClick={startCamera} className="flex h-full w-full items-center justify-center p-2 text-center text-sm font-semibold text-blue-700">
+              Turn on your camera
+            </button>
+          )}
+          {camera && (
+            <button onClick={toggleCamera} aria-label="Turn camera off" className="absolute bottom-1 right-1 rounded bg-slate-900/70 px-1.5 py-0.5 text-xs text-white">
+              Camera off
+            </button>
+          )}
+        </div>
       </div>
+      {cameraBlocked && <p className="text-sm text-red-700">{CAMERA_BLOCKED}</p>}
 
       {asked && (state.mode === 'ANSWERING' || state.mode === 'RESUMING') && (
         <p className="self-end rounded-2xl rounded-br-sm bg-slate-800 px-4 py-2 text-white">You asked: {asked}</p>
