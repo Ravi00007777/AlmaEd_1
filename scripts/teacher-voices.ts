@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CLASS_PRAISE, DOUBT_CLASS, DOUBT_SORRY, LESSONS, OPENERS, PRAISE, STILL_THINKING, THINKING, clipName, type Step } from '../src/components/landing/lessons';
 import { CLASS_LINES } from '../src/lib/class-lines';
-import { speak } from '../src/lib/tts';
+import { speak, speakPrompted } from '../src/lib/tts';
 
 const key = process.env.GEMINI_API_KEY;
 if (!key) throw new Error('Set GEMINI_API_KEY (e.g. --env-file=.env.local)');
@@ -50,6 +50,8 @@ const MODELS = (process.env.GEMINI_TTS_MODELS || 'gemini-3.8-flash-tts,gemini-3.
   .map((m) => m.trim())
   .filter(Boolean);
 const usable = new Set(MODELS);
+// Models that don't take a speaking-style note get the style as an instruction instead (speakPrompted).
+const prompted = new Set<string>();
 let turn = 0;
 const nextModel = () => [...usable][turn++ % Math.max(usable.size, 1)];
 const drop = (model: string, why: string) => {
@@ -68,7 +70,7 @@ async function record(s: Step) {
     if (!model) return;
     try {
       const wav = join(tmp, `${name}.wav`);
-      writeFileSync(wav, await speak(s.text, s.who, key!, 30_000, model));
+      writeFileSync(wav, prompted.has(model) ? await speakPrompted(s.text, s.who, key!, model) : await speak(s.text, s.who, key!, 30_000, model));
       if (process.platform === 'darwin') execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', wav, path(s)]);
       else execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '64k', path(s)]);
       done[s.who].add(name);
@@ -80,6 +82,12 @@ async function record(s: Step) {
       // This model's day is used up (or it has no free allowance): the others carry on.
       if (/429/.test(msg) && (/per ?day/i.test(msg) || /limit: ?0\b/.test(msg))) {
         drop(model, 'used up for today');
+        continue;
+      }
+      // No speaking-style notes on this model: from now on it gets the style as an instruction.
+      if (/HTTP 400/.test(msg) && /(annotations|metadata) (are|is) not supported/i.test(msg) && !prompted.has(model)) {
+        prompted.add(model);
+        console.log(`${model}: no style notes, so the style goes in as an instruction`);
         continue;
       }
       // A model that can't do this (not found, not allowed, no such voice): leave it out.

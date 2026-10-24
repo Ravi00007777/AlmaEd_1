@@ -46,6 +46,35 @@ export async function speak(text: string, who: keyof typeof VOICES, apiKey: stri
   return String(part.mime_type).includes('wav') ? audio : pcmToWav(audio, Number(/rate=(\d+)/.exec(part.mime_type)?.[1] ?? 24000));
 }
 
+/**
+ * The same line from a voice model that doesn't take a speaking-style note (Gemini 2.5 and 3.1 voice
+ * models): the style goes in front of the line as an instruction, which these models act on rather
+ * than read. In case one reads it out anyway, a clip much longer than the line takes is refused.
+ */
+export async function speakPrompted(text: string, who: keyof typeof VOICES, apiKey: string, model: string, waitMs = 30_000): Promise<Buffer> {
+  const voice = VOICES[who];
+  const said = speakable(text);
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: `Say this in the voice of ${voice.style}:\n\n${said}` }] }],
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice.name } } } },
+    }),
+    signal: AbortSignal.timeout(waitMs),
+  });
+  if (!res.ok) throw new Error(`Gemini TTS HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const data = await res.json();
+  const part = data?.candidates?.[0]?.content?.parts?.find?.((p: { inlineData?: { data?: string } }) => p.inlineData?.data)?.inlineData;
+  if (!part?.data) throw new Error('Gemini TTS returned no audio');
+  const rate = Number(/rate=(\d+)/.exec(part.mimeType ?? '')?.[1] ?? 24000);
+  const pcm = Buffer.from(part.data, 'base64');
+  // A slow, clear young voice says about 12 characters a second; the instruction read out would add ~15 s.
+  const seconds = pcm.length / 2 / rate;
+  if (seconds > said.length / 8 + 4) throw new Error(`Gemini TTS read the instruction out (${seconds.toFixed(1)} s for ${said.length} characters)`);
+  return pcmToWav(pcm, rate);
+}
+
 export function pcmToWav(pcm: Buffer, rate: number) {
   const h = Buffer.alloc(44);
   h.write('RIFF', 0);
