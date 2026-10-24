@@ -73,7 +73,7 @@ export function preloadClips(urls: string[]) {
 // suspended audio context would silence it).
 const FPS = 40;
 const envelopes = new Map<string, Promise<Float32Array | null>>();
-let playing: { url: string; env?: Float32Array | null } | null = null;
+let playing: { url: string; env?: Float32Array | null; src?: string } | null = null;
 
 function envelope(url: string): Promise<Float32Array | null> {
   if (!envelopes.has(url)) {
@@ -102,6 +102,16 @@ export function loudness(samples: Float32Array, rate: number): Float32Array {
   }
   const loud = [...rms].sort((a, b) => a - b)[Math.floor(n * 0.95)] || 1;
   return rms.map((v, f) => Math.min(1, ((rms[f - 1] ?? v) + v + (rms[f + 1] ?? v)) / 3 / loud));
+}
+
+/**
+ * How far the given clip has played (0 to 1), or null while it hasn't started (or isn't the one
+ * playing): the call shows a caption word by word as it is said.
+ */
+export function clipProgress(url: string): number | null {
+  const a = shared;
+  if (!a || playing?.url !== url || !playing.src || a.src !== playing.src || !Number.isFinite(a.duration) || a.duration <= 0) return null;
+  return Math.min(1, a.currentTime / a.duration);
 }
 
 /** How loud the clip playing now is at this moment (0 to 1), or null if unknown (then animate). */
@@ -163,6 +173,7 @@ export function playClip(url: string): Playing {
       if (!clip) return end('failed'); // not recorded (yet): the caller uses the device voice
       a.src = clip;
       src = a.src; // as the element reports it (absolute)
+      now.src = src;
       a.play().catch(() => mine() && end('failed'));
     });
   };

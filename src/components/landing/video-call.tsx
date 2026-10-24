@@ -6,7 +6,7 @@ import { cn } from '@/components/ui/cn';
 import { StudentAvatar } from './characters';
 import { Almo, type AlmoMood } from './almo';
 import { PRAISE, voiceFile, type Lesson, type Pic } from './lessons';
-import { playClip, preloadClips, sayOnDevice, unlockAudio } from './device-voice';
+import { clipProgress, playClip, preloadClips, sayOnDevice, unlockAudio } from './device-voice';
 import { canListen, listenOnce } from './listen';
 import { matchSpoken } from '@/lib/spoken-answer';
 
@@ -137,8 +137,21 @@ export function VideoCall({
       if (cancelled || !typedDone || !voiceDone || next || waits) return;
       next = setTimeout(() => moveOn.current(), voiceRef.current && soundRef.current ? 900 : HOLD_MS);
     };
+    // The caption keeps pace with the voice: while a recorded line plays it shows as much of the text
+    // as has been said (clipProgress), waits while the line loads, and shows the rest when the voice
+    // ends. Without sound, or with the device voice, it types at TYPE_MS a letter.
+    const expectVoice = !voiceDone;
+    let clipUrl: string | null = null;
+    let onDeviceVoice = false;
     const typing = setInterval(() => {
-      i += 1;
+      if (expectVoice && voiceDone) i = text.length;
+      else if (clipUrl) {
+        const p = clipProgress(clipUrl);
+        if (p === null) return;
+        i = Math.max(i, Math.ceil(p * text.length));
+      } else if (!expectVoice || onDeviceVoice) i += 1;
+      else return;
+      i = Math.min(i, text.length);
       setTyped(i);
       if (i < text.length) return;
       clearInterval(typing);
@@ -156,6 +169,8 @@ export function VideoCall({
       // Both settle on their own (watchdogs in device-voice.ts), so the class never waits forever.
       const onDevice = (clip: VoiceClip) => {
         if (cancelled) return;
+        clipUrl = null;
+        onDeviceVoice = true;
         const said = sayOnDevice(clip.text, clip.who);
         stopVoice.current = said.stop;
         said.done.then(finish);
@@ -167,6 +182,7 @@ export function VideoCall({
           setSpeaking(true);
           if (!clip.url) return onDevice(clip);
           const played = playClip(clip.url);
+          clipUrl = clip.url;
           stopVoice.current = played.stop;
           played.done.then((r) => (r === 'ok' ? finish() : onDevice(clip)));
         })

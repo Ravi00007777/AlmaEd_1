@@ -5,13 +5,15 @@
 // page's first Gemini voices). Lines already recorded are skipped, so it can be stopped and run again:
 //   npx tsx --env-file=.env.local scripts/teacher-voices.ts
 // After changing a voice, empty its list (teacher-clips.json or almo-clips.json), then rerun.
+// ONLY=class records just the student AI class's lines (what the GitHub Actions job does,
+// .github/workflows/teacher-voice.yml).
 // Needs GEMINI_API_KEY with billing on (the free tier allows about 10 lines a day: it stops when the
-// day's quota is gone) and macOS's afconvert (WAV -> AAC).
+// day's quota is gone) and macOS's afconvert, or ffmpeg elsewhere (WAV -> AAC).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DOUBT_CLASS, LESSONS, PRAISE, clipName, type Step } from '../src/components/landing/lessons';
+import { CLASS_PRAISE, DOUBT_CLASS, DOUBT_SORRY, LESSONS, OPENERS, PRAISE, STILL_THINKING, THINKING, clipName, type Step } from '../src/components/landing/lessons';
 import { CLASS_LINES } from '../src/lib/class-lines';
 import { speak } from '../src/lib/tts';
 
@@ -29,7 +31,10 @@ const HOME_LINES = [
   ...DOUBT_CLASS.steps,
 ].filter((s) => s.who === 'mentor');
 const ALMO_LINES = LESSONS.flatMap((l) => l.steps).filter((s) => s.who === 'student');
-const LINES = [...ALMO_LINES, ...CLASS_LINES, ...HOME_LINES];
+// The AI class lines heard most come first (each doubt's opener, the thinking and praise lines), so on
+// the free key's ~10 lines a day they are the first to sound right.
+const OFTEN = [...OPENERS, THINKING, STILL_THINKING, ...CLASS_PRAISE, ...Object.values(DOUBT_SORRY)].map(mentor);
+const LINES = process.env.ONLY === 'class' ? [...OFTEN, ...CLASS_LINES] : [...ALMO_LINES, ...OFTEN, ...CLASS_LINES, ...HOME_LINES];
 const path = (s: Step) => `public/voice/${GROUPS[s.who]}/${clipName(s)}.m4a`;
 const todo = [...new Map(LINES.map((s) => [clipName(s), s])).values()].filter((s) => !(done[s.who].has(clipName(s)) && existsSync(path(s))));
 console.log(`${todo.length} to record`);
@@ -43,7 +48,8 @@ async function record(s: Step) {
     try {
       const wav = join(tmp, `${name}.wav`);
       writeFileSync(wav, await speak(s.text, s.who, key!));
-      execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', wav, path(s)]);
+      if (process.platform === 'darwin') execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', wav, path(s)]);
+      else execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '64k', path(s)]);
       done[s.who].add(name);
       save(s.who);
       console.log(`${s.who} ${name}  ${s.text}`);
