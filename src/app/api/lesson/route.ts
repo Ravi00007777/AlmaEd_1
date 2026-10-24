@@ -40,10 +40,11 @@ export async function POST(request: Request) {
       const example = anotherExample(earlier.question);
       if (example) return live(firstSentenceApart(example.solution), Math.max(0, PER_DAY - used), example.question);
     }
-    // A sum is worked out first (exact); a ready answer only for a doubt that isn't one.
-    const solved = solveFraction(question);
-    if (solved) return live(firstSentenceApart(solved), Math.max(0, PER_DAY - used));
+    // A sum is worked out first (exact); a ready answer only for a doubt that isn't one. "What is 1/4"
+    // is answered in code too, unless a hand-written answer covers it ("what is one fourth").
     const ready = kind ? null : storedAnswer(question);
+    const solved = solveFraction(question);
+    if (solved && !(ready && solved.title.startsWith('What '))) return live(firstSentenceApart(solved), Math.max(0, PER_DAY - used));
     if (ready) return NextResponse.json({ solution: ready, lines: spokenLines(ready, session.user.id, true), left: Math.max(0, PER_DAY - used), asked: question });
     // At once: Gemini takes a few seconds.
     if (replay) return live(replay, Math.max(0, PER_DAY - used), earlier!.question);

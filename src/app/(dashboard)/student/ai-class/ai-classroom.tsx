@@ -181,8 +181,9 @@ export function AiClassroom({ studentName }: { studentName: string }) {
           .done.then(() => (arrived || early ? undefined : Promise.race([arriving, new Promise((r) => setTimeout(r, 1500))])))
           .then(() => (early || arrived ? sayEarly() : playClip(classClip(THINKING)).done.then(sayEarly)))
       : Promise.resolve();
-    // An answer the AI writes can take a while: the teacher says so every 12 s meanwhile.
-    const still = setInterval(() => sound && !arrived && !early && playClip(classClip(STILL_THINKING)), 12_000);
+    // An answer the AI writes can take a while: after 12 s the teacher says so, once (more felt like
+    // nagging while the student waited).
+    const still = setTimeout(() => sound && !arrived && !early && playClip(classClip(STILL_THINKING)), 12_000);
     try {
       const res = await fetch('/api/lesson', {
         method: 'POST',
@@ -212,7 +213,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
       }
       const said = willSay && early && data.lines?.[0]?.text === (early as Line).text ? (early as Line).text : undefined;
       arrived = true;
-      clearInterval(still);
+      clearTimeout(still);
       if (data.solution) {
         const solution: Solution = data.solution;
         earlier.current = { question: data.asked ?? q, answer: solution.answer, said: solution.steps.map((s) => s.say) };
@@ -227,7 +228,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
       }
     } catch {
       arrived = true;
-      clearInterval(still);
+      clearTimeout(still);
       setDoubt({ state: 'failed', question: q, reason: 'No connection. Check your internet and try again.' });
     }
   };

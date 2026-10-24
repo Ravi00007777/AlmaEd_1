@@ -61,3 +61,17 @@ test('"subtract a from b" and "take a away from b" are b minus a', () => {
   assert.equal(solveFraction('subtract 1/4 from 5/6')!.answer, '5/6 − 1/4 = 7/12');
   assert.equal(solveFraction('take 1/4 away from 3/4')!.answer, '3/4 − 1/4 = 1/2');
 });
+
+test('"what is 1/4" is answered in code at once: what the top and bottom numbers mean', async () => {
+  const { solveFraction, checkMaths } = await import('../src/lib/fraction-solver');
+  for (const q of ['what is 1/4', 'What is 3/5?', 'what does 2/3 mean', 'explain 5/4']) {
+    const s = solveFraction(q);
+    assert.ok(s, q);
+    assert.ok(s.steps.every((x) => checkMaths(`${x.say} ${x.board}`)), q);
+    assert.ok(s.quiz, q);
+  }
+  assert.match(solveFraction('what is 1/4')!.steps[0]!.say, /cut into 4 equal parts, and we take 1/);
+  assert.match(solveFraction('explain 5/4')!.steps.at(-1)!.say, /more than one whole/);
+  // Sums are still sums.
+  assert.equal(solveFraction('what is 1/4 + 1/4')!.title === 'What 1/4 means', false);
+});
