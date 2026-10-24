@@ -34,7 +34,8 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
         timeout-minutes: 5
       - run: npm ci
-      - run: npx tsx scripts/teacher-voices.ts
+      - run: npx tsx scripts/teacher-voices.ts | tee "$RUNNER_TEMP/voice.log"
+        shell: bash
         env:
           ONLY: class
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -44,4 +45,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/voice/teacher src/components/landing/teacher-clips.json
-          git diff --cached --quiet || (git commit -m "AI class: the teacher's lines in Gemini's young girl's voice" && git pull --rebase && git push)
+          # The title carries the count, so progress shows on GitHub without asking.
+          f=src/components/landing/teacher-clips.json
+          before=$(git show HEAD:$f | jq length); now=$(jq length $f)
+          todo=$(grep -oE '^[0-9]+ to record' "$RUNNER_TEMP/voice.log" | grep -oE '^[0-9]+' || echo 0)
+          git diff --cached --quiet || (git commit -m "Dora voice: $now of $((before + todo)) lines (+$((now - before)) today)" && git pull --rebase && git push)
