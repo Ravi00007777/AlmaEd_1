@@ -54,6 +54,11 @@ const usable = new Set(MODELS);
 const prompted = new Set<string>();
 let turn = 0;
 const nextModel = () => [...usable][turn++ % Math.max(usable.size, 1)];
+// Refusals in a row per model: Google's "used up for today" doesn't always say so where it is seen,
+// so a model refused 4 times running (a few minutes apart) is taken as used up.
+const refusals = new Map<string, number>();
+// Stops starting lines after 40 minutes, so the job ends in time to save what it recorded.
+const until = Date.now() + 40 * 60_000;
 const drop = (model: string, why: string) => {
   if (!usable.delete(model)) return;
   console.log(`${model}: ${why}; ${usable.size} model(s) left`);
@@ -66,6 +71,11 @@ const drop = (model: string, why: string) => {
 async function record(s: Step) {
   const name = clipName(s);
   for (let attempt = 0; attempt < 8 && !stop; attempt++) {
+    if (Date.now() > until) {
+      stop = true;
+      console.log('40 minutes: saving what is recorded; the next run carries on.');
+      return;
+    }
     const model = nextModel();
     if (!model) return;
     try {
@@ -76,6 +86,7 @@ async function record(s: Step) {
       done[s.who].add(name);
       save(s.who);
       console.log(`${s.who} ${name} (${model})  ${s.text}`);
+      refusals.set(model, 0);
       return;
     } catch (err) {
       const msg = String(err);
@@ -83,6 +94,14 @@ async function record(s: Step) {
       if (/429/.test(msg) && (/per ?day/i.test(msg) || /limit: ?0\b/.test(msg))) {
         drop(model, 'used up for today');
         continue;
+      }
+      if (/429/.test(msg)) {
+        const n = (refusals.get(model) ?? 0) + 1;
+        refusals.set(model, n);
+        if (n >= 4) {
+          drop(model, 'refused 4 times running, taken as used up for today');
+          continue;
+        }
       }
       // No speaking-style notes on this model: from now on it gets the style as an instruction.
       if (/HTTP 400/.test(msg) && /(annotations|metadata) (are|is) not supported/i.test(msg) && !prompted.has(model)) {

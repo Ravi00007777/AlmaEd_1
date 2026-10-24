@@ -37,7 +37,7 @@ export async function speak(text: string, who: keyof typeof VOICES, apiKey: stri
     }),
     signal: AbortSignal.timeout(waitMs),
   });
-  if (!res.ok) throw new Error(`Gemini TTS HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(`Gemini TTS HTTP ${res.status}: ${(await res.text()).slice(0, 2000)}`);
   const data = await res.json();
   const part = data?.steps?.[0]?.content?.find?.((c: { type?: string }) => c.type === 'audio');
   if (!part?.data) throw new Error('Gemini TTS returned no audio');
@@ -63,7 +63,7 @@ export async function speakPrompted(text: string, who: keyof typeof VOICES, apiK
     }),
     signal: AbortSignal.timeout(waitMs),
   });
-  if (!res.ok) throw new Error(`Gemini TTS HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(`Gemini TTS HTTP ${res.status}: ${(await res.text()).slice(0, 2000)}`);
   const data = await res.json();
   const part = data?.candidates?.[0]?.content?.parts?.find?.((p: { inlineData?: { data?: string } }) => p.inlineData?.data)?.inlineData;
   if (!part?.data) throw new Error('Gemini TTS returned no audio');
