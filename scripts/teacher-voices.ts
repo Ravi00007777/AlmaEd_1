@@ -104,9 +104,10 @@ async function record(s: Step) {
         }
       }
       // No speaking-style notes on this model: from now on it gets the style as an instruction.
-      if (/HTTP 400/.test(msg) && /(annotations|metadata) (are|is) not supported/i.test(msg) && !prompted.has(model)) {
+      // (A request sent before the switch can still come back with this: it just tries again.)
+      if (/HTTP 400/.test(msg) && /(annotations|metadata) (are|is) not supported/i.test(msg)) {
+        if (!prompted.has(model)) console.log(`${model}: no style notes, so the style goes in as an instruction`);
         prompted.add(model);
-        console.log(`${model}: no style notes, so the style goes in as an instruction`);
         continue;
       }
       // A model that can't do this (not found, not allowed, no such voice): leave it out.
