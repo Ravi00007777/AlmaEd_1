@@ -61,6 +61,19 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const [micMuted, setMicMuted] = useState(false);
   const [hearing, setHearing] = useState(false);
   const [heardTick, setHeardTick] = useState(0); // listen again after a silence
+  // The student's own camera in the call's corner: shown only on this device, never uploaded or kept.
+  const [camera, setCamera] = useState<MediaStream | null>(null);
+  const [cameraBlocked, setCameraBlocked] = useState(false);
+  useEffect(() => () => camera?.getTracks().forEach((t) => t.stop()), [camera]);
+  const toggleCamera = async () => {
+    if (camera) return setCamera(null);
+    try {
+      setCamera(await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }));
+      setCameraBlocked(false);
+    } catch {
+      setCameraBlocked(true);
+    }
+  };
 
   const voice = useCallback(
     (i: number): Promise<VoiceClip | null> => {
@@ -134,6 +147,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
 
   const leave = () => {
     setLesson(null);
+    setCamera(null);
     setDoubt(null);
     setExplaining(0);
   };
@@ -321,6 +335,8 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               key={`doubt-${explaining}`}
               lesson={answer}
               studentName={studentName}
+              camera={camera}
+              onCamera={toggleCamera}
               sound={sound}
               onSoundChange={setSound}
               voice={answerVoice}
@@ -337,6 +353,8 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               key={`${lesson.key}-${run}`}
               lesson={lesson}
               studentName={studentName}
+              camera={camera}
+              onCamera={toggleCamera}
               initialStep={at.current}
               onStep={(s) => {
                 at.current = s;
@@ -367,6 +385,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
             </div>
           )}
         </div>
+        {cameraBlocked && <p className="text-sm text-danger">The camera is blocked. Allow it in the browser&apos;s address bar to see yourself.</p>}
         <Button variant="outline" className="self-start" onClick={leave}>
           Leave class
         </Button>

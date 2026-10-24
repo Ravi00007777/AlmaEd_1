@@ -40,6 +40,8 @@ export function VideoCall({
   onRaiseHand,
   listening: micOpen = false,
   onMuteChange,
+  camera,
+  onCamera,
 }: {
   lesson: Lesson;
   onFinished?: () => void;
@@ -66,6 +68,10 @@ export function VideoCall({
   listening?: boolean;
   /** The Mute button really turns the student's mic off (e.g. stops hands-free doubts). */
   onMuteChange?: (muted: boolean) => void;
+  /** The student's live camera in the picture-in-picture (seen only on this device, never sent). */
+  camera?: MediaStream | null;
+  /** The camera button turns the real camera on or off (the parent keeps it across remounts). */
+  onCamera?: () => void;
 }) {
   const [step, setStep] = useState(initialStep);
   const stepped = useRef(onStep);
@@ -389,7 +395,13 @@ export function VideoCall({
             studentTalking && 'anim-pulse-ring',
           )}
         >
-          {camOff ? (
+          {camera ? (
+            <SelfView stream={camera} />
+          ) : onCamera ? (
+            <button type="button" onClick={onCamera} className="flex aspect-[6/5] w-full items-center justify-center pb-5 text-[11px] font-semibold text-primary-700 hover:bg-white/60">
+              Turn on your camera
+            </button>
+          ) : camOff ? (
             <div className="flex aspect-[6/5] items-center justify-center text-[11px] font-medium text-ink-subtle">Camera off</div>
           ) : (
             <StudentAvatar talking={studentTalking} handUp={handUp} className="block aspect-[6/5] w-full" />
@@ -514,9 +526,13 @@ export function VideoCall({
           <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v2" />
           {muted && <path d="M4 4l16 16" />}
         </CallButton>
-        <CallButton label={camOff ? 'Turn camera on' : 'Turn camera off'} active={camOff} onClick={() => setCamOff((c) => !c)}>
+        <CallButton
+          label={(onCamera ? !camera : camOff) ? 'Turn camera on' : 'Turn camera off'}
+          active={onCamera ? !camera : camOff}
+          onClick={onCamera ?? (() => setCamOff((c) => !c))}
+        >
           <path d="M15 10l5-3v10l-5-3M3 7h12v10H3z" />
-          {camOff && <path d="M3 3l18 18" />}
+          {(onCamera ? !camera : camOff) && <path d="M3 3l18 18" />}
         </CallButton>
         <CallButton
           label={onRaiseHand ? 'Raise hand and ask a doubt' : 'Raise hand'}
@@ -541,6 +557,15 @@ export function VideoCall({
       </div>
     </figure>
   );
+}
+
+/** The student's own camera, mirrored like a video call's self-view. */
+function SelfView({ stream }: { stream: MediaStream }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.srcObject = stream;
+  }, [stream]);
+  return <video ref={ref} autoPlay muted playsInline className="block aspect-[6/5] w-full object-cover" style={{ transform: 'scaleX(-1)' }} />;
 }
 
 function CallButton({ label, active, onClick, children }: { label: string; active: boolean; onClick: () => void; children: React.ReactNode }) {
