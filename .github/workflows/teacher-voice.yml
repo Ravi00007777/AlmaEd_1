@@ -11,9 +11,9 @@ name: teacher-voice
 on:
   push:
     paths: ['.github/workflows/teacher-voice.yml']
-  # 08:00 IST, after the free quota's daily reset (midnight Pacific).
+  # 13:00 IST, just after the free quota's daily reset (midnight Pacific, 12:30 IST).
   schedule:
-    - cron: '30 2 * * *'
+    - cron: '30 7 * * *'
   workflow_dispatch:
 
 permissions:

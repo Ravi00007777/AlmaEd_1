@@ -9,11 +9,12 @@ const MODEL = process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts';
 
 export const VOICES = {
   mentor: {
-    // A cheerful little girl on an adventure, teaching the child at home: high, bright, sing-song,
-    // asks them to help and waits for the answer, then cheers.
+    // Like the girl explorer of children's TV adventures (the owner asked for Dora the Explorer): a
+    // confident, warm, energetic girl who talks to the child at home, asks for help, waits, cheers. Not
+    // squeaky or babyish (a "child" voice was too young). No character's name is used.
     name: process.env.GEMINI_VOICE_MENTOR || 'Leda',
     style:
-      'a cheerful little girl about seven years old on a big adventure, teaching her friend watching at home; a high, bright, very excited, sing-song voice; she talks straight to the child, asks them to help, and after each question she waits with a long, hopeful pause as if listening for their answer, then cheers; slow and very clear for a young child',
+      'a confident, energetic girl explorer of about eight on a big adventure, hosting a children\'s TV show; a warm, clear, bright voice with a light Spanish accent, never squeaky or babyish; she speaks straight to the child watching at home with big enthusiasm and strong emphasis on key words, asks them to help, and after each question she waits with a hopeful pause as if listening for their answer, then cheers; steady and very clear for a young child',
   },
   student: {
     // Almo, a boy, so he never sounds like the teacher (scripts/teacher-voices.ts records his lines too).
