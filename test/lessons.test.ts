@@ -76,3 +76,13 @@ test('every class line has its Piper backup, and every teacher-voice clip listed
   for (const name of teacher) assert.ok(existsSync(`public/voice/teacher/${name}.m4a`), `listed but missing: ${name}`);
   for (const name of almo) assert.ok(existsSync(`public/voice/almo/${name}.m4a`), `listed but missing: ${name}`);
 });
+
+test('class notes: a page per lesson part, with the board working and its quizzes', async () => {
+  const { FRACTIONS_CLASS, notebookPages } = await import('../src/components/landing/lessons');
+  const pages = notebookPages(FRACTIONS_CLASS);
+  assert.equal(pages.length, FRACTIONS_CLASS.plan!.length);
+  assert.equal(pages[0]!.title, 'Parts of the same whole');
+  assert.ok(pages[0]!.board.includes('1 of 4 equal parts = 1/4'));
+  assert.ok(pages.every((p) => p.board.every((b) => !b.startsWith('Quiz'))));
+  assert.equal(pages.reduce((n, p) => n + p.tries.length, 0), FRACTIONS_CLASS.steps.filter((s) => s.quiz).length);
+});

@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Almo } from '@/components/landing/almo';
 import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
 import { CAMERA_BLOCKED, useCamera } from '@/components/landing/camera';
+import { ClassNotebook } from '@/components/landing/notebook';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
 import { playClip, preloadClips, sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
@@ -62,6 +63,12 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const [micMuted, setMicMuted] = useState(false);
   const [hearing, setHearing] = useState(false);
   const [heardTick, setHeardTick] = useState(0); // listen again after a silence
+  const [notes, setNotes] = useState(false); // the class notes book is open
+  const notesRef = useRef<HTMLDivElement>(null);
+  const openNotes = () => {
+    setNotes(true);
+    requestAnimationFrame(() => notesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   const { camera, blocked: cameraBlocked, start: startCamera, stop: stopCamera, toggle: toggleCamera } = useCamera();
 
   const voice = useCallback(
@@ -137,6 +144,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
 
   const leave = () => {
     setLesson(null);
+    setNotes(false);
     stopCamera();
     setDoubt(null);
     setExplaining(0);
@@ -380,15 +388,35 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                 <Button variant="secondary" onClick={() => join(lesson)}>
                   Watch again
                 </Button>
+                <Button variant="secondary" onClick={openNotes}>
+                  Open class notes
+                </Button>
                 <Button onClick={leave}>Pick another class</Button>
               </div>
             </div>
           )}
         </div>
         {cameraBlocked && <p className="text-sm text-danger">{CAMERA_BLOCKED}</p>}
-        <Button variant="outline" className="self-start" onClick={leave}>
-          Leave class
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={leave}>
+            Leave class
+          </Button>
+          {lesson.key !== 'ask' && (
+            <Button variant="secondary" onClick={() => (notes ? setNotes(false) : openNotes())}>
+              {notes ? 'Close class notes' : 'Class notes'}
+            </Button>
+          )}
+        </div>
+        {notes && lesson.key !== 'ask' && (
+          <div ref={notesRef} className="scroll-mt-20">
+            <Card>
+              <CardContent className="pt-5">
+                <p className="mb-4 font-semibold text-ink">Class notes: {lesson.title}</p>
+                <ClassNotebook lesson={lesson} />
+              </CardContent>
+            </Card>
+          </div>
+        )}
         {lesson.plan && (
           <Card>
             <CardContent className="pt-5">

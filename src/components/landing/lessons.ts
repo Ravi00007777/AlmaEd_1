@@ -25,6 +25,23 @@ export const PRAISE = ['Well done! That is exactly right.', 'Super! You got it.'
 export type LessonPart = { title: string; goal: string; from: number };
 export type Lesson = { key: string; chip: string; subject: string; title: string; steps: Step[]; praise?: string[]; clips?: string; plan?: LessonPart[] };
 
+/** One page of the class notes book (notebook.tsx): a lesson part's goal, board working, pictures and quizzes. */
+export type NotebookPage = { title: string; goal?: string; board: string[]; pics: Pic[]; tries: { question: string; quiz: Quiz }[] };
+
+export function notebookPages(lesson: Lesson): NotebookPage[] {
+  const parts = lesson.plan ?? [{ title: lesson.title, goal: undefined, from: 0 }];
+  return parts.map((part, i) => {
+    const steps = lesson.steps.slice(part.from, parts[i + 1]?.from ?? lesson.steps.length);
+    return {
+      title: part.title,
+      goal: part.goal,
+      board: steps.map((s) => s.board).filter((b): b is string => !!b && !b.startsWith('Quiz')),
+      pics: steps.flatMap((s) => s.pics ?? []).slice(0, 4),
+      tries: steps.filter((s) => s.quiz).map((s) => ({ question: s.text.replace(/^Your turn!\s*/, ''), quiz: s.quiz! })),
+    };
+  });
+}
+
 export const LESSONS: Lesson[] = [
   {
     key: 'maths',
