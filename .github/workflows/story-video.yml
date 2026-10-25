@@ -1,0 +1,57 @@
+# The AI class's story videos (videos/<id>/, HyperFrames compositions; src/lib/story-videos.ts): checks each
+# one, takes review snapshots (uploaded as an artifact) and renders it to public/videos/<id>.mp4, then
+# commits the video to the branch it ran on. In the cloud, never on a laptop (rendering is heavy).
+# Runs when a video's files change, or by hand (Actions → story-video → Run workflow).
+name: story-video
+
+on:
+  push:
+    paths: ['videos/**', '.github/workflows/story-video.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: story-video-${{ github.ref }}
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DO_NOT_TRACK: '1'
+      HF: hyperframes@0.8.198
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # A static FFmpeg build (apt has hung on these runners before).
+      - uses: AnimMouse/setup-ffmpeg@v1
+      - run: npx -y $HF browser ensure
+        timeout-minutes: 10
+      - name: Check, snapshot and render every video
+        run: |
+          mkdir -p public/videos review
+          for dir in videos/*/; do
+            id=$(basename "$dir")
+            echo "::group::$id"
+            (cd "$dir" && npx -y $HF check --json > ../../review/$id-check.json) || { cat review/$id-check.json; exit 1; }
+            (cd "$dir" && npx -y $HF snapshot --at 3,10.9,16.2,20,29.8,35) || true
+            cp -r "$dir/.hyperframes/artifacts/snapshots" "review/$id-snapshots" 2>/dev/null || true
+            (cd "$dir" && npx -y $HF render --quality delivery --output out.mp4)
+            ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$dir/out.mp4"
+            mv "$dir/out.mp4" "public/videos/$id.mp4"
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review
+          path: review
+      - name: Commit the videos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/videos
+          git diff --cached --quiet || (git commit -m "Story videos: rendered" && git pull --rebase && git push)
