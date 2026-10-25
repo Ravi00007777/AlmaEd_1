@@ -343,10 +343,12 @@ export async function updateClassTopic(formData: FormData) {
 
   const cls = await prisma.class.findUnique({
     where: { id: classId },
-    select: { batchId: true, scheduledAt: true, slotId: true },
+    select: { batchId: true, scheduledAt: true, slotId: true, batch: { select: { meetLink: true } } },
   });
   if (!cls) return;
-  const data = { topic: topic || null, meetLink: link || null };
+  // The box shows the batch's link when the class has none of its own: saved unchanged, the class
+  // keeps following the batch's link (so "Save for all classes" still reaches it).
+  const data = { topic: topic || null, meetLink: link && link !== cls.batch.meetLink ? link : null };
   const moved = movedTo && movedTo.getTime() !== cls.scheduledAt.getTime() ? movedTo : null;
 
   if (!moved) {

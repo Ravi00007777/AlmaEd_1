@@ -384,7 +384,12 @@ export default async function BatchDetailPage({
                     </div>
                   </div>
                   {/* Admin can move any class, and set or fix its topic and Meet link, by hand. */}
-                  <form action={updateClassTopic} className="grid gap-2 sm:grid-cols-[11rem_1fr_1fr_auto] sm:items-center">
+                  {/* Keyed by the link shown, so the boxes refill after "Save for all classes" changes it. */}
+                  <form
+                    key={cls.meetLink ?? batch.meetLink}
+                    action={updateClassTopic}
+                    className="grid gap-2 sm:grid-cols-[11rem_1fr_1fr_auto] sm:items-center"
+                  >
                     <input type="hidden" name="classId" value={cls.id} />
                     <input
                       name="scheduledAt"
@@ -405,7 +410,8 @@ export default async function BatchDetailPage({
                     <input
                       name="meetLink"
                       type="url"
-                      defaultValue={cls.meetLink ?? ''}
+                      // The link this class actually uses: its own, else the batch's.
+                      defaultValue={cls.meetLink ?? batch.meetLink}
                       placeholder="Meet link (blank = batch link)"
                       aria-label="Class Meet link"
                       className="h-8 rounded border border-line px-2 text-xs text-ink focus:border-primary-500 focus:outline-none placeholder:text-ink-subtle"
