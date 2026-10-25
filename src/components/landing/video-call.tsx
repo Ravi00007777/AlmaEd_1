@@ -599,7 +599,7 @@ export function MicIcon() {
 }
 
 // Board pictures: pizzas (slices coloured), or sweets in equal groups (groups coloured).
-function Picture({ pic }: { pic: Pic }) {
+export function Picture({ pic }: { pic: Pic }) {
   if (pic.kind === 'bar') return <Bars pic={pic} />;
   if (pic.kind === 'line') return <NumberLine pic={pic} />;
   if (pic.sweets) {
