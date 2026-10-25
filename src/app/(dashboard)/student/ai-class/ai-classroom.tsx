@@ -9,6 +9,7 @@ import { CAMERA_BLOCKED, useCamera } from '@/components/landing/camera';
 import { ClassNotebook } from '@/components/landing/notebook';
 import { FractionGames } from '@/components/landing/fraction-games';
 import { saveGameRound } from './actions';
+import { storyFor, type StoryVideo } from '@/lib/story-videos';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
 import { playClip, preloadClips, sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
@@ -69,6 +70,13 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const [hearing, setHearing] = useState(false);
   const [heardTick, setHeardTick] = useState(0); // listen again after a silence
   const [notes, setNotes] = useState(false); // the class notes book is open
+  // A lesson part's animated story video playing (the lesson holds meanwhile).
+  const [story, setStory] = useState<StoryVideo | null>(null);
+  const storyRef = useRef<HTMLDivElement>(null);
+  const watch = (v: StoryVideo) => {
+    setStory(v);
+    requestAnimationFrame(() => storyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   const notesRef = useRef<HTMLDivElement>(null);
   const openNotes = () => {
     setNotes(true);
@@ -149,6 +157,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
 
   const leave = () => {
     setLesson(null);
+    setStory(null);
     setNotes(false);
     stopCamera();
     setDoubt(null);
@@ -404,7 +413,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               listening={listening || hearing}
               onMuteChange={setMicMuted}
               // The live doubt class holds once it has greeted the student: it doesn't greet again after each doubt.
-              paused={doubt?.state === 'asking' || listening || (lesson.key === 'ask' && askIdle)}
+              paused={doubt?.state === 'asking' || listening || (lesson.key === 'ask' && askIdle) || !!story}
               onFinished={() => (lesson.key === 'ask' ? setAskIdle(true) : setDone(true))}
             />
           )}
@@ -435,6 +444,32 @@ export function AiClassroom({ studentName }: { studentName: string }) {
             </Button>
           )}
         </div>
+        {story && (
+          <div ref={storyRef} className="scroll-mt-20">
+            <Card>
+              <CardContent className="flex flex-col gap-3 pt-5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-semibold text-ink">Story: {story.title}</p>
+                  <Button variant="ghost" size="sm" onClick={() => setStory(null)}>
+                    Close
+                  </Button>
+                </div>
+                {/* Animated with HyperFrames (videos/<id>/), rendered on GitHub Actions. */}
+                <video
+                  key={story.id}
+                  src={`/videos/${story.id}.mp4`}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="aspect-video w-full rounded-lg bg-ink"
+                  onEnded={() => setStory(null)}
+                >
+                  {story.lines.join(' ')}
+                </video>
+              </CardContent>
+            </Card>
+          </div>
+        )}
         {notes && lesson.key !== 'ask' && lesson.key !== 'games' && (
           <div ref={notesRef} className="scroll-mt-20">
             <Card>
@@ -472,6 +507,18 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                         </span>
                         <span className="block text-xs text-ink-subtle">{p.goal}</span>
                       </button>
+                      {storyFor(i) && (
+                        <button
+                          type="button"
+                          onClick={() => watch(storyFor(i)!)}
+                          className="ml-3 mt-0.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-primary-700 hover:bg-primary-50"
+                        >
+                          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                            <path fill="currentColor" d="M8 5v14l11-7z" />
+                          </svg>
+                          Watch the story: {storyFor(i)!.title}
+                        </button>
+                      )}
                     </li>
                   );
                 })}
