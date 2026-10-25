@@ -100,3 +100,14 @@ export function gameLines(): string[] {
     ),
   ]).concat(GAME_DONE);
 }
+
+/**
+ * Game breaks in the Fractions video class: after these lesson parts (the plan's index) the class
+ * pauses for a short game that practises that part, then carries on.
+ */
+export const GAME_BREAKS: Record<number, GameId> = {
+  0: 'pizza', // Parts of the same whole: equal parts
+  1: 'share', // Playing with a grid: a fraction of a set of pieces
+  4: 'jump', // Fractions greater than 1: the number line, past 1
+};
+export const BREAK_ROUNDS = 2;

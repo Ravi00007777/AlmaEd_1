@@ -336,7 +336,27 @@ const ask = (g: Game, r: Round) => (g.id === 'pizza' ? pizzaLines(r).cut : g.id 
 const right = (g: Game, r: Round) => (g.id === 'pizza' ? pizzaLines(r).right : g.id === 'share' ? shareLines(r).right : jumpLines(r).right);
 
 /** `quiet`: a doubt is being asked or answered; Almo stops talking so the teacher is heard alone. */
-export function FractionGames({ sound, onRound, studentName, quiet = false }: { sound: boolean; onRound?: (r: RoundResult) => void; studentName: string; quiet?: boolean }) {
+/**
+ * `only`: a game break in a class: that game straight away, `maxRounds` rounds, and at the end
+ * "Back to the class" (`onDone`) instead of the game list.
+ */
+export function FractionGames({
+  sound,
+  onRound,
+  studentName,
+  quiet = false,
+  only,
+  maxRounds,
+  onDone,
+}: {
+  sound: boolean;
+  onRound?: (r: RoundResult) => void;
+  studentName: string;
+  quiet?: boolean;
+  only?: GameId;
+  maxRounds?: number;
+  onDone?: () => void;
+}) {
   const { line, shown, talking, say, hush, clear } = useAlmo(sound);
   useEffect(() => {
     if (quiet) hush();
@@ -350,7 +370,8 @@ export function FractionGames({ sound, onRound, studentName, quiet = false }: { 
 
   // Which play this is: a cheer still finishing after the child left or restarted doesn't carry on.
   const play = useRef(0);
-  const start = (g: Game) => {
+  const start = (full: Game) => {
+    const g = maxRounds ? { ...full, rounds: full.rounds.slice(0, maxRounds) } : full;
     play.current++;
     setGame(g);
     setRound(0);
@@ -359,6 +380,13 @@ export function FractionGames({ sound, onRound, studentName, quiet = false }: { 
     setMood('hello');
     say(g.intro).then((done) => done && say(ask(g, g.rounds[0]!)));
   };
+
+  // A game break starts at once (the class's join tap already unlocked the sound).
+  useEffect(() => {
+    const g = only && GAMES.find((x) => x.id === only);
+    if (g) start(g);
+    return () => hush();
+  }, [only]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const win = (tries: number) => {
     const g = game!;
@@ -448,16 +476,34 @@ export function FractionGames({ sound, onRound, studentName, quiet = false }: { 
                 {game.title}: {stars} stars!
               </p>
               <div className="flex flex-wrap justify-center gap-2">
+                {onDone && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clear();
+                      onDone();
+                    }}
+                    className="min-h-[44px] rounded-xl bg-primary-600 px-5 font-semibold text-white"
+                  >
+                    Back to the class
+                  </button>
+                )}
                 <button type="button" onClick={() => start(game)} className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-5 font-semibold text-ink">
                   Play again
                 </button>
-                <button type="button" onClick={() => {
-                    clear();
-                    play.current++;
-                    setGame(null);
-                  }} className="min-h-[44px] rounded-xl bg-primary-600 px-5 font-semibold text-white">
-                  Another game
-                </button>
+                {!onDone && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clear();
+                      play.current++;
+                      setGame(null);
+                    }}
+                    className="min-h-[44px] rounded-xl bg-primary-600 px-5 font-semibold text-white"
+                  >
+                    Another game
+                  </button>
+                )}
               </div>
             </motion.div>
           ) : (
@@ -468,7 +514,7 @@ export function FractionGames({ sound, onRound, studentName, quiet = false }: { 
             )
           )}
         </AnimatePresence>
-        {game && !won && (
+        {game && !won && !onDone && (
           <button type="button" onClick={() => {
                     clear();
                     play.current++;

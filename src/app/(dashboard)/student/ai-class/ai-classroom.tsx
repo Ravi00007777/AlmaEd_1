@@ -10,6 +10,7 @@ import { ClassNotebook } from '@/components/landing/notebook';
 import { FractionGames } from '@/components/landing/fraction-games';
 import { saveGameRound } from './actions';
 import { storyFor, type StoryVideo } from '@/lib/story-videos';
+import { BREAK_ROUNDS, GAME_BREAKS, type GameId } from '@/lib/fraction-games';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
 import { playClip, preloadClips, sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
@@ -72,6 +73,9 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const [notes, setNotes] = useState(false); // the class notes book is open
   // A lesson part's animated story video playing (the lesson holds meanwhile).
   const [story, setStory] = useState<StoryVideo | null>(null);
+  // A game break: after a lesson part (GAME_BREAKS) the call holds for a short game, once a class.
+  const [breakGame, setBreakGame] = useState<{ part: number; game: GameId } | null>(null);
+  const played = useRef(new Set<number>());
   const storyRef = useRef<HTMLDivElement>(null);
   const watch = (v: StoryVideo) => {
     setStory(v);
@@ -148,6 +152,8 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     setAskIdle(false);
     at.current = 0;
     setNow(0);
+    setBreakGame(null);
+    played.current = new Set();
     earlier.current = null;
     // Wakes the teacher's voice on the server (its model takes a few seconds to load), so the first
     // live answer is spoken at once.
@@ -157,6 +163,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
 
   const leave = () => {
     setLesson(null);
+    setBreakGame(null);
     setStory(null);
     setNotes(false);
     stopCamera();
@@ -394,6 +401,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               }}
             />
           ) : lesson.key === 'games' ? null : (
+            <div className={breakGame ? 'hidden' : undefined}>
             <VideoCall
               key={`${lesson.key}-${run}`}
               lesson={lesson}
@@ -404,6 +412,13 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               onStep={(s) => {
                 at.current = s;
                 setNow(s);
+                // The next part has just begun: the part before it may have its game first.
+                const part = lesson.plan?.findIndex((p, i) => i > 0 && p.from === s) ?? -1;
+                const game = part > 0 ? GAME_BREAKS[part - 1] : undefined;
+                if (game && !played.current.has(part - 1)) {
+                  played.current.add(part - 1);
+                  setBreakGame({ part: part - 1, game });
+                }
               }}
               sound={sound}
               onSoundChange={setSound}
@@ -413,9 +428,26 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               listening={listening || hearing}
               onMuteChange={setMicMuted}
               // The live doubt class holds once it has greeted the student: it doesn't greet again after each doubt.
-              paused={doubt?.state === 'asking' || listening || (lesson.key === 'ask' && askIdle) || !!story}
+              paused={doubt?.state === 'asking' || listening || (lesson.key === 'ask' && askIdle) || !!story || !!breakGame}
               onFinished={() => (lesson.key === 'ask' ? setAskIdle(true) : setDone(true))}
             />
+            </div>
+          )}
+          {/* A game break: kept (and quiet) while a doubt's answer plays in the call. */}
+          {breakGame && lesson.plan && (
+            <div className={answer && explaining > 0 ? 'hidden' : 'flex flex-col gap-2'}>
+              <p className="text-sm font-semibold text-accent">Game break: let us practise {lesson.plan[breakGame.part]!.title.toLowerCase()}!</p>
+              <FractionGames
+                key={breakGame.part}
+                only={breakGame.game}
+                maxRounds={BREAK_ROUNDS}
+                sound={sound}
+                studentName={studentName}
+                quiet={doubt?.state === 'asking' || listening || explaining > 0}
+                onRound={(r) => void saveGameRound(r.game, r.round, r.tries)}
+                onDone={() => setBreakGame(null)}
+              />
+            </div>
           )}
           {done && (
             <div className="anim-rise absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl bg-white/95 p-6 text-center">
@@ -493,6 +525,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                       <button
                         type="button"
                         onClick={() => {
+                          setBreakGame(null);
                           at.current = p.from;
                           setNow(p.from);
                           setDone(false);

@@ -18,3 +18,13 @@ test('fraction games: rounds are fair and every line reads right', () => {
   assert.equal(new Set(lines).size, lines.length, 'no line twice');
   for (const l of lines) assert.ok(!/undefined|NaN|\d+th\b|[.!?] [a-z]|\bone (hops|slices|groups|pieces)\b/.test(l), l);
 });
+
+test('game breaks follow a real lesson part, with a next part to come back to', async () => {
+  const { GAME_BREAKS, BREAK_ROUNDS } = await import('../src/lib/fraction-games');
+  const { FRACTIONS_CLASS } = await import('../src/components/landing/lessons');
+  const plan = FRACTIONS_CLASS.plan!;
+  for (const [part, id] of Object.entries(GAME_BREAKS)) {
+    assert.ok(Number(part) < plan.length - 1, `part ${part} has a part after it`);
+    assert.ok(GAMES.some((g) => g.id === id && g.rounds.length >= BREAK_ROUNDS), id);
+  }
+});
