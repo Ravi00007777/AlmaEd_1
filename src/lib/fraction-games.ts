@@ -19,6 +19,7 @@ const ORDINAL: Record<number, [string, string]> = {
 };
 
 export const word = (n: number) => WORDS[n] ?? String(n);
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** "three eighths", "one half". */
 export function fractionWords(n: number, d: number) {
   const [one, many] = ORDINAL[d] ?? [`${d}th`, `${d}ths`];
@@ -69,14 +70,14 @@ export const pizzaLines = ({ n, d }: Round) => ({
   cutHint: `Count the slices. We need ${word(d)} equal slices, because the bottom number is ${word(d)}.`,
   serve: `Now serve ${fractionWords(n, d)} of the pizza. Tap ${word(n)} ${n === 1 ? 'slice' : 'slices'}.`,
   serveHint: `The top number tells how many slices we serve. Tap exactly ${word(n)}.`,
-  right: `Yummy! ${word(n)} out of ${word(d)} slices is ${fractionWords(n, d)}.`,
+  right: `Yummy! ${cap(word(n))} out of ${word(d)} slices is ${fractionWords(n, d)}.`,
 });
 
 /** Chocolate Share: a fraction of the bar's pieces. */
 export const shareLines = ({ n, d, pieces = d }: Round) => ({
   ask: `This bar has ${word(pieces)} pieces. Give ${fractionWords(n, d)} of it to Riya. Tap the pieces.`,
   hint: `Make ${word(d)} equal groups of the ${word(pieces)} pieces. Each group has ${word(pieces / d)}. Then take ${word(n)} ${n === 1 ? 'group' : 'groups'}.`,
-  right: `Yes! ${fractionWords(n, d)} of ${word(pieces)} is ${word((pieces * n) / d)} pieces.`,
+  right: `Yes! ${cap(fractionWords(n, d))} of ${word(pieces)} is ${word((pieces * n) / d)} pieces.`,
 });
 
 /** Ant Jump: hops of one d-th along a line from 0 (to 2 when the fraction is more than one). */
