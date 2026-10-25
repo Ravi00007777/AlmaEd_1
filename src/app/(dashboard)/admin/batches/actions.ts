@@ -364,7 +364,7 @@ export async function updateClassTopic(formData: FormData) {
     // Reminders were for the old time.
     await prisma.class.update({
       where: { id: classId },
-      data: { ...data, scheduledAt: moved, reminderSentAt: null, teacherWaRemindedAt: null },
+      data: { ...data, scheduledAt: moved, reminderSentAt: null, teacherWaRemindedAt: null, lastCallSentAt: null, lastCallWaAt: null },
     });
   }
 
@@ -422,7 +422,7 @@ export async function syncScheduleSheet(_: unknown, formData: FormData): Promise
       // time (often a weekly one) comes back, rather than hiding the sheet's class.
       await prisma.class.update({
         where: { id: existing.id },
-        data: { ...data, status: 'SCHEDULED', reminderSentAt: null, teacherWaRemindedAt: null },
+        data: { ...data, status: 'SCHEDULED', reminderSentAt: null, teacherWaRemindedAt: null, lastCallSentAt: null, lastCallWaAt: null },
       });
       added++;
     } else if (existing) {

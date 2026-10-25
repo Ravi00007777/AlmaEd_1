@@ -28,3 +28,15 @@ test('the teacher reminder greets the teacher and names the students', () => {
   assert.match(html, /Dear Ravi,/);
   assert.doesNotMatch(html, /Fractions/);
 });
+
+test('the 2-minute reminder says join now, with the link, for students and the teacher', async () => {
+  const { startingReminder } = await import('../src/lib/email-templates');
+  const s = startingReminder(['Aarav Kumar'], { at, topic: 'Fractions', link }, undefined);
+  assert.equal(s.subject, 'Your class starts in 2 minutes: join now');
+  assert.match(s.html, /Dear Aarav,/);
+  assert.match(s.html, /href="https:\/\/meet\.google\.com\/abc-defg-hij"/);
+  assert.doesNotMatch(s.html, /Fractions/);
+  const t = startingReminder(['Aarav Kumar', 'Riya Sen'], { at, topic: 'Test: Algebra', link }, 'Ravi Sharma');
+  assert.equal(t.subject, 'Your test with Aarav and Riya starts in 2 minutes: join now');
+  assert.match(t.html, /Dear Ravi,/);
+});

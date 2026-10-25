@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
-import { demoReminder, studentReminder, teacherReminder } from '@/lib/email-templates';
+import { demoReminder, startingReminder, studentReminder, teacherReminder } from '@/lib/email-templates';
 import { DEMO_INCLUDE, demoPeople } from '@/lib/demo';
 import { batchEmails } from '@/lib/batch-emails';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
@@ -13,10 +13,45 @@ export const maxDuration = 300;
 // How long before a class its reminder goes out. Late enough that admin can still move or
 // cancel a class, or add an emergency one, before anyone is told.
 const REMIND_BEFORE_MS = 30 * 60 * 1000;
+// The last call ("starts in 2 minutes, join now"); a class this close gets only that one, not both.
+const LAST_CALL_MS = 2 * 60 * 1000;
+const LAST_CALL_ONLY_INSIDE_MS = 3 * 60 * 1000;
 
-// The WhatsApp relay (CRM_GoWa repo) calls this every 5 minutes; the GitHub Actions workflow is a
-// backup. Tops up weekly classes, then finds classes starting in the next 30 minutes that
-// haven't been reminded about yet, and emails the teacher and each student.
+const CLASS_INCLUDE = { batch: { include: { teacher: true, students: { include: { student: true } } } } } as const;
+
+/** Emails each class starting in the next 2 minutes its last call, once (claimed first, so two runs can't both send). */
+async function lastCalls(now: Date) {
+  const due = await prisma.class.findMany({
+    where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + LAST_CALL_MS) }, lastCallSentAt: null, batch: { archivedAt: null } },
+    include: CLASS_INCLUDE,
+  });
+  let sent = 0;
+  for (const cls of due) {
+    const { count } = await prisma.class.updateMany({ where: { id: cls.id, lastCallSentAt: null }, data: { lastCallSentAt: now } });
+    if (count !== 1) continue;
+    const r = { at: cls.scheduledAt, topic: cls.topic, link: cls.meetLink ?? cls.batch.meetLink };
+    const students = cls.batch.students.map((s) => s.student).filter((s) => s.isActive);
+    const names = students.map((s) => s.name);
+    const to = batchEmails(cls.batch);
+    const t = startingReminder(names, r, cls.batch.teacher.name);
+    await sendEmails(to.teacher.map((email) => ({ email })), t.subject, t.html);
+    if (cls.batch.familyEmails.length) {
+      const f = startingReminder(names, r);
+      await sendEmails(to.family.map((email) => ({ email })), f.subject, f.html);
+    } else {
+      for (const student of students) {
+        const f = startingReminder([student.name], r);
+        await sendEmails([{ email: student.email, altEmails: student.altEmails }], f.subject, f.html);
+      }
+    }
+    sent++;
+  }
+  return sent;
+}
+
+// The WhatsApp relay (CRM_GoWa repo) calls this every 5 minutes, and with ?only=last-call every
+// minute; the GitHub Actions workflow is a backup. Emails the teacher and each student twice per
+// class: about 30 minutes before, and a last call 2 minutes before. Also tops up weekly classes.
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
   // An unset secret must not let "Bearer undefined" through.
@@ -24,24 +59,25 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const now = new Date();
+  // ?only=last-call: just the 2-minute reminders (the relay asks every minute, so they go out on time).
+  const lastCallsSent = await lastCalls(now);
+  if (new URL(request.url).searchParams.get('only') === 'last-call') return NextResponse.json({ lastCallsSent });
+
   // Weekly classes roll forward here too, so they keep coming even if nobody opens the batch.
   const classesAdded = await topUpWeeklyClasses();
 
-  const now = new Date();
   const soon = new Date(now.getTime() + REMIND_BEFORE_MS);
 
   const upcomingClasses = await prisma.class.findMany({
     where: {
       status: 'SCHEDULED',
-      scheduledAt: { gte: now, lte: soon },
+      // Closer than 3 minutes, the last call above covers it.
+      scheduledAt: { gt: new Date(now.getTime() + LAST_CALL_ONLY_INSIDE_MS), lte: soon },
       reminderSentAt: null,
       batch: { archivedAt: null },
     },
-    include: {
-      batch: {
-        include: { teacher: true, students: { include: { student: true } } },
-      },
-    },
+    include: CLASS_INCLUDE,
   });
 
   for (const cls of upcomingClasses) {
@@ -95,5 +131,5 @@ export async function GET(request: Request) {
     err instanceof CalendarLimitError ? { paused: err.message } : err instanceof CalendarReconnectError ? { error: 'reconnect needed' } : { error: String(err instanceof Error ? err.message : err) },
   );
 
-  return NextResponse.json({ remindersSent: upcomingClasses.length, demoRemindersSent: demos.length, classesAdded, calendar });
+  return NextResponse.json({ remindersSent: upcomingClasses.length, lastCallsSent, demoRemindersSent: demos.length, classesAdded, calendar });
 }

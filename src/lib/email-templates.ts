@@ -77,6 +77,24 @@ export function studentReminder(students: string[], r: Reminder, now = new Date(
   };
 }
 
+/**
+ * The last call, about 2 minutes before a class or test: join now. To the students (greeted by name)
+ * or, with `teacher`, to the teacher naming the students.
+ */
+export function startingReminder(students: string[], r: Reminder, teacher?: string) {
+  const what = r.topic?.startsWith('Test:') ? 'test' : 'class';
+  const withWho = teacher && students.length ? ` with ${names(students)}` : '';
+  const who = names(students);
+  return {
+    subject: `Your ${what}${withWho} starts in 2 minutes: join now`,
+    html: layout(
+      teacher ? `Dear ${esc(firstName(teacher))},` : who ? `Dear ${esc(who)},` : 'Dear Student,',
+      [`Your ${what}${esc(withWho)} starts at <strong>${istTime(r.at)} (IST)</strong>, in about 2 minutes. Please join now.`, meetButton(r.link)],
+      [],
+    ),
+  };
+}
+
 /** The same reminder for the teacher, naming their students. */
 export function teacherReminder(teacher: string, students: string[], r: Reminder, now = new Date()) {
   const isTest = r.topic?.startsWith('Test:') ?? false;

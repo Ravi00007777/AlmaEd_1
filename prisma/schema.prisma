@@ -153,6 +153,10 @@ model Class {
   slot        WeeklySlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
   // When the WhatsApp relay sent the teacher their "class in ~30 minutes" reminder.
   teacherWaRemindedAt DateTime?
+  // The "starts in 2 minutes, join now" reminder: when it was emailed (this site) and sent on
+  // WhatsApp (the relay). prisma/sql/2026-10-25-two-minute-reminder.sql.
+  lastCallSentAt DateTime?
+  lastCallWaAt   DateTime?
   // What the class covers: typed by admin, or synced from the batch's schedule sheet.
   topic       String?
   // This class's own Google Meet link (from the sheet or typed by admin); null uses the batch's.
