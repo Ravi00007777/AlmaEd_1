@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type ComponentType } from 'react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/components/ui/cn';
@@ -56,7 +57,8 @@ const navByRole: Record<Role, NavItem[]> = {
   ],
 };
 
-function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
+// `group`: the sidebar and the mobile menu each slide their own highlight to the active page.
+function NavLinks({ items, pathname, onNavigate, group }: { items: NavItem[]; pathname: string; onNavigate?: () => void; group: string }) {
   return (
     <nav className="flex flex-col gap-0.5">
       {items.map((item) => {
@@ -69,15 +71,26 @@ function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname:
             key={item.href}
             href={item.href}
             onClick={onNavigate}
+            aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex h-9 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-150',
-              active
-                ? 'bg-surface-muted font-medium text-ink shadow-[inset_2px_0_0_rgb(var(--primary-600))]'
-                : 'text-ink-muted hover:bg-surface-muted/70 hover:text-ink',
+              'group relative flex h-9 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-150',
+              active ? 'font-medium text-ink' : 'text-ink-muted hover:bg-surface-muted/70 hover:text-ink',
             )}
           >
-            <Icon className={cn('h-[18px] w-[18px] flex-none', active ? 'text-primary-600' : 'text-ink-subtle')} />
-            {item.label}
+            {active && (
+              <motion.span
+                layoutId={`nav-active-${group}`}
+                className="absolute inset-0 rounded-md bg-surface-muted shadow-[inset_2px_0_0_rgb(var(--primary-600))]"
+                transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+              />
+            )}
+            <Icon
+              className={cn(
+                'relative h-[18px] w-[18px] flex-none transition-transform duration-150 group-hover:translate-x-0.5',
+                active ? 'text-primary-600' : 'text-ink-subtle',
+              )}
+            />
+            <span className="relative">{item.label}</span>
           </Link>
         );
       })}
@@ -103,6 +116,17 @@ export function DashboardShell({
   const extra = aiGeneral ? aiGeneralNav[role] : null;
   // A student's goes next to AI classes; admin's at the end.
   const at = role === 'STUDENT' ? 2 : navByRole[role].length;
+  // The mobile menu closes on Escape, and the page behind it doesn't scroll while it is open.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [mobileOpen]);
   const items = extra ? [...navByRole[role].slice(0, at), extra, ...navByRole[role].slice(at)] : navByRole[role];
 
   return (
@@ -112,34 +136,50 @@ export function DashboardShell({
           <Logo className="text-base" />
         </Link>
         <p className="mb-2 px-3 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">{roleLabel[role]}</p>
-        <NavLinks items={items} pathname={pathname} />
+        <NavLinks items={items} pathname={pathname} group="side" />
       </aside>
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-surface px-3 py-5 shadow-lg">
-            <div className="mb-6 flex items-center justify-between px-3">
-              <Logo className="text-base" />
-              <button
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close menu"
-                className="rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
-              >
-                <XIcon className="h-5 w-5" />
-              </button>
-            </div>
-            <NavLinks items={items} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
-          </aside>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+            <motion.div
+              className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"
+              onClick={() => setMobileOpen(false)}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+            />
+            <motion.aside
+              className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-surface px-3 py-5 shadow-lg"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', stiffness: 420, damping: 40 }}
+            >
+              <div className="mb-6 flex items-center justify-between px-3">
+                <Logo className="text-base" />
+                <button
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close menu"
+                  className="rounded-md p-2 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+                >
+                  <XIcon className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="mb-2 px-3 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">{roleLabel[role]}</p>
+              <NavLinks items={items} pathname={pathname} onNavigate={() => setMobileOpen(false)} group="drawer" />
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       <div className="flex min-h-screen flex-col md:pl-60">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
           <button
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
-            className="rounded-md p-1.5 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink md:hidden"
+            className="rounded-md p-2 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink md:hidden"
           >
             <MenuIcon className="h-5 w-5" />
           </button>
@@ -154,7 +194,10 @@ export function DashboardShell({
             <SignOutButton />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        {/* Keyed by page, so each page fades in as you move around the dashboard. */}
+        <main key={pathname} className="anim-page mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+          {children}
+        </main>
       </div>
     </div>
   );
