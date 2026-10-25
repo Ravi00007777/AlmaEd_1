@@ -6,6 +6,7 @@ import { CheckIcon, GraduationCapIcon, MailIcon, PhoneIcon } from '@/components/
 import { Hero } from '@/components/landing/hero';
 import { LoopExplorer } from '@/components/landing/loop-explorer';
 import { Reveal } from '@/components/landing/reveal';
+import { PerspectiveTunnel, type TunnelItem } from '@/components/ui/perspective-tunnel';
 import { AlmoCorner, AlmoRoam } from '@/components/landing/almo-live';
 
 // Public home page, written for parents. Logged-in users can open it too (the dashboard logo links
@@ -24,6 +25,19 @@ const week = [
   { day: 'Sat', text: 'Weekly test · 82% (up from 71%)', tone: 'test' },
   { day: 'Sun', text: 'Mentoring · Planning next week', tone: 'mentor' },
 ] as const;
+
+// What we teach, flying past in the 3D corridor under the pull quote.
+const subjects: TunnelItem[] = [
+  { symbol: 'π', title: 'JEE Maths', caption: 'Live 1-on-1 with an IITian' },
+  { symbol: '⚛', title: 'JEE Physics', caption: 'Concepts first, then practice' },
+  { symbol: 'H₂O', title: 'JEE Chemistry', caption: 'Reactions that finally make sense' },
+  { symbol: 'Bio', title: 'NEET Biology', caption: 'Diagrams, recall and weekly tests' },
+  { symbol: 'Σ', title: 'Board Maths', caption: 'Steady marks, chapter by chapter' },
+  { symbol: '∫', title: 'IIT preparation', caption: 'Mock tests and mentoring' },
+  { symbol: '✎', title: 'Ivy League essays', caption: 'Guided by Ivy League students' },
+  { symbol: '√x', title: 'School subjects', caption: 'Help that sticks after class' },
+  { symbol: '★', title: 'Weekly tests', caption: 'See the progress every week' },
+];
 
 const toneClass = {
   class: 'bg-primary-50 text-primary-700 ring-primary-100',
@@ -82,6 +96,19 @@ export default async function HomePage() {
             <figcaption className="mt-4 text-sm text-ink-muted">Every student gets the full learning loop, every week.</figcaption>
           </figure>
         </section>
+
+        <PerspectiveTunnel
+          items={subjects}
+          eyebrow="What we teach"
+          title={
+            <>
+              Every subject.
+              <br />
+              <span className="text-primary-600">One mentor.</span>
+            </>
+          }
+          subtitle="From JEE and NEET to school subjects and Ivy League essays, taught live, 1-on-1."
+        />
 
         {/* One student's week */}
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-20 sm:px-6 lg:grid-cols-2">
