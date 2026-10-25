@@ -257,6 +257,39 @@ export async function updateGroupLinks(_: unknown, formData: FormData) {
   return { error: undefined, saved: true };
 }
 
+/**
+ * Admin: one new Meet link for the whole batch. Every class of the batch (weekly, one-off or from
+ * the sheet) drops its own link and uses this one, so no class keeps the old link. Emailed like any
+ * Meet link change; Google Calendar picks it up on its next sync.
+ */
+export async function setMeetLinkForAllClasses(_: unknown, formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const parsed = meetLinkSchema.safeParse(String(formData.get('meetLink') ?? '').trim());
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Enter a valid Meet link', changed: undefined };
+  const meetLink = parsed.data;
+  const before = await prisma.batch.findUnique({ where: { id: batchId }, select: { meetLink: true, name: true } });
+  if (!before) return { error: 'Batch not found.', changed: undefined };
+
+  const [, { count }] = await prisma.$transaction([
+    prisma.batch.update({ where: { id: batchId }, data: { meetLink } }),
+    prisma.class.updateMany({ where: { batchId, meetLink: { not: null } }, data: { meetLink: null } }),
+  ]);
+  if (before.meetLink !== meetLink || count > 0) {
+    await emailBatch(
+      batchId,
+      `New class link for ${before.name}`,
+      `<p>The Google Meet link for <strong>${before.name}</strong> has changed. Use this link for every class from now on:</p>
+       <p><a href="${meetLink}">${meetLink}</a></p>`,
+    );
+  }
+
+  revalidatePath(`/admin/batches/${batchId}`);
+  revalidatePath(`/teacher/batches/${batchId}`);
+  revalidatePath(`/student/batches/${batchId}`);
+  return { error: undefined, changed: count };
+}
+
 const addClassSchema = z.object({
   batchId: z.string().min(1),
   // datetime-local gives "2026-09-24T17:30" with no zone; admins mean IST.
