@@ -308,3 +308,24 @@
   0%, 100% { transform: rotate(-6deg); }
   50% { transform: rotate(14deg); }
 }
+
+/* Dashboards: each page fades up a little as it opens; loading placeholders shimmer softly. */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@layer components {
+  .anim-page {
+    animation: page-in 0.22s ease-out both;
+  }
+  .skeleton {
+    border-radius: 0.375rem;
+    background: linear-gradient(90deg, rgb(var(--surface-muted)) 25%, rgb(var(--line)) 50%, rgb(var(--surface-muted)) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+}

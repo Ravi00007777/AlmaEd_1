@@ -29,7 +29,7 @@ export function buttonVariants({
   className?: string;
 } = {}) {
   return cn(
-    'inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60 aria-disabled:opacity-60',
+    'inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60 aria-disabled:opacity-60',
     variantClasses[variant],
     sizeClasses[size],
     className,

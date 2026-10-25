@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
+import { greeting } from '@/lib/greeting';
 import { MyCalendarCard } from '@/components/my-calendar-card';
 import { ClassRow } from '@/components/class-row';
 import { NextClassCard } from '@/components/next-class-card';
@@ -32,7 +33,7 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageHeader title="My batches" description="Your batches and upcoming classes. Times are in IST." />
+      <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
       {batches.length === 0 ? (
         <Card>
           <div className="p-5">
