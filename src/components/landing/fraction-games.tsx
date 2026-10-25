@@ -1,11 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/components/ui/cn';
 import { Almo, type AlmoMood } from './almo';
 import { CLASS_VOICE, voiceFile } from './lessons';
-import { playClip, sayOnDevice } from './device-voice';
+import { clipProgress, playClip, sayOnDevice, type Playing } from './device-voice';
 import { GAMES, GAME_DONE, jumpLines, jumpTicks, pizzaLines, shareLines, sharePieces, type Game, type GameId, type Round } from '@/lib/fraction-games';
 
 // Almo's fraction games for the student AI class: Pizza Party (equal parts), Chocolate Share (a
@@ -13,24 +13,75 @@ import { GAMES, GAME_DONE, jumpLines, jumpTicks, pizzaLines, shareLines, sharePi
 // recorded voice, else the device's), hints after a wrong try and cheers a right one. Each scene sits
 // on a tilted 3D stage. `onRound` reports a finished round (for saving); doubts are asked beside it.
 
-type Say = (text: string) => Promise<void>;
+// Resolves when the line ends: true if it was still Almo's line then, false if an action cut it off.
+type Say = (text: string) => Promise<boolean>;
 export type RoundResult = { game: GameId; round: number; tries: number };
 
+/**
+ * Almo's voice in the games, kept in step with the play: a new line (the child acted) cuts off the one
+ * being said instead of queueing behind it, and the speech bubble writes itself out as the voice goes.
+ */
 function useAlmo(sound: boolean) {
   const [line, setLine] = useState('');
+  const [shown, setShown] = useState(1); // share of the line written out so far
   const [talking, setTalking] = useState(false);
   const turn = useRef(0);
+  const stop = useRef<() => void>(() => {});
+  useEffect(() => () => stop.current(), []);
+
   const say: Say = (text) => {
-    setLine(text);
-    if (!sound) return new Promise((r) => setTimeout(r, 1500));
+    stop.current();
     const mine = ++turn.current;
+    const current = () => mine === turn.current;
+    setLine(text);
+    setShown(0);
+    const url = voiceFile({ who: 'mentor', text }, CLASS_VOICE);
+    // The bubble follows the recorded clip; for the device voice (or no sound), a speaking pace.
+    let t0 = performance.now();
+    let frame = 0;
+    const tick = () => {
+      if (!current()) return;
+      setShown(Math.min(1, clipProgress(url) ?? (performance.now() - t0) / (text.length * 60)));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      if (current()) {
+        setShown(1);
+        setTalking(false);
+      }
+      return current();
+    };
+    if (!sound) {
+      let timer: ReturnType<typeof setTimeout>;
+      stop.current = () => clearTimeout(timer);
+      return new Promise((r) => (timer = setTimeout(() => r(finish()), text.length * 60 + 400)));
+    }
     setTalking(true);
-    return playClip(voiceFile({ who: 'mentor', text }, CLASS_VOICE))
-      .done.then((r) => (r === 'ok' ? undefined : sayOnDevice(text, 'mentor').done))
-      .then(() => undefined)
-      .finally(() => mine === turn.current && setTalking(false));
+    const clip = playClip(url);
+    let device: Playing | null = null;
+    stop.current = () => {
+      clip.stop();
+      device?.stop();
+      cancelAnimationFrame(frame);
+    };
+    return clip.done
+      .then((r) => {
+        if (r === 'ok' || !current()) return;
+        t0 = performance.now();
+        device = sayOnDevice(text, 'mentor');
+        return device.done;
+      })
+      .then(finish);
   };
-  return { line, talking, say };
+  // Leaving a game: Almo stops mid-word rather than talking over what comes next.
+  const hush = () => {
+    stop.current();
+    turn.current++;
+    setTalking(false);
+  };
+  return { line, shown, talking, say, hush };
 }
 
 /** Bursts of plum and gold when a round is won. */
@@ -215,11 +266,11 @@ function Jump({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: nu
   const [tries, setTries] = useState(0);
   const W = 300;
   const x = (i: number) => (i / ticks) * W;
+  // Almo speaks once the ant has landed (the hop takes 0.6 s), so the words match what is seen.
   const hop = (i: number) => {
     setAt(i);
-    if (i === round.n) return setTimeout(() => onWin(tries), 700);
-    setTries((t) => t + 1);
-    say(lines.hint);
+    if (i !== round.n) setTries((t) => t + 1);
+    setTimeout(() => (i === round.n ? onWin(tries) : say(lines.hint)), 650);
   };
   return (
     <div className="flex flex-col items-center gap-4">
@@ -279,8 +330,12 @@ const SCENES: Record<GameId, typeof Pizza> = { pizza: Pizza, share: Chocolate, j
 const ask = (g: Game, r: Round) => (g.id === 'pizza' ? pizzaLines(r).cut : g.id === 'share' ? shareLines(r).ask : jumpLines(r).ask);
 const right = (g: Game, r: Round) => (g.id === 'pizza' ? pizzaLines(r).right : g.id === 'share' ? shareLines(r).right : jumpLines(r).right);
 
-export function FractionGames({ sound, onRound, studentName }: { sound: boolean; onRound?: (r: RoundResult) => void; studentName: string }) {
-  const { line, talking, say } = useAlmo(sound);
+/** `quiet`: a doubt is being asked or answered; Almo stops talking so the teacher is heard alone. */
+export function FractionGames({ sound, onRound, studentName, quiet = false }: { sound: boolean; onRound?: (r: RoundResult) => void; studentName: string; quiet?: boolean }) {
+  const { line, shown, talking, say, hush } = useAlmo(sound);
+  useEffect(() => {
+    if (quiet) hush();
+  }, [quiet]); // eslint-disable-line react-hooks/exhaustive-deps
   const [game, setGame] = useState<Game | null>(null);
   const [round, setRound] = useState(0);
   const [won, setWon] = useState(false);
@@ -288,24 +343,29 @@ export function FractionGames({ sound, onRound, studentName }: { sound: boolean;
   const [burst, setBurst] = useState(0);
   const [mood, setMood] = useState<AlmoMood>('hello');
 
+  // Which play this is: a cheer still finishing after the child left or restarted doesn't carry on.
+  const play = useRef(0);
   const start = (g: Game) => {
+    play.current++;
     setGame(g);
     setRound(0);
     setWon(false);
     setStars(0);
     setMood('hello');
-    say(g.intro).then(() => say(ask(g, g.rounds[0]!)));
+    say(g.intro).then((done) => done && say(ask(g, g.rounds[0]!)));
   };
 
   const win = (tries: number) => {
     const g = game!;
     const r = g.rounds[round]!;
+    const mine = play.current;
     onRound?.({ game: g.id, round, tries });
     setStars((s) => s + (tries === 0 ? 3 : tries === 1 ? 2 : 1));
     setBurst((b) => b + 1);
     setMood('yay');
     // The next round once Almo has finished cheering (and the child has seen the right answer).
     Promise.all([say(right(g, r)), new Promise((ok) => setTimeout(ok, 1800))]).then(() => {
+      if (mine !== play.current) return;
       setMood('hello');
       if (round + 1 < g.rounds.length) {
         setRound(round + 1);
@@ -327,8 +387,19 @@ export function FractionGames({ sound, onRound, studentName }: { sound: boolean;
     <div className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-b from-primary-50 to-surface">
       <div className="flex items-start gap-3 p-4">
         <Almo mood={mood} talking={talking} className="h-20 w-20 flex-none" />
-        <div className="min-h-[3.5rem] flex-1 rounded-2xl rounded-tl-sm bg-surface px-4 py-3 text-ink shadow-sm ring-1 ring-line" aria-live="polite">
-          {line || `Hi ${studentName}! Pick a game and let us play with fractions.`}
+        <p className="sr-only" aria-live="polite">
+          {line}
+        </p>
+        <div className="min-h-[3.5rem] flex-1 rounded-2xl rounded-tl-sm bg-surface px-4 py-3 text-ink shadow-sm ring-1 ring-line" aria-hidden={line ? true : undefined}>
+          {line ? (
+            <>
+              {line.slice(0, Math.ceil(shown * line.length))}
+              {/* The rest of the line holds its place, so the bubble doesn't grow as the words come. */}
+              <span className="invisible">{line.slice(Math.ceil(shown * line.length))}</span>
+            </>
+          ) : (
+            `Hi ${studentName}! Pick a game and let us play with fractions.`
+          )}
         </div>
         {game && (
           <div className="flex-none text-right">
@@ -375,7 +446,11 @@ export function FractionGames({ sound, onRound, studentName }: { sound: boolean;
                 <button type="button" onClick={() => start(game)} className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-5 font-semibold text-ink">
                   Play again
                 </button>
-                <button type="button" onClick={() => setGame(null)} className="min-h-[44px] rounded-xl bg-primary-600 px-5 font-semibold text-white">
+                <button type="button" onClick={() => {
+                    hush();
+                    play.current++;
+                    setGame(null);
+                  }} className="min-h-[44px] rounded-xl bg-primary-600 px-5 font-semibold text-white">
                   Another game
                 </button>
               </div>
@@ -389,7 +464,11 @@ export function FractionGames({ sound, onRound, studentName }: { sound: boolean;
           )}
         </AnimatePresence>
         {game && !won && (
-          <button type="button" onClick={() => setGame(null)} className="mt-3 text-sm font-medium text-ink-muted underline-offset-2 hover:underline">
+          <button type="button" onClick={() => {
+                    hush();
+                    play.current++;
+                    setGame(null);
+                  }} className="mt-3 text-sm font-medium text-ink-muted underline-offset-2 hover:underline">
             ← All games
           </button>
         )}

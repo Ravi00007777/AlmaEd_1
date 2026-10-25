@@ -358,7 +358,12 @@ export function AiClassroom({ studentName }: { studentName: string }) {
           {/* The games stay mounted (and keep their round) while a doubt's answer plays in the call. */}
           {lesson.key === 'games' && (
             <div className={answer && explaining > 0 ? 'hidden' : undefined}>
-              <FractionGames sound={sound} studentName={studentName} onRound={(r) => void saveGameRound(r.game, r.round, r.tries)} />
+              <FractionGames
+                sound={sound}
+                studentName={studentName}
+                quiet={doubt?.state === 'asking' || listening || explaining > 0}
+                onRound={(r) => void saveGameRound(r.game, r.round, r.tries)}
+              />
             </div>
           )}
           {answer && explaining > 0 ? (

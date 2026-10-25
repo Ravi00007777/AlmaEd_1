@@ -38,7 +38,7 @@ export function unlockAudio() {
   }
 }
 
-type Playing = { done: Promise<'ok' | 'failed'>; stop: () => void };
+export type Playing = { done: Promise<'ok' | 'failed'>; stop: () => void };
 
 // Clips downloaded ahead of time, kept in memory as blob URLs: the next line then starts at once,
 // with no network wait between lines. null = no such clip (not recorded yet).
