@@ -1,0 +1,68 @@
+<template>
+  <style>
+      :root {
+        --wood: #c98f5a;
+        --seam: #b67c49;
+        --choc: #5b2e17;
+        --groove: #3d1d0e;
+        --plum: #9e2259;
+        --gold: #f6c667;
+        --ink: #26235c;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      #root { position: absolute; inset: 0; font-family: "Nunito", sans-serif; letter-spacing: -0.01em; }
+
+      #almo-body {
+        position: absolute;
+        left: 1400px;
+        top: 470px;
+        width: 476px;
+        height: 560px;
+      }
+      #almo-body img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+      }
+      #almo-body #a-wave { opacity: 1; }
+  </style>
+  <div id="root" data-composition-id="almo" data-width="1920" data-height="1080">
+    <div id="almo-body">
+          <img id="a-wave" src="assets/almo-wave.svg" alt="Almo waving" />
+          <img id="a-hello" src="assets/almo-hello.svg" alt="Almo" />
+          <img id="a-hmm" src="assets/almo-hmm.svg" alt="Almo thinking" />
+          <img id="a-yay" src="assets/almo-yay.svg" alt="Almo cheering" />
+        </div>
+  </div>
+  <script>
+      const tl = gsap.timeline({ paused: true });
+      const lift = { duration: 0.4, ease: "power2.out" };
+      const slide = { duration: 0.8, ease: "power2.inOut" };
+      const snap = { duration: 0.35, ease: "back.out(2)" };
+      const pop = (sel, at) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.5)" }, at);
+      tl.fromTo("#almo-body", { y: 30 }, { y: 0, duration: 0.6, ease: "back.out(2)" }, 0.2);
+      tl.to("#a-wave", { opacity: 0, duration: 0.15 }, 3.2).to("#a-hello", { opacity: 1, duration: 0.15 }, 3.2);
+      tl.to("#a-hello", { opacity: 0, duration: 0.15 }, 17.4).to("#a-hmm", { opacity: 1, duration: 0.15 }, 17.4);
+      tl.to("#a-hmm", { opacity: 0, duration: 0.15 }, 19.4).to("#a-yay", { opacity: 1, duration: 0.15 }, 19.4);
+      tl.to("#a-yay", { opacity: 0, duration: 0.15 }, 22.6).to("#a-hello", { opacity: 1, duration: 0.15 }, 22.6);
+      tl.to("#a-hello", { opacity: 0, duration: 0.15 }, 30.4).to("#a-yay", { opacity: 1, duration: 0.15 }, 30.4);
+      // Almo bobs while he speaks (finite, ending back at rest).
+      [
+        [1, 5.22],
+        [6.8, 4.72],
+        [12.2, 4.54],
+        [17.4, 4.11],
+        [22.6, 3.84],
+        [27, 3.75],
+        [31.4, 3.23],
+      ].forEach(([at, dur]) => {
+        const k = Math.max(1, Math.round(dur * 3));
+        tl.to("#almo-body", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
+      });
+
+
+      window.__timelines["almo"] = tl;
+  </script>
+</template>
