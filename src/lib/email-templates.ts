@@ -44,11 +44,11 @@ const startsIn = (at: Date, now: Date) => {
 const meetButton = (link: string) =>
   `<a href="${esc(link)}" style="display:inline-block;background:#9e2259;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:6px">Join Google Meet</a>`;
 
+// No topic: the planned topic often changes on the day, so the reminder says only when and where.
+// (`r.topic` still tells a test from a class: "Test: …".)
 function reminderBody(r: Reminder, now: Date, opening: string, advice: string) {
-  const topic = r.topic?.replace(/^Test:\s*/, '');
   return [
     `${opening} starts ${startsIn(r.at, now)}, at <strong>${istTime(r.at)} (IST)</strong>.`,
-    ...(topic ? [`Today’s topic: <strong>${esc(topic)}</strong>`] : []),
     meetButton(r.link),
     `<span style="color:#6b7280;font-size:13px">Or open this link: <a href="${esc(r.link)}">${esc(r.link)}</a></span>`,
     advice,
@@ -61,7 +61,7 @@ export function studentReminder(students: string[], r: Reminder, now = new Date(
   const what = isTest ? 'test' : 'class';
   const who = names(students);
   return {
-    subject: `Your ${what} starts at ${istTime(r.at)} (IST)${r.topic ? `: ${r.topic.replace(/^Test:\s*/, '')}` : ''}`,
+    subject: `Your ${what} starts at ${istTime(r.at)} (IST)`,
     html: layout(
       who ? `Dear ${esc(who)},` : 'Dear Student,',
       reminderBody(
@@ -101,7 +101,7 @@ export function studentWelcome(student: string, batch: string, scheduleNote: str
       'Dear Parent,',
       [
         `Thank you for choosing AlmaED. We are delighted to welcome ${name} and look forward to working together.`,
-        `${name}’s classes will be held online on Google Meet. You will receive a reminder by email about 30 minutes before every class, with the topic and the link to join.`,
+        `${name}’s classes will be held online on Google Meet. You will receive a reminder by email about 30 minutes before every class, with the link to join.`,
       ],
       [
         ['Batch', esc(batch)],
