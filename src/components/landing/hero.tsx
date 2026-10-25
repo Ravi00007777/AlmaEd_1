@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { CheckIcon } from '@/components/ui/icons';
 import { cn } from '@/components/ui/cn';
+import { CursorTrail } from '@/components/ui/canvas';
 import { VideoCall, type VoiceClip } from './video-call';
 import { AskAlmo } from './almo-live';
 import { preloadClips } from './device-voice';
@@ -78,6 +79,7 @@ export function Hero() {
   return (
     <section className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary-50 via-canvas to-canvas" />
+      <CursorTrail />
       {SYMBOLS.map((x) => (
         <span key={x.s} aria-hidden="true" className={cn('anim-float pointer-events-none absolute hidden select-none text-4xl font-bold sm:block', x.c)} style={{ animationDelay: x.d }}>
           {x.s}
