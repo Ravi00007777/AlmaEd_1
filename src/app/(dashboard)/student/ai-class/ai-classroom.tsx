@@ -7,6 +7,8 @@ import { Almo } from '@/components/landing/almo';
 import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
 import { CAMERA_BLOCKED, useCamera } from '@/components/landing/camera';
 import { ClassNotebook } from '@/components/landing/notebook';
+import { FractionGames } from '@/components/landing/fraction-games';
+import { saveGameRound } from './actions';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
 import { playClip, preloadClips, sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
@@ -40,6 +42,9 @@ const FALLBACK: Record<string, string> = { ...DOUBT_SORRY, empty: 'Type your dou
  * video (says each step in the human voice, writes it on the whiteboard) and the class carries on
  * from the line it stopped at.
  */
+// Almo's fraction games: a "class" of its own, so the doubt box beside it works as in any class.
+const GAMES_CLASS: Lesson = { key: 'games', chip: 'Games', subject: 'Maths', title: 'Fraction games', steps: [{ who: 'mentor', text: 'Let us play fraction games!' }] };
+
 export function AiClassroom({ studentName }: { studentName: string }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [run, setRun] = useState(0);
@@ -125,7 +130,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
 
   const join = (l: Lesson) => {
     unlockAudio(); // inside the tap, so the class can speak
-    startCamera(); // the student sees themselves in the call's corner
+    if (l.key !== 'games') startCamera(); // the student sees themselves in the call's corner
     setLesson(l);
     setRun((r) => r + 1);
     setSound(true);
@@ -314,6 +319,18 @@ export function AiClassroom({ studentName }: { studentName: string }) {
             </Button>
           </CardContent>
         </Card>
+        <Card>
+          <CardContent className="flex h-full flex-col gap-3 pt-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">Play with Almo</p>
+              <p className="mt-1 font-semibold text-ink">Fraction games</p>
+              <p className="mt-1 text-sm text-ink-muted">Pizza Party, Chocolate Share and Ant Jump: play with fractions and win stars.</p>
+            </div>
+            <Button className="mt-auto self-start" onClick={() => join(GAMES_CLASS)}>
+              Play games
+            </Button>
+          </CardContent>
+        </Card>
         {CLASSES.map((l) => (
           <Card key={l.key}>
             <CardContent className="flex h-full flex-col gap-3 pt-5">
@@ -338,6 +355,12 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
       <div className="flex flex-col gap-3">
         <div className="relative">
+          {/* The games stay mounted (and keep their round) while a doubt's answer plays in the call. */}
+          {lesson.key === 'games' && (
+            <div className={answer && explaining > 0 ? 'hidden' : undefined}>
+              <FractionGames sound={sound} studentName={studentName} onRound={(r) => void saveGameRound(r.game, r.round, r.tries)} />
+            </div>
+          )}
           {answer && explaining > 0 ? (
             <VideoCall
               key={`doubt-${explaining}`}
@@ -356,7 +379,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                 if (lesson.key === 'ask') setAskIdle(true);
               }}
             />
-          ) : (
+          ) : lesson.key === 'games' ? null : (
             <VideoCall
               key={`${lesson.key}-${run}`}
               lesson={lesson}
@@ -401,13 +424,13 @@ export function AiClassroom({ studentName }: { studentName: string }) {
           <Button variant="outline" onClick={leave}>
             Leave class
           </Button>
-          {lesson.key !== 'ask' && (
+          {lesson.key !== 'ask' && lesson.key !== 'games' && (
             <Button variant="secondary" onClick={() => (notes ? setNotes(false) : openNotes())}>
               {notes ? 'Close class notes' : 'Class notes'}
             </Button>
           )}
         </div>
-        {notes && lesson.key !== 'ask' && (
+        {notes && lesson.key !== 'ask' && lesson.key !== 'games' && (
           <div ref={notesRef} className="scroll-mt-20">
             <Card>
               <CardContent className="pt-5">
