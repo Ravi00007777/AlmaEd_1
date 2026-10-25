@@ -7,268 +7,40 @@
     <!-- Riya's two chocolates: the AI class's story for Fractions part 1 (SPEC.md). One continuous shot over a
          kitchen table; Almo's voice (assets/voice/0N.m4a, src/lib/story-videos.ts) is the clock. -->
     <style>
-      :root {
-        --wood: #c98f5a;
-        --seam: #b67c49;
-        --choc: #5b2e17;
-        --groove: #3d1d0e;
-        --plum: #9e2259;
-        --gold: #f6c667;
-        --ink: #26235c;
-      }
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      /* The tabletop: planks every 216 px, faint grain (on the page, behind every scene). */
       html,
       body {
         width: 1920px;
         height: 1080px;
         overflow: hidden;
-        background: var(--wood);
-      }
-      #root {
-        position: relative;
-        width: 100%;
-        height: 100%;
-        font-family: "Nunito", sans-serif;
-        letter-spacing: -0.01em;
-      }
-      /* The tabletop: planks every 216 px, faint grain. */
-      #table {
-        position: absolute;
-        inset: 0;
-        background-color: var(--wood);
+        background-color: #c98f5a;
         background-image:
-          repeating-linear-gradient(0deg, transparent 0 214px, var(--seam) 214px 216px),
+          repeating-linear-gradient(0deg, transparent 0 214px, #b67c49 214px 216px),
           repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.035) 0 3px, transparent 3px 11px),
           repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 40px, transparent 40px 97px);
-      }
-      .act,
-      .act-inner {
-        position: absolute;
-        inset: 0;
-      }
-      /* Chocolate: 90 px squares with 4 px grooves, a top highlight and a contact shadow. */
-      .choc {
-        position: absolute;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 10px;
-        background-color: var(--choc);
-        background-image:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0 6px, transparent 6px),
-          repeating-linear-gradient(90deg, transparent 0 121px, var(--groove) 121px 126px),
-          repeating-linear-gradient(0deg, transparent 0 121px, var(--groove) 121px 126px);
-        box-shadow: 0 14px 24px rgba(0, 0, 0, 0.35);
-      }
-      .tag {
-        opacity: 0;
-        padding: 6px 26px;
-        border-radius: 18px;
-        background: #ffffff;
-        color: var(--plum);
-        font-size: 64px;
-        font-weight: 900;
-        line-height: 1.1;
-        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
-      }
-      #bubble-in {
-        position: absolute;
-        left: 120px;
-        top: 56px;
-        width: 820px;
-        height: 170px;
-        padding: 20px 40px;
-        border-radius: 34px;
-        background: #ffffff;
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
-      }
-      #bubble-in::before {
-        content: "";
-        position: absolute;
-        left: -26px;
-        top: -18px;
-        border: 26px solid transparent;
-        border-right-color: #ffffff;
-        transform: rotate(45deg);
-      }
-      #bubble-who {
-        color: var(--plum);
-        font-size: 30px;
-        font-weight: 700;
-      }
-      .say {
-        opacity: 0;
-        position: absolute;
-        left: 40px;
-        top: 66px;
-        color: var(--ink);
-        font-size: 56px;
-        font-weight: 900;
-        white-space: nowrap;
-      }
-      #almo-body {
-        position: absolute;
-        left: 1400px;
-        top: 470px;
-        width: 476px;
-        height: 560px;
-      }
-      #almo-body img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        opacity: 0;
-      }
-      #almo-body #a-wave,
-      #bt1 {
-        opacity: 1;
-      }
-      #rule-card {
-        position: absolute;
-        left: 120px;
-        top: 34px;
-        width: 1200px;
-        padding: 28px 52px;
-        border-radius: 26px;
-        background: var(--gold);
-        background-image: repeating-linear-gradient(120deg, rgba(255, 255, 255, 0.18) 0 18px, transparent 18px 60px);
-        color: var(--plum);
-        font-size: 56px;
-        font-weight: 900;
-        line-height: 1.2;
-        box-shadow: 0 18px 36px rgba(0, 0, 0, 0.3);
       }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="37.5" data-width="1920" data-height="1080">
-      <div id="table"></div>
+      <div id="act1" data-composition-id="act1" data-composition-src="compositions/act1.html" data-start="0" data-duration="23.6" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="act2" data-composition-id="act2" data-composition-src="compositions/act2.html" data-start="22.6" data-duration="14.9" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="bubble" data-composition-id="bubble" data-composition-src="compositions/bubble.html" data-start="0" data-duration="31.4" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="almo" data-composition-id="almo" data-composition-src="compositions/almo.html" data-start="0" data-duration="37.5" data-track-index="4" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="rule" data-composition-id="rule" data-composition-src="compositions/rule.html" data-start="31.2" data-duration="6.3" data-track-index="5" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
 
-      <!-- Act 1: a big bar and a small bar; a third of the big one beats half of the small one. -->
-      <div id="act1" class="act clip" data-start="0" data-duration="23.6" data-track-index="1" data-track-kind="graphics">
-        <div id="act1-inner" class="act-inner">
-          <div id="b1" class="choc" style="left: 120px; top: 300px; width: 252px; height: 252px"><div id="t13" class="tag">1/3</div></div>
-          <div id="b2" class="choc" style="left: 372px; top: 300px; width: 252px; height: 252px"></div>
-          <div id="b3" class="choc" style="left: 624px; top: 300px; width: 252px; height: 252px"></div>
-          <div id="s1" class="choc" style="left: 1010px; top: 300px; width: 126px; height: 252px"><div id="t12" class="tag">1/2</div></div>
-          <div id="s2" class="choc" style="left: 1136px; top: 300px; width: 126px; height: 252px"></div>
-        </div>
-      </div>
-
-      <!-- Act 2: two bars of the same size; now the half beats the third. -->
-      <div id="act2" class="act clip" data-start="22.6" data-duration="14.9" data-track-index="2" data-track-kind="graphics">
-        <div id="act2-inner" class="act-inner">
-          <div id="h1" class="choc" style="left: 120px; top: 250px; width: 378px; height: 252px"><div id="t2h" class="tag">1/2</div></div>
-          <div id="h2" class="choc" style="left: 498px; top: 250px; width: 378px; height: 252px"></div>
-          <div id="r1" class="choc" style="left: 120px; top: 600px; width: 252px; height: 252px"><div id="t2t" class="tag">1/3</div></div>
-          <div id="r2" class="choc" style="left: 372px; top: 600px; width: 252px; height: 252px"></div>
-          <div id="r3" class="choc" style="left: 624px; top: 600px; width: 252px; height: 252px"></div>
-        </div>
-      </div>
-
-      <!-- Riya's brother, off camera at the top left. -->
-      <div id="bubble" class="clip" data-start="0" data-duration="31.4" data-track-index="3" data-track-kind="graphics">
-        <div id="bubble-in">
-          <div id="bubble-who">Riya's brother</div>
-          <div id="bt1" class="say">Half is ALWAYS bigger!</div>
-          <div id="bt2" class="say">Wait, what?!</div>
-          <div id="bt3" class="say">Oh! Same size. Fair test!</div>
-        </div>
-      </div>
-
-      <div id="almo" class="clip" data-start="0" data-duration="37.5" data-track-index="4" data-track-kind="graphics">
-        <div id="almo-body">
-          <img id="a-wave" src="assets/almo-wave.svg" alt="Almo waving" />
-          <img id="a-hello" src="assets/almo-hello.svg" alt="Almo" />
-          <img id="a-hmm" src="assets/almo-hmm.svg" alt="Almo thinking" />
-          <img id="a-yay" src="assets/almo-yay.svg" alt="Almo cheering" />
-        </div>
-      </div>
-
-      <div id="rule" class="clip" data-start="31.2" data-duration="6.3" data-track-index="5" data-track-kind="graphics">
-        <div id="rule-card">Compare fractions only when the wholes are the same.</div>
-      </div>
-
-      <audio id="v1" class="clip" data-start="1" data-track-index="6" data-volume="1" src="assets/voice/01.m4a"></audio>
-      <audio id="v2" class="clip" data-start="6.8" data-track-index="6" data-volume="1" src="assets/voice/02.m4a"></audio>
-      <audio id="v3" class="clip" data-start="12.2" data-track-index="6" data-volume="1" src="assets/voice/03.m4a"></audio>
-      <audio id="v4" class="clip" data-start="17.4" data-track-index="6" data-volume="1" src="assets/voice/04.m4a"></audio>
-      <audio id="v5" class="clip" data-start="22.6" data-track-index="6" data-volume="1" src="assets/voice/05.m4a"></audio>
-      <audio id="v6" class="clip" data-start="27" data-track-index="6" data-volume="1" src="assets/voice/06.m4a"></audio>
-      <audio id="v7" class="clip" data-start="31.4" data-track-index="6" data-volume="1" src="assets/voice/07.m4a"></audio>
+      <!-- Almo's voice (src/lib/story-videos.ts), each clip for its own length. -->
+      <audio id="v1" class="clip" data-start="1" data-duration="5.27" data-track-index="6" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="v2" class="clip" data-start="6.8" data-duration="4.77" data-track-index="6" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="v3" class="clip" data-start="12.2" data-duration="4.59" data-track-index="6" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="v4" class="clip" data-start="17.4" data-duration="4.16" data-track-index="6" data-volume="1" src="assets/voice/04.m4a"></audio>
+      <audio id="v5" class="clip" data-start="22.6" data-duration="3.89" data-track-index="6" data-volume="1" src="assets/voice/05.m4a"></audio>
+      <audio id="v6" class="clip" data-start="27" data-duration="3.8" data-track-index="6" data-volume="1" src="assets/voice/06.m4a"></audio>
+      <audio id="v7" class="clip" data-start="31.4" data-duration="3.28" data-track-index="6" data-volume="1" src="assets/voice/07.m4a"></audio>
     </div>
     <script>
-      const tl = gsap.timeline({ paused: true });
-      const lift = { duration: 0.4, ease: "power2.out" };
-      const slide = { duration: 0.8, ease: "power2.inOut" };
-      const snap = { duration: 0.35, ease: "back.out(2)" };
-      const pop = (sel, at) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.5)" }, at);
-
-      // Start states are in the CSS (tags, later lines and poses hidden); act 2 waits off to the right.
-      tl.fromTo("#act2-inner", { x: 1500 }, { x: 1500, duration: 0.01 }, 0);
-
-      // 0-6.8: the big bar is on the table from the first frame; the small one slides in; the claim.
-      tl.fromTo(["#s1", "#s2"], { x: 900 }, { x: 0, duration: 0.6, ease: "power3.out" }, 0.3);
-      tl.fromTo("#bubble-in", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 0.6);
-      tl.fromTo("#almo-body", { y: 30 }, { y: 0, duration: 0.6, ease: "back.out(2)" }, 0.2);
-      tl.to("#a-wave", { opacity: 0, duration: 0.15 }, 3.2).to("#a-hello", { opacity: 1, duration: 0.15 }, 3.2);
-
-      // 6.8-12.2: the big bar into three equal parts; one third lifts.
-      tl.to("#b2", { x: 28, ...snap }, 9.27).to("#b3", { x: 56, ...snap }, 9.27);
-      tl.to("#b1", { y: -50, boxShadow: "0 34px 40px rgba(0,0,0,0.30)", ...lift }, 10.9);
-      pop("#t13", 10.95);
-
-      // 12.2-17.4: the small bar into two; one half lifts.
-      tl.to("#s2", { x: 28, ...snap }, 14.53);
-      tl.to("#s1", { y: -50, boxShadow: "0 34px 40px rgba(0,0,0,0.30)", ...lift }, 16.15);
-      pop("#t12", 16.2);
-
-      // 17.4-22.6: the two pieces meet at the front; the third is bigger.
-      tl.to(["#b2", "#b3", "#s2"], { opacity: 0.35, duration: 0.4 }, 17.4);
-      tl.to("#b1", { x: 210, y: 340, ...slide }, 17.4);
-      tl.to("#s1", { x: -290, y: 340, ...slide }, 17.4);
-      tl.to("#a-hello", { opacity: 0, duration: 0.15 }, 17.4).to("#a-hmm", { opacity: 1, duration: 0.15 }, 17.4);
-      tl.to("#bt1", { opacity: 0, duration: 0.15 }, 19.4).to("#bt2", { opacity: 1, duration: 0.15 }, 19.4);
-      tl.to("#a-hmm", { opacity: 0, duration: 0.15 }, 19.4).to("#a-yay", { opacity: 1, duration: 0.15 }, 19.4);
-
-      // 22.6-31.4: clear the table; two equal bars, one above the other; halves and thirds; the half is bigger.
-      tl.to("#act1-inner", { x: -1500, duration: 0.8, ease: "power2.in" }, 22.6);
-      tl.to("#a-yay", { opacity: 0, duration: 0.15 }, 22.6).to("#a-hello", { opacity: 1, duration: 0.15 }, 22.6);
-      tl.to("#act2-inner", { x: 0, duration: 0.8, ease: "power3.out" }, 24.4);
-      tl.to("#bt2", { opacity: 0, duration: 0.15 }, 25.2).to("#bt3", { opacity: 1, duration: 0.15 }, 25.2);
-      tl.to("#h2", { x: 28, ...snap }, 27.76);
-      tl.to("#r2", { x: 28, ...snap }, 28.88).to("#r3", { x: 56, ...snap }, 28.88);
-      tl.to(["#h2", "#r2", "#r3"], { opacity: 0.35, duration: 0.4 }, 29.4);
-      tl.to("#h1", { x: 860, boxShadow: "0 34px 40px rgba(0,0,0,0.30)", ...slide }, 29.4);
-      tl.to("#r1", { x: 860, boxShadow: "0 34px 40px rgba(0,0,0,0.30)", ...slide }, 29.4);
-      pop("#t2h", 30.0);
-      pop("#t2t", 30.1);
-      tl.to("#a-hello", { opacity: 0, duration: 0.15 }, 30.4).to("#a-yay", { opacity: 1, duration: 0.15 }, 30.4);
-
-      // 31.4-37.5: the rule.
-      tl.fromTo("#rule-card", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 31.4);
-
-      // Almo bobs while he speaks (finite, ending back at rest).
-      [
-        [1, 5.22],
-        [6.8, 4.72],
-        [12.2, 4.54],
-        [17.4, 4.11],
-        [22.6, 3.84],
-        [27, 3.75],
-        [31.4, 3.23],
-      ].forEach(([at, dur]) => {
-        const k = Math.max(1, Math.round(dur * 3));
-        tl.to("#almo-body", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
-      });
-
-      window.__timelines["main"] = tl;
-      tl.seek(0);
+      window.__timelines["main"] = gsap.timeline({ paused: true });
     </script>
   </body>
 </html>

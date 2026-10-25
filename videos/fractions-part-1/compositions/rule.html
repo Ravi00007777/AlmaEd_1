@@ -1,0 +1,43 @@
+<template>
+  <style>
+      :root {
+        --wood: #c98f5a;
+        --seam: #b67c49;
+        --choc: #5b2e17;
+        --groove: #3d1d0e;
+        --plum: #9e2259;
+        --gold: #f6c667;
+        --ink: #26235c;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      #root { position: absolute; inset: 0; font-family: "Nunito", sans-serif; letter-spacing: -0.01em; }
+
+      #rule-card {
+        position: absolute;
+        left: 120px;
+        top: 34px;
+        width: 1200px;
+        padding: 28px 52px;
+        border-radius: 26px;
+        background: var(--gold);
+        background-image: repeating-linear-gradient(120deg, rgba(255, 255, 255, 0.18) 0 18px, transparent 18px 60px);
+        color: var(--plum);
+        font-size: 56px;
+        font-weight: 900;
+        line-height: 1.2;
+        box-shadow: 0 18px 36px rgba(0, 0, 0, 0.3);
+      }
+  </style>
+  <div id="root" data-composition-id="rule" data-width="1920" data-height="1080">
+    <div id="rule-card">Compare fractions only when the wholes are the same.</div>
+  </div>
+  <script>
+      const tl = gsap.timeline({ paused: true });
+      const lift = { duration: 0.4, ease: "power2.out" };
+      const slide = { duration: 0.8, ease: "power2.inOut" };
+      const snap = { duration: 0.35, ease: "back.out(2)" };
+      const pop = (sel, at) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.5)" }, at);
+      tl.fromTo("#rule-card", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.2);
+      window.__timelines["rule"] = tl;
+  </script>
+</template>
