@@ -16,5 +16,5 @@ test('fraction games: rounds are fair and every line reads right', () => {
   }
   const lines = gameLines();
   assert.equal(new Set(lines).size, lines.length, 'no line twice');
-  for (const l of lines) assert.ok(!/undefined|NaN|\d+th\b|[.!?] [a-z]/.test(l), l);
+  for (const l of lines) assert.ok(!/undefined|NaN|\d+th\b|[.!?] [a-z]|\bone (hops|slices|groups|pieces)\b/.test(l), l);
 });
