@@ -83,7 +83,7 @@ export const shareLines = ({ n, d, pieces = d }: Round) => ({
 /** Ant Jump: hops of one d-th along a line from 0 (to 2 when the fraction is more than one). */
 export const jumpLines = ({ n, d }: Round) => ({
   ask: `Help the ant jump to ${fractionWords(n, d)}. Each hop is one ${ORDINAL[d]?.[0] ?? `${d}th`}.`,
-  hint: `Count the hops from zero. We need ${word(n)} hops of one ${ORDINAL[d]?.[0] ?? `${d}th`}.`,
+  hint: `Count the hops from zero. We need ${word(n)} ${n === 1 ? 'hop' : 'hops'} of one ${ORDINAL[d]?.[0] ?? `${d}th`}.`,
   right: n > d ? `You landed on ${fractionWords(n, d)}. That is more than one whole!` : `You landed on ${fractionWords(n, d)}. Well done, ant!`,
 });
 

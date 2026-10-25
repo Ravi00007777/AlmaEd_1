@@ -16,6 +16,10 @@ import { join } from 'node:path';
 import { CLASS_PRAISE, DOUBT_CLASS, DOUBT_SORRY, LESSONS, OPENERS, PRAISE, STILL_THINKING, THINKING, clipName, type Step } from '../src/components/landing/lessons';
 import { CLASS_LINES } from '../src/lib/class-lines';
 import { speak, speakPrompted } from '../src/lib/tts';
+import { pauses } from '../src/lib/pauses';
+
+const MAX_PAUSE = 1.2; // seconds of silence allowed inside a line
+const MAX_TAIL = 1.5; // and after it
 
 const key = process.env.GEMINI_API_KEY;
 if (!key) throw new Error('Set GEMINI_API_KEY (e.g. --env-file=.env.local)');
@@ -80,7 +84,11 @@ async function record(s: Step) {
     if (!model) return;
     try {
       const wav = join(tmp, `${name}.wav`);
-      writeFileSync(wav, prompted.has(model) ? await speakPrompted(s.text, s.who, key!, model) : await speak(s.text, s.who, key!, 30_000, model));
+      const audio = prompted.has(model) ? await speakPrompted(s.text, s.who, key!, model) : await speak(s.text, s.who, key!, 30_000, model);
+      // A long wait mid-line (the explorer style "waiting" for the child) sounds like the voice broke.
+      const gap = pauses(audio);
+      if (gap.inside > MAX_PAUSE || gap.after > MAX_TAIL) throw new Error(`long silence (${gap.inside.toFixed(1)} s inside, ${gap.after.toFixed(1)} s after): recording again`);
+      writeFileSync(wav, audio);
       if (process.platform === 'darwin') execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', wav, path(s)]);
       else execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '64k', path(s)]);
       done[s.who].add(name);

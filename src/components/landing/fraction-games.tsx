@@ -81,7 +81,12 @@ function useAlmo(sound: boolean) {
     turn.current++;
     setTalking(false);
   };
-  return { line, shown, talking, say, hush };
+  // Back to the game list: the bubble goes back to its greeting too.
+  const clear = () => {
+    hush();
+    setLine('');
+  };
+  return { line, shown, talking, say, hush, clear };
 }
 
 /** Bursts of plum and gold when a round is won. */
@@ -332,7 +337,7 @@ const right = (g: Game, r: Round) => (g.id === 'pizza' ? pizzaLines(r).right : g
 
 /** `quiet`: a doubt is being asked or answered; Almo stops talking so the teacher is heard alone. */
 export function FractionGames({ sound, onRound, studentName, quiet = false }: { sound: boolean; onRound?: (r: RoundResult) => void; studentName: string; quiet?: boolean }) {
-  const { line, shown, talking, say, hush } = useAlmo(sound);
+  const { line, shown, talking, say, hush, clear } = useAlmo(sound);
   useEffect(() => {
     if (quiet) hush();
   }, [quiet]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -447,7 +452,7 @@ export function FractionGames({ sound, onRound, studentName, quiet = false }: { 
                   Play again
                 </button>
                 <button type="button" onClick={() => {
-                    hush();
+                    clear();
                     play.current++;
                     setGame(null);
                   }} className="min-h-[44px] rounded-xl bg-primary-600 px-5 font-semibold text-white">
@@ -465,7 +470,7 @@ export function FractionGames({ sound, onRound, studentName, quiet = false }: { 
         </AnimatePresence>
         {game && !won && (
           <button type="button" onClick={() => {
-                    hush();
+                    clear();
                     play.current++;
                     setGame(null);
                   }} className="mt-3 text-sm font-medium text-ink-muted underline-offset-2 hover:underline">
