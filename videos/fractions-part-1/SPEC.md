@@ -29,7 +29,7 @@ SHOTS:   0.0-6.8   the big bar thuds in, the small one slides in, the brother's 
          22.6-31.4 the table clears to the left; two equal bars slide in on "two bars of the same size";
                    one cuts into halves, the other into thirds; a half and a third lift and meet:
                    now the half is bigger; bubble: "Oh! Same size!"
-         31.4-37.5 the rule lands on a gold chocolate-wrapper card: "Compare fractions only when the
+         31.4-37.5 the rule lands at the top on a gold chocolate-wrapper card, above the half and the third: "Compare fractions only when the
                    wholes are the same." Almo cheers; hold to the end.
 BANNED:  the defaults in references/spec.md; text that moves while it is read; bars that change size
          by scaling (only the equal bars are a new pair); any fraction tag before its piece exists.
