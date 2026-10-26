@@ -106,6 +106,13 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   // The doubt class: the game that fits the doubt just answered, offered (never forced).
   const [offer, setOffer] = useState<GameId | null>(null);
   const played = useRef(new Set<number>());
+  const callRef = useRef<HTMLDivElement>(null);
+  // The lesson plan's "Play the game" buttons: that game now, in place of the call (which holds),
+  // then the class carries on from where it was.
+  const playNow = (game: GameId, round?: Round) => {
+    setBreakGame({ key: Date.now(), game, round, chosen: true });
+    requestAnimationFrame(() => callRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   // The step a break was just found at: the call holds that line until the break is over.
   const pendingBreak = useRef<number | null>(null);
   const storyRef = useRef<HTMLDivElement>(null);
@@ -419,7 +426,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
       <div className="flex flex-col gap-3">
-        <div className="relative">
+        <div ref={callRef} className="relative scroll-mt-20">
           {/* The games stay mounted (and keep their round) while a doubt's answer plays in the call. */}
           {lesson.key === 'games' && (
             <div className={answer && explaining > 0 ? 'hidden' : undefined}>
@@ -509,7 +516,9 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                 {breakGame.final
                   ? 'Last game of the class!'
                   : breakGame.chosen
-                    ? 'Game time: play, then ask your next doubt!'
+                    ? lesson.key === 'ask'
+                      ? 'Game time: play, then ask your next doubt!'
+                      : 'Game time! The class carries on when you are done.'
                     : breakGame.part !== undefined
                       ? `Game break: let us practise ${lesson.plan?.[breakGame.part]?.title.toLowerCase() ?? 'fractions'}!`
                       : 'Your turn: play the example the teacher just showed!'}
@@ -669,6 +678,29 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                           Watch the story: {storyFor(i)!.title}
                         </button>
                       )}
+                      {/* The part's game, and the teacher's example in it, to play any time. */}
+                      {lesson.key === FRACTIONS_CLASS.key &&
+                        [
+                          ...[i === lesson.plan!.length - 1 ? FINAL_GAME : GAME_BREAKS[i]]
+                            .filter((g): g is GameId => !!g)
+                            .map((g) => ({ g, round: undefined as Round | undefined, label: `Play the game: ${GAMES.find((x) => x.id === g)!.title}` })),
+                          ...Object.entries(EXAMPLE_GAMES)
+                            .filter(([step]) => Number(step) >= p.from && Number(step) < (lesson.plan![i + 1]?.from ?? lesson.steps.length))
+                            .map(([, e]) => ({ g: e.game, round: e.round, label: `Play the example: ${e.round.n}/${e.round.d} in ${GAMES.find((x) => x.id === e.game)!.title}` })),
+                        ].map(({ g, round, label }) => (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => playNow(g, round)}
+                            className="ml-3 mt-0.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-accent hover:bg-accent-soft"
+                          >
+                            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                              <rect x="2" y="7" width="20" height="11" rx="5" />
+                              <path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01" />
+                            </svg>
+                            {label}
+                          </button>
+                        ))}
                     </li>
                   );
                 })}
