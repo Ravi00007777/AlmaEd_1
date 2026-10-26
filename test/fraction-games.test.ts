@@ -16,7 +16,7 @@ test('fraction games: rounds are fair and every line reads right', () => {
   }
   const lines = gameLines();
   assert.equal(new Set(lines).size, lines.length, 'no line twice');
-  for (const l of lines) assert.ok(!/undefined|NaN|\d+th\b|[.!?] [a-z]|\bone (hops|slices|groups|pieces)\b/.test(l), l);
+  for (const l of lines) assert.ok(!/undefined|NaN|\d+th\b|[.!?] [a-z]|\bone (hops|slices|groups|pieces)\b|\bis one pieces\b/.test(l), l);
 });
 
 test('game breaks follow a real lesson part, with a next part to come back to', async () => {
@@ -27,4 +27,22 @@ test('game breaks follow a real lesson part, with a next part to come back to', 
     assert.ok(Number(part) < plan.length - 1, `part ${part} has a part after it`);
     assert.ok(GAMES.some((g) => g.id === id && g.rounds.length >= BREAK_ROUNDS), id);
   }
+});
+
+test("the examples a child plays are the teacher's own, one a part, and never on a game break", async () => {
+  const { EXAMPLE_GAMES, GAME_BREAKS, jumpTicks, sharePieces } = await import('../src/lib/fraction-games');
+  const { FRACTIONS_CLASS } = await import('../src/components/landing/lessons');
+  const plan = FRACTIONS_CLASS.plan!;
+  const breakSteps = Object.keys(GAME_BREAKS).map((p) => plan[Number(p) + 1]!.from);
+  const parts = new Set<number>();
+  for (const [step, { game, round }] of Object.entries(EXAMPLE_GAMES)) {
+    const s = FRACTIONS_CLASS.steps[Number(step)]!;
+    assert.ok(s.pics?.some((p) => p.shaded / p.parts === round.n / round.d), `step ${step} shows ${round.n}/${round.d}`);
+    assert.ok(!breakSteps.includes(Number(step) + 1), `step ${step} doesn't share its pause with a game break`);
+    parts.add(plan.findLastIndex((p) => p.from <= Number(step)));
+    if (game === 'share') assert.ok(Number.isInteger(sharePieces(round)));
+    if (game === 'jump') assert.ok(round.n <= jumpTicks(round));
+    if (game === 'pizza') assert.ok([2, 3, 4, 6, 8].includes(round.d) && round.n <= round.d);
+  }
+  assert.equal(parts.size, Object.keys(EXAMPLE_GAMES).length, 'one example a part');
 });

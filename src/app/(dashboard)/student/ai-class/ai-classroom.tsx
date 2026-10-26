@@ -10,7 +10,7 @@ import { ClassNotebook } from '@/components/landing/notebook';
 import { FractionGames } from '@/components/landing/fraction-games';
 import { saveGameRound } from './actions';
 import { storyFor, type StoryVideo } from '@/lib/story-videos';
-import { BREAK_ROUNDS, GAME_BREAKS, type GameId } from '@/lib/fraction-games';
+import { BREAK_ROUNDS, EXAMPLE_GAMES, EXAMPLE_INTRO, GAME_BREAKS, type GameId, type Round } from '@/lib/fraction-games';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
 import { playClip, preloadClips, sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
@@ -74,8 +74,12 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   // A lesson part's animated story video playing (the lesson holds meanwhile).
   const [story, setStory] = useState<StoryVideo | null>(null);
   // A game break: after a lesson part (GAME_BREAKS) the call holds for a short game, once a class.
-  const [breakGame, setBreakGame] = useState<{ part: number; game: GameId } | null>(null);
+  // A pause for a game: at the end of a part (GAME_BREAKS), or the child plays the example the
+  // teacher just showed (EXAMPLE_GAMES, one round). `key` is the step it holds before, once a class.
+  const [breakGame, setBreakGame] = useState<{ key: number; game: GameId; part?: number; round?: Round } | null>(null);
   const played = useRef(new Set<number>());
+  // The step a break was just found at: the call holds that line until the break is over.
+  const pendingBreak = useRef<number | null>(null);
   const storyRef = useRef<HTMLDivElement>(null);
   const watch = (v: StoryVideo) => {
     setStory(v);
@@ -153,6 +157,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     at.current = 0;
     setNow(0);
     setBreakGame(null);
+    pendingBreak.current = null;
     played.current = new Set();
     earlier.current = null;
     // Wakes the teacher's voice on the server (its model takes a few seconds to load), so the first
@@ -164,6 +169,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const leave = () => {
     setLesson(null);
     setBreakGame(null);
+    pendingBreak.current = null;
     setStory(null);
     setNotes(false);
     stopCamera();
@@ -410,16 +416,24 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               onCamera={toggleCamera}
               initialStep={at.current}
               onStep={(s) => {
+                // Reached by finishing the line before (not by a jump in the lesson plan or a rejoin).
+                const natural = s === at.current + 1;
                 at.current = s;
                 setNow(s);
-                // The next part has just begun: the part before it may have its game first.
+                if (!natural || lesson.key !== 'fractions-ncert' || played.current.has(s)) return;
+                // The next part has just begun: the part before it may have its game first; else the
+                // line just said may be an example for the child to play.
                 const part = lesson.plan?.findIndex((p, i) => i > 0 && p.from === s) ?? -1;
                 const game = part > 0 ? GAME_BREAKS[part - 1] : undefined;
-                if (game && !played.current.has(part - 1)) {
-                  played.current.add(part - 1);
-                  setBreakGame({ part: part - 1, game });
+                const example = EXAMPLE_GAMES[s - 1];
+                const next = game ? { key: s, game, part: part - 1 } : example ? { key: s, game: example.game, round: example.round } : null;
+                if (next) {
+                  played.current.add(s);
+                  pendingBreak.current = s;
+                  setBreakGame(next);
                 }
               }}
+              holdBefore={(s) => pendingBreak.current === s}
               sound={sound}
               onSoundChange={setSound}
               voice={voice}
@@ -436,16 +450,25 @@ export function AiClassroom({ studentName }: { studentName: string }) {
           {/* A game break: kept (and quiet) while a doubt's answer plays in the call. */}
           {breakGame && lesson.plan && (
             <div className={answer && explaining > 0 ? 'hidden' : 'flex flex-col gap-2'}>
-              <p className="text-sm font-semibold text-accent">Game break: let us practise {lesson.plan[breakGame.part]!.title.toLowerCase()}!</p>
+              <p className="text-sm font-semibold text-accent">
+                {breakGame.part !== undefined
+                  ? `Game break: let us practise ${lesson.plan[breakGame.part]!.title.toLowerCase()}!`
+                  : 'Your turn: play the example the teacher just showed!'}
+              </p>
               <FractionGames
-                key={breakGame.part}
+                key={breakGame.key}
                 only={breakGame.game}
                 maxRounds={BREAK_ROUNDS}
+                rounds={breakGame.round && [breakGame.round]}
+                opening={breakGame.round && EXAMPLE_INTRO}
                 sound={sound}
                 studentName={studentName}
                 quiet={doubt?.state === 'asking' || listening || explaining > 0}
                 onRound={(r) => void saveGameRound(r.game, r.round, r.tries)}
-                onDone={() => setBreakGame(null)}
+                onDone={() => {
+                  pendingBreak.current = null;
+                  setBreakGame(null);
+                }}
               />
             </div>
           )}
@@ -526,6 +549,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                         type="button"
                         onClick={() => {
                           setBreakGame(null);
+                          pendingBreak.current = null;
                           at.current = p.from;
                           setNow(p.from);
                           setDone(false);
