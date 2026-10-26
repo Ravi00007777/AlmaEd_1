@@ -6,7 +6,7 @@ import { cn } from '@/components/ui/cn';
 import { Almo, type AlmoMood } from './almo';
 import { CLASS_VOICE, voiceFile } from './lessons';
 import { clipProgress, playClip, sayOnDevice, type Playing } from './device-voice';
-import { BREAK_INTROS, GAMES, GAME_DONE, jumpLines, jumpTicks, pizzaLines, shareLines, sharePieces, type Game, type GameId, type Round } from '@/lib/fraction-games';
+import { BREAK_INTROS, GAMES, GAME_DONE, compareAnswer, compareLines, roundLines, twinOf, twinsLines, jumpLines, jumpTicks, pizzaLines, shareLines, sharePieces, type Game, type GameId, type Round } from '@/lib/fraction-games';
 
 // Almo's fraction games for the student AI class: Pizza Party (equal parts), Chocolate Share (a
 // fraction of a collection) and Ant Jump (the number line). Almo says each step (the class's
@@ -112,9 +112,9 @@ function Confetti({ burst }: { burst: number }) {
 }
 
 /** A tilted stage: the scene lies on a table seen from above and in front. */
-function Stage({ children, tilt = 48 }: { children: React.ReactNode; tilt?: number }) {
+function Stage({ children, tilt = 48, height = 'h-64 sm:h-72' }: { children: React.ReactNode; tilt?: number; height?: string }) {
   return (
-    <div className="relative flex h-64 items-center justify-center sm:h-72" style={{ perspective: '900px' }}>
+    <div className={cn('relative flex items-center justify-center', height)} style={{ perspective: '900px' }}>
       <div className="absolute bottom-6 h-10 w-3/4 rounded-[50%] bg-ink/10 blur-md" aria-hidden="true" />
       <motion.div
         initial={{ rotateX: 0, scale: 0.9, opacity: 0 }}
@@ -311,6 +311,15 @@ function Jump({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: nu
 
 function GameIcon({ id }: { id: GameId }) {
   if (id === 'jump') return <Ant />;
+  if (id === 'compare' || id === 'twins')
+    return (
+      <svg viewBox="0 0 40 26" className="h-8 w-12" aria-hidden="true">
+        <rect x="1" y="2" width="38" height="9" rx="2" fill="#3b1d0f" />
+        <rect x="2.5" y="3.5" width={id === 'twins' ? 17 : 23} height="6" rx="1" fill="#8b4513" />
+        <rect x="1" y="15" width="38" height="9" rx="2" fill="#3b1d0f" />
+        <rect x="2.5" y="16.5" width="17" height="6" rx="1" fill="#8b4513" />
+      </svg>
+    );
   if (id === 'share')
     return (
       <svg viewBox="0 0 40 26" className="h-8 w-12" aria-hidden="true">
@@ -329,11 +338,125 @@ function GameIcon({ id }: { id: GameId }) {
   );
 }
 
+// ---- A chocolate bar showing a fraction (Bigger or Smaller, Fraction Twins) ----
+
+/** `d` equal boxes across one fixed width (so bars compare fairly), the first `n` coloured, filling in turn. */
+function FracBar({ n, d, width = 300 }: { n: number; d: number; width?: number }) {
+  const wholes = Math.max(1, Math.ceil(n / d));
+  return (
+    <div className="flex flex-col gap-1.5">
+      {Array.from({ length: wholes }, (_, w) => (
+        <div key={w} className="flex h-14 overflow-hidden rounded-md bg-[#3b1d0f] p-1 shadow-[0_8px_0_#24110a]" style={{ width }}>
+          {Array.from({ length: d }, (_, i) => {
+            const on = w * d + i < n;
+            return (
+              <motion.span
+                key={i}
+                className="mx-[1px] flex-1 rounded-sm shadow-[inset_0_-4px_0_rgba(0,0,0,0.3)]"
+                initial={{ backgroundColor: '#e9d5c0' }}
+                animate={{ backgroundColor: on ? '#8b4513' : '#e9d5c0' }}
+                transition={{ delay: 0.15 + (w * d + i) * 0.08, duration: 0.25 }}
+              />
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Compare({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
+  const lines = compareLines(round);
+  const [m, e] = round.other ?? [0, 1];
+  const [tries, setTries] = useState(0);
+  const pick = (choice: 'first' | 'second' | 'same') => {
+    if (choice === compareAnswer(round)) return onWin(tries);
+    setTries((t) => t + 1);
+    say(lines.hint);
+  };
+  const card = (which: 'first' | 'second', a: number, b: number) => (
+    <motion.button
+      type="button"
+      onClick={() => pick(which)}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.96 }}
+      aria-label={`${a} over ${b}`}
+      className="flex flex-col items-center gap-3 rounded-2xl bg-surface p-4 shadow-lg ring-1 ring-line"
+    >
+      <FracBar n={a} d={b} width={240} />
+      <span className="text-3xl font-black text-primary-700">
+        {a}/{b}
+      </span>
+    </motion.button>
+  );
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <Stage tilt={18} height="min-h-[16rem] py-4">
+        <div className="flex flex-wrap items-center justify-center gap-6">
+          {card('first', round.n, round.d)}
+          <span className="text-2xl font-black text-ink-subtle" aria-hidden="true">
+            or
+          </span>
+          {card('second', m, e)}
+        </div>
+      </Stage>
+      <button type="button" onClick={() => pick('same')} className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-6 font-semibold text-ink active:scale-95">
+        Same
+      </button>
+    </div>
+  );
+}
+
+function Twins({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
+  const lines = twinsLines(round);
+  const [tries, setTries] = useState(0);
+  const [wrong, setWrong] = useState<number[]>([]);
+  const pick = (i: number) => {
+    if (i === twinOf(round)) return onWin(tries);
+    setTries((t) => t + 1);
+    setWrong((w) => [...w, i]);
+    say(lines.hint);
+  };
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <Stage tilt={16} height="min-h-[26rem] py-4">
+        <div className="flex flex-col items-center gap-5">
+          <div className="flex items-center gap-4 rounded-2xl bg-accent-soft p-3 ring-2 ring-accent-bright">
+            <FracBar n={round.n} d={round.d} />
+            <span className="text-3xl font-black text-primary-700">
+              {round.n}/{round.d}
+            </span>
+          </div>
+          <div className="flex flex-col gap-2">
+            {(round.choices ?? []).map(([a, b], i) => (
+              <motion.button
+                key={i}
+                type="button"
+                onClick={() => pick(i)}
+                disabled={wrong.includes(i)}
+                animate={wrong.includes(i) ? { x: [0, -8, 8, -4, 0], opacity: 0.4 } : { x: 0, opacity: 1 }}
+                whileTap={{ scale: 0.97 }}
+                aria-label={`${a} over ${b}`}
+                className="flex items-center gap-4 rounded-xl bg-surface p-2 pr-4 shadow ring-1 ring-line"
+              >
+                <FracBar n={a} d={b} />
+                <span className="text-2xl font-black text-ink">
+                  {a}/{b}
+                </span>
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      </Stage>
+    </div>
+  );
+}
+
 // ---- The games ----
 
-const SCENES: Record<GameId, typeof Pizza> = { pizza: Pizza, share: Chocolate, jump: Jump };
-const ask = (g: Game, r: Round) => (g.id === 'pizza' ? pizzaLines(r).cut : g.id === 'share' ? shareLines(r).ask : jumpLines(r).ask);
-const right = (g: Game, r: Round) => (g.id === 'pizza' ? pizzaLines(r).right : g.id === 'share' ? shareLines(r).right : jumpLines(r).right);
+const SCENES: Record<GameId, typeof Pizza> = { pizza: Pizza, share: Chocolate, jump: Jump, compare: Compare, twins: Twins };
+const ask = (g: Game, r: Round) => (g.id === 'pizza' ? pizzaLines(r).cut : roundLines(g.id, r).ask!);
+const right = (g: Game, r: Round) => roundLines(g.id, r).right!;
 
 /** `quiet`: a doubt is being asked or answered; Almo stops talking so the teacher is heard alone. */
 /**
@@ -454,7 +577,7 @@ export function FractionGames({
         <Confetti burst={burst} />
         <AnimatePresence mode="wait">
           {!game ? (
-            <motion.div key="pick" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid gap-3 sm:grid-cols-3">
+            <motion.div key="pick" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {GAMES.map((g, i) => (
                 <motion.button
                   key={g.id}

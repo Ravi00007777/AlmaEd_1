@@ -2,8 +2,9 @@
 // what Almo says in each (fixed lines, so they are recorded like the class's: src/lib/class-lines.ts),
 // and the checks. Pure, so it is tested without a browser.
 
-export type GameId = 'pizza' | 'share' | 'jump';
-export type Round = { n: number; d: number; pieces?: number };
+export type GameId = 'pizza' | 'share' | 'jump' | 'compare' | 'twins';
+/** n/d; `pieces` for Chocolate Share; `other` (m/e) for Bigger or Smaller; `choices` for Fraction Twins. */
+export type Round = { n: number; d: number; pieces?: number; other?: [number, number]; choices?: [number, number][] };
 export type Game = { id: GameId; title: string; teaches: string; intro: string; rounds: Round[] };
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -60,6 +61,28 @@ export const GAMES: Game[] = [
       { n: 5, d: 4 },
     ],
   },
+  {
+    id: 'compare',
+    title: 'Bigger or Smaller?',
+    teaches: 'Comparing fractions',
+    intro: 'Bigger or Smaller! I show you two fractions of the same chocolate. You pick the bigger one.',
+    rounds: [
+      { n: 1, d: 2, other: [1, 3] },
+      { n: 2, d: 5, other: [4, 5] },
+      { n: 2, d: 4, other: [1, 2] },
+    ],
+  },
+  {
+    id: 'twins',
+    title: 'Fraction Twins',
+    teaches: 'Equivalent fractions',
+    intro: 'Fraction Twins! Two fractions are twins when they cover the same amount. Find the twin!',
+    rounds: [
+      { n: 1, d: 2, choices: [[1, 3], [2, 4], [3, 4]] },
+      { n: 1, d: 3, choices: [[2, 6], [1, 6], [2, 3]] },
+      { n: 3, d: 4, choices: [[3, 8], [4, 6], [6, 8]] },
+    ],
+  },
 ];
 
 export const GAME_DONE = 'You played so well! You are a fraction star!';
@@ -87,12 +110,42 @@ export const jumpLines = ({ n, d }: Round) => ({
   right: n > d ? `You landed on ${fractionWords(n, d)}. That is more than one whole!` : `You landed on ${fractionWords(n, d)}. Well done, ant!`,
 });
 
+/** Bigger or Smaller: the bigger of n/d and m/e, or the same. */
+export const compareAnswer = ({ n, d, other: [m, e] = [0, 1] }: Round): 'first' | 'second' | 'same' =>
+  n * e === m * d ? 'same' : n * e > m * d ? 'first' : 'second';
+export const compareLines = (r: Round) => {
+  const [m, e] = r.other ?? [0, 1];
+  const a = fractionWords(r.n, r.d);
+  const b = fractionWords(m, e);
+  const answer = compareAnswer(r);
+  return {
+    ask: `Which is bigger, ${a} or ${b}? Tap the bigger one, or Same if they are equal.`,
+    hint:
+      r.d === e
+        ? 'Both are cut into the same number of parts. More parts taken means more chocolate.'
+        : 'Look at how much of each bar is coloured. Same size bars, so the bigger coloured part wins.',
+    right: answer === 'same' ? `Yes! ${cap(a)} and ${b} are the same amount.` : `Yes! ${cap(answer === 'first' ? a : b)} is bigger than ${answer === 'first' ? b : a}.`,
+  };
+};
+
+/** Fraction Twins: the choice that is the same amount as n/d. */
+export const twinOf = ({ n, d, choices = [] }: Round) => choices.findIndex(([a, b]) => a * d === n * b);
+export const twinsLines = (r: Round) => {
+  const [a, b] = r.choices?.[twinOf(r)] ?? [r.n, r.d];
+  return {
+    ask: `Find the twin of ${fractionWords(r.n, r.d)}. Which bar has the same amount coloured?`,
+    hint: 'Twins cover the same part of the bar. Line them up and compare how far the colour goes.',
+    right: `Yes! ${cap(fractionWords(r.n, r.d))} and ${fractionWords(a, b)} are twins. They are the same amount.`,
+  };
+};
+
 export const sharePieces = ({ n, d, pieces = d }: Round) => (pieces * n) / d;
 /** The ticks on Ant Jump's line: up to 1, or up to 2 for a fraction more than one. */
 export const jumpTicks = ({ n, d }: Round) => Math.max(1, Math.ceil(n / d)) * d;
 
 /** A round's lines in its game. */
-export const roundLines = (id: GameId, r: Round) => (id === 'pizza' ? pizzaLines(r) : id === 'share' ? shareLines(r) : jumpLines(r));
+export const roundLines = (id: GameId, r: Round): Record<string, string> =>
+  id === 'pizza' ? pizzaLines(r) : id === 'share' ? shareLines(r) : id === 'jump' ? jumpLines(r) : id === 'compare' ? compareLines(r) : twinsLines(r);
 
 /** Every fixed line Almo says in the games, for recording. */
 export function gameLines(): string[] {
@@ -112,6 +165,8 @@ function gameLinesAll(): string[] {
 export const GAME_BREAKS: Record<number, GameId> = {
   0: 'pizza', // Parts of the same whole: equal parts
   1: 'share', // Playing with a grid: a fraction of a set of pieces
+  2: 'twins', // Equivalent fractions: twins that cover the same amount
+  3: 'compare', // Comparing fractions: the bigger of two
   4: 'jump', // Fractions greater than 1: the number line, past 1
 };
 export const BREAK_ROUNDS = 2;
@@ -121,6 +176,8 @@ export const BREAK_INTROS: Record<GameId, string> = {
   pizza: 'Game time! You just learned that a fraction is equal parts of a whole. Let us cut a pizza into equal slices!',
   share: 'Game time! You found fractions of a grid of boxes. Now let us share a chocolate bar the same way!',
   jump: 'Game time! A fraction can be more than one whole. Help the ant hop past one on the number line!',
+  twins: 'Game time! You learned that one fraction can have many names. Let us find fraction twins!',
+  compare: 'Game time! You learned to compare fractions. Can you spot the bigger one?',
 };
 
 /**

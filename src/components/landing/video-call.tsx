@@ -627,8 +627,14 @@ export function Picture({ pic }: { pic: Pic }) {
       {Array.from({ length: pizzas }, (_, p) => (
         <svg key={p} viewBox="-50 -50 100 100" className="h-[clamp(36px,8vw,64px)] w-[clamp(36px,8vw,64px)]">
           {Array.from({ length: pic.parts }, (_, i) => {
-            const on = p * pic.parts + i < pic.shaded;
-            if (pic.parts === 1) return <circle key={i} r="46" fill={on ? '#f59e0b' : '#fef3c7'} stroke="#b45309" strokeWidth="3" />;
+            const k = p * pic.parts + i;
+            const on = k < pic.shaded;
+            // Slices pop in one after another, then the taken ones colour in, in turn.
+            const draw = {
+              transformOrigin: '0 0',
+              animation: `pic-pop 0.3s ease-out ${(k * 0.07).toFixed(2)}s both${on ? `, pic-fill-pie 0.3s ease-out ${(0.4 + pizzas * pic.parts * 0.07 + k * 0.18).toFixed(2)}s both` : ''}`,
+            };
+            if (pic.parts === 1) return <circle key={i} r="46" fill={on ? '#f59e0b' : '#fef3c7'} stroke="#b45309" strokeWidth="3" style={draw} />;
             const a = (n: number) => (n / pic.parts) * 2 * Math.PI - Math.PI / 2;
             const [x1, y1, x2, y2] = [46 * Math.cos(a(i)), 46 * Math.sin(a(i)), 46 * Math.cos(a(i + 1)), 46 * Math.sin(a(i + 1))];
             return (
@@ -639,6 +645,7 @@ export function Picture({ pic }: { pic: Pic }) {
                 stroke="#b45309"
                 strokeWidth="3"
                 strokeLinejoin="round"
+                style={draw}
               />
             );
           })}
@@ -657,7 +664,12 @@ function Bars({ pic }: { pic: Pic }) {
       {Array.from({ length: bars }, (_, b) => (
         <span key={b} className="flex h-[clamp(14px,2.6vw,22px)] w-[clamp(84px,18vw,150px)] overflow-hidden rounded-sm border-2 border-[#7c4a1e]">
           {Array.from({ length: pic.parts }, (_, i) => (
-            <span key={i} className={cn('flex-1 border-[#7c4a1e]', i > 0 && 'border-l-2', b * pic.parts + i < pic.shaded ? 'bg-[#a0622d]' : 'bg-[#f3e3cf]')} />
+            <span
+              key={i}
+              className={cn('flex-1 border-[#7c4a1e]', i > 0 && 'border-l-2', b * pic.parts + i < pic.shaded ? 'bg-[#a0622d]' : 'bg-[#f3e3cf]')}
+              // The coloured boxes fill one after another, left to right.
+              style={b * pic.parts + i < pic.shaded ? { animation: `pic-fill-box 0.25s ease-out ${(0.3 + (b * pic.parts + i) * 0.15).toFixed(2)}s both` } : undefined}
+            />
           ))}
         </span>
       ))}
@@ -674,7 +686,17 @@ function NumberLine({ pic }: { pic: Pic }) {
     <svg viewBox="0 0 200 48" className="h-[clamp(36px,7vw,56px)] w-[clamp(150px,30vw,240px)]">
       <line x1="4" y1="34" x2="196" y2="34" stroke="currentColor" strokeWidth="1.5" />
       {Array.from({ length: pic.shaded }, (_, i) => (
-        <path key={`j${i}`} d={`M${x(i).toFixed(1)} 32 Q${((x(i) + x(i + 1)) / 2).toFixed(1)} ${pic.parts > 6 ? 22 : 14} ${x(i + 1).toFixed(1)} 32`} fill="none" stroke="#f59e0b" strokeWidth="1.8" />
+        <path
+          key={`j${i}`}
+          d={`M${x(i).toFixed(1)} 32 Q${((x(i) + x(i + 1)) / 2).toFixed(1)} ${pic.parts > 6 ? 22 : 14} ${x(i + 1).toFixed(1)} 32`}
+          fill="none"
+          stroke="#f59e0b"
+          strokeWidth="1.8"
+          pathLength={1}
+          strokeDasharray="1"
+          // Each jump draws after the one before it.
+          style={{ animation: `pic-draw 0.3s ease-in-out ${(0.3 + i * 0.3).toFixed(2)}s both` }}
+        />
       ))}
       {Array.from({ length: ticks + 1 }, (_, i) => (
         <g key={i}>
@@ -686,7 +708,14 @@ function NumberLine({ pic }: { pic: Pic }) {
           )}
         </g>
       ))}
-      <circle cx={x(pic.shaded)} cy="34" r="3" fill="#b45309" />
+      {/* The dot starts at 0 and hops along with the jumps. */}
+      <circle
+        cx={x(0)}
+        cy="34"
+        r="3"
+        fill="#b45309"
+        style={{ ['--hop' as string]: `${(x(pic.shaded) - x(0)).toFixed(1)}px`, animation: `pic-hop ${(pic.shaded * 0.3).toFixed(2)}s steps(${pic.shaded}, end) 0.6s both` }}
+      />
     </svg>
   );
 }
