@@ -267,3 +267,14 @@ export function gameForDoubt(text: string): GameId {
   if (/share|group|grid|of \d+|chocolate|pieces|boxes|collection/.test(t)) return 'share';
   return 'pizza';
 }
+
+/** The AI general class (content/class5-fractions): the game after each topic, all seven games once. */
+export const GENERAL_TOPIC_GAMES: Record<string, GameId> = {
+  what: 'pizza', // What is a fraction
+  parts: 'share', // Numerator and denominator
+  line: 'jump', // Fractions on a number line
+  equiv: 'twins', // Equivalent fractions
+  compare: 'compare', // Comparing fractions
+  addsub: 'whole', // Adding and subtracting like fractions: parts that add up to a whole
+  mixed: 'half', // Mixed numbers and improper fractions: more or less than one whole
+};
