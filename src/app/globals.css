@@ -329,3 +329,27 @@
     animation: shimmer 1.4s ease-in-out infinite;
   }
 }
+
+/* The AI class whiteboard's pictures draw themselves (video-call.tsx Picture): pizza slices pop in and
+   fill in turn, chocolate boxes fill left to right, number-line jumps draw and the dot hops along.
+   Each picture sets its own delays; reduced motion lands on the end state at once (the rule above). */
+@keyframes pic-pop {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes pic-fill-pie {
+  from { fill: #fef3c7; }
+  to { fill: #f59e0b; }
+}
+@keyframes pic-fill-box {
+  from { background-color: #f3e3cf; }
+  to { background-color: #a0622d; }
+}
+@keyframes pic-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pic-hop {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--hop)); }
+}

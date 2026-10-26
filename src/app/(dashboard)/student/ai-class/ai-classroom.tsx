@@ -47,6 +47,25 @@ const FALLBACK: Record<string, string> = { ...DOUBT_SORRY, empty: 'Type your dou
 // Almo's fraction games: a "class" of its own, so the doubt box beside it works as in any class.
 const GAMES_CLASS: Lesson = { key: 'games', chip: 'Games', subject: 'Maths', title: 'Fraction games', steps: [{ who: 'mentor', text: 'Let us play fraction games!' }] };
 
+// Where each class was left, on this device, so joining again carries on from that line (a game or
+// a break away from the class never means starting over). Storage can be off: then it starts at 0.
+const placeKey = (key: string) => `ai-class-place:${key}`;
+function placeOf(key: string) {
+  try {
+    return Number(localStorage.getItem(placeKey(key))) || 0;
+  } catch {
+    return 0;
+  }
+}
+function keepPlace(key: string, step: number) {
+  try {
+    if (step > 0) localStorage.setItem(placeKey(key), String(step));
+    else localStorage.removeItem(placeKey(key));
+  } catch {
+    // private mode or blocked storage: the class just starts from the beginning next time
+  }
+}
+
 export function AiClassroom({ studentName }: { studentName: string }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [run, setRun] = useState(0);
@@ -73,6 +92,11 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const [notes, setNotes] = useState(false); // the class notes book is open
   // A lesson part's animated story video playing (the lesson holds meanwhile).
   const [story, setStory] = useState<StoryVideo | null>(null);
+  // Each class's saved place, read on the device once the class list shows (not during the server render).
+  const [places, setPlaces] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!lesson) setPlaces(Object.fromEntries(CLASSES.map((l) => [l.key, placeOf(l.key)])));
+  }, [lesson]);
   // A game break: after a lesson part (GAME_BREAKS) the call holds for a short game, once a class.
   // A pause for a game: at the end of a part (GAME_BREAKS), or the child plays the example the
   // teacher just showed (EXAMPLE_GAMES, one round). `key` is the step it holds before, once a class.
@@ -144,7 +168,9 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const openers = useRef(0);
   const classClip = (text: string) => voiceFile({ who: 'mentor', text }, CLASS_VOICE);
 
-  const join = (l: Lesson) => {
+  // `from`: the line to start at; by default where this class was left last time.
+  const join = (l: Lesson, from = l.plan ? placeOf(l.key) : 0) => {
+    const start = from > 0 && from < l.steps.length ? from : 0;
     unlockAudio(); // inside the tap, so the class can speak
     if (l.key !== 'games') startCamera(); // the student sees themselves in the call's corner
     setLesson(l);
@@ -154,8 +180,8 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     setDoubt(null);
     setExplaining(0);
     setAskIdle(false);
-    at.current = 0;
-    setNow(0);
+    at.current = start;
+    setNow(start);
     setBreakGame(null);
     pendingBreak.current = null;
     played.current = new Set();
@@ -363,9 +389,20 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                   {l.steps.length} steps · about {Math.max(1, Math.round(l.steps.length / 6))} min
                 </p>
               </div>
-              <Button className="mt-auto self-start" onClick={() => join(l)}>
-                Join class
-              </Button>
+              {(places[l.key] ?? 0) > 0 ? (
+                <div className="mt-auto flex flex-wrap items-center gap-2">
+                  <Button onClick={() => join(l)}>
+                    Continue from part {(l.plan?.findLastIndex((p) => p.from <= places[l.key]!) ?? 0) + 1}
+                  </Button>
+                  <Button variant="ghost" onClick={() => join(l, 0)}>
+                    Start over
+                  </Button>
+                </div>
+              ) : (
+                <Button className="mt-auto self-start" onClick={() => join(l)}>
+                  Join class
+                </Button>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -420,6 +457,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                 const natural = s === at.current + 1;
                 at.current = s;
                 setNow(s);
+                if (lesson.plan) keepPlace(lesson.key, s);
                 if (!natural || lesson.key !== 'fractions-ncert' || played.current.has(s)) return;
                 // The next part has just begun: the part before it may have its game first; else the
                 // line just said may be an example for the child to play.
@@ -443,7 +481,11 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               onMuteChange={setMicMuted}
               // The live doubt class holds once it has greeted the student: it doesn't greet again after each doubt.
               paused={doubt?.state === 'asking' || listening || (lesson.key === 'ask' && askIdle) || !!story || !!breakGame}
-              onFinished={() => (lesson.key === 'ask' ? setAskIdle(true) : setDone(true))}
+              onFinished={() => {
+                if (lesson.key === 'ask') return setAskIdle(true);
+                keepPlace(lesson.key, 0); // finished: next time it starts from the beginning
+                setDone(true);
+              }}
             />
             </div>
           )}
@@ -477,7 +519,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               <p className="text-2xl">⭐</p>
               <p className="font-semibold text-ink">Class complete: {lesson.title}</p>
               <div className="flex flex-wrap justify-center gap-2">
-                <Button variant="secondary" onClick={() => join(lesson)}>
+                <Button variant="secondary" onClick={() => join(lesson, 0)}>
                   Watch again
                 </Button>
                 <Button variant="secondary" onClick={openNotes}>

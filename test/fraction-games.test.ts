@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GAMES, fractionWords, gameLines, jumpTicks, sharePieces } from '../src/lib/fraction-games';
+import { GAMES, compareAnswer, fractionWords, gameLines, jumpTicks, sharePieces } from '../src/lib/fraction-games';
 
 test('fraction games: rounds are fair and every line reads right', () => {
   assert.equal(fractionWords(3, 8), 'three eighths');
@@ -12,6 +12,8 @@ test('fraction games: rounds are fair and every line reads right', () => {
       if (g.id === 'share') assert.ok(Number.isInteger(sharePieces(r)) && Number.isInteger(r.pieces! / r.d), `share ${r.n}/${r.d} of ${r.pieces}`);
       if (g.id === 'pizza') assert.ok(r.n <= r.d, 'a pizza serves at most the whole');
       if (g.id === 'jump') assert.ok(r.n <= jumpTicks(r), 'the ant can reach it');
+      if (g.id === 'compare') assert.ok(r.other && compareAnswer(r), 'two fractions to compare');
+      if (g.id === 'twins') assert.equal(r.choices!.filter(([a, b]) => a * r.d === r.n * b).length, 1, 'exactly one twin');
     }
   }
   const lines = gameLines();
@@ -45,4 +47,12 @@ test("the examples a child plays are the teacher's own, one a part, and never on
     if (game === 'pizza') assert.ok([2, 3, 4, 6, 8].includes(round.d) && round.n <= round.d);
   }
   assert.equal(parts.size, Object.keys(EXAMPLE_GAMES).length, 'one example a part');
+});
+
+test('Bigger or Smaller and Fraction Twins pick the right answer', async () => {
+  const { compareAnswer, twinOf } = await import('../src/lib/fraction-games');
+  assert.equal(compareAnswer({ n: 1, d: 2, other: [1, 3] }), 'first');
+  assert.equal(compareAnswer({ n: 2, d: 5, other: [4, 5] }), 'second');
+  assert.equal(compareAnswer({ n: 2, d: 4, other: [1, 2] }), 'same');
+  assert.equal(twinOf({ n: 3, d: 4, choices: [[3, 8], [4, 6], [6, 8]] }), 2);
 });
