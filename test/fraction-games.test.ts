@@ -79,3 +79,9 @@ test('a doubt gets the game that fits it', async () => {
   assert.equal(gameForDoubt('what is 1/3 of 12 sweets in a group'), 'share');
   assert.equal(gameForDoubt('what is a fraction'), 'pizza');
 });
+
+test('every game is played in the Fractions video class (a break, the last game or an example)', async () => {
+  const { GAME_BREAKS, FINAL_GAME, EXAMPLE_GAMES } = await import('../src/lib/fraction-games');
+  const inClass = new Set([...Object.values(GAME_BREAKS), FINAL_GAME, ...Object.values(EXAMPLE_GAMES).map((e) => e.game)]);
+  for (const g of GAMES) assert.ok(inClass.has(g.id), `${g.title} is not in the Fractions class`);
+});
