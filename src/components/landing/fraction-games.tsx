@@ -6,7 +6,7 @@ import { cn } from '@/components/ui/cn';
 import { Almo, type AlmoMood } from './almo';
 import { CLASS_VOICE, voiceFile } from './lessons';
 import { clipProgress, playClip, sayOnDevice, type Playing } from './device-voice';
-import { BREAK_INTROS, GAMES, GAME_DONE, compareAnswer, compareLines, roundLines, twinOf, twinsLines, jumpLines, jumpTicks, pizzaLines, shareLines, sharePieces, type Game, type GameId, type Round } from '@/lib/fraction-games';
+import { BREAK_INTROS, GAMES, GAME_DONE, compareAnswer, compareLines, halfAnswer, halfLines, roundLines, twinOf, twinsLines, wholeLines, wholeMissing, jumpLines, jumpTicks, pizzaLines, shareLines, sharePieces, type Game, type GameId, type Round } from '@/lib/fraction-games';
 
 // Almo's fraction games for the student AI class: Pizza Party (equal parts), Chocolate Share (a
 // fraction of a collection) and Ant Jump (the number line). Almo says each step (the class's
@@ -311,7 +311,7 @@ function Jump({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: nu
 
 function GameIcon({ id }: { id: GameId }) {
   if (id === 'jump') return <Ant />;
-  if (id === 'compare' || id === 'twins')
+  if (id === 'compare' || id === 'twins' || id === 'half' || id === 'whole')
     return (
       <svg viewBox="0 0 40 26" className="h-8 w-12" aria-hidden="true">
         <rect x="1" y="2" width="38" height="9" rx="2" fill="#3b1d0f" />
@@ -452,9 +452,78 @@ function Twins({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: n
   );
 }
 
+function HalfOrNot({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
+  const lines = halfLines(round);
+  const one = round.ref === 'one';
+  const [tries, setTries] = useState(0);
+  const W = 300;
+  const pick = (a: 'less' | 'equal' | 'more') => {
+    if (a === halfAnswer(round)) return onWin(tries);
+    setTries((t) => t + 1);
+    say(lines.hint);
+  };
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <Stage tilt={18} height="min-h-[15rem] py-4">
+        <div className="relative pt-7">
+          <FracBar n={round.n} d={round.d} width={W} />
+          {/* The line to compare with: the middle of the bar, or its end for one whole. */}
+          <div className="absolute top-0 h-[calc(100%+6px)] border-l-4 border-dashed border-primary-600" style={{ left: one ? W : W / 2 }} aria-hidden="true" />
+          <span className="absolute top-0 -translate-x-1/2 rounded bg-primary-600 px-2 text-xs font-bold text-white" style={{ left: one ? W : W / 2 }}>
+            {one ? '1 whole' : 'half'}
+          </span>
+          <p className="mt-3 text-center text-3xl font-black text-primary-700">
+            {round.n}/{round.d}
+          </p>
+        </div>
+      </Stage>
+      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={one ? 'Compared with one whole' : 'Compared with a half'}>
+        {(['less', 'equal', 'more'] as const).map((a) => (
+          <button key={a} type="button" onClick={() => pick(a)} className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-4 font-semibold text-ink hover:border-primary-600 active:scale-95">
+            {a === 'less' ? 'Less than' : a === 'equal' ? 'Exactly' : 'More than'} {one ? '1' : 'half'}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MakeWhole({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
+  const lines = wholeLines(round);
+  const [tries, setTries] = useState(0);
+  const [done, setDone] = useState(false);
+  const pick = (k: number) => {
+    if (k === wholeMissing(round)) {
+      setDone(true); // the missing pieces fill in
+      return setTimeout(() => onWin(tries), 900);
+    }
+    setTries((t) => t + 1);
+    say(lines.hint);
+  };
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <Stage tilt={18} height="min-h-[13rem] py-4">
+        <div className="flex flex-col items-center gap-3">
+          <FracBar n={done ? round.d : round.n} d={round.d} width={320} />
+          <p className="text-3xl font-black text-primary-700">
+            {round.n}/{round.d} + ? = 1
+          </p>
+        </div>
+      </Stage>
+      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="How many more pieces?">
+        {Array.from({ length: round.d }, (_, i) => i + 1).map((k) => (
+          <button key={k} type="button" onClick={() => pick(k)} className="min-h-[44px] min-w-[48px] rounded-xl border-2 border-line-strong bg-surface px-3 text-lg font-semibold text-ink hover:border-primary-600 active:scale-95">
+            {k}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ---- The games ----
 
-const SCENES: Record<GameId, typeof Pizza> = { pizza: Pizza, share: Chocolate, jump: Jump, compare: Compare, twins: Twins };
+const SCENES: Record<GameId, typeof Pizza> = { pizza: Pizza, share: Chocolate, jump: Jump, compare: Compare, twins: Twins, half: HalfOrNot, whole: MakeWhole };
 const ask = (g: Game, r: Round) => (g.id === 'pizza' ? pizzaLines(r).cut : roundLines(g.id, r).ask!);
 const right = (g: Game, r: Round) => roundLines(g.id, r).right!;
 

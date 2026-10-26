@@ -56,3 +56,26 @@ test('Bigger or Smaller and Fraction Twins pick the right answer', async () => {
   assert.equal(compareAnswer({ n: 2, d: 4, other: [1, 2] }), 'same');
   assert.equal(twinOf({ n: 3, d: 4, choices: [[3, 8], [4, 6], [6, 8]] }), 2);
 });
+
+test('Half or Not and Make a Whole', async () => {
+  const { halfAnswer, wholeMissing, GAME_BREAKS, FINAL_GAME } = await import('../src/lib/fraction-games');
+  assert.equal(halfAnswer({ n: 5, d: 8, ref: 'half' }), 'more');
+  assert.equal(halfAnswer({ n: 3, d: 6, ref: 'half' }), 'equal');
+  assert.equal(halfAnswer({ n: 2, d: 5, ref: 'half' }), 'less');
+  assert.equal(halfAnswer({ n: 8, d: 6, ref: 'one' }), 'more');
+  assert.equal(wholeMissing({ n: 3, d: 8 }), 5);
+  for (const g of GAMES.filter((x) => x.id === 'half')) for (const r of g.rounds) if (r.ref === 'half') assert.equal(r.d % 2, 0, 'half of the parts is whole parts');
+  for (const g of GAMES.filter((x) => x.id === 'whole')) for (const r of g.rounds) assert.ok(r.n < r.d && r.d <= 8, 'something left to finish, and few enough buttons');
+  assert.ok(!Object.values(GAME_BREAKS).includes(FINAL_GAME), 'the final game is its own');
+});
+
+test('a doubt gets the game that fits it', async () => {
+  const { gameForDoubt } = await import('../src/lib/fraction-games');
+  assert.equal(gameForDoubt('which is bigger 2/3 or 3/5'), 'compare');
+  assert.equal(gameForDoubt('why is 1/2 the same as 2/4? equivalent fractions'), 'twins');
+  assert.equal(gameForDoubt('what is an improper fraction'), 'jump');
+  assert.equal(gameForDoubt('is 5/8 more than half'), 'half');
+  assert.equal(gameForDoubt('how many pieces are left to make a whole'), 'whole');
+  assert.equal(gameForDoubt('what is 1/3 of 12 sweets in a group'), 'share');
+  assert.equal(gameForDoubt('what is a fraction'), 'pizza');
+});
