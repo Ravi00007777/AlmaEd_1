@@ -10,7 +10,7 @@ import { ClassNotebook } from '@/components/landing/notebook';
 import { FractionGames } from '@/components/landing/fraction-games';
 import { saveGameRound } from './actions';
 import { storyFor, type StoryVideo } from '@/lib/story-videos';
-import { BREAK_ROUNDS, EXAMPLE_GAMES, EXAMPLE_INTRO, GAME_BREAKS, type GameId, type Round } from '@/lib/fraction-games';
+import { BREAK_ROUNDS, EXAMPLE_GAMES, EXAMPLE_INTRO, FINAL_GAME, GAMES, GAME_BREAKS, gameForDoubt, type GameId, type Round } from '@/lib/fraction-games';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
 import { playClip, preloadClips, sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
@@ -100,7 +100,11 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   // A game break: after a lesson part (GAME_BREAKS) the call holds for a short game, once a class.
   // A pause for a game: at the end of a part (GAME_BREAKS), or the child plays the example the
   // teacher just showed (EXAMPLE_GAMES, one round). `key` is the step it holds before, once a class.
-  const [breakGame, setBreakGame] = useState<{ key: number; game: GameId; part?: number; round?: Round } | null>(null);
+  // `final`: the last game, after the class's last part (then "Class complete"); `chosen`: a game the
+  // student picked in the doubt class.
+  const [breakGame, setBreakGame] = useState<{ key: number; game: GameId; part?: number; round?: Round; final?: boolean; chosen?: boolean } | null>(null);
+  // The doubt class: the game that fits the doubt just answered, offered (never forced).
+  const [offer, setOffer] = useState<GameId | null>(null);
   const played = useRef(new Set<number>());
   // The step a break was just found at: the call holds that line until the break is over.
   const pendingBreak = useRef<number | null>(null);
@@ -185,6 +189,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     setBreakGame(null);
     pendingBreak.current = null;
     played.current = new Set();
+    setOffer(null);
     earlier.current = null;
     // Wakes the teacher's voice on the server (its model takes a few seconds to load), so the first
     // live answer is spoken at once.
@@ -194,6 +199,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
 
   const leave = () => {
     setLesson(null);
+    setOffer(null);
     setBreakGame(null);
     pendingBreak.current = null;
     setStory(null);
@@ -311,7 +317,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
   const askLatest = useRef(askQuestion);
   askLatest.current = askQuestion;
   const handsFree =
-    lesson?.key === 'ask' && mic && !micMuted && askIdle && explaining === 0 && doubt?.state !== 'asking' && !listening;
+    lesson?.key === 'ask' && mic && !micMuted && askIdle && explaining === 0 && doubt?.state !== 'asking' && !listening && !breakGame;
   useEffect(() => {
     if (!handsFree || micBlocked()) return;
     let stopped = false;
@@ -441,6 +447,8 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               onFinished={() => {
                 setExplaining(0);
                 if (lesson.key === 'ask') setAskIdle(true);
+                // A game about what was just asked, for the student to play if they like.
+                if (doubt?.state === 'answered') setOffer(gameForDoubt(`${doubt.question} ${doubt.solution.title}`));
               }}
             />
           ) : lesson.key === 'games' ? null : (
@@ -484,18 +492,27 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               onFinished={() => {
                 if (lesson.key === 'ask') return setAskIdle(true);
                 keepPlace(lesson.key, 0); // finished: next time it starts from the beginning
+                // The last game first (once a class), then "Class complete".
+                if (lesson.plan && !played.current.has(-1)) {
+                  played.current.add(-1);
+                  return setBreakGame({ key: -1, game: FINAL_GAME, final: true });
+                }
                 setDone(true);
               }}
             />
             </div>
           )}
           {/* A game break: kept (and quiet) while a doubt's answer plays in the call. */}
-          {breakGame && lesson.plan && (
+          {breakGame && (
             <div className={answer && explaining > 0 ? 'hidden' : 'flex flex-col gap-2'}>
               <p className="text-sm font-semibold text-accent">
-                {breakGame.part !== undefined
-                  ? `Game break: let us practise ${lesson.plan[breakGame.part]!.title.toLowerCase()}!`
-                  : 'Your turn: play the example the teacher just showed!'}
+                {breakGame.final
+                  ? 'Last game of the class!'
+                  : breakGame.chosen
+                    ? 'Game time: play, then ask your next doubt!'
+                    : breakGame.part !== undefined
+                      ? `Game break: let us practise ${lesson.plan?.[breakGame.part]?.title.toLowerCase() ?? 'fractions'}!`
+                      : 'Your turn: play the example the teacher just showed!'}
               </p>
               <FractionGames
                 key={breakGame.key}
@@ -509,6 +526,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                 onRound={(r) => void saveGameRound(r.game, r.round, r.tries)}
                 onDone={() => {
                   pendingBreak.current = null;
+                  if (breakGame.final) setDone(true);
                   setBreakGame(null);
                 }}
               />
@@ -530,6 +548,39 @@ export function AiClassroom({ studentName }: { studentName: string }) {
             </div>
           )}
         </div>
+        {/* The doubt class: a game about the doubt just answered, and any game while thinking of the next. */}
+        {lesson.key === 'ask' && !breakGame && explaining === 0 && doubt?.state !== 'asking' && (
+          <Card>
+            <CardContent className="flex flex-col gap-3 pt-5">
+              {offer && (
+                <Button
+                  className="self-start"
+                  onClick={() => {
+                    setBreakGame({ key: Date.now(), game: offer, chosen: true });
+                    setOffer(null);
+                  }}
+                >
+                  Play a game about this: {GAMES.find((g) => g.id === offer)!.title}
+                </Button>
+              )}
+              <div>
+                <p className="text-sm text-ink-muted">Or play any fraction game while you think of a doubt:</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {GAMES.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setBreakGame({ key: Date.now(), game: g.id, chosen: true })}
+                      className="min-h-[40px] rounded-full border border-line-strong px-3 text-sm font-medium text-ink hover:bg-surface-muted"
+                    >
+                      {g.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
         {cameraBlocked && <p className="text-sm text-danger">{CAMERA_BLOCKED}</p>}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={leave}>
