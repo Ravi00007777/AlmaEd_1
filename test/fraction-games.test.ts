@@ -79,3 +79,10 @@ test('a doubt gets the game that fits it', async () => {
   assert.equal(gameForDoubt('what is 1/3 of 12 sweets in a group'), 'share');
   assert.equal(gameForDoubt('what is a fraction'), 'pizza');
 });
+
+test('the AI general class has a game after each of its topics, all seven games', async () => {
+  const { GENERAL_TOPIC_GAMES } = await import('../src/lib/fraction-games');
+  const lesson = JSON.parse(require('node:fs').readFileSync('content/class5-fractions/lesson.json', 'utf8')) as { topics: { id: string }[] };
+  assert.deepEqual(Object.keys(GENERAL_TOPIC_GAMES).sort(), lesson.topics.map((t) => t.id).sort());
+  assert.deepEqual([...new Set(Object.values(GENERAL_TOPIC_GAMES))].sort(), GAMES.map((g) => g.id).sort());
+});

@@ -11,6 +11,10 @@ import { PracticePanel, practiceCall } from '@/components/ai-classes/practice-pa
 import { liveVoice, voice } from '@/components/ai-classes/speech';
 import { Whiteboard } from '@/components/ai-classes/whiteboard';
 import { CAMERA_BLOCKED, SelfView, useCamera } from '@/components/landing/camera';
+import { FractionGames } from '@/components/landing/fraction-games';
+import { unlockAudio as unlockGameAudio } from '@/components/landing/device-voice';
+import { BREAK_ROUNDS, GAMES, GENERAL_TOPIC_GAMES, type GameId } from '@/lib/fraction-games';
+import { saveGameRound } from '../ai-class/actions';
 import type { DoubtEvent } from '@/lib/ai-classes/doubt';
 import { initial, step, type Event, type State } from '@/lib/ai-classes/engine';
 import { clipId, type LineId } from '@/lib/ai-classes/lesson';
@@ -43,6 +47,17 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
   const session = useRef<string | null>(null);
   const recent = useRef<{ question: string; answer: string }[]>([]);
   const beat = beats[state.beat]!;
+  // A game after each topic (GENERAL_TOPIC_GAMES), once a class: it holds the class where the next
+  // topic (or the class's end) begins, and the class carries on from there when it is played.
+  const [game, setGame] = useState<{ topic: string; id: GameId } | null>(null);
+  const playedTopics = useRef(new Set<string>());
+  const lastTaught = useRef(-1); // the last beat taught through to its end (a game only follows one)
+  const gameFor = (topic: string | undefined) => {
+    const id = topic && GENERAL_TOPIC_GAMES[topic];
+    if (!id || playedTopics.current.has(topic)) return null;
+    playedTopics.current.add(topic);
+    return { topic, id };
+  };
 
   const newStage = () => {
     stage.current.abort();
@@ -160,6 +175,13 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
     const run = async () => {
       switch (state.mode) {
         case 'TEACHING': {
+          if (game) return; // a game is on: the topic starts when it is played
+          // The first beat of a new topic, reached by finishing the last one: its game comes first.
+          const before = beats[state.beat - 1]?.topic;
+          if (lastTaught.current === state.beat - 1 && before !== beat.topic) {
+            const g = gameFor(before);
+            if (g) return setGame(g);
+          }
           let b = boardBefore(beats, state.beat);
           const fired = new Set<number>();
           const fire = (upTo: number) => {
@@ -182,6 +204,7 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
           });
           if (r === 'stopped') return;
           fire(Infinity);
+          lastTaught.current = state.beat;
           progress(beat.id);
           dispatch({ type: 'BEAT_END' });
           return;
@@ -209,18 +232,23 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
         case 'RESUMING':
           if ((await line('bridge', signal)) !== 'stopped') dispatch({ type: 'RESUMED' });
           return;
-        case 'FINISHED':
+        case 'FINISHED': {
+          if (game) return;
+          // The last topic's game, then the goodbye.
+          const g = gameFor(beats[beats.length - 1]?.topic);
+          if (g) return setGame(g);
           await line('done', signal);
           setMood('happy');
           if (session.current) post('/api/ai-class/session', { action: 'end', sessionId: session.current });
           session.current = null; // ended: leaving later must not move its end time
           return;
+        }
       }
     };
     void run();
     // Only a new state starts a new stage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.mode, state.beat]);
+  }, [state.mode, state.beat, game === null]);
 
   // The session ends when the child leaves: closing the tab doesn't unmount, so pagehide too (the
   // request is keepalive, so it is still sent).
@@ -239,6 +267,9 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
 
   async function start() {
     unlockAudio();
+    unlockGameAudio(); // the games speak through the class's other player
+    if (state.mode === 'FINISHED') playedTopics.current = new Set();
+    lastTaught.current = -1;
     startCamera();
     setStarting(true);
     const signal = newStage();
@@ -297,7 +328,23 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
         <p className="self-end rounded-2xl rounded-br-sm bg-slate-800 px-4 py-2 text-white">You asked: {asked}</p>
       )}
 
-      <Whiteboard board={board} />
+      {game ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-semibold text-amber-700">Game time: let us play with {lesson.topics.find((t) => t.id === game.topic)?.title.toLowerCase() ?? 'fractions'}!</p>
+          <FractionGames
+            key={game.topic}
+            only={game.id}
+            maxRounds={BREAK_ROUNDS}
+            opening={GAMES.find((g) => g.id === game.id)?.intro}
+            sound
+            studentName=""
+            onRound={(r) => void saveGameRound(r.game, r.round, r.tries)}
+            onDone={() => setGame(null)}
+          />
+        </div>
+      ) : (
+        <Whiteboard board={board} />
+      )}
 
       {state.mode === 'CHECKING' && practice && (
         <PracticePanel
@@ -329,7 +376,7 @@ export function Classroom({ lesson, narration, startBeat }: { lesson: Lesson; na
             {state.mode === 'FINISHED' ? 'Start again' : startBeat > 0 ? 'Continue the class' : 'Start the class'}
           </button>
         )}
-        {teaching && (
+        {teaching && !game && (
           <button onClick={raiseHand} className="min-h-[56px] flex-1 rounded-xl border-2 border-blue-600 bg-white px-6 text-xl font-semibold text-blue-700">
             ✋ Raise hand
           </button>
