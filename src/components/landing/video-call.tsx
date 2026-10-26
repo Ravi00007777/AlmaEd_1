@@ -34,6 +34,7 @@ export function VideoCall({
   topics,
   onTopic,
   paused = false,
+  holdBefore,
   initialStep = 0,
   onStep,
   studentName = 'Almo',
@@ -56,6 +57,8 @@ export function VideoCall({
   voice?: (step: number) => Promise<VoiceClip | null>;
   /** Holds the lesson (e.g. while a doubt is answered); resuming replays the current line. */
   paused?: boolean;
+  /** Checked as a line is about to start (after onStep): true holds it there, as if paused, until the next render. */
+  holdBefore?: (step: number) => boolean;
   /** Start from this line (e.g. back from a doubt), and hear which line is playing. */
   initialStep?: number;
   onStep?: (step: number) => void;
@@ -127,8 +130,10 @@ export function VideoCall({
   // One step at a time: type the caption (and, with sound on, play its voice), hold, move on.
   // A step moves on only once its caption is fully typed AND its voice has finished: timers can
   // run slow (a busy or background tab), and nothing may be cut off.
+  const hold = useRef(holdBefore);
+  hold.current = holdBefore;
   useEffect(() => {
-    if (ended || paused) return;
+    if (ended || paused || hold.current?.(step)) return;
     const text = lesson.steps[step]!.text;
     const waits = interactive && !!lesson.steps[step]!.quiz; // moves on from pick() instead
     setTyped(0);

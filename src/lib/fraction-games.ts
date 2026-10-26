@@ -98,7 +98,7 @@ export function gameLines(): string[] {
     ...g.rounds.flatMap((r) =>
       Object.values(g.id === 'pizza' ? pizzaLines(r) : g.id === 'share' ? shareLines(r) : jumpLines(r)),
     ),
-  ]).concat(GAME_DONE);
+  ]).concat(GAME_DONE, Object.values(BREAK_INTROS));
 }
 
 /**
@@ -111,3 +111,10 @@ export const GAME_BREAKS: Record<number, GameId> = {
   4: 'jump', // Fractions greater than 1: the number line, past 1
 };
 export const BREAK_ROUNDS = 2;
+
+/** What Almo says to open each game break: it ties the game to the part the class just taught. */
+export const BREAK_INTROS: Record<GameId, string> = {
+  pizza: 'Game time! You just learned that a fraction is equal parts of a whole. Let us cut a pizza into equal slices!',
+  share: 'Game time! You found fractions of a grid of boxes. Now let us share a chocolate bar the same way!',
+  jump: 'Game time! A fraction can be more than one whole. Help the ant hop past one on the number line!',
+};

@@ -6,7 +6,7 @@ import { cn } from '@/components/ui/cn';
 import { Almo, type AlmoMood } from './almo';
 import { CLASS_VOICE, voiceFile } from './lessons';
 import { clipProgress, playClip, sayOnDevice, type Playing } from './device-voice';
-import { GAMES, GAME_DONE, jumpLines, jumpTicks, pizzaLines, shareLines, sharePieces, type Game, type GameId, type Round } from '@/lib/fraction-games';
+import { BREAK_INTROS, GAMES, GAME_DONE, jumpLines, jumpTicks, pizzaLines, shareLines, sharePieces, type Game, type GameId, type Round } from '@/lib/fraction-games';
 
 // Almo's fraction games for the student AI class: Pizza Party (equal parts), Chocolate Share (a
 // fraction of a collection) and Ant Jump (the number line). Almo says each step (the class's
@@ -370,7 +370,8 @@ export function FractionGames({
 
   // Which play this is: a cheer still finishing after the child left or restarted doesn't carry on.
   const play = useRef(0);
-  const start = (full: Game) => {
+  // `opening`: what Almo says first (a game break's line tying it to the lesson), else the game's intro.
+  const start = (full: Game, opening?: string) => {
     const g = maxRounds ? { ...full, rounds: full.rounds.slice(0, maxRounds) } : full;
     play.current++;
     setGame(g);
@@ -378,13 +379,13 @@ export function FractionGames({
     setWon(false);
     setStars(0);
     setMood('hello');
-    say(g.intro).then((done) => done && say(ask(g, g.rounds[0]!)));
+    say(opening ?? g.intro).then((done) => done && say(ask(g, g.rounds[0]!)));
   };
 
   // A game break starts at once (the class's join tap already unlocked the sound).
   useEffect(() => {
     const g = only && GAMES.find((x) => x.id === only);
-    if (g) start(g);
+    if (g) start(g, BREAK_INTROS[g.id]);
     return () => hush();
   }, [only]); // eslint-disable-line react-hooks/exhaustive-deps
 
