@@ -86,3 +86,9 @@ test('the AI general class has a game after each of its topics, all seven games'
   assert.deepEqual(Object.keys(GENERAL_TOPIC_GAMES).sort(), lesson.topics.map((t) => t.id).sort());
   assert.deepEqual([...new Set(Object.values(GENERAL_TOPIC_GAMES))].sort(), GAMES.map((g) => g.id).sort());
 });
+
+test('every game is played in the Fractions video class (a break, the last game or an example)', async () => {
+  const { GAME_BREAKS, FINAL_GAME, EXAMPLE_GAMES } = await import('../src/lib/fraction-games');
+  const inClass = new Set([...Object.values(GAME_BREAKS), FINAL_GAME, ...Object.values(EXAMPLE_GAMES).map((e) => e.game)]);
+  for (const g of GAMES) assert.ok(inClass.has(g.id), `${g.title} is not in the Fractions class`);
+});
