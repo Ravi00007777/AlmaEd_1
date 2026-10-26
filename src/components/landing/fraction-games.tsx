@@ -348,6 +348,8 @@ export function FractionGames({
   only,
   maxRounds,
   onDone,
+  rounds,
+  opening: breakOpening,
 }: {
   sound: boolean;
   onRound?: (r: RoundResult) => void;
@@ -356,6 +358,9 @@ export function FractionGames({
   only?: GameId;
   maxRounds?: number;
   onDone?: () => void;
+  /** A break's own rounds (a teacher's example) and what Almo opens it with. */
+  rounds?: Round[];
+  opening?: string;
 }) {
   const { line, shown, talking, say, hush, clear } = useAlmo(sound);
   useEffect(() => {
@@ -385,7 +390,7 @@ export function FractionGames({
   // A game break starts at once (the class's join tap already unlocked the sound).
   useEffect(() => {
     const g = only && GAMES.find((x) => x.id === only);
-    if (g) start(g, BREAK_INTROS[g.id]);
+    if (g) start(rounds ? { ...g, rounds } : g, breakOpening ?? BREAK_INTROS[g.id]);
     return () => hush();
   }, [only]); // eslint-disable-line react-hooks/exhaustive-deps
 

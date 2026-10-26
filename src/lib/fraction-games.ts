@@ -77,7 +77,7 @@ export const pizzaLines = ({ n, d }: Round) => ({
 export const shareLines = ({ n, d, pieces = d }: Round) => ({
   ask: `This bar has ${word(pieces)} pieces. Give ${fractionWords(n, d)} of it to Riya. Tap the pieces.`,
   hint: `Make ${word(d)} equal groups of the ${word(pieces)} pieces. Each group has ${word(pieces / d)}. Then take ${word(n)} ${n === 1 ? 'group' : 'groups'}.`,
-  right: `Yes! ${cap(fractionWords(n, d))} of ${word(pieces)} is ${word((pieces * n) / d)} pieces.`,
+  right: `Yes! ${cap(fractionWords(n, d))} of ${word(pieces)} is ${word((pieces * n) / d)} ${(pieces * n) / d === 1 ? 'piece' : 'pieces'}.`,
 });
 
 /** Ant Jump: hops of one d-th along a line from 0 (to 2 when the fraction is more than one). */
@@ -89,16 +89,20 @@ export const jumpLines = ({ n, d }: Round) => ({
 
 export const sharePieces = ({ n, d, pieces = d }: Round) => (pieces * n) / d;
 /** The ticks on Ant Jump's line: up to 1, or up to 2 for a fraction more than one. */
-export const jumpTicks = ({ n, d }: Round) => (n > d ? 2 * d : d);
+export const jumpTicks = ({ n, d }: Round) => Math.max(1, Math.ceil(n / d)) * d;
+
+/** A round's lines in its game. */
+export const roundLines = (id: GameId, r: Round) => (id === 'pizza' ? pizzaLines(r) : id === 'share' ? shareLines(r) : jumpLines(r));
 
 /** Every fixed line Almo says in the games, for recording. */
 export function gameLines(): string[] {
-  return GAMES.flatMap((g) => [
-    g.intro,
-    ...g.rounds.flatMap((r) =>
-      Object.values(g.id === 'pizza' ? pizzaLines(r) : g.id === 'share' ? shareLines(r) : jumpLines(r)),
-    ),
-  ]).concat(GAME_DONE, Object.values(BREAK_INTROS));
+  // Shared lines ("Tap exactly two.") are one recording.
+  return [...new Set(gameLinesAll())];
+}
+function gameLinesAll(): string[] {
+  return GAMES.flatMap((g) => [g.intro, ...g.rounds.flatMap((r) => Object.values(roundLines(g.id, r)))])
+    .concat(GAME_DONE, Object.values(BREAK_INTROS), EXAMPLE_INTRO)
+    .concat(Object.values(EXAMPLE_GAMES).flatMap((e) => Object.values(roundLines(e.game, e.round))));
 }
 
 /**
@@ -118,3 +122,19 @@ export const BREAK_INTROS: Record<GameId, string> = {
   share: 'Game time! You found fractions of a grid of boxes. Now let us share a chocolate bar the same way!',
   jump: 'Game time! A fraction can be more than one whole. Help the ant hop past one on the number line!',
 };
+
+/**
+ * The teacher's examples the child plays in the Fractions video class: after the class step (its
+ * index in FRACTIONS_CLASS.steps) whose picture this is, the call holds for one round of it. One a
+ * lesson part, so the lesson keeps moving.
+ */
+export const EXAMPLE_GAMES: Record<number, { game: GameId; round: Round }> = {
+  2: { game: 'share', round: { n: 3, d: 4, pieces: 4 } }, // top: taken, bottom: all (3 of 4)
+  6: { game: 'share', round: { n: 1, d: 6, pieces: 6 } }, // a grid of 6 boxes, shade 1
+  12: { game: 'pizza', round: { n: 2, d: 4 } }, // two one-fourths fit on a half
+  18: { game: 'pizza', round: { n: 2, d: 3 } }, // the chikki: one third or two thirds
+  28: { game: 'jump', round: { n: 5, d: 2 } }, // five jumps of a half
+  34: { game: 'pizza', round: { n: 7, d: 8 } }, // seven eighths, one piece short of a whole
+  41: { game: 'jump', round: { n: 4, d: 4 } }, // the ant puzzle: four fourths
+};
+export const EXAMPLE_INTRO = 'Your turn! Try this example yourself.';
