@@ -8,7 +8,9 @@ import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-c
 import { CAMERA_BLOCKED, useCamera } from '@/components/landing/camera';
 import { ClassNotebook } from '@/components/landing/notebook';
 import { FractionGames } from '@/components/landing/fraction-games';
-import { saveGameRound } from './actions';
+import { saveCheck, saveGameRound } from './actions';
+import { FractionCheck } from '@/components/landing/fraction-check';
+import type { CheckKind } from '@/lib/fraction-check';
 import { storyFor, type StoryVideo } from '@/lib/story-videos';
 import { BREAK_ROUNDS, EXAMPLE_GAMES, EXAMPLE_INTRO, FINAL_GAME, GAMES, GAME_BREAKS, gameForDoubt, type GameId, type Round } from '@/lib/fraction-games';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
@@ -66,8 +68,12 @@ function keepPlace(key: string, step: number) {
   }
 }
 
-export function AiClassroom({ studentName }: { studentName: string }) {
+export function AiClassroom({ studentName, checks = {} }: { studentName: string; checks?: { pre?: number; post?: number } }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
+  // The Fractions class's before-and-after check (src/lib/fraction-check.ts): the scores so far, and
+  // which check is on screen (the class holds meanwhile).
+  const [scores, setScores] = useState(checks);
+  const [check, setCheck] = useState<CheckKind | null>(null);
   const [run, setRun] = useState(0);
   const [sound, setSound] = useState(true);
   const [done, setDone] = useState(false);
@@ -193,6 +199,8 @@ export function AiClassroom({ studentName }: { studentName: string }) {
     setAskIdle(false);
     at.current = start;
     setNow(start);
+    // A first time through the Fractions class starts with the quick check.
+    setCheck(l.key === FRACTIONS_CLASS.key && start === 0 && scores.pre === undefined ? 'pre' : null);
     setBreakGame(null);
     pendingBreak.current = null;
     played.current = new Set();
@@ -206,6 +214,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
 
   const leave = () => {
     setLesson(null);
+    setCheck(null);
     setOffer(null);
     setBreakGame(null);
     pendingBreak.current = null;
@@ -459,7 +468,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               }}
             />
           ) : lesson.key === 'games' ? null : (
-            <div className={breakGame ? 'hidden' : undefined}>
+            <div className={breakGame || check ? 'hidden' : undefined}>
             <VideoCall
               key={`${lesson.key}-${run}`}
               lesson={lesson}
@@ -495,7 +504,7 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               listening={listening || hearing}
               onMuteChange={setMicMuted}
               // The live doubt class holds once it has greeted the student: it doesn't greet again after each doubt.
-              paused={doubt?.state === 'asking' || listening || (lesson.key === 'ask' && askIdle) || !!story || !!breakGame}
+              paused={doubt?.state === 'asking' || listening || (lesson.key === 'ask' && askIdle) || !!story || !!breakGame || !!check}
               onFinished={() => {
                 if (lesson.key === 'ask') return setAskIdle(true);
                 keepPlace(lesson.key, 0); // finished: next time it starts from the beginning
@@ -508,6 +517,20 @@ export function AiClassroom({ studentName }: { studentName: string }) {
               }}
             />
             </div>
+          )}
+          {check && (
+            <FractionCheck
+              key={check}
+              kind={check}
+              before={scores.pre}
+              onSubmit={(picks) => saveCheck(check, picks)}
+              onSkip={() => setCheck(null)}
+              onDone={(score) => {
+                if (score !== null) setScores((s) => ({ ...s, [check]: score }));
+                if (check === 'post') setDone(true);
+                setCheck(null);
+              }}
+            />
           )}
           {/* A game break: kept (and quiet) while a doubt's answer plays in the call. */}
           {breakGame && (
@@ -535,7 +558,8 @@ export function AiClassroom({ studentName }: { studentName: string }) {
                 onRound={(r) => void saveGameRound(r.game, r.round, r.tries)}
                 onDone={() => {
                   pendingBreak.current = null;
-                  if (breakGame.final) setDone(true);
+                  // After the last game: the after-class check, then "Class complete".
+                  if (breakGame.final) setCheck('post');
                   setBreakGame(null);
                 }}
               />
@@ -545,6 +569,11 @@ export function AiClassroom({ studentName }: { studentName: string }) {
             <div className="anim-rise absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl bg-white/95 p-6 text-center">
               <p className="text-2xl">⭐</p>
               <p className="font-semibold text-ink">Class complete: {lesson.title}</p>
+              {lesson.key === FRACTIONS_CLASS.key && scores.pre !== undefined && scores.post !== undefined && (
+                <p className="text-sm text-ink-muted">
+                  Your check: {scores.pre}/5 before the class, {scores.post}/5 after.
+                </p>
+              )}
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="secondary" onClick={() => join(lesson, 0)}>
                   Watch again

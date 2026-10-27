@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { growth, payingStudents, weekOf, weeklyMetrics, type Activity } from '@/lib/metrics';
+import { CHECK_LESSON, learningGain } from '@/lib/fraction-check';
 
 // Admin → Metrics: growth, engagement, learning and money, week by week (src/lib/metrics.ts), from
 // rows the site already keeps. Weeks run Monday to Sunday in IST; the current week is still going.
@@ -20,7 +21,7 @@ export default async function MetricsPage() {
 
   // Any of these rows means the student learned with us that day. The AI class tables are additive
   // SQL, so a missing one counts as nothing rather than breaking the page.
-  const [lessonUses, turns, attempts, sessions, messages, signups, classes, payments] = await Promise.all([
+  const [lessonUses, turns, attempts, sessions, messages, signups, classes, payments, checkRows] = await Promise.all([
     prisma.aiLessonUse.findMany({ where: { createdAt: { gte: since }, visitor: { startsWith: 'student:' } }, select: { visitor: true, createdAt: true } }),
     prisma.aiClassTurn.findMany({ where: { createdAt: { gte: since } }, select: { studentId: true, createdAt: true } }).catch(() => []),
     prisma.aiClassAttempt.findMany({ where: { startedAt: { gte: since } }, select: { studentId: true, startedAt: true, lessonId: true, attempts: true, solved: true } }).catch(() => []),
@@ -29,7 +30,12 @@ export default async function MetricsPage() {
     prisma.user.findMany({ where: { role: 'STUDENT', createdAt: { gte: since } }, select: { createdAt: true } }),
     prisma.class.findMany({ where: { scheduledAt: { gte: since, lte: now }, status: { in: ['SCHEDULED', 'COMPLETED'] }, batch: { archivedAt: null } }, select: { scheduledAt: true } }),
     prisma.payment.findMany({ where: { status: 'PAID', updatedAt: { gte: paidSince } }, select: { studentId: true, amount: true, parentPaidAt: true, updatedAt: true } }),
+    // The Fractions class's before-and-after checks, all time.
+    prisma.aiClassAttempt
+      .findMany({ where: { lessonId: { in: Object.values(CHECK_LESSON) } }, select: { studentId: true, lessonId: true, solved: true, startedAt: true } })
+      .catch(() => []),
   ]);
+  const gain = learningGain(checkRows.map((r) => ({ studentId: r.studentId, lessonId: r.lessonId, solved: r.solved, at: r.startedAt })));
 
   const activity: Activity[] = [
     ...lessonUses.map((u) => ({ studentId: u.visitor.slice('student:'.length), at: u.createdAt })),
@@ -77,6 +83,29 @@ export default async function MetricsPage() {
             <p className="mt-0.5 text-xs text-ink-subtle">{h.note}</p>
           </div>
         ))}
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Learning gain: Fractions class</CardTitle>
+          <CardDescription>
+            The 5-question check before the class and the matching one after it (the same skills, different numbers), for students who
+            took both. {gain.tookPre} {gain.tookPre === 1 ? 'student has' : 'students have'} taken the check before the class.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {gain.students ? (
+            <p className="text-2xl font-semibold tabular-nums text-ink">
+              {pct(gain.pre)} before → {pct(gain.post)} after
+              <span className="ml-3 text-base font-medium text-success">
+                {gain.post! >= gain.pre! ? '+' : ''}
+                {Math.round((gain.post! - gain.pre!) * 100)} points, {gain.students} {gain.students === 1 ? 'student' : 'students'}
+              </span>
+            </p>
+          ) : (
+            <p className="text-sm text-ink-subtle">No student has taken both checks yet. They come at the start and end of the Fractions class.</p>
+          )}
+        </CardContent>
       </Card>
 
       <Card>
