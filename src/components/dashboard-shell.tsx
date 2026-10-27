@@ -18,6 +18,7 @@ import {
   VideoIcon,
   MenuIcon,
   ChartIcon,
+  ChatBubbleIcon,
   XIcon,
   type IconComponent,
 } from '@/components/ui/icons';
@@ -44,6 +45,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { href: '/admin/batches', label: 'Batches', icon: BookOpenIcon },
     { href: '/admin/demos', label: 'Demo classes', icon: CalendarIcon },
     { href: '/admin/payments', label: 'Payments', icon: CreditCardIcon },
+    { href: '/admin/parent-updates', label: 'Parent updates', icon: ChatBubbleIcon },
     { href: '/admin/recordings', label: 'Recordings', icon: VideoIcon },
   ],
   TEACHER: [
