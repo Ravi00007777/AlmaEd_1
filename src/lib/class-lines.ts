@@ -24,3 +24,22 @@ export const CLASS_LINES: Step[] = [
   ...STORY_VIDEOS.flatMap((v) => v.lines).map(mentor),
   ...(stored as { solution: Solution }[]).flatMap(({ solution }) => [...discussion(solution), ...(solution.quiz ? [mentor(solution.quiz.hint)] : [])]),
 ].filter((s) => s.who === 'mentor');
+
+// The same class in Hindi and Hinglish (src/components/landing/lessons-i18n.ts): recorded in the
+// teacher's Gemini voice only (Piper "kristin" speaks English), each with its language for the style.
+import { classTalk, fractionsClass } from '@/components/landing/lessons-i18n';
+import { gameLinesIn } from './fraction-games';
+
+export const LOCAL_LINES: { step: Step; lang: 'hi' | 'hinglish' }[] = (['hi', 'hinglish'] as const).flatMap((lang) => {
+  const t = classTalk(lang);
+  const lesson = fractionsClass(lang).steps;
+  return [
+    ...[...t.openers, t.thinking, t.still, ...t.praise, ...Object.values(t.sorry)].map(mentor),
+    ...t.doubt.steps,
+    ...lesson,
+    ...hints(lesson),
+    ...gameLinesIn(lang).map(mentor),
+  ]
+    .filter((s) => s.who === 'mentor')
+    .map((step) => ({ step, lang }));
+});

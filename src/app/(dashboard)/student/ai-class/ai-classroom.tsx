@@ -12,10 +12,12 @@ import { saveCheck, saveGameRound } from './actions';
 import { FractionCheck } from '@/components/landing/fraction-check';
 import type { CheckKind } from '@/lib/fraction-check';
 import { storyFor, type StoryVideo } from '@/lib/story-videos';
-import { BREAK_ROUNDS, EXAMPLE_GAMES, EXAMPLE_INTRO, FINAL_GAME, GAMES, GAME_BREAKS, gameForDoubt, type GameId, type Round } from '@/lib/fraction-games';
+import { BREAK_ROUNDS, EXAMPLE_GAMES, exampleIntro, gameText, FINAL_GAME, GAMES, GAME_BREAKS, gameForDoubt, type GameId, type Round } from '@/lib/fraction-games';
 import { canListen, listenOnce, micBlocked } from '@/components/landing/listen';
-import { playClip, preloadClips, sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
-import { CLASS_PRAISE, CLASS_VOICE, DOUBT_CLASS as ASK, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, voiceFile, type Lesson } from '@/components/landing/lessons';
+import { playClip, preloadClips, sayOnDevice, setVoiceLanguage, unlockAudio } from '@/components/landing/device-voice';
+import { CLASS_VOICE, FRACTIONS_CLASS, voiceFile, type Lesson } from '@/components/landing/lessons';
+import { LANGS, classTalk, fractionsClass, type Lang } from '@/components/landing/lessons-i18n';
+import { isLang } from '@/lib/lang';
 import { discussion, type Solution } from '@/lib/doubt-discussion';
 import { cn } from '@/components/ui/cn';
 import { CheckedPhoto, smallPhoto } from '@/components/work-check';
@@ -35,10 +37,7 @@ type Line = { who: 'mentor' | 'student'; text: string; token: string; url: strin
 // answer plays in the call, then it waits again). The AI refuses doubts on anything else (ai-lesson.ts).
 // The student in the call is the real student (their name on Almo's tile): only the teacher speaks,
 // and the student answers the quizzes and asks doubts.
-const CLASSES = [FRACTIONS_CLASS];
 
-// Why a doubt wasn't answered: the teacher says it too (DOUBT_SORRY, recorded), so the class is never silent.
-const FALLBACK: Record<string, string> = { ...DOUBT_SORRY, empty: 'Type your doubt first.' };
 
 /**
  * The student's AI class: pick a lesson and join; the AI teacher (the cat mentor) teaches it with
@@ -70,6 +69,31 @@ function keepPlace(key: string, step: number) {
 
 export function AiClassroom({ studentName, checks = {} }: { studentName: string; checks?: { pre?: number; post?: number } }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
+  // The class's language (English, Hindi, Hinglish), kept on this device: the lessons, the teacher's
+  // lines, the games, the check and the AI's answers all follow it; the device voice speaks it.
+  const [lang, setLangState] = useState<Lang>('en');
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('ai-class-lang');
+      if (isLang(saved)) setLangState(saved);
+    } catch {
+      // storage off: English
+    }
+  }, []);
+  useEffect(() => setVoiceLanguage(lang), [lang]);
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    try {
+      localStorage.setItem('ai-class-lang', l);
+    } catch {
+      // storage off: for this visit only
+    }
+  };
+  const talk = useMemo(() => classTalk(lang), [lang]);
+  const CLASSES = useMemo(() => [fractionsClass(lang)], [lang]);
+  const ASK = talk.doubt;
+  // Why a doubt wasn't answered: the teacher says it too (recorded), so the class is never silent.
+  const FALLBACK: Record<string, string> = { ...talk.sorry, empty: 'Type your doubt first.' };
   // The Fractions class's before-and-after check (src/lib/fraction-check.ts): the scores so far, and
   // which check is on screen (the class holds meanwhile).
   const [scores, setScores] = useState(checks);
@@ -158,11 +182,11 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
       chip: 'Doubt',
       subject: solution.subject,
       title: `Your doubt: ${solution.title}`,
-      praise: CLASS_PRAISE,
+      praise: talk.praise,
       clips: CLASS_VOICE,
       steps: [{ who: 'student', text: doubt.question }, ...lines],
     };
-  }, [doubt]);
+  }, [doubt, talk]);
 
   // Each line comes with where its voice is (line.url, from /api/lesson): a ready answer's recorded clip,
   // or the teacher's voice made on our server for it (/api/lesson/voice); if that fails, the device
@@ -209,7 +233,7 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
     // Wakes the teacher's voice on the server (its model takes a few seconds to load), so the first
     // live answer is spoken at once.
     fetch('/api/lesson/voice?warm=1').catch(() => {});
-    preloadClips([...OPENERS, THINKING, STILL_THINKING, ...Object.values(DOUBT_SORRY)].map(classClip));
+    preloadClips([...talk.openers, talk.thinking, talk.still, ...Object.values(talk.sorry)].map(classClip));
   };
 
   const leave = () => {
@@ -264,14 +288,14 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
       return playClip(line.url).done.then((r) => (r === 'ok' ? undefined : sayOnDevice(line.text, 'mentor').done));
     };
     opening.current = sound
-      ? playClip(classClip(OPENERS[openers.current++ % OPENERS.length]!))
+      ? playClip(classClip(talk.openers[openers.current++ % talk.openers.length]!))
           .done.then(() => (arrived || early ? undefined : Promise.race([arriving, new Promise((r) => setTimeout(r, 1500))])))
-          .then(() => (early || arrived ? sayEarly() : playClip(classClip(THINKING)).done.then(sayEarly)))
+          .then(() => (early || arrived ? sayEarly() : playClip(classClip(talk.thinking)).done.then(sayEarly)))
       : Promise.resolve();
     // An answer the AI writes can take a while: after 12 s the teacher says so, once (more felt like
     // nagging while the student waited).
-    const still = setTimeout(() => sound && !arrived && !early && playClip(classClip(STILL_THINKING)), 12_000);
-    const body = JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title, earlier: earlier.current });
+    const still = setTimeout(() => sound && !arrived && !early && playClip(classClip(talk.still)), 12_000);
+    const body = JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title, earlier: earlier.current, lang });
     // JSON lines: an AI answer sends { first } ahead of the rest; every answer ends with one object.
     let data: { solution?: Solution; lines?: Line[]; left?: number; asked?: string; fallback?: string } = {};
     async function streamed() {
@@ -319,7 +343,7 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
         setQuestion('');
       } else {
         // The AI teacher answers every doubt here: none goes to the batch teacher.
-        const reason = FALLBACK[data.fallback ?? ''] ?? DOUBT_SORRY.error!;
+        const reason = FALLBACK[data.fallback ?? ''] ?? talk.sorry.error!;
         setDoubt({ state: 'failed', question: q, reason });
         if (sound && reason !== FALLBACK.empty) opening.current.then(() => playClip(classClip(reason)));
       }
@@ -376,6 +400,25 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
 
   if (!lesson) {
     return (
+      <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Class language">
+        <span className="text-sm font-medium text-ink-muted">Language / भाषा:</span>
+        {LANGS.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            role="radio"
+            aria-checked={lang === l.id}
+            onClick={() => setLang(l.id)}
+            className={cn(
+              'min-h-[40px] rounded-full border px-4 text-sm font-semibold transition-colors',
+              lang === l.id ? 'border-primary-600 bg-primary-600 text-white' : 'border-line-strong bg-surface text-ink hover:bg-surface-muted',
+            )}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card className="border-primary-600">
           <CardContent className="flex h-full flex-col gap-3 pt-5">
@@ -429,6 +472,7 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
           </Card>
         ))}
       </div>
+      </div>
     );
   }
 
@@ -440,6 +484,7 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
           {lesson.key === 'games' && (
             <div className={answer && explaining > 0 ? 'hidden' : undefined}>
               <FractionGames
+                lang={lang}
                 sound={sound}
                 studentName={studentName}
                 quiet={doubt?.state === 'asking' || listening || explaining > 0}
@@ -520,6 +565,7 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
           )}
           {check && (
             <FractionCheck
+              lang={lang}
               key={check}
               kind={check}
               before={scores.pre}
@@ -547,11 +593,12 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
                       : 'Your turn: play the example the teacher just showed!'}
               </p>
               <FractionGames
+                lang={lang}
                 key={breakGame.key}
                 only={breakGame.game}
                 maxRounds={BREAK_ROUNDS}
                 rounds={breakGame.round && [breakGame.round]}
-                opening={breakGame.round && EXAMPLE_INTRO}
+                opening={breakGame.round && exampleIntro(lang)}
                 sound={sound}
                 studentName={studentName}
                 quiet={doubt?.state === 'asking' || listening || explaining > 0}
@@ -598,7 +645,7 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
                     setOffer(null);
                   }}
                 >
-                  Play a game about this: {GAMES.find((g) => g.id === offer)!.title}
+                  Play a game about this: {gameText(offer, lang).title}
                 </Button>
               )}
               <div>
@@ -712,10 +759,10 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
                         [
                           ...[i === lesson.plan!.length - 1 ? FINAL_GAME : GAME_BREAKS[i]]
                             .filter((g): g is GameId => !!g)
-                            .map((g) => ({ g, round: undefined as Round | undefined, label: `Play the game: ${GAMES.find((x) => x.id === g)!.title}` })),
+                            .map((g) => ({ g, round: undefined as Round | undefined, label: `Play the game: ${gameText(g, lang).title}` })),
                           ...Object.entries(EXAMPLE_GAMES)
                             .filter(([step]) => Number(step) >= p.from && Number(step) < (lesson.plan![i + 1]?.from ?? lesson.steps.length))
-                            .map(([, e]) => ({ g: e.game, round: e.round, label: `Play the example: ${e.round.n}/${e.round.d} in ${GAMES.find((x) => x.id === e.game)!.title}` })),
+                            .map(([, e]) => ({ g: e.game, round: e.round, label: `Play the example: ${e.round.n}/${e.round.d} in ${gameText(e.game, lang).title}` })),
                         ].map(({ g, round, label }) => (
                           <button
                             key={label}

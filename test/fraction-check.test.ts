@@ -25,3 +25,17 @@ test('marking and the learning gain', () => {
   assert.equal(g.pre, 0.5); // (2/5 + 3/5) / 2
   assert.equal(g.post, 0.9); // (5/5 + 4/5) / 2
 });
+
+test('the check in Hindi and Hinglish keeps the same answers', async () => {
+  const { checkIn } = await import('../src/lib/fraction-check');
+  for (const lang of ['hi', 'hinglish'] as const)
+    for (const kind of ['pre', 'post'] as const) {
+      const en = CHECKS[kind];
+      checkIn(kind, lang).forEach((q, i) => {
+        assert.equal(q.options.length, en[i]!.options.length);
+        // A fraction answer stays the same fraction; a worded one is translated in the same place.
+        if (/^\d/.test(en[i]!.options[en[i]!.answer]!)) assert.equal(q.options[q.answer], en[i]!.options[en[i]!.answer]);
+        assert.notEqual(q.question, en[i]!.question);
+      });
+    }
+});
