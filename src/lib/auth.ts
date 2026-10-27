@@ -31,7 +31,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Removed accounts (admin's "Remove" action) can't log back in.
         if (!(await isUserActive(user.id))) return null;
 
-        return { id: user.id, name: user.name, email: user.email, role: user.role };
+        return { id: user.id, name: user.name, email: user.email, role: user.role, trialEndsAt: user.trialEndsAt?.toISOString() ?? null };
       },
     }),
     Google({
@@ -60,10 +60,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (dbUser) {
           token.id = dbUser.id;
           token.role = dbUser.role;
+          token.trialEndsAt = dbUser.trialEndsAt?.toISOString() ?? null;
         }
       } else if (user) {
-        token.role = (user as { role: string }).role;
-        token.id = user.id;
+        token.role = (user as { role: string }).role as typeof token.role;
+        token.id = user.id!;
+        token.trialEndsAt = (user as { trialEndsAt?: string | null }).trialEndsAt ?? null;
       }
       return token;
     },

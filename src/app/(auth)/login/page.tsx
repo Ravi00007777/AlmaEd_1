@@ -80,7 +80,7 @@ export default function LoginPage() {
       <p className="text-center text-xs text-ink-subtle">
         No account yet?{' '}
         <Link href="/register" className="font-medium text-primary-600 hover:text-primary-700">
-          How to get one
+          Start a free 7-day trial
         </Link>
       </p>
     </AuthCard>

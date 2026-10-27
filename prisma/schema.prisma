@@ -40,6 +40,9 @@ model User {
   name         String
   email        String   @unique
   phone        String?
+  // A free-trial account (signed up at /register): AI classes only, until this time. Null for every
+  // account admin creates. prisma/sql/2026-10-27-free-trial.sql.
+  trialEndsAt  DateTime?
   // Students only: the parent's WhatsApp number. The parent is added to the student's WhatsApp
   // group to follow along, but their messages never reach the teacher's doubt chat.
   parentPhone  String?

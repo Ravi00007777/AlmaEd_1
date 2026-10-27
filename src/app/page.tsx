@@ -74,6 +74,11 @@ export default async function HomePage() {
                 {label}
               </a>
             ))}
+            {!session && (
+              <Link href="/register" className={buttonVariants({ variant: 'secondary', size: 'md', className: 'ml-1 hidden sm:inline-flex' })}>
+                Try free
+              </Link>
+            )}
             <Link href={cta.href} className={buttonVariants({ size: 'md', className: 'ml-1' })}>
               {cta.label}
             </Link>

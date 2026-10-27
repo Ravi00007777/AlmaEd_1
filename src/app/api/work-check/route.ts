@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { CHECKS_PER_DAY, checkWork } from '@/lib/work-check';
+import { trialOver } from '@/lib/trial';
 
 // Student AI class: "Check my work". The student's photo (made small in the browser) is marked by the
 // AI and the marks come straight back; the photo isn't stored. CHECKS_PER_DAY a student, counted with
@@ -9,6 +10,7 @@ import { CHECKS_PER_DAY, checkWork } from '@/lib/work-check';
 export async function POST(request: Request) {
   const session = await auth();
   if (session?.user.role !== 'STUDENT') return NextResponse.json({ error: 'Students only.' }, { status: 401 });
+  if (trialOver(session.user.trialEndsAt)) return NextResponse.json({ error: 'Your free trial has ended.' }, { status: 403 });
   const form = await request.formData().catch(() => null);
   const photo = form?.get('photo');
   if (!(photo instanceof File) || !photo.type.startsWith('image/') || photo.size > 4_000_000)
