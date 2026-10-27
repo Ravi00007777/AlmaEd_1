@@ -1,21 +1,23 @@
 import Link from 'next/link';
 import { AuthCard } from '@/components/auth-card';
-import { buttonVariants } from '@/components/ui/button';
+import { TrialForm } from './form';
 
+// The free 7-day trial of the AI classes: anyone can sign up here; the account sees only the AI
+// classes (games, the live doubt class, the story video) until the trial ends. Other accounts are
+// created by admin.
 export default function RegisterPage() {
   return (
     <AuthCard
-      title="Accounts are added by admin"
-      description={
-        <>
-      AlmaEd doesn&rsquo;t have public sign-up. Ask your school admin to add you as a student, then log in below
-      with the email and password (or Google account) they set up for you.
-        </>
-      }
+      title="Try AI classes free for 7 days"
+      description="Learn fractions with Almo: games, a story video and an AI teacher who answers every doubt. No payment needed."
     >
-      <Link href="/login" className={buttonVariants({ className: 'w-full' })}>
-        Go to log in
-      </Link>
+      <TrialForm />
+      <p className="text-center text-sm text-ink-subtle">
+        Already have an account?{' '}
+        <Link href="/login" className="font-medium text-primary-600 hover:text-primary-700">
+          Log in
+        </Link>
+      </p>
     </AuthCard>
   );
 }

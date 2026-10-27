@@ -1,6 +1,7 @@
 import { auth } from '@/lib/auth';
 import { validVoiceToken } from '@/lib/ai-lesson';
 import { speakPiper } from '@/lib/piper-voice';
+import { trialOver } from '@/lib/trial';
 
 // Student AI class: one teacher line of a live doubt's answer, in Piper "kristin" on this server (free,
 // about 0.3 s a line), so an answer starts within 3 s. Not Gemini's voice: it takes 5-10 s a line
@@ -14,6 +15,7 @@ export const preferredRegion = 'bom1';
 export async function GET(request: Request) {
   const session = await auth();
   if (session?.user.role !== 'STUDENT') return new Response(null, { status: 401 });
+  if (trialOver(session.user.trialEndsAt)) return new Response(null, { status: 403 });
   const params = new URL(request.url).searchParams;
   // ?warm=1, when a student joins: loads the voice now, so the first answer isn't kept waiting for it.
   if (params.has('warm')) {

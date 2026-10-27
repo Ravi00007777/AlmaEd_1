@@ -108,7 +108,10 @@ export function Hero() {
           </p>
           <AskAlmo mood="hello" />
           <div className="flex flex-wrap items-center gap-3">
-            <a href="#contact" className={buttonVariants({ size: 'lg' })}>
+            <a href="/register" className={buttonVariants({ size: 'lg' })}>
+              Try AI classes free for 7 days
+            </a>
+            <a href="#contact" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
               Talk to us
             </a>
             <a href="#how-we-teach" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>

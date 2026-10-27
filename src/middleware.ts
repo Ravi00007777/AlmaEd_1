@@ -1,6 +1,7 @@
 import NextAuth from 'next-auth';
 import { NextResponse } from 'next/server';
 import { authConfig } from '@/lib/auth.config';
+import { TRIAL_HOME, trialAllows } from '@/lib/trial';
 
 const { auth } = NextAuth(authConfig);
 
@@ -29,6 +30,12 @@ export default auth((req) => {
 
   if (!isLoggedIn && !isPublicRoute) {
     return NextResponse.redirect(new URL('/login', nextUrl));
+  }
+
+  // A free-trial account sees only the AI classes (its dashboard); everything else leads there.
+  const trial = role === 'STUDENT' && !!req.auth?.user?.trialEndsAt;
+  if (trial && (isRouteToLeaveOnLogin || (nextUrl.pathname.startsWith('/student') && !trialAllows(nextUrl.pathname)))) {
+    return NextResponse.redirect(new URL(TRIAL_HOME, nextUrl));
   }
 
   if (isLoggedIn && isRouteToLeaveOnLogin && role) {

@@ -8,6 +8,7 @@ import { cn } from '@/components/ui/cn';
 import { Avatar } from '@/components/ui/avatar';
 import { Logo } from '@/components/ui/logo';
 import { SignOutButton } from '@/components/sign-out-button';
+import { CONTACT_WHATSAPP, TRIAL_HOME, trialDaysLeft } from '@/lib/trial';
 import {
   HomeIcon,
   UsersIcon,
@@ -105,12 +106,15 @@ export function DashboardShell({
   image,
   role,
   aiGeneral = false,
+  trialEndsAt = null,
   children,
 }: {
   name: string;
   image?: string | null;
   role: Role;
   aiGeneral?: boolean;
+  /** A free-trial account: only the AI classes, and the days left on top. */
+  trialEndsAt?: string | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -129,7 +133,9 @@ export function DashboardShell({
       document.body.style.overflow = '';
     };
   }, [mobileOpen]);
-  const items = extra ? [...navByRole[role].slice(0, at), extra, ...navByRole[role].slice(at)] : navByRole[role];
+  const trial = role === 'STUDENT' && !!trialEndsAt;
+  const left = trial ? trialDaysLeft(trialEndsAt!) : 0;
+  const items = trial ? [{ href: TRIAL_HOME, label: 'AI classes', icon: VideoIcon }] : extra ? [...navByRole[role].slice(0, at), extra, ...navByRole[role].slice(at)] : navByRole[role];
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -137,7 +143,7 @@ export function DashboardShell({
         <Link href="/" className="mb-6 px-3">
           <Logo className="text-base" />
         </Link>
-        <p className="mb-2 px-3 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">{roleLabel[role]}</p>
+        <p className="mb-2 px-3 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">{trial ? 'Free trial' : roleLabel[role]}</p>
         <NavLinks items={items} pathname={pathname} group="side" />
       </aside>
 
@@ -196,6 +202,14 @@ export function DashboardShell({
             <SignOutButton />
           </div>
         </header>
+        {trial && (
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-primary-900 px-4 py-2 text-center text-sm text-white">
+            <span>{left > 0 ? `Free trial: ${left} ${left === 1 ? 'day' : 'days'} left` : 'Your free trial has ended'}</span>
+            <a href={CONTACT_WHATSAPP} target="_blank" rel="noreferrer" className="rounded-full bg-accent-bright px-3 py-0.5 font-semibold text-ink hover:bg-white">
+              Talk to us to continue
+            </a>
+          </div>
+        )}
         {/* Keyed by page, so each page fades in as you move around the dashboard. */}
         <main key={pathname} className="anim-page mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
           {children}

@@ -5,6 +5,7 @@ import { firstSentenceApart, spokenLine, spokenLines, writeSolution, type Earlie
 import { storedAnswer } from '@/lib/fraction-doubts';
 import { solveFraction } from '@/lib/fraction-solver';
 import { anotherExample, followUpKind, slower } from '@/lib/follow-up';
+import { trialOver } from '@/lib/trial';
 
 // Google's free tier allows only so many answers a day for the whole app (per model; ai-lesson.ts
 // moves on to the next model when one runs out), so each student gets 10.
@@ -18,6 +19,8 @@ const PER_DAY = 10;
 export async function POST(request: Request) {
   const session = await auth();
   if (session?.user.role !== 'STUDENT') return NextResponse.json({ fallback: 'unavailable' }, { status: 401 });
+  // A free trial that has ended gets no more AI answers (the page offers a way to continue).
+  if (trialOver(session.user.trialEndsAt)) return NextResponse.json({ fallback: 'unavailable' }, { status: 403 });
 
   const body = await request.json().catch(() => null);
   const question = typeof body?.question === 'string' ? body.question.trim().slice(0, 300) : '';
