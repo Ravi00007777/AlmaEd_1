@@ -23,9 +23,15 @@ export const VOICES = {
   },
 } as const;
 
+/** The teacher's style for her Hindi and Hinglish lines: the same girl, speaking the way Indian children hear it. */
+export const MENTOR_STYLE_IN = {
+  hi: "a confident, energetic girl explorer of about eight hosting a children's TV show in India; she speaks natural, clear, warm Hindi with Indian pronunciation, never squeaky or babyish, with big enthusiasm and strong emphasis on key words; she asks the child to help, waits with a hopeful pause, then cheers; steady and very clear for a young child",
+  hinglish: "a confident, energetic girl explorer of about eight hosting a children's TV show in India; she speaks natural Hinglish, Hindi with English maths words the way Indian kids and teachers talk, warm and clear with Indian pronunciation, never squeaky or babyish; big enthusiasm, a hopeful pause after each question, then cheers; steady and very clear for a young child",
+} as const;
+
 /** One line of the class, spoken. Returns WAV audio. Throws on HTTP or network errors. */
-export async function speak(text: string, who: keyof typeof VOICES, apiKey: string, waitMs = 30_000, model = MODEL): Promise<Buffer> {
-  const voice = VOICES[who];
+export async function speak(text: string, who: keyof typeof VOICES, apiKey: string, waitMs = 30_000, model = MODEL, style?: string): Promise<Buffer> {
+  const voice = { ...VOICES[who], ...(style ? { style } : {}) };
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
@@ -51,8 +57,8 @@ export async function speak(text: string, who: keyof typeof VOICES, apiKey: stri
  * models): the style goes in front of the line as an instruction, which these models act on rather
  * than read. In case one reads it out anyway, a clip much longer than the line takes is refused.
  */
-export async function speakPrompted(text: string, who: keyof typeof VOICES, apiKey: string, model: string, waitMs = 30_000): Promise<Buffer> {
-  const voice = VOICES[who];
+export async function speakPrompted(text: string, who: keyof typeof VOICES, apiKey: string, model: string, waitMs = 30_000, style?: string): Promise<Buffer> {
+  const voice = { ...VOICES[who], ...(style ? { style } : {}) };
   const said = speakable(text);
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',

@@ -193,15 +193,33 @@ export function playClip(url: string): Playing {
 // often start late or not at all, so they only win when there is nothing local.
 // Women's and girls' voices on phones, tablets and computers (the teacher is a young girl, like the
 // recorded voice): first for the teacher, whatever their accent, never a man's (e.g. macOS's Rishi).
-const FEMALE = /female|woman|girl|veena|isha|heera|neerja|kalpana|swara|aditi|raveena|samantha|karen|moira|tessa|fiona|victoria|allison|ava|susan|zira|hazel|catherine|serena|kate|joanna|salli|kimberly|ivy|aria|jenny|libby|sonia|natasha|clara|emma/i;
+const FEMALE = /female|woman|girl|veena|isha|heera|neerja|kalpana|swara|aditi|raveena|lekha|samantha|karen|moira|tessa|fiona|victoria|allison|ava|susan|zira|hazel|catherine|serena|kate|joanna|salli|kimberly|ivy|aria|jenny|libby|sonia|natasha|clara|emma/i;
+
+// The class's language (the AI class picker): Hindi lines need a Hindi voice; Hinglish (Hindi in Roman
+// script) reads best in an Indian English voice, else a Hindi one.
+type VoiceLang = 'en' | 'hi' | 'hinglish';
+let voiceLang: VoiceLang = 'en';
+export function setVoiceLanguage(lang: VoiceLang) {
+  voiceLang = lang;
+}
+const LANG_OK: Record<VoiceLang, (l: string) => boolean> = {
+  en: (l) => l.startsWith('en'),
+  hi: (l) => l.startsWith('hi'),
+  hinglish: (l) => l === 'en-in' || l.startsWith('hi') || l.startsWith('en'),
+};
 
 function ranked(female = false): SpeechSynthesisVoice[] {
   if (!deviceVoiceAvailable()) return [];
+  const lang = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase();
   const score = (v: SpeechSynthesisVoice) =>
-    (female && FEMALE.test(v.name) ? 20 : 0) + (v.localService ? 5 : 0) + (v.lang.replace('_', '-') === 'en-IN' ? 4 : 0) + (NATURAL.test(v.name) ? 3 : 0);
+    (female && FEMALE.test(v.name) ? 20 : 0) +
+    (v.localService ? 5 : 0) +
+    (lang(v) === 'en-in' ? 4 : 0) +
+    (voiceLang === 'hinglish' && lang(v) === 'en-in' ? 30 : voiceLang === 'hinglish' && lang(v).startsWith('hi') ? 25 : 0) +
+    (NATURAL.test(v.name) ? 3 : 0);
   return window.speechSynthesis
     .getVoices()
-    .filter((v) => v.lang.toLowerCase().startsWith('en') && !NOVELTY.test(v.name))
+    .filter((v) => LANG_OK[voiceLang](lang(v)) && !NOVELTY.test(v.name))
     .sort((a, b) => score(b) - score(a));
 }
 
@@ -248,7 +266,7 @@ export function sayOnDevice(text: string, who: 'mentor' | 'student'): Playing {
     new Promise<'ok' | 'failed' | 'silent'>((resolve) => {
       const u = new SpeechSynthesisUtterance(part);
       u.voice = voice;
-      u.lang = voice?.lang ?? 'en-IN';
+      u.lang = voice?.lang ?? (voiceLang === 'hi' ? 'hi-IN' : 'en-IN');
       // The teacher: a young, cheerful girl's voice (higher and a little quicker), like her recordings.
       u.rate = 1.05;
       u.pitch = who === 'mentor' ? 1.5 : 1.3;

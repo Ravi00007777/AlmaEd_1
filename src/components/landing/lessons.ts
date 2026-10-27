@@ -187,7 +187,7 @@ const m = (text: string, board: string, extra: Omit<Step, 'who' | 'text' | 'boar
 // The lesson plan: NCERT Maths Mela (Class 5) chapter 2, Fractions, part by part in the book's order,
 // in our own words, with its examples (chocolates, grids, the fraction kit, chikki, parathas, the
 // number line, the ant) and quizzes like its "Let Us Do" questions.
-const PLAN: { title: string; goal: string; steps: Step[] }[] = [
+export const PLAN: { title: string; goal: string; steps: Step[] }[] = [
   {
     title: 'Parts of the same whole',
     goal: 'A fraction is equal parts of a whole, and we compare fractions only of the same whole.',

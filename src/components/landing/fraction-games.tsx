@@ -1,12 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/components/ui/cn';
 import { Almo, type AlmoMood } from './almo';
 import { CLASS_VOICE, voiceFile } from './lessons';
+import type { Lang } from '@/lib/lang';
+
+// The class's language (Hindi, Hinglish or English): every scene's lines follow it.
+const LangCtx = createContext<Lang>('en');
+function useLines<T>(id: GameId, round: Round) {
+  return roundLinesIn(id, round, useContext(LangCtx)) as unknown as T;
+}
 import { clipProgress, playClip, sayOnDevice, type Playing } from './device-voice';
-import { BREAK_INTROS, GAMES, GAME_DONE, compareAnswer, compareLines, halfAnswer, halfLines, roundLines, twinOf, twinsLines, wholeLines, wholeMissing, jumpLines, jumpTicks, pizzaLines, shareLines, sharePieces, type Game, type GameId, type Round } from '@/lib/fraction-games';
+import { breakIntro, gameDone, gameText, roundLinesIn, GAMES, compareAnswer, compareLines, halfAnswer, halfLines, roundLines, twinOf, twinsLines, wholeLines, wholeMissing, jumpLines, jumpTicks, pizzaLines, shareLines, sharePieces, type Game, type GameId, type Round } from '@/lib/fraction-games';
 
 // Almo's fraction games for the student AI class: Pizza Party (equal parts), Chocolate Share (a
 // fraction of a collection) and Ant Jump (the number line). Almo says each step (the class's
@@ -138,7 +145,7 @@ function wedge(i: number, parts: number, r: number) {
 }
 
 function Pizza({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
-  const lines = pizzaLines(round);
+  const lines = useLines<ReturnType<typeof pizzaLines>>('pizza', round);
   const [cut, setCut] = useState<number | null>(null);
   const [served, setServed] = useState<number[]>([]);
   const [tries, setTries] = useState(0);
@@ -207,7 +214,7 @@ function Pizza({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: n
 // ---- Chocolate Share ----
 
 function Chocolate({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
-  const lines = shareLines(round);
+  const lines = useLines<ReturnType<typeof shareLines>>('share', round);
   const pieces = round.pieces ?? round.d;
   const cols = pieces % 4 === 0 ? 4 : pieces % 5 === 0 ? 5 : 3;
   const [picked, setPicked] = useState<number[]>([]);
@@ -265,7 +272,7 @@ function Ant() {
 }
 
 function Jump({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
-  const lines = jumpLines(round);
+  const lines = useLines<ReturnType<typeof jumpLines>>('jump', round);
   const ticks = jumpTicks(round);
   const [at, setAt] = useState(0);
   const [tries, setTries] = useState(0);
@@ -366,7 +373,7 @@ function FracBar({ n, d, width = 300 }: { n: number; d: number; width?: number }
 }
 
 function Compare({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
-  const lines = compareLines(round);
+  const lines = useLines<ReturnType<typeof compareLines>>('compare', round);
   const [m, e] = round.other ?? [0, 1];
   const [tries, setTries] = useState(0);
   const pick = (choice: 'first' | 'second' | 'same') => {
@@ -408,7 +415,7 @@ function Compare({ round, say, onWin }: { round: Round; say: Say; onWin: (tries:
 }
 
 function Twins({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
-  const lines = twinsLines(round);
+  const lines = useLines<ReturnType<typeof twinsLines>>('twins', round);
   const [tries, setTries] = useState(0);
   const [wrong, setWrong] = useState<number[]>([]);
   const pick = (i: number) => {
@@ -453,7 +460,7 @@ function Twins({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: n
 }
 
 function HalfOrNot({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
-  const lines = halfLines(round);
+  const lines = useLines<ReturnType<typeof halfLines>>('half', round);
   const one = round.ref === 'one';
   const [tries, setTries] = useState(0);
   const W = 300;
@@ -489,7 +496,7 @@ function HalfOrNot({ round, say, onWin }: { round: Round; say: Say; onWin: (trie
 }
 
 function MakeWhole({ round, say, onWin }: { round: Round; say: Say; onWin: (tries: number) => void }) {
-  const lines = wholeLines(round);
+  const lines = useLines<ReturnType<typeof wholeLines>>('whole', round);
   const [tries, setTries] = useState(0);
   const [done, setDone] = useState(false);
   const pick = (k: number) => {
@@ -524,8 +531,8 @@ function MakeWhole({ round, say, onWin }: { round: Round; say: Say; onWin: (trie
 // ---- The games ----
 
 const SCENES: Record<GameId, typeof Pizza> = { pizza: Pizza, share: Chocolate, jump: Jump, compare: Compare, twins: Twins, half: HalfOrNot, whole: MakeWhole };
-const ask = (g: Game, r: Round) => (g.id === 'pizza' ? pizzaLines(r).cut : roundLines(g.id, r).ask!);
-const right = (g: Game, r: Round) => roundLines(g.id, r).right!;
+const ask = (g: Game, r: Round, lang: Lang) => (g.id === 'pizza' ? roundLinesIn('pizza', r, lang).cut! : roundLinesIn(g.id, r, lang).ask!);
+const right = (g: Game, r: Round, lang: Lang) => roundLinesIn(g.id, r, lang).right!;
 
 /** `quiet`: a doubt is being asked or answered; Almo stops talking so the teacher is heard alone. */
 /**
@@ -542,6 +549,7 @@ export function FractionGames({
   onDone,
   rounds,
   opening: breakOpening,
+  lang = 'en',
 }: {
   sound: boolean;
   onRound?: (r: RoundResult) => void;
@@ -553,6 +561,8 @@ export function FractionGames({
   /** A break's own rounds (a teacher's example) and what Almo opens it with. */
   rounds?: Round[];
   opening?: string;
+  /** The class's language: Almo's lines, the games' names and intros. */
+  lang?: Lang;
 }) {
   const { line, shown, talking, say, hush, clear } = useAlmo(sound);
   useEffect(() => {
@@ -576,13 +586,13 @@ export function FractionGames({
     setWon(false);
     setStars(0);
     setMood('hello');
-    say(opening ?? g.intro).then((done) => done && say(ask(g, g.rounds[0]!)));
+    say(opening ?? gameText(g.id, lang).intro).then((done) => done && say(ask(g, g.rounds[0]!, lang)));
   };
 
   // A game break starts at once (the class's join tap already unlocked the sound).
   useEffect(() => {
     const g = only && GAMES.find((x) => x.id === only);
-    if (g) start(rounds ? { ...g, rounds } : g, breakOpening ?? BREAK_INTROS[g.id]);
+    if (g) start(rounds ? { ...g, rounds } : g, breakOpening ?? breakIntro(g.id, lang));
     return () => hush();
   }, [only]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -595,15 +605,15 @@ export function FractionGames({
     setBurst((b) => b + 1);
     setMood('yay');
     // The next round once Almo has finished cheering (and the child has seen the right answer).
-    Promise.all([say(right(g, r)), new Promise((ok) => setTimeout(ok, 1800))]).then(() => {
+    Promise.all([say(right(g, r, lang)), new Promise((ok) => setTimeout(ok, 1800))]).then(() => {
       if (mine !== play.current) return;
       setMood('hello');
       if (round + 1 < g.rounds.length) {
         setRound(round + 1);
-        say(ask(g, g.rounds[round + 1]!));
+        say(ask(g, g.rounds[round + 1]!, lang));
       } else {
         setWon(true);
-        say(GAME_DONE);
+        say(gameDone(lang));
       }
     });
   };
@@ -615,6 +625,7 @@ export function FractionGames({
   };
 
   return (
+    <LangCtx.Provider value={lang}>
     <div className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-b from-primary-50 to-surface">
       <div className="flex items-start gap-3 p-4">
         <Almo mood={mood} talking={talking} className="h-20 w-20 flex-none" />
@@ -629,7 +640,7 @@ export function FractionGames({
               <span className="invisible">{line.slice(Math.ceil(shown * line.length))}</span>
             </>
           ) : (
-            `Hi ${studentName}! Pick a game and let us play with fractions.`
+            lang === 'hi' ? `नमस्ते ${studentName}! कोई खेल चुनो और भिन्न से खेलें।` : lang === 'hinglish' ? `Hi ${studentName}! Koi game chuno aur fractions ke saath khelo.` : `Hi ${studentName}! Pick a game and let us play with fractions.`
           )}
         </div>
         {game && (
@@ -660,8 +671,8 @@ export function FractionGames({
                   style={{ transformPerspective: 600 }}
                 >
                   <GameIcon id={g.id} />
-                  <span className="font-semibold text-ink">{g.title}</span>
-                  <span className="text-sm text-ink-muted">{g.teaches}</span>
+                  <span className="font-semibold text-ink">{gameText(g.id, lang).title}</span>
+                  <span className="text-sm text-ink-muted">{gameText(g.id, lang).teaches}</span>
                 </motion.button>
               ))}
             </motion.div>
@@ -671,7 +682,7 @@ export function FractionGames({
                 <path fill="currentColor" d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" />
               </svg>
               <p className="text-xl font-bold text-ink">
-                {game.title}: {stars} stars!
+                {gameText(game.id, lang).title}: {stars} ★
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 {onDone && (
@@ -723,5 +734,6 @@ export function FractionGames({
         )}
       </div>
     </div>
+    </LangCtx.Provider>
   );
 }

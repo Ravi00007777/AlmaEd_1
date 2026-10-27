@@ -14,8 +14,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CLASS_PRAISE, DOUBT_CLASS, DOUBT_SORRY, LESSONS, OPENERS, PRAISE, STILL_THINKING, THINKING, clipName, type Step } from '../src/components/landing/lessons';
-import { CLASS_LINES } from '../src/lib/class-lines';
-import { speak, speakPrompted } from '../src/lib/tts';
+import { CLASS_LINES, LOCAL_LINES } from '../src/lib/class-lines';
+import { MENTOR_STYLE_IN, speak, speakPrompted } from '../src/lib/tts';
 import { pauses } from '../src/lib/pauses';
 
 const MAX_PAUSE = 1.2; // seconds of silence allowed inside a line
@@ -38,7 +38,10 @@ const ALMO_LINES = LESSONS.flatMap((l) => l.steps).filter((s) => s.who === 'stud
 // The AI class lines heard most come first (each doubt's opener, the thinking and praise lines), so on
 // the free key's ~10 lines a day they are the first to sound right.
 const OFTEN = [...OPENERS, THINKING, STILL_THINKING, ...CLASS_PRAISE, ...Object.values(DOUBT_SORRY)].map(mentor);
-const LINES = process.env.ONLY === 'class' ? [...OFTEN, ...CLASS_LINES] : [...ALMO_LINES, ...OFTEN, ...CLASS_LINES, ...HOME_LINES];
+// The Hindi and Hinglish class comes after the English (its lines are new); each gets its language's style.
+const LOCAL = LOCAL_LINES.map((l) => l.step);
+const styleOf = new Map(LOCAL_LINES.map((l) => [clipName(l.step), MENTOR_STYLE_IN[l.lang]]));
+const LINES = process.env.ONLY === 'class' ? [...OFTEN, ...CLASS_LINES, ...LOCAL] : [...ALMO_LINES, ...OFTEN, ...CLASS_LINES, ...LOCAL, ...HOME_LINES];
 const path = (s: Step) => `public/voice/${GROUPS[s.who]}/${clipName(s)}.m4a`;
 const todo = [...new Map(LINES.map((s) => [clipName(s), s])).values()].filter((s) => !(done[s.who].has(clipName(s)) && existsSync(path(s))));
 console.log(`${todo.length} to record`);
@@ -84,7 +87,8 @@ async function record(s: Step) {
     if (!model) return;
     try {
       const wav = join(tmp, `${name}.wav`);
-      const audio = prompted.has(model) ? await speakPrompted(s.text, s.who, key!, model) : await speak(s.text, s.who, key!, 30_000, model);
+      const style = styleOf.get(name);
+      const audio = prompted.has(model) ? await speakPrompted(s.text, s.who, key!, model, 30_000, style) : await speak(s.text, s.who, key!, 30_000, model, style);
       // A long wait mid-line (the explorer style "waiting" for the child) sounds like the voice broke.
       const gap = pauses(audio);
       if (gap.inside > MAX_PAUSE || gap.after > MAX_TAIL) throw new Error(`long silence (${gap.inside.toFixed(1)} s inside, ${gap.after.toFixed(1)} s after): recording again`);
