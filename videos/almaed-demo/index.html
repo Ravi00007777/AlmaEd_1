@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+Devanagari:wght@700;800&family=Caveat:wght@700&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <!-- AlmaEd in one minute: the product demo (src/lib/story-videos.ts, id almaed-demo). Almo narrates; one
+         scene per line, each starting with its clip (AT below = the audio tags' data-start). -->
+    <style>
+      :root { --plum: #9e2259; --gold: #f6c667; --ink: #26235c; --paper: #fbf7f2; --line: #e7dfd6; --green: #2f8f5b; --red: #d6453d; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); font-family: "Nunito", "Noto Sans Devanagari", sans-serif; color: var(--ink); letter-spacing: -0.01em; }
+      .scene { position: absolute; inset: 0; opacity: 0; }
+      .cap { position: absolute; left: 120px; top: 90px; width: 1240px; font-size: 64px; font-weight: 900; line-height: 1.1; }
+      .cap em { font-style: normal; color: var(--plum); }
+      .card { position: absolute; background: #fff; border: 2px solid var(--line); border-radius: 28px; box-shadow: 0 18px 40px rgba(38, 35, 92, 0.12); }
+      #almo { position: absolute; left: 1440px; top: 520px; width: 420px; height: 494px; }
+      #almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #almo #a-wave { opacity: 1; }
+
+      /* 1: hello */
+      #logo { position: absolute; left: 120px; top: 380px; font-size: 168px; font-weight: 900; color: var(--plum); }
+      #logo span { color: var(--gold); }
+      #tag1 { position: absolute; left: 128px; top: 590px; font-size: 54px; font-weight: 800; }
+
+      /* 2: the problem */
+      .fact { position: absolute; left: 120px; width: 1100px; height: 150px; padding: 0 48px; display: flex; align-items: center; gap: 36px; font-size: 52px; font-weight: 800; }
+      .fact b { width: 76px; height: 76px; border-radius: 50%; background: var(--plum); color: #fff; display: grid; place-items: center; font-size: 40px; }
+
+      /* 3: the class, a video call */
+      #call { left: 120px; top: 250px; width: 1240px; height: 700px; background: #1e1c3f; border: 0; overflow: hidden; }
+      #tile-t { position: absolute; left: 30px; top: 30px; width: 760px; height: 560px; border-radius: 20px; background: #2d2a5c; overflow: hidden; }
+      #tile-t img { position: absolute; left: 190px; top: 70px; width: 380px; height: 447px; }
+      #tile-s { position: absolute; left: 820px; top: 30px; width: 390px; height: 290px; border-radius: 20px; background: #3b3870; }
+      #tile-s .head { position: absolute; left: 150px; top: 60px; width: 90px; height: 90px; border-radius: 50%; background: #f1c9a5; }
+      #tile-s .body { position: absolute; left: 105px; top: 165px; width: 180px; height: 125px; border-radius: 90px 90px 0 0; background: #4f8bd6; }
+      .name { position: absolute; left: 14px; bottom: 12px; padding: 4px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 24px; font-weight: 700; }
+      #board { position: absolute; left: 820px; top: 340px; width: 390px; height: 250px; border-radius: 20px; background: #fff; padding: 24px; }
+      #board p { font-size: 30px; font-weight: 800; }
+      .bar { position: absolute; left: 24px; top: 120px; width: 340px; height: 70px; display: flex; gap: 6px; }
+      .bar i { flex: 1; border-radius: 8px; background: var(--line); }
+      .bar i.on { background: var(--plum); }
+      #doubt { position: absolute; left: 30px; top: 612px; width: 1180px; height: 64px; border-radius: 32px; background: #fff; padding: 0 30px; display: flex; align-items: center; gap: 18px; font-size: 28px; font-weight: 700; }
+      #doubt b { width: 40px; height: 40px; border-radius: 50%; background: var(--plum); }
+
+      /* 4: pizza game */
+      #pizza { position: absolute; left: 220px; top: 250px; width: 640px; height: 640px; }
+      #frac { position: absolute; left: 960px; top: 420px; font-size: 220px; font-weight: 900; color: var(--plum); opacity: 0; }
+      #stars { position: absolute; left: 960px; top: 700px; font-size: 80px; color: var(--gold); opacity: 0; }
+
+      /* 5: notebook */
+      #page { left: 160px; top: 230px; width: 1100px; height: 720px; background: repeating-linear-gradient(0deg, #fff 0 58px, #cfe0f3 58px 60px); border-color: #d9d2c8; }
+      .hand { position: absolute; left: 110px; font-family: "Caveat", "Comic Sans MS", cursive; font-size: 96px; color: #1d3f8f; }
+      #ring { position: absolute; left: 470px; top: 120px; width: 300px; height: 170px; }
+      #fix { position: absolute; left: 110px; top: 340px; font-size: 56px; font-weight: 800; color: var(--green); opacity: 0; }
+
+      /* 6: languages */
+      .lang { position: absolute; top: 300px; height: 92px; padding: 0 40px; border-radius: 46px; border: 3px solid var(--plum); color: var(--plum); font-size: 44px; font-weight: 800; display: flex; align-items: center; }
+      .say { position: absolute; left: 120px; top: 520px; width: 1240px; height: 240px; padding: 50px 60px; font-size: 76px; font-weight: 900; }
+      .say div { position: absolute; left: 60px; top: 70px; opacity: 0; }
+
+      /* 7: the check */
+      #check { left: 220px; top: 250px; width: 1040px; height: 640px; padding: 60px; }
+      #check h3 { font-size: 46px; font-weight: 800; }
+      .score { position: absolute; top: 200px; width: 380px; text-align: center; }
+      .score small { display: block; font-size: 34px; font-weight: 700; color: #7a7690; }
+      .score big { display: block; font-size: 180px; font-weight: 900; }
+      #arrow { position: absolute; left: 470px; top: 290px; font-size: 120px; color: var(--gold); }
+      #well { position: absolute; left: 60px; bottom: 60px; font-size: 42px; font-weight: 800; color: var(--green); }
+
+      /* 8: mentor */
+      #m-call { left: 120px; top: 250px; width: 1240px; height: 560px; background: #1e1c3f; border: 0; }
+      .mt { position: absolute; top: 30px; width: 575px; height: 500px; border-radius: 20px; }
+      #mentor .head { position: absolute; left: 238px; top: 110px; width: 110px; height: 110px; border-radius: 50%; background: #c58c62; }
+      #mentor .body { position: absolute; left: 178px; top: 240px; width: 230px; height: 170px; border-radius: 115px 115px 0 0; background: var(--plum); }
+      #wa { left: 120px; top: 850px; width: 760px; height: 120px; padding: 0 36px; display: flex; align-items: center; gap: 24px; font-size: 34px; font-weight: 700; }
+      #wa b { width: 64px; height: 64px; border-radius: 50%; background: #25d366; }
+
+      /* 9: end card */
+      #end-logo { position: absolute; left: 120px; top: 330px; font-size: 168px; font-weight: 900; color: var(--plum); }
+      #end-logo span { color: var(--gold); }
+      #end-cta { position: absolute; left: 128px; top: 560px; padding: 26px 56px; border-radius: 60px; background: var(--plum); color: #fff; font-size: 56px; font-weight: 900; }
+      #end-url { position: absolute; left: 132px; top: 720px; font-size: 44px; font-weight: 700; color: #6d6a86; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="52" data-width="1920" data-height="1080">
+      <div id="sc1" class="scene">
+        <div id="logo">Alma<span>Ed</span></div>
+        <div id="tag1">The AI maths teacher for every child in India</div>
+      </div>
+
+      <div id="sc2" class="scene">
+        <div class="cap">Most kids learn <em>alone</em>.</div>
+        <div id="f1" class="card fact" style="top: 290px"><b>1</b>On a phone</div>
+        <div id="f2" class="card fact" style="top: 480px"><b>2</b>In their own language</div>
+        <div id="f3" class="card fact" style="top: 670px"><b>3</b>With no tutor at home</div>
+      </div>
+
+      <div id="sc3" class="scene">
+        <div class="cap">A class that feels like a <em>video call</em></div>
+        <div id="call" class="card">
+          <div id="tile-t"><img src="assets/almo-hello.svg" alt="" /><div class="name">Almo · AI teacher</div></div>
+          <div id="tile-s"><div class="head"></div><div class="body"></div><div class="name">You</div></div>
+          <div id="board"><p>3/4 = 3 of 4 equal parts</p><div class="bar"><i id="q1"></i><i id="q2"></i><i id="q3"></i><i></i></div></div>
+          <div id="doubt"><b></b><span id="dq">Why are the parts equal?</span></div>
+        </div>
+      </div>
+
+      <div id="sc4" class="scene">
+        <div class="cap">Games <em>inside</em> the lesson</div>
+        <svg id="pizza" viewBox="-110 -110 220 220">
+          <circle r="104" fill="#e2a24a" />
+          <g id="slices" stroke="#e2a24a" stroke-width="3"></g>
+        </svg>
+        <div id="frac">3/8</div>
+        <div id="stars">★ ★ ★</div>
+      </div>
+
+      <div id="sc5" class="scene">
+        <div class="cap">Snap the <em>notebook</em></div>
+        <div id="page" class="card">
+          <div class="hand" style="top: 120px">3/4 + 1/2 = 4/6</div>
+          <svg id="ring" viewBox="0 0 300 170"><ellipse id="ring-e" cx="150" cy="85" rx="140" ry="72" fill="none" stroke="#d6453d" stroke-width="8" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" /></svg>
+          <div id="fix">Make the bottoms the same first: 3/4 + 2/4 = 5/4</div>
+        </div>
+      </div>
+
+      <div id="sc6" class="scene">
+        <div class="cap">In the child's <em>language</em></div>
+        <div id="l1" class="lang" style="left: 120px">English</div>
+        <div id="l2" class="lang" style="left: 440px">हिंदी</div>
+        <div id="l3" class="lang" style="left: 700px">Hinglish</div>
+        <div class="card say">
+          <div id="w1">A half of the same bar.</div>
+          <div id="w2">उसी बार का आधा हिस्सा।</div>
+          <div id="w3">Same bar ka half hissa.</div>
+        </div>
+      </div>
+
+      <div id="sc7" class="scene">
+        <div class="cap">Proof of <em>learning</em></div>
+        <div id="check" class="card">
+          <h3>Fractions: the 5-question check</h3>
+          <div class="score" style="left: 60px"><small>Before the class</small><big id="pre">2/5</big></div>
+          <div id="arrow">→</div>
+          <div class="score" style="left: 600px"><small>After the class</small><big id="post" style="color: var(--green)">5/5</big></div>
+          <div id="well">You went from 2/5 to 5/5!</div>
+        </div>
+      </div>
+
+      <div id="sc8" class="scene">
+        <div class="cap">A real <em>IIT mentor</em> steps in</div>
+        <div id="m-call" class="card">
+          <div id="mentor" class="mt" style="left: 30px; background: #2d2a5c"><div class="head"></div><div class="body"></div><div class="name">IIT mentor</div></div>
+          <div class="mt" style="left: 635px; background: #3b3870"><div class="head" style="position: absolute; left: 238px; top: 110px; width: 110px; height: 110px; border-radius: 50%; background: #f1c9a5"></div><div style="position: absolute; left: 178px; top: 240px; width: 230px; height: 170px; border-radius: 115px 115px 0 0; background: #4f8bd6"></div><div class="name">You</div></div>
+        </div>
+        <div id="wa" class="card"><b></b>Class starts in 2 minutes. Join here.</div>
+      </div>
+
+      <div id="sc9" class="scene">
+        <div id="end-logo">Alma<span>Ed</span></div>
+        <div id="end-cta">Try it free for 7 days</div>
+        <div id="end-url">alma-ed-1.vercel.app</div>
+      </div>
+
+      <div id="almo">
+        <img id="a-wave" src="assets/almo-wave.svg" alt="" />
+        <img id="a-hello" src="assets/almo-hello.svg" alt="" />
+        <img id="a-hmm" src="assets/almo-hmm.svg" alt="" />
+        <img id="a-yay" src="assets/almo-yay.svg" alt="" />
+      </div>
+
+      <!-- Almo's voice (src/lib/story-videos.ts, almaed-demo), each clip for its own length. -->
+      <audio id="v1" class="clip" data-start="0.8" data-duration="3.29" data-track-index="2" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="v2" class="clip" data-start="5.0" data-duration="5.5" data-track-index="2" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="v3" class="clip" data-start="11.6" data-duration="6.0" data-track-index="2" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="v4" class="clip" data-start="18.6" data-duration="5.63" data-track-index="2" data-volume="1" src="assets/voice/04.m4a"></audio>
+      <audio id="v5" class="clip" data-start="25.6" data-duration="4.94" data-track-index="2" data-volume="1" src="assets/voice/05.m4a"></audio>
+      <audio id="v6" class="clip" data-start="31.8" data-duration="2.55" data-track-index="2" data-volume="1" src="assets/voice/06.m4a"></audio>
+      <audio id="v7" class="clip" data-start="35.6" data-duration="4.11" data-track-index="2" data-volume="1" src="assets/voice/07.m4a"></audio>
+      <audio id="v8" class="clip" data-start="40.9" data-duration="3.72" data-track-index="2" data-volume="1" src="assets/voice/08.m4a"></audio>
+      <audio id="v9" class="clip" data-start="45.6" data-duration="3.22" data-track-index="2" data-volume="1" src="assets/voice/09.m4a"></audio>
+    </div>
+    <script>
+      // Each line's start and length, the same as the audio tags above.
+      const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
+      const AT = LINES.map(([at]) => at);
+      const tl = gsap.timeline({ paused: true });
+      const pop = (sel, at) => tl.fromTo(sel, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)" }, at);
+      const rise = (sel, at) => tl.fromTo(sel, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, at);
+
+      // Scenes: each one in as its line starts, out as the next one comes.
+      AT.forEach((at, i) => {
+        const sc = `#sc${i + 1}`;
+        tl.fromTo(sc, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out" }, Math.max(0, at - 0.4));
+        if (i < AT.length - 1) tl.to(sc, { opacity: 0, duration: 0.3, ease: "power2.in" }, AT[i + 1] - 0.45);
+        rise(`${sc} .cap`, Math.max(0, at - 0.3));
+      });
+
+      // 1: hello
+      rise("#logo", 0.2);
+      rise("#tag1", 0.8);
+      // 2: the problem, one fact at a time
+      ["#f1", "#f2", "#f3"].forEach((f, i) => rise(f, AT[1] + 0.3 + i * 1.3));
+      // 3: the class: the bar fills, then a doubt is asked
+      rise("#call", AT[2] - 0.2);
+      ["#q1", "#q2", "#q3"].forEach((q, i) => tl.set(q, { className: "on" }, AT[2] + 1.2 + i * 0.5));
+      tl.fromTo("#doubt", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4 }, AT[2] + 3.2);
+      // 4: the pizza: 8 slices, 3 served
+      const g = document.getElementById("slices");
+      for (let k = 0; k < 8; k++) {
+        const a0 = (k * Math.PI) / 4 - Math.PI / 2, a1 = a0 + Math.PI / 4;
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", `M0 0 L${100 * Math.cos(a0)} ${100 * Math.sin(a0)} A100 100 0 0 1 ${100 * Math.cos(a1)} ${100 * Math.sin(a1)} Z`);
+        p.setAttribute("fill", "#f3c35c");
+        p.id = `p${k}`;
+        g.appendChild(p);
+      }
+      tl.fromTo("#slices path", { opacity: 0 }, { opacity: 1, duration: 0.15, stagger: 0.12 }, AT[3] + 1.6);
+      [0, 1, 2].forEach((k) => {
+        const mid = (k * Math.PI) / 4 - Math.PI / 2 + Math.PI / 8;
+        tl.to(`#p${k}`, { x: 22 * Math.cos(mid), y: 22 * Math.sin(mid), fill: "#e66b4f", duration: 0.35, ease: "back.out(2)" }, AT[3] + 3.4 + k * 0.35);
+      });
+      pop("#frac", AT[3] + 4.6);
+      pop("#stars", AT[3] + 5.0);
+      // 5: the notebook: the mistake circled, then the fix
+      rise("#page", AT[4] - 0.2);
+      tl.to("#ring-e", { strokeDashoffset: 0, duration: 0.7, ease: "power2.inOut" }, AT[4] + 2.2);
+      rise("#fix", AT[4] + 3.4);
+      // 6: languages: each chip lights with its line
+      [1, 2, 3].forEach((k, i) => {
+        const at = AT[5] + i * 0.9;
+        tl.to(`#l${k}`, { backgroundColor: "#9e2259", color: "#ffffff", duration: 0.2 }, at);
+        if (k > 1) tl.to(`#l${k - 1}`, { backgroundColor: "rgba(0,0,0,0)", color: "#9e2259", duration: 0.2 }, at);
+        tl.to(`#w${k}`, { opacity: 1, duration: 0.2 }, at);
+        if (k > 1) tl.to(`#w${k - 1}`, { opacity: 0, duration: 0.2 }, at);
+      });
+      // 7: the check
+      rise("#check", AT[6] - 0.2);
+      pop("#post", AT[6] + 2.0);
+      rise("#well", AT[6] + 2.8);
+      // 8: the mentor joins, the WhatsApp reminder
+      rise("#m-call", AT[7] - 0.2);
+      pop("#mentor", AT[7] + 1.8);
+      rise("#wa", AT[7] + 2.6);
+      // 9: end card
+      rise("#end-logo", AT[8] - 0.2);
+      pop("#end-cta", AT[8] + 0.6);
+      rise("#end-url", AT[8] + 1.2);
+
+      // Almo: waves hello, talks, thinks at the problem and the mistake, cheers at the wins.
+      const face = (from, to, at) => tl.to(`#a-${from}`, { opacity: 0, duration: 0.15 }, at).to(`#a-${to}`, { opacity: 1, duration: 0.15 }, at);
+      tl.fromTo("#almo", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "back.out(2)" }, 0.1);
+      // Out of the corner while the call scenes show him (or the mentor) on screen.
+      [2, 7].forEach((i) => tl.to("#almo", { opacity: 0, duration: 0.3 }, AT[i] - 0.45).to("#almo", { opacity: 1, duration: 0.3 }, AT[i + 1] - 0.4));
+      face("wave", "hmm", AT[1]);
+      face("hmm", "hello", AT[2]);
+      face("hello", "yay", AT[3] + 4.6);
+      face("yay", "hmm", AT[4]);
+      face("hmm", "yay", AT[4] + 3.4);
+      face("yay", "hello", AT[5]);
+      face("hello", "yay", AT[6] + 2.0);
+      face("yay", "hello", AT[7]);
+      face("hello", "wave", AT[8]);
+      // He bobs while he speaks (finite, ending back at rest).
+      LINES.forEach(([at, dur]) => {
+        const k = Math.max(1, Math.round(dur * 3));
+        tl.to("#almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
+      });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
