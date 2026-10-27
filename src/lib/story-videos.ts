@@ -2,7 +2,8 @@
 // Actions by .github/workflows/story-video.yml): what Almo says in each, in order. The lines are fixed
 // so they are recorded like the class's (src/lib/class-lines.ts); the voice sets each scene's timing.
 
-export type StoryVideo = { id: string; part: number; title: string; lines: string[] };
+// `part`: the lesson part it plays in; none for a video that is not in the class (the product demo).
+export type StoryVideo = { id: string; part?: number; title: string; lines: string[] };
 
 export const STORY_VIDEOS: StoryVideo[] = [
   {
@@ -17,6 +18,21 @@ export const STORY_VIDEOS: StoryVideo[] = [
       'But that is not fair. Let us take two bars of the same size.',
       'Cut one into halves and one into thirds. Now the half is bigger!',
       'So remember: we compare fractions only when the wholes are the same.',
+    ],
+  },
+  {
+    id: 'almaed-demo',
+    title: 'AlmaEd in one minute',
+    lines: [
+      'Hi! I am Almo, the AI maths teacher at AlmaEd.',
+      'Most children in India learn on a phone, in their own language, with no tutor at home.',
+      'So my class feels like a video call. I explain step by step, and I answer doubts out loud.',
+      'Every few minutes, we stop and play. Cut the pizza into eight equal slices, and serve three.',
+      'Stuck on homework? Snap your notebook. I circle the first mistake, and show the fix.',
+      'I teach in English, Hindi and Hinglish.',
+      'A quick check before and after each class shows what the child really learned.',
+      'And when a child needs more, a real IIT mentor joins live.',
+      'AlmaEd. Try it free for seven days.',
     ],
   },
 ];

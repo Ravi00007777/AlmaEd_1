@@ -37,7 +37,7 @@ jobs:
             id=$(basename "$dir")
             echo "::group::$id"
             (cd "$dir" && npx -y $HF check --json > ../../review/$id-check.json) || { cat review/$id-check.json; exit 1; }
-            (cd "$dir" && npx -y $HF snapshot --at 3,10.9,16.2,20,29.8,35) || true
+            (cd "$dir" && npx -y $HF snapshot --at "$(cat snapshots.txt 2>/dev/null || echo 3,10.9,16.2,20,29.8,35)") || true
             cp -r "$dir/.hyperframes/artifacts/snapshots" "review/$id-snapshots" 2>/dev/null || true
             (cd "$dir" && npx -y $HF render --quality delivery --output out.mp4)
             ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$dir/out.mp4"
