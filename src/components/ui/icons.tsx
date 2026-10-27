@@ -225,3 +225,7 @@ export function MailIcon(props: IconProps) {
     />,
   );
 }
+
+export function ChartIcon(props: IconProps) {
+  return base(props, <path strokeLinecap="round" strokeLinejoin="round" d="M3 3v18h18M7.5 15.75v-3m4.5 3V8.25m4.5 7.5v-6" />);
+}
