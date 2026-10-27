@@ -73,6 +73,8 @@
       #m-call { left: 120px; top: 250px; width: 1240px; height: 560px; background: #1e1c3f; border: 0; }
       .mt { position: absolute; top: 30px; width: 575px; height: 500px; border-radius: 20px; }
       #mentor .head { position: absolute; left: 238px; top: 110px; width: 110px; height: 110px; border-radius: 50%; background: #c58c62; }
+      #mentor .eye { position: absolute; top: 42px; width: 12px; height: 14px; border-radius: 50%; background: #2a1a12; }
+      #mentor .mouth { position: absolute; left: 37px; top: 76px; width: 36px; height: 8px; border-radius: 0 0 18px 18px; background: #5a1d1d; }
       #mentor .body { position: absolute; left: 178px; top: 240px; width: 230px; height: 170px; border-radius: 115px 115px 0 0; background: var(--plum); }
       #wa { left: 120px; top: 850px; width: 760px; height: 120px; padding: 0 36px; display: flex; align-items: center; gap: 24px; font-size: 34px; font-weight: 700; }
       #wa b { width: 64px; height: 64px; border-radius: 50%; background: #25d366; }
@@ -153,7 +155,7 @@
       <div id="sc8" class="scene">
         <div class="cap">A real <em>IIT mentor</em> steps in</div>
         <div id="m-call" class="card">
-          <div id="mentor" class="mt" style="left: 30px; background: #2d2a5c"><div class="head"></div><div class="body"></div><div class="name">IIT mentor</div></div>
+          <div id="mentor" class="mt" style="left: 30px; background: #2d2a5c"><div class="head"><i class="eye" style="left: 30px"></i><i class="eye" style="left: 68px"></i><i id="m-mouth" class="mouth"></i></div><div class="body"></div><div class="name">IIT mentor</div></div>
           <div class="mt" style="left: 635px; background: #3b3870"><div class="head" style="position: absolute; left: 238px; top: 110px; width: 110px; height: 110px; border-radius: 50%; background: #f1c9a5"></div><div style="position: absolute; left: 178px; top: 240px; width: 230px; height: 170px; border-radius: 115px 115px 0 0; background: #4f8bd6"></div><div class="name">You</div></div>
         </div>
         <div id="wa" class="card"><b></b>Class starts in 2 minutes. Join here.</div>
@@ -243,7 +245,10 @@
       rise("#well", AT[6] + 2.8);
       // 8: the mentor joins, the WhatsApp reminder
       rise("#m-call", AT[7] - 0.2);
-      pop("#mentor", AT[7] + 1.8);
+      pop("#mentor", AT[7] + 0.6);
+      // The mentor talks from joining until the scene ends: the mouth opens and closes (finite, ends shut).
+      const talk = AT[8] - 0.45 - (AT[7] + 0.9);
+      tl.to("#m-mouth", { height: 22, duration: 0.14, ease: "sine.inOut", yoyo: true, repeat: 2 * Math.round(talk / 0.28) - 1 }, AT[7] + 0.9);
       rise("#wa", AT[7] + 2.6);
       // 9: end card
       rise("#end-logo", AT[8] - 0.2);
