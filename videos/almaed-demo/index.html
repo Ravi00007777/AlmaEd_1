@@ -246,9 +246,9 @@
       // 8: the mentor joins, the WhatsApp reminder
       rise("#m-call", AT[7] - 0.2);
       pop("#mentor", AT[7] + 0.6);
-      // The mentor is live but listening while Almo narrates: a green ring, two blinks, the mouth stays shut.
-      tl.to("#mentor", { boxShadow: "0 0 0 6px #25d366", duration: 0.3 }, AT[7] + 0.9);
-      [AT[7] + 1.6, AT[7] + 3.1].forEach((at) => tl.to("#mentor .eye", { scaleY: 0.1, duration: 0.07, yoyo: true, repeat: 1 }, at));
+      // The mentor talks from joining until the scene ends: the mouth opens and closes (finite, ends shut).
+      const talk = AT[8] - 0.45 - (AT[7] + 0.9);
+      tl.to("#m-mouth", { height: 22, duration: 0.14, ease: "sine.inOut", yoyo: true, repeat: 2 * Math.round(talk / 0.28) - 1 }, AT[7] + 0.9);
       rise("#wa", AT[7] + 2.6);
       // 9: end card
       rise("#end-logo", AT[8] - 0.2);
@@ -258,8 +258,8 @@
       // Almo: waves hello, talks, thinks at the problem and the mistake, cheers at the wins.
       const face = (from, to, at) => tl.to(`#a-${from}`, { opacity: 0, duration: 0.15 }, at).to(`#a-${to}`, { opacity: 1, duration: 0.15 }, at);
       tl.fromTo("#almo", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "back.out(2)" }, 0.1);
-      // Out of the corner while the call scene shows him on screen; he stays in for the mentor so the voice stays his.
-      tl.to("#almo", { opacity: 0, duration: 0.3 }, AT[2] - 0.45).to("#almo", { opacity: 1, duration: 0.3 }, AT[3] - 0.4);
+      // Out of the corner while the call scenes show him (or the mentor) on screen.
+      [2, 7].forEach((i) => tl.to("#almo", { opacity: 0, duration: 0.3 }, AT[i] - 0.45).to("#almo", { opacity: 1, duration: 0.3 }, AT[i + 1] - 0.4));
       face("wave", "hmm", AT[1]);
       face("hmm", "hello", AT[2]);
       face("hello", "yay", AT[3] + 4.6);
