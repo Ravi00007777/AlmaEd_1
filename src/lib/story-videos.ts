@@ -114,6 +114,17 @@ export const STORY_VIDEOS: StoryVideo[] = [
     ],
   },
   {
+    // Room 9: the whole house at 7:30 pm; the bell rings early, and Almo's own notes have mistakes.
+    id: 'big-day-9',
+    title: 'Dadi Arrives',
+    lines: [
+      'Ding dong! The doorbell! Dadi is here, early!',
+      'Every room is ready. The kitchen, the quilt, the terrace, the beds, the garden!',
+      'But wait. I left sticky notes in every room. Let me read them again. Uh oh!',
+      'Dadi is at the door! But my sticky notes around the house have mistakes. Will you help me fix them first?',
+    ],
+  },
+  {
     id: 'almaed-demo',
     title: 'AlmaEd in one minute',
     lines: [

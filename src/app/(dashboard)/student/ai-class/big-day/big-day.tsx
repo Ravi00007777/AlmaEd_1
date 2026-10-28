@@ -8,7 +8,7 @@ import { Almo, type AlmoMood } from '@/components/landing/almo';
 import { Confetti, useAlmo } from '@/components/landing/fraction-games';
 import { preloadClips, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_VOICE, voiceFile } from '@/components/landing/lessons';
-import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, HALWA_BOSS, HALWA_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, PER_MATTRESS, PEG_BOSS, PEG_ROUNDS, POT_BOSS, POT_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, eighths, gcd, isFair, more, onFraction, rightCards, shares, twins, type Card, type Choice, type Food, type Frac, type HalwaRound, type MattressRound, type PegRound, type PegThing, type PotRound, type Pt, type QuiltRound } from '@/lib/big-day';
+import { CUTTER_ROUNDS, DADI_INTRO, DINNER_QUESTIONS, EPISODES, FOODS, HUNT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, PER_MATTRESS, PEG_BOSS, PEG_ROUNDS, POT_BOSS, POT_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, eighths, gcd, isFair, more, onFraction, rightCards, shares, twins, type Card, type Choice, type Food, type Frac, type HalwaRound, type HuntRound, type MattressRound, type PegRound, type PegThing, type PotRound, type Pt, type QuiltRound } from '@/lib/big-day';
 import { STORY_VIDEOS } from '@/lib/story-videos';
 
 // Almo's Big Day at Home: the house and Dadi's train (the map), and the rooms built so far, each the same
@@ -39,7 +39,7 @@ function useDone() {
 export function BigDay({ name }: { name: string }) {
   const [done, finish] = useDone();
   const [room, setRoom] = useState<number | null>(null);
-  if (room !== null) return <EpisodePlayer key={room} room={room} onFinish={() => finish(room)} onLeave={() => setRoom(null)} />;
+  if (room !== null) return <EpisodePlayer key={room} room={room} name={name} onFinish={() => finish(room)} onLeave={() => setRoom(null)} />;
   return (
     <div className="flex flex-col gap-5">
       <TrainTracker stops={done.length} />
@@ -213,10 +213,10 @@ type RoomViews = {
   mistakePicture: React.ReactNode;
   boss: (done: Done) => React.ReactNode;
   bossLabel: string;
-  code: (said: number) => React.ReactNode;
+  code: (said: number, name: string) => React.ReactNode;
 };
 
-function EpisodePlayer({ room, onFinish, onLeave }: { room: number; onFinish: () => void; onLeave: () => void }) {
+function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: string; onFinish: () => void; onLeave: () => void }) {
   const ep = EPISODES[room]!;
   const views = VIEWS[room]!;
   const info = ROOMS[room]!;
@@ -416,7 +416,7 @@ function EpisodePlayer({ room, onFinish, onLeave }: { room: number; onFinish: ()
               {beat === 'code' && (
                 <>
                   <p className="text-sm font-semibold text-ink-muted">Almo&apos;s secret code</p>
-                  {views.code(said)}
+                  {views.code(said, name)}
                   <Button disabled={busy} onClick={() => go('dadi')}>
                     The {info.room.toLowerCase()} is ready
                   </Button>
@@ -752,6 +752,30 @@ const VIEWS: RoomViews[] = [
         <span className="flex items-center gap-3 text-2xl font-black text-ink">
           <FractionCard n={3} d={4} /> of 20 = {said >= 2 ? 15 : '?'}
         </span>
+      </div>
+    ),
+  },
+  // 9. Dadi Arrives: Mistake Hunt, the cousins' questions, the cake and the certificate.
+  {
+    game: 'Mistake Hunt',
+    askPicture: () => (
+      <div className="flex flex-wrap justify-center gap-4">
+        {HUNT_ROUNDS.map((r, i) => (
+          <span key={i} className={cn('rounded-sm bg-[#FFF4B8] px-4 py-3 font-[Caveat,cursive] text-2xl font-bold text-ink shadow', i % 2 ? 'rotate-2' : '-rotate-2')}>
+            {r.note}
+          </span>
+        ))}
+      </div>
+    ),
+    play: (round, _tries, done) => <MistakeHunt key={round} round={HUNT_ROUNDS[round]!} onResult={done} />,
+    playLabel: (round) => ["the quilt's note", "the clothesline's note", "the halwa's note"][round]!,
+    mistakePicture: <Cake pieces={[0.4, 0.2, 0.2, 0.2]} />,
+    boss: (done) => <DinnerQuestions onResult={done} />,
+    bossLabel: "the cousins' three questions",
+    code: (said, name) => (
+      <div className="flex flex-col items-center gap-5">
+        <Cake pieces={Array(8).fill(1 / 8)} />
+        {said >= 2 && <Certificate name={name} />}
       </div>
     ),
   },
@@ -1866,5 +1890,115 @@ function PotSorter({ round, onResult }: { round: PotRound; onResult: Done }) {
         </div>
       )}
     </div>
+  );
+}
+
+// ---- Room 9: Mistake Hunt, the cousins' questions, the cake and the certificate ----
+
+function MistakeHunt({ round, onResult }: { round: HuntRound; onResult: Done }) {
+  const [won, setWon] = useState(false);
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <span className="-rotate-2 rounded-sm bg-[#FFF4B8] px-5 py-3 font-[Caveat,cursive] text-3xl font-bold text-ink shadow">
+        <s className="decoration-primary-600 decoration-2">{round.note}</s>
+      </span>
+      {round.kind === 'peg' ? (
+        <PegIt round={round.peg} onResult={onResult} />
+      ) : (
+        <div className="flex flex-wrap justify-center gap-4">
+          {round.cards.map((c, i) => (
+            <button
+              key={i}
+              type="button"
+              disabled={won}
+              onClick={() => {
+                const ok = twins(c, round.right);
+                if (ok) setWon(true);
+                onResult(ok);
+              }}
+              className="rounded-md transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 disabled:opacity-60"
+            >
+              <FractionCard n={c[0]} d={c[1]} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DinnerQuestions({ onResult }: { onResult: Done }) {
+  const [q, setQ] = useState(0);
+  const [won, setWon] = useState(false);
+  const now = DINNER_QUESTIONS[q]!;
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="flex gap-1.5" aria-label={`Question ${q + 1} of ${DINNER_QUESTIONS.length}`}>
+        {DINNER_QUESTIONS.map((_, i) => (
+          <span key={i} className={cn('h-2.5 w-8 rounded-full', i < q || won ? 'bg-success' : i === q ? 'bg-primary-600' : 'bg-line-strong')} />
+        ))}
+      </div>
+      <div className="flex items-center gap-3">
+        <Cousin i={q + 2} />
+        <p className="rounded-2xl rounded-bl-sm bg-white px-4 py-2 font-semibold text-ink shadow-sm">{now.ask}</p>
+      </div>
+      <div className="flex flex-wrap justify-center gap-3">
+        {now.answers.map((a) => (
+          <Button
+            key={a}
+            size="lg"
+            variant="outline"
+            disabled={won}
+            onClick={() => {
+              if (a !== now.right) return onResult(false);
+              if (q + 1 < DINNER_QUESTIONS.length) setQ(q + 1);
+              else {
+                setWon(true);
+                onResult(true);
+              }
+            }}
+          >
+            {a}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Dadi's welcome cake from above, cut into pieces of the given shares (they add up to one). */
+function Cake({ pieces }: { pieces: number[] }) {
+  const r = 86;
+  let at = -Math.PI / 2;
+  return (
+    <svg viewBox="-110 -110 220 220" width="220" height="220" role="img" aria-label={`A cake cut into ${pieces.length} pieces`}>
+      <circle r="104" fill="#F3F5F8" stroke="#C5CCD6" strokeWidth="3" />
+      {pieces.map((share, i) => {
+        const a0 = at;
+        const a1 = (at += share * 2 * Math.PI);
+        const mid = (a0 + a1) / 2;
+        const p = (a: number) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
+        return (
+          <motion.g key={i} initial={{ x: 0, y: 0 }} animate={{ x: Math.cos(mid) * 6, y: Math.sin(mid) * 6 }} transition={{ delay: 0.3 + i * 0.08 }}>
+            <path d={`M0 0 L${p(a0)} A${r} ${r} 0 ${share > 0.5 ? 1 : 0} 1 ${p(a1)} Z`} fill="#F7C8D4" stroke="#FFFFFF" strokeWidth="3" strokeLinejoin="round" />
+            <circle cx={Math.cos(mid) * r * 0.7} cy={Math.sin(mid) * r * 0.7} r="7" fill="#C93A52" />
+          </motion.g>
+        );
+      })}
+      <circle r={r} fill="none" stroke="#9E2259" strokeWidth="6" strokeDasharray="4 6" />
+    </svg>
+  );
+}
+
+function Certificate({ name }: { name: string }) {
+  return (
+    <motion.div initial={{ scale: 0.6, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: -2 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }} className="relative w-full max-w-sm rounded-md border-4 border-double border-accent bg-white px-6 py-5 text-center shadow-[0_16px_30px_-14px_rgba(38,35,92,0.5)]">
+      <span className="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 rotate-2 bg-[#FFF4B8]/90" aria-hidden="true" />
+      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">Certificate</p>
+      <p className="mt-1 font-[Caveat,cursive] text-4xl font-bold text-primary-700">Home Helper</p>
+      <p className="mt-2 text-2xl font-black text-ink">{name}</p>
+      <p className="mt-2 text-sm text-ink-muted">Got the whole house ready for Dadi, one fraction at a time.</p>
+      <p className="mt-3 text-sm font-semibold text-ink">Dadi, Almo, Mummy, Papa and Chhotu</p>
+    </motion.div>
   );
 }

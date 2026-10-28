@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Caveat:wght@700&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <!-- Almo's Big Day at Home, room 7: Dadi's Halwa (src/lib/big-day.ts; lines in src/lib/story-videos.ts, id
+         big-day-7). The kitchen at 5:30 pm, the evening sun low: Dadi's recipe card, suji, sugar and ghee, and
+         the measuring cups, but the half cup is missing; only a 1/4 and a 1/8 scoop. Almo's voice is the clock. -->
+    <style>
+      :root { --plum: #9e2259; --gold: #f6c667; --ink: #26235c; --tile: #f3e6d6; --tile2: #e7cfb4; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #f8dfc2; font-family: "Nunito", sans-serif; color: var(--ink); letter-spacing: -0.01em; }
+      #room { position: absolute; inset: 0; transform-origin: 1000px 420px; }
+      #wall { position: absolute; inset: 0; background: linear-gradient(180deg, #fbe5c8 0%, #f6d2aa 70%); }
+      #window { position: absolute; left: 1250px; top: 110px; width: 420px; height: 300px; border: 14px solid #fff; border-radius: 18px; background: linear-gradient(180deg, #ffb27a 0%, #ffd9a0 60%, #ffe9c4 100%); overflow: hidden; }
+      #window::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 12px; margin-left: -6px; background: #fff; }
+      #sun { position: absolute; left: 1430px; top: 300px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, #fff3c4 0%, #ff9f5a 60%, rgba(255, 159, 90, 0) 72%); }
+      #tiles { position: absolute; left: 0; right: 0; top: 560px; height: 280px; background-color: var(--tile); background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.8) 2px, transparent 2px), linear-gradient(0deg, rgba(255, 255, 255, 0.8) 2px, transparent 2px), radial-gradient(circle at 50% 50%, var(--tile2) 0 9px, transparent 10px); background-size: 70px 70px; }
+      #counter { position: absolute; left: 0; right: 0; top: 830px; height: 250px; background: linear-gradient(180deg, #3f3a52 0 26px, #6d4a33 26px, #8a5a3b 100%); }
+
+      /* Dadi's recipe card, pinned up */
+      #card { position: absolute; left: 160px; top: 110px; width: 420px; height: 340px; padding: 28px 34px; background: #fff; border-radius: 8px; box-shadow: 0 16px 26px rgba(38, 35, 92, 0.2); transform: rotate(-3deg); }
+      #card h2 { font-family: "Caveat", cursive; font-size: 54px; color: var(--plum); }
+      #card p { display: flex; justify-content: space-between; font-size: 36px; font-weight: 800; margin-top: 10px; }
+      #card p b { font-weight: 900; }
+      #pin { position: absolute; left: 196px; top: -12px; width: 28px; height: 28px; border-radius: 50%; background: var(--plum); }
+
+      /* the ingredients and the pan */
+      .jar { position: absolute; top: 650px; width: 150px; height: 180px; border-radius: 20px 20px 14px 14px; border: 5px solid #7d8894; background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0 35%, var(--c) 35%); }
+      .jar::before { content: ""; position: absolute; left: 14px; right: 14px; top: -26px; height: 26px; border-radius: 8px 8px 0 0; background: var(--plum); }
+      .jar span { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 26px; font-weight: 900; }
+      #pan { position: absolute; left: 1150px; top: 760px; width: 300px; height: 80px; border-radius: 0 0 150px 150px; background: #3a3646; }
+      #pan::after { content: ""; position: absolute; left: 290px; top: 14px; width: 160px; height: 18px; border-radius: 9px; background: #2a2734; }
+
+      /* the measuring cups: the half cup's hook is empty */
+      #hooks { position: absolute; left: 700px; top: 150px; width: 460px; height: 280px; }
+      #rail { position: absolute; left: 0; right: 0; top: 0; height: 14px; border-radius: 7px; background: #b07a52; }
+      .cup { position: absolute; top: 30px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 30px; font-weight: 900; }
+      .cup i { display: block; border: 5px solid #7d8894; border-top: 0; border-radius: 0 0 50px 50px; background: linear-gradient(90deg, #dde3ea, #fff 40%, #c4ccd4); }
+      #missing i { border-style: dashed; background: transparent; }
+      #missing { color: var(--plum); opacity: 1; }
+
+      #train { position: absolute; left: 1420px; top: 940px; display: flex; align-items: center; gap: 18px; padding: 16px 26px; background: #fff; border-radius: 999px; box-shadow: 0 12px 26px rgba(38, 35, 92, 0.16); font-size: 30px; font-weight: 800; }
+      #train small { display: block; font-size: 22px; font-weight: 700; color: #6b6890; }
+      #almo { position: absolute; left: 1480px; top: 420px; width: 400px; height: 470px; }
+      #almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #almo #a-hello { opacity: 1; }
+
+      #ask { position: absolute; left: 0; right: 0; top: 70px; display: flex; flex-direction: column; align-items: center; gap: 26px; opacity: 0; }
+      #ask p { padding: 18px 44px; background: var(--ink); color: #fff; border-radius: 999px; font-size: 44px; font-weight: 900; }
+      #ask div { display: flex; gap: 34px; }
+      #ask span { padding: 24px 46px; border-radius: 24px; background: #fff; border: 4px solid var(--plum); font-size: 42px; font-weight: 900; color: var(--plum); box-shadow: 0 14px 26px rgba(38, 35, 92, 0.16); }
+      #ask span + span { background: var(--plum); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="25.0" data-width="1920" data-height="1080">
+      <div id="room">
+        <div id="wall"></div>
+        <div id="window"></div>
+        <div id="sun"></div>
+        <div id="tiles"></div>
+        <div id="counter"></div>
+        <div id="card"><span id="pin"></span><h2>Dadi&rsquo;s halwa</h2><p>Suji <b>1/2 cup</b></p><p>Sugar <b>1/4 cup</b></p><p>Ghee <b>1/4 cup</b></p></div>
+        <div id="hooks">
+          <div id="rail"></div>
+          <div class="cup" style="left: 10px"><i style="width: 120px; height: 90px"></i>1 cup</div>
+          <div class="cup" id="missing" style="left: 170px"><i style="width: 96px; height: 72px"></i>1/2 ?</div>
+          <div class="cup" id="q" style="left: 300px"><i style="width: 76px; height: 56px"></i>1/4</div>
+          <div class="cup" id="e" style="left: 400px"><i style="width: 56px; height: 42px"></i>1/8</div>
+        </div>
+        <div class="jar" style="left: 240px; --c: #f1e2b8"><span>Suji</span></div>
+        <div class="jar" style="left: 430px; --c: #ffffff"><span>Sugar</span></div>
+        <div class="jar" style="left: 620px; --c: #f6c667"><span>Ghee</span></div>
+        <div id="pan"></div>
+        <div id="almo">
+          <img id="a-hello" src="assets/almo-hello.svg" alt="" />
+          <img id="a-wave" src="assets/almo-wave.svg" alt="" />
+          <img id="a-hmm" src="assets/almo-hmm.svg" alt="" />
+          <img id="a-yay" src="assets/almo-yay.svg" alt="" />
+        </div>
+      </div>
+
+      <div id="train">
+        <svg width="74" height="38" viewBox="0 0 58 30"><rect x="2" y="8" width="24" height="14" rx="3" fill="#f6c667" stroke="#26235c" stroke-width="2" /><rect x="28" y="6" width="26" height="16" rx="4" fill="#9e2259" stroke="#26235c" stroke-width="2" /><rect x="44" y="2" width="6" height="6" rx="1" fill="#26235c" /><circle cx="8" cy="25" r="3.5" fill="#26235c" /><circle cx="20" cy="25" r="3.5" fill="#26235c" /><circle cx="34" cy="25" r="3.5" fill="#26235c" /><circle cx="48" cy="25" r="3.5" fill="#26235c" /></svg>
+        <span>Dadi&rsquo;s train<small>Home by 7 pm · 3 stops</small></span>
+      </div>
+
+      <div id="ask" data-layout-allow-overlap>
+        <p>Your turn! Half a cup with 1/4 scoops?</p>
+        <div><span>No, we need a half cup</span><span>Yes, use two scoops</span></div>
+      </div>
+
+      <!-- Almo's voice (src/lib/story-videos.ts, big-day-7), each clip for its own length. -->
+      <audio id="v1" class="clip" data-start="1.6" data-duration="3.36" data-track-index="2" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="v2" class="clip" data-start="6.0" data-duration="4.47" data-track-index="2" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="v3" class="clip" data-start="11.5" data-duration="4.34" data-track-index="2" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="v4" class="clip" data-start="16.8" data-duration="5.43" data-track-index="2" data-volume="1" src="assets/voice/04.m4a"></audio>
+    </div>
+    <script>
+      const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
+      const AT = LINES.map(([at]) => at);
+      const END = LINES.at(-1)[0] + LINES.at(-1)[1];
+      const tl = gsap.timeline({ paused: true });
+      const face = (from, to, at) => tl.to(`#a-${from}`, { opacity: 0, duration: 0.15 }, at).to(`#a-${to}`, { opacity: 1, duration: 0.15 }, at);
+
+      // 1: the evening kitchen; Dadi's recipe card is pinned up.
+      tl.fromTo("#room", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
+      tl.fromTo("#sun", { y: -60 }, { y: 40, duration: END + 3, ease: "none" }, 0);
+      tl.fromTo("#card", { y: -420, rotation: 12 }, { y: 0, rotation: -3, duration: 0.9, ease: "bounce.out" }, AT[0] + 0.6);
+      face("hello", "yay", AT[0]);
+
+      // 2: suji, sugar, ghee and the pan.
+      tl.fromTo(".jar", { y: 300, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.3, ease: "back.out(1.6)" }, AT[1] + 0.2);
+      tl.fromTo("#pan", { x: 400, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, AT[1] + 1.4);
+
+      // 3: the half cup's hook is empty; only the small scoops.
+      face("yay", "hmm", AT[2]);
+      tl.to("#room", { scale: 1.2, duration: 1.0, ease: "power2.inOut" }, AT[2]);
+      tl.fromTo("#missing", { opacity: 1 }, { opacity: 0.35, duration: 0.2, yoyo: true, repeat: 5 }, AT[2] + 1.8);
+      tl.to(["#q", "#e"], { y: -12, duration: 0.2, yoyo: true, repeat: 1, stagger: 0.3 }, AT[2] + 3.2);
+      tl.to("#room", { scale: 1, duration: 0.8, ease: "power2.inOut" }, AT[3]);
+
+      // 4: can two scoops make half a cup? Over to the child.
+      tl.fromTo("#ask", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.8)" }, END + 0.2);
+      tl.to("#room", { filter: "brightness(0.92)", duration: 0.5 }, END + 0.2);
+
+      LINES.forEach(([at, dur]) => {
+        const k = Math.max(1, Math.round(dur * 3));
+        tl.to("#almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
+      });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

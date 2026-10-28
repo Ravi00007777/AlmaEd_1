@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CUTTER_ROUNDS, EPISODES, FOODS, POT_BOSS, POT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, PEG_BOSS, PEG_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, eighths, gcd, more, onFraction, rightCards, twins, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
+import { CUTTER_ROUNDS, DINNER_QUESTIONS, EPISODES, FOODS, HUNT_ROUNDS, POT_BOSS, POT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, PEG_BOSS, PEG_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, eighths, gcd, more, onFraction, rightCards, twins, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
 
 const fair = (food: keyof typeof FOODS, cuts: [Pt, Pt][], n: number) => isFair(shares(FOODS[food].poly, cutPieces(FOODS[food].poly, cuts)), n);
 
@@ -18,7 +18,8 @@ test('Fair Share Cutter: a cut is fair only when the pieces are the same size', 
 
 test('Big Day: nine rooms, a voice note between each, and no test words in what Almo says', () => {
   assert.equal(ROOMS.length, 9);
-  for (const r of ROOMS.slice(0, -1)) assert.ok(r.dadi, r.title);
+  for (const r of ROOMS) assert.ok(r.dadi, r.title);
+  assert.equal(EPISODES.length, ROOMS.length, 'every room is built');
   for (const [i, e] of EPISODES.entries()) {
     assert.equal(e.rounds.length, 3, `room ${i + 1}: three rounds`);
     assert.equal(e.wins.length, e.rounds.length, `room ${i + 1}: a win line a round`);
@@ -62,6 +63,10 @@ test("each room's game rounds can be won", () => {
   assert.equal(POT_ROUNDS.length, EPISODES[7]!.rounds.length);
   for (const r of [...POT_ROUNDS, POT_BOSS]) assert.ok(r.total % r.d === 0 && r.groups.includes(r.d) && r.groups.every((g) => r.total % g === 0), `${r.thing}: equal groups`);
   assert.equal(POT_BOSS.counts!.filter((c) => c === (POT_BOSS.total / POT_BOSS.d) * POT_BOSS.n).length, 1);
+  assert.equal(HUNT_ROUNDS.length, EPISODES[8]!.rounds.length);
+  for (const r of HUNT_ROUNDS) if (r.kind === 'card') assert.equal(r.cards.filter((c) => twins(c, r.right)).length, 1, r.note);
+  for (const q of DINNER_QUESTIONS) assert.ok(q.answers.includes(q.right), q.ask);
+  assert.ok(more([2, 3], [3, 5]));
   const white = QUILT_BOSS.d - QUILT_BOSS.yellow - QUILT_BOSS.red;
   assert.equal(QUILT_BOSS.cards.filter(([n, d]) => n === white && d === QUILT_BOSS.d).length, 1);
 });

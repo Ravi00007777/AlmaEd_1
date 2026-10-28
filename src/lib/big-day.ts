@@ -22,7 +22,7 @@ export const ROOMS: Room[] = [
   { title: 'Guest Beds', room: 'Living room', time: '4:30 pm', idea: 'Mixed fractions', note: 'Seven cousins need beds.', dadi: 'Is my halwa ready? Mummy knows the recipe.' },
   { title: "Dadi's Halwa", room: 'Kitchen', time: '5:30 pm', idea: 'Adding fractions', note: "Make Dadi's halwa.", dadi: 'How is my balcony garden? The tulsi must be thirsty!' },
   { title: 'The Balcony Garden', room: 'Balcony', time: '6:30 pm', idea: 'A fraction of a group', note: 'Water three fourths of the pots.', dadi: 'Open the door, beta, I am here!' },
-  { title: 'Dadi Arrives', room: 'Whole house', time: '7:30 pm', idea: 'Everything together', note: 'Dadi is at the door!', dadi: '' },
+  { title: 'Dadi Arrives', room: 'Whole house', time: '7:30 pm', idea: 'Everything together', note: 'Dadi is at the door!', dadi: 'Thank you, beta! The house is beautiful, and you are my Home Helper.' },
 ];
 
 // ---- Fair Share Cutter: straight knife cuts across a food, checked by the area of each piece ----
@@ -316,6 +316,34 @@ export const EPISODES: Episode[] = [
     code: ['Here is the secret code. For three fourths of twenty, the bottom number makes four equal groups.', 'The top number picks three of the groups. Three groups of five is fifteen!'],
     next: 'Listen! Is that the doorbell?',
   },
+  // 9. Dadi Arrives: the bell rings early, and Almo's own sticky notes around the house have mistakes.
+  {
+    ask: {
+      line: 'Dadi is at the door! But my sticky notes around the house have mistakes. Will you help me fix them first?',
+      options: ['Let Dadi in first', "Yes, let's fix them"],
+      right: 1,
+      yes: ['Thank you! Quick, before Dadi reads them!'],
+      no: ['Dadi will read them! Let us fix them quickly, then open the door.'],
+    },
+    rounds: ['The quilt note! Three of eight patches are yellow. Which card fixes my note?', 'The clothesline note! Peg one half where it really lives.', 'The halwa note! One half and one fourth. Which card fixes my note?'],
+    wins: ['Fixed! Three over eight.', 'Fixed! One half lives between zero and one.', 'Fixed! One half and one fourth make three fourths.'],
+    hints: ['Remember the room where we learned it. What did we find there?', 'Think of the picture: the quilt, the line, the jug.', 'Here is a hint: the bottom number is how many equal parts in all.'],
+    mistake: {
+      line: 'Dadi brought a cake! I cut one big piece for me and three small ones for everyone else. Fair?',
+      options: ['Yes, fair', 'No, not fair'],
+      right: 1,
+      yes: ['You caught me, one last time! Fair means same size. Just like the paratha this morning.'],
+      no: ['Look at my big piece! Is that the same size as the others?'],
+      retry: true,
+    },
+    boss: {
+      ask: 'The cousins have three questions for you at the dinner table! Answer all three.',
+      win: 'All three! The cousins say you are a fraction champion.',
+      hint: 'Think of the room where we learned it: the lassi, the pots, the jug.',
+    },
+    code: ['Dadi cuts the cake into eight equal pieces, one for everyone. Fair means same size, all day long.', 'You helped in every room today. You are the Home Helper!'],
+    next: 'What a big day! See you next time, Home Helper!',
+  },
 ];
 
 /** Almo reads out Dadi's voice note at the end of a room. */
@@ -409,3 +437,17 @@ export const POT_ROUNDS: PotRound[] = [
   { thing: 'marigold', total: 15, n: 3, d: 5, groups: [3, 5] },
 ];
 export const POT_BOSS: PotRound = { thing: 'diya', total: 24, n: 3, d: 8, groups: [3, 4, 6, 8], counts: [3, 8, 9, 11] };
+
+// ---- Room 9: Mistake Hunt (fix Almo's notes from rooms 2, 3 and 7), and the cousins' three questions ----
+export type HuntRound = { kind: 'card'; note: string; cards: Frac[]; right: Frac } | { kind: 'peg'; note: string; peg: PegRound };
+export const HUNT_ROUNDS: HuntRound[] = [
+  { kind: 'card', note: '3 of 8 patches are yellow: 8/3', cards: [[8, 3], [3, 8], [3, 5]], right: [3, 8] },
+  { kind: 'peg', note: '1/2 goes after the 1', peg: { max: 2, per: 2, things: [{ thing: 'shawl', n: 1, d: 2 }] } },
+  { kind: 'card', note: '1/2 + 1/4 = 2/6', cards: [[2, 6], [3, 4], [2, 4]], right: [3, 4] },
+];
+export type BossQuestion = { ask: string; answers: string[]; right: string };
+export const DINNER_QUESTIONS: BossQuestion[] = [
+  { ask: 'Which glass has more lassi: 2/3 or 3/5?', answers: ['2/3', '3/5'], right: '2/3' },
+  { ask: 'Water 3/4 of 12 pots. How many pots?', answers: ['3', '9', '4'], right: '9' },
+  { ask: 'Pour 1/4 cup, then 2/4 cup. How much?', answers: ['3/8', '3/4', '2/4'], right: '3/4' },
+];
