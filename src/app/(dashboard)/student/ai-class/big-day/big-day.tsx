@@ -8,7 +8,7 @@ import { Almo, type AlmoMood } from '@/components/landing/almo';
 import { Confetti, useAlmo } from '@/components/landing/fraction-games';
 import { preloadClips, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_VOICE, voiceFile } from '@/components/landing/lessons';
-import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, area, bigDayLines, cutPieces, dadiLine, isFair, shares, type Choice, type Food, type Pt, type QuiltRound } from '@/lib/big-day';
+import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, area, bigDayLines, cutPieces, dadiLine, isFair, onFraction, shares, type Choice, type Food, type PegRound, type PegThing, type Pt, type QuiltRound } from '@/lib/big-day';
 import { STORY_VIDEOS } from '@/lib/story-videos';
 
 // Almo's Big Day at Home: the house and Dadi's train (the map), and the rooms built so far, each the same
@@ -512,6 +512,36 @@ const VIEWS: RoomViews[] = [
       </div>
     ),
   },
+  // 3. The Clothesline: Peg It.
+  {
+    game: 'Peg It',
+    askPicture: () => (
+      <>
+        <Chhotu says="Three fourths of the way, so it misses the tank's shadow!" />
+        <Clothesline round={{ max: 1, per: 4, things: [] }} />
+      </>
+    ),
+    play: (round, _tries, done) => <PegIt key={round} round={PEG_ROUNDS[round]!} onResult={done} />,
+    playLabel: (round) => `the ${PEG_ROUNDS[round]!.things[0]!.thing}`,
+    mistakePicture: (
+      <>
+        <p className="text-sm font-semibold text-ink-muted">Almo pegged one half here. Right?</p>
+        <Clothesline round={{ max: 2, per: 2, things: [] }} hung={[{ tick: 3, thing: { thing: 'sock', n: 1, d: 2 }, label: '1/2' }]} />
+      </>
+    ),
+    boss: (done) => <PegIt round={PEG_BOSS} onResult={done} />,
+    bossLabel: 'shawl at 1/4, sock at 3/4, towel at 1 1/4',
+    code: (said) => (
+      <Clothesline
+        round={{ max: 2, per: 4, things: [] }}
+        hung={[
+          { tick: 3, thing: PEG_BOSS.things[1]!, label: '3/4' },
+          ...(said >= 2 ? [{ tick: 5, thing: PEG_BOSS.things[2]!, label: '5/4' }] : []),
+        ]}
+        hops={said >= 2 ? 5 : 3}
+      />
+    ),
+  },
 ];
 
 // Almo tore the paratha: a big piece and a tiny one.
@@ -859,6 +889,137 @@ function QuiltBoss({ onResult }: { onResult: Done }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ---- Peg It ----
+
+const LINE = { x0: 70, x1: 730, y: 70 };
+const tickX = (t: number, r: PegRound) => LINE.x0 + (t / (r.max * r.per)) * (LINE.x1 - LINE.x0);
+const THING_LOOK: Record<PegThing['thing'], { fill: string; stripe: string; w: number; h: number }> = {
+  shawl: { fill: '#9E2259', stripe: '#F6C667', w: 74, h: 96 },
+  sock: { fill: '#4F8BD6', stripe: '#FFFFFF', w: 34, h: 70 },
+  towel: { fill: '#2EC4A6', stripe: '#FFFFFF', w: 58, h: 80 },
+};
+
+function Thing({ x, thing, label }: { x: number; thing: PegThing['thing']; label?: string }) {
+  const l = THING_LOOK[thing];
+  return (
+    <g transform={`translate(${x} ${LINE.y})`}>
+      <path d={thing === 'sock' ? `M${-l.w / 2} 6 h${l.w} v${l.h - 22} q0 18 -18 18 h-${l.w} q-8 0 -8 -10 q0 -8 10 -8 h${l.w / 2 - 4} Z` : `M${-l.w / 2} 6 h${l.w} v${l.h} h-${l.w} Z`} fill={l.fill} stroke="#26235C" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d={`M${-l.w / 2} 26 h${l.w} M${-l.w / 2} 36 h${l.w}`} stroke={l.stripe} strokeWidth="4" opacity="0.8" />
+      <rect x="-5" y="-12" width="10" height="26" rx="3" fill="#C98F5A" stroke="#26235C" strokeWidth="2" />
+      {label && (
+        <g transform={`translate(0 ${l.h + 34})`}>
+          <rect x="-30" y="-20" width="60" height="38" rx="4" fill="#FFF4B8" stroke="#C9A93A" />
+          <text y="7" textAnchor="middle" className="fill-ink text-[22px] font-black">
+            {label}
+          </text>
+        </g>
+      )}
+    </g>
+  );
+}
+
+/** The terrace clothesline from 0 to `max`, a small peg hole every gap; `hung` things on it; `hops` arcs from 0. */
+function Clothesline({ round, hung = [], hops = 0, children }: { round: PegRound; hung?: { tick: number; thing: PegThing; label?: string }[]; hops?: number; children?: React.ReactNode }) {
+  const ticks = round.max * round.per;
+  return (
+    <svg viewBox="0 0 800 260" className="h-auto w-full max-w-2xl touch-none select-none" role="img" aria-label={`A clothesline from 0 to ${round.max}, in ${ticks} equal gaps.`}>
+      <rect x="0" y="200" width="800" height="60" fill="#E9D8C1" />
+      <rect x="0" y="232" width="250" height="28" fill="#26235C" opacity="0.08" />
+      {[LINE.x0, LINE.x1].map((x) => (
+        <rect key={x} x={x - 7} y={LINE.y - 20} width="14" height="200" rx="4" fill="#8A6A4F" stroke="#26235C" strokeWidth="2" />
+      ))}
+      <line x1={LINE.x0} y1={LINE.y} x2={LINE.x1} y2={LINE.y} stroke="#26235C" strokeWidth="3" />
+      {Array.from({ length: ticks + 1 }, (_, t) => (
+        <g key={t}>
+          <line x1={tickX(t, round)} y1={LINE.y - 8} x2={tickX(t, round)} y2={LINE.y + 8} stroke="#26235C" strokeWidth={t % round.per === 0 ? 4 : 2} />
+          {t % round.per === 0 && (
+            <text x={tickX(t, round)} y={LINE.y - 18} textAnchor="middle" className="fill-ink text-[26px] font-black">
+              {t / round.per}
+            </text>
+          )}
+        </g>
+      ))}
+      {Array.from({ length: hops }, (_, i) => (
+        <motion.path key={i} d={`M${tickX(i, round)} ${LINE.y - 4} Q${(tickX(i, round) + tickX(i + 1, round)) / 2} ${LINE.y - 44} ${tickX(i + 1, round)} ${LINE.y - 4}`} fill="none" stroke="#F6C667" strokeWidth="4" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: i * 0.25, duration: 0.3 }} />
+      ))}
+      {hung.map((h, i) => (
+        <Thing key={i} x={tickX(h.tick, round)} thing={h.thing.thing} label={h.label} />
+      ))}
+      {children}
+    </svg>
+  );
+}
+
+/** Drag the peg along the line (or use the arrow keys) and hang each thing at its fraction, one after another. */
+function PegIt({ round, onResult }: { round: PegRound; onResult: Done }) {
+  const ticks = round.max * round.per;
+  const [hung, setHung] = useState<{ tick: number; thing: PegThing }[]>([]);
+  const [tick, setTick] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const svg = useRef<SVGGElement>(null);
+  const now = round.things[hung.length];
+  const toTick = (e: React.PointerEvent) => {
+    const m = (svg.current?.ownerSVGElement as SVGSVGElement | null)?.getScreenCTM();
+    if (!m) return tick;
+    const x = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()).x;
+    return Math.max(0, Math.min(ticks, Math.round(((x - LINE.x0) / (LINE.x1 - LINE.x0)) * ticks)));
+  };
+  const hang = () => {
+    if (!now) return;
+    if (!onFraction(tick, round.per, now.n, now.d)) return onResult(false);
+    const next = [...hung, { tick, thing: now }];
+    setHung(next);
+    setTick(0);
+    if (next.length === round.things.length) onResult(true);
+  };
+  return (
+    <div className="flex w-full flex-col items-center gap-3">
+      {now && (
+        <p className="text-sm font-semibold text-ink">
+          Hang the {now.thing} at{' '}
+          <span className="rounded bg-[#FFF4B8] px-2 py-0.5 font-black">
+            {now.n > now.d ? `${Math.floor(now.n / now.d)} ${now.n % now.d}/${now.d}` : `${now.n}/${now.d}`}
+          </span>
+        </p>
+      )}
+      <Clothesline round={round} hung={hung}>
+        {now && (
+          <g
+            ref={svg}
+            tabIndex={0}
+            role="slider"
+            aria-label={`Peg for the ${now.thing}`}
+            aria-valuemin={0}
+            aria-valuemax={ticks}
+            aria-valuenow={tick}
+            aria-valuetext={`${tick} of ${round.per} gaps a whole`}
+            className="cursor-grab outline-none focus-visible:[&>rect]:stroke-primary-600"
+            onPointerDown={(e) => {
+              (e.currentTarget as Element).setPointerCapture(e.pointerId);
+              setDragging(true);
+            }}
+            onPointerMove={(e) => dragging && setTick(toTick(e))}
+            onPointerUp={() => setDragging(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') setTick((t) => Math.min(ticks, t + 1));
+              else if (e.key === 'ArrowLeft') setTick((t) => Math.max(0, t - 1));
+              else if (e.key === 'Enter') hang();
+              else return;
+              e.preventDefault();
+            }}
+          >
+            <motion.g initial={false} animate={{ x: tickX(tick, round) - tickX(0, round) }} transition={{ type: 'spring', stiffness: 400, damping: 30 }}>
+              <rect x={tickX(0, round) - 34} y={LINE.y - 50} width="68" height="200" fill="transparent" />
+              <Thing x={tickX(0, round)} thing={now.thing} />
+            </motion.g>
+          </g>
+        )}
+      </Clothesline>
+      {now && <Button onClick={hang}>Hang it here</Button>}
     </div>
   );
 }

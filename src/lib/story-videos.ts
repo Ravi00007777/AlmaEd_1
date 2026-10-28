@@ -46,6 +46,18 @@ export const STORY_VIDEOS: StoryVideo[] = [
     ],
   },
   {
+    // Room 3: the terrace at 11 am; the hook ends on Almo's question about three fourths of the way.
+    id: 'big-day-3',
+    title: 'The Clothesline',
+    lines: [
+      'Up on the terrace! The sun is shining, and the clothesline is ready.',
+      "Dadi's shawl is washed. We must hang it in the sun.",
+      'But look! The water tank makes a big shadow at this end.',
+      'Three fourths of the way? Hmm. The line has four equal gaps.',
+      'Chhotu says three fourths of the way along. Is that near the start, or near the end?',
+    ],
+  },
+  {
     id: 'almaed-demo',
     title: 'AlmaEd in one minute',
     lines: [

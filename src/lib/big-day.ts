@@ -148,6 +148,34 @@ export const EPISODES: Episode[] = [
     code: ['Here is the secret code with its grown-up names. The top number is the numerator: how many we coloured.', 'The bottom number is the denominator: how many equal parts in all.'],
     next: 'Let us go up to the terrace next!',
   },
+  // 3. The Clothesline: Dadi's shawl on the terrace line; the hook ends on Chhotu's "three fourths of the way".
+  {
+    ask: {
+      line: 'Chhotu says three fourths of the way along. Is that near the start, or near the end?',
+      options: ['Near the start', 'Near the end'],
+      right: 1,
+      yes: ['Yes! The line has four equal gaps, and three fourths is three of them. Most of the way!'],
+      no: ['Let us see. The line has four equal gaps. Three fourths is three of them. That is most of the way!'],
+    },
+    rounds: ['Drag the peg to three fourths of the line. Count the gaps!', 'This line has eight small gaps. Peg the sock at five eighths.', 'The line goes past one now. Peg the towel at one and a half!'],
+    wins: ['Three fourths! The shawl is in the sun.', 'Five eighths, exactly right!', 'One and a half, just past the one. Wonderful!'],
+    hints: ['Count the gaps from zero. How many gaps from zero to one?', 'The bottom number tells how many gaps from zero to one. The top number tells how many to hop.', 'Here is a hint: start at zero and hop one gap at a time.'],
+    mistake: {
+      line: 'My turn! I pegged one half after the one, because two is a big number. Is that right?',
+      options: ['Yes, that is right', 'No, it goes before one'],
+      right: 1,
+      yes: ['You caught me! One half is less than one whole, so it lives between zero and one.'],
+      no: ['Hmm, one half is half of one whole. Is that more than one, or less?'],
+      retry: true,
+    },
+    boss: {
+      ask: 'Last job on the terrace! Peg the shawl at one fourth, the sock at three fourths, and the towel at one and one fourth.',
+      win: 'Everything is in the sun! Fractions live between the whole numbers too.',
+      hint: 'Count the gaps from zero for each one. One whole is four gaps.',
+    },
+    code: ['Here is the secret code. Fractions live on the number line, between the whole numbers.', 'Three fourths is three hops of one fourth. One and one fourth is five hops: five over four!'],
+    next: 'Let us have lunch in the kitchen next!',
+  },
 ];
 
 /** Almo reads out Dadi's voice note at the end of a room. */
@@ -174,3 +202,15 @@ export const QUILT_ROUNDS: QuiltRound[] = [
 ];
 // The big job: three yellow, two red, then the card for what is still white.
 export const QUILT_BOSS = { d: 8, yellow: 3, red: 2, cards: [[8, 3], [5, 8], [3, 8]] as [number, number][] };
+
+// ---- Room 3's game: Peg It. Peg each thing at its fraction on a line from 0 to `max`, `per` gaps a whole ----
+export type PegThing = { thing: 'shawl' | 'sock' | 'towel'; n: number; d: number };
+export type PegRound = { max: 1 | 2; per: number; things: PegThing[] };
+export const PEG_ROUNDS: PegRound[] = [
+  { max: 1, per: 4, things: [{ thing: 'shawl', n: 3, d: 4 }] },
+  { max: 1, per: 8, things: [{ thing: 'sock', n: 5, d: 8 }] },
+  { max: 2, per: 2, things: [{ thing: 'towel', n: 3, d: 2 }] },
+];
+export const PEG_BOSS: PegRound = { max: 2, per: 4, things: [{ thing: 'shawl', n: 1, d: 4 }, { thing: 'sock', n: 3, d: 4 }, { thing: 'towel', n: 5, d: 4 }] };
+/** Whether a peg on tick `t` (of `per` a whole) is at n/d. */
+export const onFraction = (t: number, per: number, n: number, d: number) => t * d === n * per;
