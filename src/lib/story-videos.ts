@@ -81,6 +81,17 @@ export const STORY_VIDEOS: StoryVideo[] = [
     ],
   },
   {
+    // Room 6: the living room at 4:30 pm; the hook ends on Almo's question about one mattress.
+    id: 'big-day-6',
+    title: 'Guest Beds',
+    lines: [
+      'Big news! Dadi is bringing seven cousins with her.',
+      'Papa pushed the sofa aside. Now we need beds on the floor!',
+      'Each mattress sleeps four children. Snug and cosy!',
+      'Seven cousins are coming, and each mattress sleeps four children. Is one mattress enough?',
+    ],
+  },
+  {
     id: 'almaed-demo',
     title: 'AlmaEd in one minute',
     lines: [

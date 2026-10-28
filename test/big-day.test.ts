@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CUTTER_ROUNDS, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, gcd, more, onFraction, twins, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
+import { CUTTER_ROUNDS, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, gcd, more, onFraction, rightCards, twins, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
 
 const fair = (food: keyof typeof FOODS, cuts: [Pt, Pt][], n: number) => isFair(shares(FOODS[food].poly, cutPieces(FOODS[food].poly, cuts)), n);
 
@@ -49,6 +49,9 @@ test("each room's game rounds can be won", () => {
   assert.equal(SIP_ROUNDS.length, EPISODES[4]!.rounds.length);
   for (const [a, b] of SIP_ROUNDS) assert.ok(more(a, b) !== more(b, a), `${a} and ${b} differ`);
   assert.equal(new Set(SIP_BOSS.map(([n, d]) => n / d)).size, SIP_BOSS.length, 'four different amounts');
+  assert.equal(MATTRESS_ROUNDS.length, EPISODES[5]!.rounds.length);
+  for (const r of MATTRESS_ROUNDS) assert.equal(rightCards(r).length, 1, `${r.cousins} cousins: one right card`);
+  assert.equal(rightCards(MATTRESS_BOSS).length, 2, 'the big job: two right cards');
   const white = QUILT_BOSS.d - QUILT_BOSS.yellow - QUILT_BOSS.red;
   assert.equal(QUILT_BOSS.cards.filter(([n, d]) => n === white && d === QUILT_BOSS.d).length, 1);
 });

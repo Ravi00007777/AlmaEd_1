@@ -43,6 +43,9 @@ jobs:
           else
             dirs=$(ls -d videos/*/)
           fi
+          # and any video not rendered yet (a run that failed part-way commits nothing)
+          for d in videos/*/; do [ -f "public/videos/$(basename "$d").mp4" ] || dirs="$dirs $d"; done
+          dirs=$(echo $dirs | tr ' ' '\n' | sort -u)
           echo "Rendering: $dirs"
           for dir in $dirs; do
             [ -f "$dir/index.html" ] || continue

@@ -232,6 +232,34 @@ export const EPISODES: Episode[] = [
     code: ['Here is the secret code. When the bottom numbers are the same, the bigger top number is more.', 'And more pieces means smaller pieces. One fourth is more than one eighth.'],
     next: 'Let us get the living room ready next!',
   },
+  // 6. Guest Beds: floor mattresses that sleep four, and seven cousins coming with Dadi.
+  {
+    ask: {
+      line: 'Seven cousins are coming, and each mattress sleeps four children. Is one mattress enough?',
+      options: ['Yes, one is enough', 'No, we need more'],
+      right: 1,
+      yes: ['Right! Four cousins fill one mattress, and three are still left.'],
+      no: ['Let us count. Four cousins fill one mattress, and three are still standing!'],
+    },
+    rounds: ['Five cousins, and each mattress sleeps four. Tap a spot for each cousin!', 'Seven cousins this time! Give every cousin a spot.', 'Seven cousins again. Now say it the other way: how many full mattresses, and how much more?'],
+    wins: ['Five fourths! One full mattress, and one fourth more.', 'Seven fourths! One full mattress, and three fourths of another.', 'One and three fourths! The same as seven fourths.'],
+    hints: ['Count the cousins on the mattresses for the top number. Each mattress has four spots: that is the bottom number.', 'When the top is bigger than the bottom, we have more than one whole.', 'Here is a hint: one full mattress is four fourths. Count what is left over.'],
+    mistake: {
+      line: 'My turn! Two cousins must stand, because the top number can not be bigger than the bottom. Right?',
+      options: ['Yes, they must stand', 'No, use another mattress'],
+      right: 1,
+      yes: ['You caught me! When the top is bigger than the bottom, we just have more than one whole.'],
+      no: ['Look, there is a whole mattress free! Seven fourths is more than one whole.'],
+      retry: true,
+    },
+    boss: {
+      ask: 'Last job in the living room! Eleven children are sleeping here. Fill the mattresses, then pick both cards that say how many.',
+      win: 'Eleven fourths, or two and three fourths. Two ways to say the same thing!',
+      hint: 'Count the full mattresses for the big number, and the leftover spots for the fraction.',
+    },
+    code: ['Here is the secret code. When the top is bigger than the bottom, it is called an improper fraction, like seven over four.', 'And one and three fourths is a mixed fraction. The same amount, said another way.'],
+    next: "Let us make Dadi's halwa next!",
+  },
 ];
 
 /** Almo reads out Dadi's voice note at the end of a room. */
@@ -291,3 +319,18 @@ export const SIP_ROUNDS: [Frac, Frac][] = [
   [[2, 3], [3, 4]], // different bottoms
 ];
 export const SIP_BOSS: Frac[] = [[2, 3], [1, 4], [5, 6], [1, 2]];
+
+// ---- Room 6's game: Fill the Mattresses. Seat the cousins (four a mattress), then pick the card(s) that say how many ----
+/** A card: a whole number (0 for none) and a fraction n/d. */
+export type Card = { w: number; n: number; d: number };
+export const cardValue = (c: Card) => c.w + c.n / c.d;
+export type MattressRound = { cousins: number; cards: Card[] };
+export const PER_MATTRESS = 4;
+export const MATTRESS_ROUNDS: MattressRound[] = [
+  { cousins: 5, cards: [{ w: 0, n: 4, d: 5 }, { w: 0, n: 5, d: 4 }, { w: 0, n: 1, d: 4 }] },
+  { cousins: 7, cards: [{ w: 0, n: 3, d: 4 }, { w: 0, n: 4, d: 7 }, { w: 0, n: 7, d: 4 }] },
+  { cousins: 7, cards: [{ w: 1, n: 3, d: 4 }, { w: 0, n: 3, d: 4 }, { w: 7, n: 1, d: 4 }] },
+];
+export const MATTRESS_BOSS: MattressRound = { cousins: 11, cards: [{ w: 0, n: 11, d: 4 }, { w: 3, n: 2, d: 4 }, { w: 2, n: 3, d: 4 }, { w: 0, n: 4, d: 11 }] };
+/** The cards that say how many mattresses `cousins` children fill. */
+export const rightCards = (r: MattressRound) => r.cards.filter((c) => Math.abs(cardValue(c) - r.cousins / PER_MATTRESS) < 1e-9);

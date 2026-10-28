@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Caveat:wght@700&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <!-- Almo's Big Day at Home, room 5: Sip Showdown (src/lib/big-day.ts; lines in src/lib/story-videos.ts, id
+         big-day-5). The dining table at 3 pm: Mummy pours lassi into two glasses the same size, Chhotu's three
+         fourths full, Almo's five eighths. Each says he has more; Almo asks. Almo's voice is the clock. -->
+    <style>
+      :root { --plum: #9e2259; --gold: #f6c667; --ink: #26235c; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #f6eadb; font-family: "Nunito", sans-serif; color: var(--ink); letter-spacing: -0.01em; }
+      #room { position: absolute; inset: 0; transform-origin: 900px 600px; }
+      #wall { position: absolute; inset: 0; background: linear-gradient(180deg, #fbf1e4 0%, #f3e2cd 70%); }
+      #wall::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 620px; background-image: repeating-linear-gradient(90deg, rgba(158, 34, 89, 0.05) 0 40px, transparent 40px 120px); }
+      #clock { position: absolute; left: 280px; top: 110px; width: 170px; height: 170px; border-radius: 50%; background: #fff; border: 10px solid #b07a52; }
+      #clock i { position: absolute; left: 50%; top: 50%; width: 6px; border-radius: 3px; background: var(--ink); transform-origin: 50% 0; }
+      #frame { position: absolute; left: 1250px; top: 120px; width: 300px; height: 210px; border: 12px solid #b07a52; background: linear-gradient(160deg, #f6c667, #9e2259); }
+      #table { position: absolute; left: 0; right: 0; top: 640px; height: 440px; background: linear-gradient(180deg, #a46c46 0%, #8a5a3b 100%); }
+      #table::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 26px; background: #b98257; }
+      #cloth { position: absolute; left: 380px; top: 650px; width: 1100px; height: 300px; background: repeating-linear-gradient(45deg, #ffffff 0 30px, #fbe3ea 30px 60px); clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); opacity: 0.9; }
+
+      .glass { position: absolute; top: 330px; width: 250px; height: 420px; }
+      .glass svg { width: 100%; height: 100%; overflow: visible; }
+      .tag { position: absolute; left: 50%; bottom: -70px; transform: translateX(-50%); padding: 10px 26px; background: #fff; border-radius: 999px; font-size: 34px; font-weight: 900; white-space: nowrap; box-shadow: 0 10px 20px rgba(38, 35, 92, 0.14); }
+      #jug { position: absolute; left: 640px; top: 120px; width: 220px; height: 240px; opacity: 0; }
+      #stream { position: absolute; width: 22px; border-radius: 11px; background: #fff4d6; opacity: 0; }
+
+      #train { position: absolute; left: 1420px; top: 940px; display: flex; align-items: center; gap: 18px; padding: 16px 26px; background: #fff; border-radius: 999px; box-shadow: 0 12px 26px rgba(38, 35, 92, 0.16); font-size: 30px; font-weight: 800; }
+      #train small { display: block; font-size: 22px; font-weight: 700; color: #6b6890; }
+      #almo { position: absolute; left: 1480px; top: 420px; width: 400px; height: 470px; }
+      #almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #almo #a-hello { opacity: 1; }
+      #chhotu { position: absolute; left: 90px; top: 760px; width: 240px; height: 260px; }
+      .bubble { position: absolute; padding: 22px 34px; background: #fff; border-radius: 34px; box-shadow: 0 14px 30px rgba(38, 35, 92, 0.16); font-size: 46px; font-weight: 900; white-space: nowrap; opacity: 0; }
+      .bubble::after { content: ""; position: absolute; left: 60px; bottom: -18px; width: 36px; height: 36px; background: #fff; transform: rotate(45deg); border-radius: 6px; }
+      .bubble em { font-style: normal; color: var(--plum); }
+
+      #ask { position: absolute; left: 0; right: 0; top: 70px; display: flex; flex-direction: column; align-items: center; gap: 26px; opacity: 0; }
+      #ask p { padding: 18px 44px; background: var(--ink); color: #fff; border-radius: 999px; font-size: 44px; font-weight: 900; }
+      #ask div { display: flex; gap: 34px; }
+      #ask span { padding: 24px 46px; border-radius: 24px; background: #fff; border: 4px solid var(--plum); font-size: 42px; font-weight: 900; color: var(--plum); box-shadow: 0 14px 26px rgba(38, 35, 92, 0.16); }
+      #ask span + span { background: var(--plum); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="23.2" data-width="1920" data-height="1080">
+      <div id="room">
+        <div id="wall"></div>
+        <div id="clock"><i style="height: 56px; transform: rotate(90deg)"></i><i style="height: 70px; transform: rotate(180deg)"></i></div>
+        <div id="frame"></div>
+        <div id="table"></div>
+        <div id="cloth"></div>
+        <div id="g4" class="glass" style="left: 560px"><svg viewBox="0 0 110 190"></svg><div class="tag">Chhotu&rsquo;s</div></div>
+        <div id="g8" class="glass" style="left: 1000px"><svg viewBox="0 0 110 190"></svg><div class="tag">Almo&rsquo;s</div></div>
+        <svg id="jug" viewBox="0 0 220 240">
+          <path d="M40 40 H170 L160 220 H50 Z" fill="#e9eef3" stroke="#7d8894" stroke-width="6" stroke-linejoin="round" />
+          <path d="M170 70 Q215 90 165 160" fill="none" stroke="#7d8894" stroke-width="10" />
+          <path d="M40 40 L10 20" stroke="#7d8894" stroke-width="8" stroke-linecap="round" />
+          <rect x="52" y="90" width="104" height="125" fill="#fff4d6" />
+        </svg>
+        <div id="stream"></div>
+        <svg id="chhotu" viewBox="0 0 240 260">
+          <path d="M30 260 Q30 170 120 168 Q210 170 210 260 Z" fill="#4f8bd6" stroke="#26235c" stroke-width="5" />
+          <circle cx="120" cy="104" r="76" fill="#c98a5e" stroke="#26235c" stroke-width="5" />
+          <path d="M46 92 Q52 24 120 26 Q192 24 196 92 Q166 58 120 62 Q72 58 46 92 Z" fill="#26235c" />
+          <circle cx="94" cy="108" r="9" fill="#26235c" /><circle cx="148" cy="108" r="9" fill="#26235c" />
+          <path d="M94 142 Q120 160 146 142" fill="none" stroke="#26235c" stroke-width="7" stroke-linecap="round" />
+        </svg>
+        <div id="b1" class="bubble" style="left: 200px; top: 600px">Mine has <em>more!</em></div>
+        <div id="almo">
+          <img id="a-hello" src="assets/almo-hello.svg" alt="" />
+          <img id="a-wave" src="assets/almo-wave.svg" alt="" />
+          <img id="a-hmm" src="assets/almo-hmm.svg" alt="" />
+          <img id="a-yay" src="assets/almo-yay.svg" alt="" />
+        </div>
+      </div>
+
+      <div id="train">
+        <svg width="74" height="38" viewBox="0 0 58 30"><rect x="2" y="8" width="24" height="14" rx="3" fill="#f6c667" stroke="#26235c" stroke-width="2" /><rect x="28" y="6" width="26" height="16" rx="4" fill="#9e2259" stroke="#26235c" stroke-width="2" /><rect x="44" y="2" width="6" height="6" rx="1" fill="#26235c" /><circle cx="8" cy="25" r="3.5" fill="#26235c" /><circle cx="20" cy="25" r="3.5" fill="#26235c" /><circle cx="34" cy="25" r="3.5" fill="#26235c" /><circle cx="48" cy="25" r="3.5" fill="#26235c" /></svg>
+        <span>Dadi&rsquo;s train<small>Home by 7 pm · 5 stops</small></span>
+      </div>
+
+      <div id="ask">
+        <p>Your turn! Which glass looks fuller?</p>
+        <div><span>Chhotu&rsquo;s glass</span><span>Almo&rsquo;s glass</span></div>
+      </div>
+
+      <!-- Almo's voice (src/lib/story-videos.ts, big-day-5), each clip for its own length. -->
+      <audio id="v1" class="clip" data-start="1.6" data-duration="3.34" data-track-index="2" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="v2" class="clip" data-start="5.9" data-duration="3.61" data-track-index="2" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="v3" class="clip" data-start="10.5" data-duration="3.02" data-track-index="2" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="v4" class="clip" data-start="14.5" data-duration="5.91" data-track-index="2" data-volume="1" src="assets/voice/04.m4a"></audio>
+    </div>
+    <script>
+      // Each glass: a tumbler with a mark at every 1/d and a lassi rect (its height set by the timeline).
+      function glass(id, d) {
+        const svg = document.querySelector(`#${id} svg`);
+        let marks = "";
+        for (let i = 1; i < d; i++) marks += `<line x1="16" x2="32" y1="${20 + (170 * i) / d}" y2="${20 + (170 * i) / d}" stroke="#7d8894" stroke-width="2.5" />`;
+        svg.innerHTML = `<defs><clipPath id="${id}c"><path d="M12 20 L98 20 L90 190 L20 190 Z" /></clipPath></defs>
+          <path d="M12 20 L98 20 L90 190 L20 190 Z" fill="#eef2f6" />
+          <g clip-path="url(#${id}c)"><rect class="lassi" x="0" y="190" width="110" height="0" fill="#fff4d6" /><rect class="foam" x="0" y="190" width="110" height="6" fill="#fff" /></g>
+          ${marks}<path d="M12 20 L98 20 L90 190 L20 190 Z" fill="none" stroke="#7d8894" stroke-width="4" stroke-linejoin="round" />
+          <path d="M24 30 L30 180" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.7" />`;
+      }
+      glass("g4", 4);
+      glass("g8", 8);
+
+      const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
+      const AT = LINES.map(([at]) => at);
+      const END = LINES.at(-1)[0] + LINES.at(-1)[1];
+      const tl = gsap.timeline({ paused: true });
+      const face = (from, to, at) => tl.to(`#a-${from}`, { opacity: 0, duration: 0.15 }, at).to(`#a-${to}`, { opacity: 1, duration: 0.15 }, at);
+      // Fill a glass to n/d: the lassi rises from the bottom (190) toward the rim (20).
+      const fill = (id, f, at, dur) => {
+        const y = 190 - 170 * f;
+        tl.to(`#${id} .lassi`, { attr: { y, height: 190 - y }, duration: dur, ease: "power1.inOut" }, at);
+        tl.to(`#${id} .foam`, { attr: { y }, duration: dur, ease: "power1.inOut" }, at);
+      };
+      const pour = (x, at, dur) => {
+        tl.set("#jug", { x: x - 650 }, at - 0.4);
+        tl.to("#jug", { opacity: 1, rotation: -28, transformOrigin: "20% 20%", duration: 0.4 }, at - 0.4);
+        tl.fromTo("#stream", { left: x - 11, top: 150, height: 0, opacity: 1 }, { height: 360, duration: 0.3 }, at);
+        tl.to("#stream", { opacity: 0, duration: 0.2 }, at + dur);
+        tl.to("#jug", { opacity: 0, rotation: 0, duration: 0.3 }, at + dur + 0.1);
+      };
+
+      // 1: lassi time.
+      tl.fromTo("#room", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
+      tl.fromTo(".glass", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.2, ease: "back.out(1.6)" }, AT[0] + 0.4);
+      face("hello", "yay", AT[0]);
+
+      // 2: Mummy pours, the same glasses: three fourths for Chhotu, five eighths for Almo.
+      pour(685, AT[1] + 0.4, 1.4);
+      fill("g4", 3 / 4, AT[1] + 0.6, 1.2);
+      pour(1125, AT[1] + 2.4, 1.2);
+      fill("g8", 5 / 8, AT[1] + 2.6, 1.0);
+
+      // 3: each says he has more.
+      tl.fromTo("#chhotu", { y: 200 }, { y: 0, duration: 0.5, ease: "back.out(1.8)" }, AT[2] - 0.4);
+      tl.fromTo("#b1", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)" }, AT[2]);
+      tl.to("#b1", { opacity: 0, duration: 0.25 }, AT[3] - 0.2);
+      face("yay", "hello", AT[2] + 1.6);
+
+      // 4: which looks fuller? A gold line at each top, then over to the child.
+      face("hello", "hmm", AT[3]);
+      tl.to("#room", { scale: 1.15, duration: 1.0, ease: "power2.inOut" }, AT[3]);
+      tl.to(".glass", { y: -6, duration: 0.2, yoyo: true, repeat: 1, stagger: 0.3 }, AT[3] + 2.0);
+      tl.to("#room", { scale: 1, duration: 0.8, ease: "power2.inOut" }, END - 0.4);
+      tl.fromTo("#ask", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.8)" }, END + 0.2);
+      tl.to("#room", { filter: "brightness(0.92)", duration: 0.5 }, END + 0.2);
+
+      LINES.forEach(([at, dur]) => {
+        const k = Math.max(1, Math.round(dur * 3));
+        tl.to("#almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
+      });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

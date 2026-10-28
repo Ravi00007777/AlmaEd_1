@@ -8,7 +8,7 @@ import { Almo, type AlmoMood } from '@/components/landing/almo';
 import { Confetti, useAlmo } from '@/components/landing/fraction-games';
 import { preloadClips, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_VOICE, voiceFile } from '@/components/landing/lessons';
-import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, gcd, isFair, more, onFraction, shares, twins, type Choice, type Food, type Frac, type PegRound, type PegThing, type Pt, type QuiltRound } from '@/lib/big-day';
+import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, MATTRESS_BOSS, MATTRESS_ROUNDS, PER_MATTRESS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, gcd, isFair, more, onFraction, rightCards, shares, twins, type Card, type Choice, type Food, type Frac, type MattressRound, type PegRound, type PegThing, type Pt, type QuiltRound } from '@/lib/big-day';
 import { STORY_VIDEOS } from '@/lib/story-videos';
 
 // Almo's Big Day at Home: the house and Dadi's train (the map), and the rooms built so far, each the same
@@ -625,6 +625,55 @@ const VIEWS: RoomViews[] = [
         {said >= 2 && (
           <motion.span initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3">
             <FractionCard n={1} d={8} /> &lt; <FractionCard n={1} d={4} />
+          </motion.span>
+        )}
+      </div>
+    ),
+  },
+  // 6. Guest Beds: Fill the Mattresses.
+  {
+    game: 'Fill the Mattresses',
+    askPicture: () => (
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        <Mattress seated={[0, 1, 2, 3]} />
+        <div className="flex gap-1" aria-label="Three cousins standing">
+          {[4, 5, 6].map((i) => (
+            <Cousin key={i} i={i} />
+          ))}
+        </div>
+      </div>
+    ),
+    play: (round, _tries, done) => <Mattresses key={round} round={MATTRESS_ROUNDS[round]!} onResult={done} />,
+    playLabel: (round) => `${MATTRESS_ROUNDS[round]!.cousins} cousins`,
+    mistakePicture: (
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        <Mattress seated={[0, 1, 2, 3]} />
+        <Mattress seated={[0]} first={4} />
+        <div className="flex flex-col items-center gap-1">
+          <div className="flex gap-1">
+            {[5, 6].map((i) => (
+              <Cousin key={i} i={i} />
+            ))}
+          </div>
+          <span className="text-xs font-semibold text-ink-muted">standing!</span>
+        </div>
+      </div>
+    ),
+    boss: (done) => <Mattresses round={MATTRESS_BOSS} onResult={done} pickAll />,
+    bossLabel: 'eleven children, two cards',
+    code: (said) => (
+      <div className="flex flex-wrap items-center justify-center gap-5 text-3xl font-black text-ink">
+        <span className="flex flex-col items-center gap-2">
+          <FractionCard n={7} d={4} big />
+          <span className="text-sm font-semibold text-primary-700">improper fraction</span>
+        </span>
+        {said >= 2 && (
+          <motion.span initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-5">
+            =
+            <span className="flex flex-col items-center gap-2">
+              <MixedCard card={{ w: 1, n: 3, d: 4 }} big />
+              <span className="text-sm font-semibold text-primary-700">mixed fraction</span>
+            </span>
           </motion.span>
         )}
       </div>
@@ -1369,6 +1418,130 @@ function SipOrder({ onResult }: { onResult: Done }) {
           <Glass of={f} label={`${f[0]}/${f[1]}`} badge={order.includes(i) ? order.indexOf(i) + 1 : undefined} />
         </button>
       ))}
+    </div>
+  );
+}
+
+// ---- Fill the Mattresses ----
+
+const SKIN = ['#C98A5E', '#B07150', '#D9A07A', '#9C6544', '#E0B08A'];
+const SHIRT = ['#4F8BD6', '#9E2259', '#2EC4A6', '#F6C667', '#FF6B5B', '#8B6FD6'];
+function Cousin({ i, small }: { i: number; small?: boolean }) {
+  const z = small ? 30 : 40;
+  return (
+    <svg width={z} height={z} viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M6 40 Q6 28 20 27 Q34 28 34 40 Z" fill={SHIRT[i % SHIRT.length]} />
+      <circle cx="20" cy="17" r="11" fill={SKIN[i % SKIN.length]} stroke="#26235C" strokeWidth="1.5" />
+      <path d="M9 15 Q11 5 20 5 Q30 5 31 15 Q25 10 20 10 Q14 10 9 15 Z" fill="#26235C" />
+      <circle cx="16" cy="18" r="1.4" fill="#26235C" />
+      <circle cx="24" cy="18" r="1.4" fill="#26235C" />
+    </svg>
+  );
+}
+
+/** A floor mattress with four spots; `seated` spots have a cousin (numbered from `first`). */
+function Mattress({ seated, first = 0, onTap }: { seated: number[]; first?: number; onTap?: (spot: number) => void }) {
+  const full = seated.length === PER_MATTRESS;
+  return (
+    <div className={cn('relative grid grid-cols-2 gap-1.5 rounded-2xl border-4 bg-[repeating-linear-gradient(45deg,#FDF1F4_0_10px,#F8DCE4_10px_20px)] p-2 transition-colors', full ? 'border-success' : 'border-[#C9A9B6]')}>
+      {Array.from({ length: PER_MATTRESS }, (_, k) => {
+        const who = seated.includes(k) ? <Cousin i={first + k} small /> : null;
+        return onTap ? (
+          <button key={k} type="button" onClick={() => onTap(k)} aria-label={`Spot ${k + 1}${who ? ', taken' : ''}`} className="grid h-12 w-12 place-items-center rounded-lg border-2 border-dashed border-[#C9A9B6] bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600">
+            {who}
+          </button>
+        ) : (
+          <span key={k} className="grid h-12 w-12 place-items-center rounded-lg border-2 border-dashed border-[#C9A9B6] bg-white/70">
+            {who}
+          </span>
+        );
+      })}
+      {seated.length > 0 && (
+        <span className={cn('absolute -right-3 -top-3 rounded-full px-2 py-0.5 text-xs font-black text-white', full ? 'bg-success' : 'bg-primary-600')}>{full ? '1' : `${seated.length}/${PER_MATTRESS}`}</span>
+      )}
+    </div>
+  );
+}
+
+function MixedCard({ card, big }: { card: Card; big?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {card.w > 0 && <span className={cn('font-black text-ink', big ? 'text-6xl' : 'text-3xl')}>{card.w}</span>}
+      <FractionCard n={card.n} d={card.d} big={big} />
+    </span>
+  );
+}
+
+/** Seat every cousin (tap a spot), then pick the card that says how many mattresses; `pickAll`: every card that does. */
+function Mattresses({ round, onResult, pickAll }: { round: MattressRound; onResult: Done; pickAll?: boolean }) {
+  const count = Math.ceil(round.cousins / PER_MATTRESS) + 1;
+  const [seated, setSeated] = useState<Set<number>>(new Set());
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [won, setWon] = useState(false);
+  const right = rightCards(round);
+  const tap = (spot: number) =>
+    !won &&
+    setSeated((s) => {
+      const next = new Set(s);
+      if (next.has(spot)) next.delete(spot);
+      else if (next.size < round.cousins) next.add(spot);
+      return next;
+    });
+  const all = seated.size === round.cousins;
+  const finish = (ok: boolean) => {
+    if (ok) setWon(true);
+    onResult(ok);
+  };
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="flex min-h-[44px] flex-wrap justify-center gap-1" aria-live="polite">
+        {Array.from({ length: round.cousins - seated.size }, (_, i) => (
+          <Cousin key={i} i={seated.size + i} />
+        ))}
+        {all && <span className="self-center text-sm font-semibold text-success">Everyone has a spot!</span>}
+      </div>
+      <div className="flex flex-wrap justify-center gap-5">
+        {Array.from({ length: count }, (_, m) => (
+          <Mattress
+            key={m}
+            first={m * PER_MATTRESS}
+            seated={Array.from({ length: PER_MATTRESS }, (_, k) => k).filter((k) => seated.has(m * PER_MATTRESS + k))}
+            onTap={(k) => tap(m * PER_MATTRESS + k)}
+          />
+        ))}
+      </div>
+      {all && (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-3">
+          <p className="text-sm font-semibold text-ink">{pickAll ? 'Pick both cards that say how many mattresses' : 'How many mattresses did we use?'}</p>
+          <div className="flex flex-wrap justify-center gap-4">
+            {round.cards.map((c, i) => (
+              <button
+                key={i}
+                type="button"
+                disabled={won}
+                aria-pressed={pickAll ? picked.has(i) : undefined}
+                onClick={() => {
+                  if (!pickAll) return finish(right.includes(c));
+                  setPicked((s) => {
+                    const next = new Set(s);
+                    if (next.has(i)) next.delete(i);
+                    else next.add(i);
+                    return next;
+                  });
+                }}
+                className={cn('rounded-lg p-1 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600', picked.has(i) && 'ring-4 ring-success')}
+              >
+                <MixedCard card={c} />
+              </button>
+            ))}
+          </div>
+          {pickAll && (
+            <Button disabled={won || !picked.size} onClick={() => finish(round.cards.every((c, i) => picked.has(i) === right.includes(c)))}>
+              Those two
+            </Button>
+          )}
+        </motion.div>
+      )}
     </div>
   );
 }
