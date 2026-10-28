@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Caveat:wght@700&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <!-- Almo's Big Day at Home, room 6: Guest Beds (src/lib/big-day.ts; lines in src/lib/story-videos.ts, id
+         big-day-6). The living room at 4:30 pm: seven cousins are coming, Papa pushes the sofa aside, a floor
+         mattress sleeps four; four cousins hop on and three are left standing. Almo's voice is the clock. -->
+    <style>
+      :root { --plum: #9e2259; --gold: #f6c667; --ink: #26235c; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #eef0e6; font-family: "Nunito", sans-serif; color: var(--ink); letter-spacing: -0.01em; }
+      #room { position: absolute; inset: 0; }
+      #wall { position: absolute; inset: 0; background: linear-gradient(180deg, #f4f6ec 0%, #e5ead8 70%); }
+      #floor { position: absolute; left: 0; right: 0; top: 760px; height: 320px; background: repeating-linear-gradient(90deg, #d8b48a 0 160px, #cfa87c 160px 320px); }
+      #rug { position: absolute; left: 380px; top: 820px; width: 1000px; height: 200px; border-radius: 50%; background: radial-gradient(ellipse, #f6c667 0 40%, #e9a94a 41% 60%, #9e2259 61% 64%, #f6c667 65%); opacity: 0.85; }
+      #lamp { position: absolute; left: 1600px; top: 300px; width: 140px; height: 460px; }
+      #tv { position: absolute; left: 230px; top: 260px; width: 380px; height: 230px; border-radius: 12px; background: #26235c; border: 10px solid #3b3870; }
+      #shelf { position: absolute; left: 200px; top: 500px; width: 440px; height: 260px; border-radius: 8px; background: #a46c46; }
+      #sofa { position: absolute; left: 700px; top: 520px; width: 640px; height: 280px; }
+      #sofa b { position: absolute; left: 0; right: 0; top: 0; height: 170px; border-radius: 40px 40px 10px 10px; background: #4f8bd6; border: 5px solid var(--ink); }
+      #sofa i { position: absolute; left: 30px; right: 30px; top: 130px; height: 100px; border-radius: 20px; background: #6ea3e6; border: 5px solid var(--ink); }
+      #sofa u { position: absolute; top: 90px; width: 80px; height: 160px; border-radius: 30px; background: #4f8bd6; border: 5px solid var(--ink); }
+
+      /* the floor mattress: four spots, two by two */
+      #mattress { position: absolute; left: 700px; top: 640px; width: 560px; height: 300px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 20px; border-radius: 30px; border: 6px solid #c9a9b6; background: repeating-linear-gradient(45deg, #fdf1f4 0 20px, #f8dce4 20px 40px); transform-origin: 0% 50%; }
+      .spot { border-radius: 18px; border: 4px dashed #c9a9b6; background: rgba(255, 255, 255, 0.7); }
+      .cousin { position: absolute; width: 120px; height: 120px; }
+      #photo { position: absolute; left: 680px; top: 70px; display: flex; gap: 10px; padding: 18px 26px; background: #fff; border-radius: 28px; box-shadow: 0 14px 30px rgba(38, 35, 92, 0.16); }
+      #photo span { font-size: 34px; font-weight: 900; align-self: center; margin-right: 10px; }
+
+      #train { position: absolute; left: 1420px; top: 940px; display: flex; align-items: center; gap: 18px; padding: 16px 26px; background: #fff; border-radius: 999px; box-shadow: 0 12px 26px rgba(38, 35, 92, 0.16); font-size: 30px; font-weight: 800; }
+      #train small { display: block; font-size: 22px; font-weight: 700; color: #6b6890; }
+      #almo { position: absolute; left: 1480px; top: 420px; width: 400px; height: 470px; }
+      #almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #almo #a-hello { opacity: 1; }
+
+      #ask { position: absolute; left: 0; right: 0; top: 70px; display: flex; flex-direction: column; align-items: center; gap: 26px; opacity: 0; }
+      #ask p { padding: 18px 44px; background: var(--ink); color: #fff; border-radius: 999px; font-size: 44px; font-weight: 900; }
+      #ask div { display: flex; gap: 34px; }
+      #ask span { padding: 24px 46px; border-radius: 24px; background: #fff; border: 4px solid var(--plum); font-size: 42px; font-weight: 900; color: var(--plum); box-shadow: 0 14px 26px rgba(38, 35, 92, 0.16); }
+      #ask span + span { background: var(--plum); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="23.5" data-width="1920" data-height="1080">
+      <div id="room">
+        <div id="wall"></div>
+        <div id="floor"></div>
+        <div id="rug"></div>
+        <div id="tv"></div>
+        <div id="shelf"></div>
+        <svg id="lamp" viewBox="0 0 140 460"><path d="M20 10 H120 L100 120 H40 Z" fill="#f6c667" stroke="#26235c" stroke-width="5" /><rect x="64" y="120" width="12" height="320" fill="#26235c" /><rect x="30" y="430" width="80" height="20" rx="8" fill="#26235c" /></svg>
+        <div id="sofa"><u style="left: -20px"></u><u style="right: -20px"></u><b></b><i></i></div>
+        <div id="mattress"><div class="spot"></div><div class="spot"></div><div class="spot"></div><div class="spot"></div></div>
+        <div id="cousins"></div>
+        <div id="almo">
+          <img id="a-hello" src="assets/almo-hello.svg" alt="" />
+          <img id="a-wave" src="assets/almo-wave.svg" alt="" />
+          <img id="a-hmm" src="assets/almo-hmm.svg" alt="" />
+          <img id="a-yay" src="assets/almo-yay.svg" alt="" />
+        </div>
+      </div>
+      <div id="photo"><span>Dadi:</span></div>
+
+      <div id="train">
+        <svg width="74" height="38" viewBox="0 0 58 30"><rect x="2" y="8" width="24" height="14" rx="3" fill="#f6c667" stroke="#26235c" stroke-width="2" /><rect x="28" y="6" width="26" height="16" rx="4" fill="#9e2259" stroke="#26235c" stroke-width="2" /><rect x="44" y="2" width="6" height="6" rx="1" fill="#26235c" /><circle cx="8" cy="25" r="3.5" fill="#26235c" /><circle cx="20" cy="25" r="3.5" fill="#26235c" /><circle cx="34" cy="25" r="3.5" fill="#26235c" /><circle cx="48" cy="25" r="3.5" fill="#26235c" /></svg>
+        <span>Dadi&rsquo;s train<small>Home by 7 pm · 4 stops</small></span>
+      </div>
+
+      <div id="ask">
+        <p>Your turn! Is one mattress enough?</p>
+        <div><span>Yes, one is enough</span><span>No, we need more</span></div>
+      </div>
+
+      <!-- Almo's voice (src/lib/story-videos.ts, big-day-6), each clip for its own length. -->
+      <audio id="v1" class="clip" data-start="1.6" data-duration="3.31" data-track-index="2" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="v2" class="clip" data-start="5.9" data-duration="3.86" data-track-index="2" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="v3" class="clip" data-start="10.8" data-duration="3.29" data-track-index="2" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="v4" class="clip" data-start="15.1" data-duration="5.61" data-track-index="2" data-volume="1" src="assets/voice/04.m4a"></audio>
+    </div>
+    <script>
+      // Seven cousins: in Dadi's message at the top, then on the floor (four on the mattress, three standing).
+      const SKIN = ["#c98a5e", "#b07150", "#d9a07a", "#9c6544", "#e0b08a"];
+      const SHIRT = ["#4f8bd6", "#9e2259", "#2ec4a6", "#f6c667", "#ff6b5b", "#8b6fd6"];
+      const face = (i) => `<svg viewBox="0 0 40 40"><path d="M6 40 Q6 28 20 27 Q34 28 34 40 Z" fill="${SHIRT[i % 6]}" /><circle cx="20" cy="17" r="11" fill="${SKIN[i % 5]}" stroke="#26235c" stroke-width="1.5" /><path d="M9 15 Q11 5 20 5 Q30 5 31 15 Q25 10 20 10 Q14 10 9 15 Z" fill="#26235c" /><circle cx="16" cy="18" r="1.4" fill="#26235c" /><circle cx="24" cy="18" r="1.4" fill="#26235c" /><path d="M16 22 Q20 25 24 22" fill="none" stroke="#26235c" stroke-width="1.4" /></svg>`;
+      for (let i = 0; i < 7; i++) document.querySelector("#photo").insertAdjacentHTML("beforeend", `<span class="mini" style="width: 70px; height: 70px; margin: 0">${face(i)}</span>`);
+      // On the floor: spots 0-3 on the mattress (its 2 x 2 grid), 4-6 standing to the left.
+      const SPOTS = [[740, 640], [1010, 640], [740, 780], [1010, 780], [300, 820], [430, 820], [560, 820]];
+      SPOTS.forEach(([x, y], i) => document.querySelector("#cousins").insertAdjacentHTML("beforeend", `<div class="cousin" id="c${i}" style="left: ${x + 50}px; top: ${y + 10}px">${face(i)}</div>`));
+
+      const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
+      const AT = LINES.map(([at]) => at);
+      const END = LINES.at(-1)[0] + LINES.at(-1)[1];
+      const tl = gsap.timeline({ paused: true });
+      const face2 = (from, to, at) => tl.to(`#a-${from}`, { opacity: 0, duration: 0.15 }, at).to(`#a-${to}`, { opacity: 1, duration: 0.15 }, at);
+
+      // 1: Dadi's message: seven cousins.
+      tl.fromTo("#room", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
+      tl.set("#mattress", { scaleX: 0, opacity: 0 }, 0);
+      tl.set(".cousin", { opacity: 0, y: -40 }, 0);
+      tl.fromTo("#photo", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.8)" }, AT[0] + 0.4);
+      tl.fromTo(".mini", { scale: 0 }, { scale: 1, duration: 0.3, stagger: 0.15, ease: "back.out(2.5)" }, AT[0] + 0.9);
+      face2("hello", "yay", AT[0]);
+
+      // 2: Papa pushes the sofa aside.
+      tl.to("#sofa", { x: 900, duration: 1.4, ease: "power2.inOut" }, AT[1] + 0.8);
+      tl.to("#photo", { opacity: 0, duration: 0.3 }, AT[1] + 0.4);
+      face2("yay", "hello", AT[1]);
+
+      // 3: the mattress rolls out: four spots; four cousins hop on.
+      tl.to("#mattress", { scaleX: 1, opacity: 1, duration: 0.8, ease: "back.out(1.4)" }, AT[2]);
+      [0, 1, 2, 3].forEach((i) => tl.to(`#c${i}`, { opacity: 1, y: 0, duration: 0.4, ease: "bounce.out" }, AT[2] + 1.0 + i * 0.35));
+      tl.to("#mattress", { borderColor: "#2f8f5b", duration: 0.3 }, AT[2] + 2.6);
+      face2("hello", "yay", AT[2] + 1.0);
+
+      // 4: three more cousins, still standing.
+      [4, 5, 6].forEach((i) => tl.to(`#c${i}`, { opacity: 1, y: 0, duration: 0.4, ease: "back.out(2)" }, AT[3] + 0.4 + (i - 4) * 0.3));
+      tl.to(["#c4", "#c5", "#c6"], { rotation: 8, transformOrigin: "50% 100%", duration: 0.12, yoyo: true, repeat: 5 }, AT[3] + 2.0);
+      face2("yay", "hmm", AT[3]);
+      tl.fromTo("#ask", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.8)" }, END + 0.2);
+      tl.to("#room", { filter: "brightness(0.92)", duration: 0.5 }, END + 0.2);
+
+      LINES.forEach(([at, dur]) => {
+        const k = Math.max(1, Math.round(dur * 3));
+        tl.to("#almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
+      });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

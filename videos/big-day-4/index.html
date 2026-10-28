@@ -101,7 +101,7 @@
       const R = 86;
       const pt = (k, n, r = R) => [r * Math.cos((k / n) * 2 * Math.PI - Math.PI / 2), r * Math.sin((k / n) * 2 * Math.PI - Math.PI / 2)];
       function pizza(id, n) {
-        const svg = document.querySelector(`#${id} svg`);
+        const svg = document.getElementById(id).querySelector("svg");
         svg.insertAdjacentHTML("beforeend", `<circle r="${R + 6}" fill="#c4762e" />`);
         for (let k = 0; k < n; k++) {
           const [x1, y1] = pt(k, n), [x2, y2] = pt(k + 1, n), [mx, my] = pt(k + 0.5, n, R * 0.58);

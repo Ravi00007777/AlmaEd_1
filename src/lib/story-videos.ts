@@ -92,6 +92,28 @@ export const STORY_VIDEOS: StoryVideo[] = [
     ],
   },
   {
+    // Room 7: the kitchen at 5:30 pm; the hook ends on Almo's question about the one fourth scoop.
+    id: 'big-day-7',
+    title: "Dadi's Halwa",
+    lines: [
+      "Halwa time! Mummy found Dadi's old recipe card.",
+      'Suji, sugar, ghee, and a big pan. This is going to smell so good!',
+      'But oh no. The half cup is missing! I only have these small scoops.',
+      'The recipe says half a cup of suji, but I only have a one fourth scoop. Can I still measure half a cup?',
+    ],
+  },
+  {
+    // Room 8: the balcony at 6:30 pm; the hook ends on Almo's question about four equal rows.
+    id: 'big-day-8',
+    title: 'The Balcony Garden',
+    lines: [
+      "Dadi's balcony garden! The tulsi, the roses, the marigolds.",
+      'The sun is going down, and the plants are thirsty.',
+      'Mummy says water three fourths of the pots before dark. Let me count them. Twenty pots!',
+      'Dadi has twenty pots. Can we put them in four equal rows?',
+    ],
+  },
+  {
     id: 'almaed-demo',
     title: 'AlmaEd in one minute',
     lines: [

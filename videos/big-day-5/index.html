@@ -97,7 +97,7 @@
     <script>
       // Each glass: a tumbler with a mark at every 1/d and a lassi rect (its height set by the timeline).
       function glass(id, d) {
-        const svg = document.querySelector(`#${id} svg`);
+        const svg = document.getElementById(id).querySelector("svg");
         let marks = "";
         for (let i = 1; i < d; i++) marks += `<line x1="16" x2="32" y1="${20 + (170 * i) / d}" y2="${20 + (170 * i) / d}" stroke="#7d8894" stroke-width="2.5" />`;
         svg.innerHTML = `<defs><clipPath id="${id}c"><path d="M12 20 L98 20 L90 190 L20 190 Z" /></clipPath></defs>

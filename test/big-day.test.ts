@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CUTTER_ROUNDS, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, gcd, more, onFraction, rightCards, twins, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
+import { CUTTER_ROUNDS, EPISODES, FOODS, POT_BOSS, POT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, PEG_BOSS, PEG_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, eighths, gcd, more, onFraction, rightCards, twins, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
 
 const fair = (food: keyof typeof FOODS, cuts: [Pt, Pt][], n: number) => isFair(shares(FOODS[food].poly, cutPieces(FOODS[food].poly, cuts)), n);
 
@@ -52,6 +52,16 @@ test("each room's game rounds can be won", () => {
   assert.equal(MATTRESS_ROUNDS.length, EPISODES[5]!.rounds.length);
   for (const r of MATTRESS_ROUNDS) assert.equal(rightCards(r).length, 1, `${r.cousins} cousins: one right card`);
   assert.equal(rightCards(MATTRESS_BOSS).length, 2, 'the big job: two right cards');
+  assert.equal(HALWA_ROUNDS.length, EPISODES[6]!.rounds.length);
+  for (const r of [...HALWA_ROUNDS, HALWA_BOSS]) {
+    if (r.kind === 'fill') {
+      const total = r.parts.reduce((s, [, p]) => s + eighths(p), 0);
+      assert.ok(Number.isInteger(total) && total <= 8, 'fits the one-cup jug in eighths');
+    } else assert.equal(r.cards.filter((c) => eighths(c) === eighths(r.start) - eighths(r.spill)).length, 1, 'one right card');
+  }
+  assert.equal(POT_ROUNDS.length, EPISODES[7]!.rounds.length);
+  for (const r of [...POT_ROUNDS, POT_BOSS]) assert.ok(r.total % r.d === 0 && r.groups.includes(r.d) && r.groups.every((g) => r.total % g === 0), `${r.thing}: equal groups`);
+  assert.equal(POT_BOSS.counts!.filter((c) => c === (POT_BOSS.total / POT_BOSS.d) * POT_BOSS.n).length, 1);
   const white = QUILT_BOSS.d - QUILT_BOSS.yellow - QUILT_BOSS.red;
   assert.equal(QUILT_BOSS.cards.filter(([n, d]) => n === white && d === QUILT_BOSS.d).length, 1);
 });

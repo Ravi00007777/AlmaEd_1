@@ -8,7 +8,7 @@ import { Almo, type AlmoMood } from '@/components/landing/almo';
 import { Confetti, useAlmo } from '@/components/landing/fraction-games';
 import { preloadClips, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_VOICE, voiceFile } from '@/components/landing/lessons';
-import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, MATTRESS_BOSS, MATTRESS_ROUNDS, PER_MATTRESS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, gcd, isFair, more, onFraction, rightCards, shares, twins, type Card, type Choice, type Food, type Frac, type MattressRound, type PegRound, type PegThing, type Pt, type QuiltRound } from '@/lib/big-day';
+import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, HALWA_BOSS, HALWA_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, PER_MATTRESS, PEG_BOSS, PEG_ROUNDS, POT_BOSS, POT_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, eighths, gcd, isFair, more, onFraction, rightCards, shares, twins, type Card, type Choice, type Food, type Frac, type HalwaRound, type MattressRound, type PegRound, type PegThing, type PotRound, type Pt, type QuiltRound } from '@/lib/big-day';
 import { STORY_VIDEOS } from '@/lib/story-videos';
 
 // Almo's Big Day at Home: the house and Dadi's train (the map), and the rooms built so far, each the same
@@ -676,6 +676,82 @@ const VIEWS: RoomViews[] = [
             </span>
           </motion.span>
         )}
+      </div>
+    ),
+  },
+  // 7. Dadi's Halwa: Recipe Mixer.
+  {
+    game: 'Recipe Mixer',
+    askPicture: () => (
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        <RecipeCard rows={[['Suji', [1, 2]]]} />
+        <div className="flex gap-3">
+          <Scoop of={[1, 4]} />
+          <Scoop of={[1, 8]} />
+        </div>
+      </div>
+    ),
+    play: (round, _tries, done) => <RecipeMixer key={round} round={HALWA_ROUNDS[round]!} onResult={done} />,
+    playLabel: (round) => ['the ghee', 'the suji', 'the spill'][round]!,
+    mistakePicture: (
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        <Jug level={6} wrongMark={(2 / 6) * 8} />
+        <span className="rotate-3 rounded-sm bg-[#FFF4B8] px-4 py-3 font-[Caveat,cursive] text-2xl font-bold text-ink shadow">Almo: 1/2 + 1/4 = 2/6</span>
+      </div>
+    ),
+    boss: (done) => <RecipeMixer round={HALWA_BOSS} onResult={done} />,
+    bossLabel: 'suji, sugar and ghee in one jug',
+    code: (said) => (
+      <div className="flex flex-col items-center gap-3 text-2xl font-black text-ink">
+        <span className="flex items-center gap-3">
+          <FractionCard n={3} d={8} /> + <FractionCard n={2} d={8} /> = <FractionCard n={5} d={8} />
+        </span>
+        {said >= 2 && (
+          <motion.span initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-center justify-center gap-3">
+            <FractionCard n={1} d={2} /> + <FractionCard n={1} d={4} /> = <FractionCard n={2} d={4} /> + <FractionCard n={1} d={4} /> = <FractionCard n={3} d={4} />
+          </motion.span>
+        )}
+      </div>
+    ),
+  },
+  // 8. The Balcony Garden: Pot Sorter.
+  {
+    game: 'Pot Sorter',
+    askPicture: () => (
+      <div className="grid grid-cols-10 gap-1.5">
+        {Array.from({ length: 20 }, (_, i) => (
+          <Item key={i} thing="pot" />
+        ))}
+      </div>
+    ),
+    play: (round, _tries, done) => <PotSorter key={round} round={POT_ROUNDS[round]!} onResult={done} />,
+    playLabel: (round) => `${POT_ROUNDS[round]!.total} ${POT_ROUNDS[round]!.thing}s`,
+    mistakePicture: (
+      <div className="flex flex-col items-center gap-2">
+        <div className="grid grid-cols-10 gap-1.5">
+          {Array.from({ length: 20 }, (_, i) => (
+            <Item key={i} thing="pot" on={i < 3} />
+          ))}
+        </div>
+        <span className="text-sm font-semibold text-ink-muted">Almo watered 3 pots</span>
+      </div>
+    ),
+    boss: (done) => <PotSorter round={POT_BOSS} onResult={done} />,
+    bossLabel: 'three eighths of 24 diyas',
+    code: (said) => (
+      <div className="flex flex-col items-center gap-3">
+        <div className="flex gap-2">
+          {[0, 1, 2, 3].map((g) => (
+            <div key={g} className={cn('flex gap-1 rounded-xl p-1.5', said >= 2 && g < 3 ? 'bg-success-soft' : 'bg-white/70')}>
+              {[0, 1, 2, 3, 4].map((k) => (
+                <Item key={k} thing="pot" on={said >= 2 && g < 3} />
+              ))}
+            </div>
+          ))}
+        </div>
+        <span className="flex items-center gap-3 text-2xl font-black text-ink">
+          <FractionCard n={3} d={4} /> of 20 = {said >= 2 ? 15 : '?'}
+        </span>
       </div>
     ),
   },
@@ -1541,6 +1617,253 @@ function Mattresses({ round, onResult, pickAll }: { round: MattressRound; onResu
             </Button>
           )}
         </motion.div>
+      )}
+    </div>
+  );
+}
+
+// ---- Recipe Mixer ----
+
+const JUG_MARKS: Record<number, string> = { 2: '1/4', 4: '1/2', 6: '3/4', 8: '1 cup' };
+/** A one-cup measuring jug, a mark every eighth, filled to `level` eighths; `wrongMark`: Almo's dashed line. */
+function Jug({ level, wrongMark }: { level: number; wrongMark?: number }) {
+  const y = (e: number) => 200 - e * 20;
+  const lv = Math.min(level, 8);
+  return (
+    <svg width="170" height="230" viewBox="0 0 170 230" role="img" aria-label={`A jug filled to ${level} eighths of a cup`}>
+      <path d="M30 30 H120 L116 210 H34 Z" fill="#F4F7FA" />
+      <motion.rect x="30" width="92" initial={false} animate={{ y: y(lv), height: 210 - y(lv) }} transition={{ type: 'spring', stiffness: 90, damping: 15 }} fill="#F2D58A" />
+      {Array.from({ length: 8 }, (_, i) => i + 1).map((e) => (
+        <g key={e}>
+          <line x1="30" x2={e % 2 ? 44 : 56} y1={y(e) + 10} y2={y(e) + 10} stroke="#7D8894" strokeWidth="2" />
+          {JUG_MARKS[e] && (
+            <text x="128" y={y(e) + 15} className="fill-ink text-[13px] font-bold">
+              {JUG_MARKS[e]}
+            </text>
+          )}
+        </g>
+      ))}
+      {wrongMark !== undefined && <line x1="26" x2="124" y1={y(wrongMark) + 10} y2={y(wrongMark) + 10} stroke="#9E2259" strokeWidth="3" strokeDasharray="6 4" />}
+      <path d="M30 30 H120 L116 210 H34 Z M120 60 Q150 70 140 120 L118 130" fill="none" stroke="#7D8894" strokeWidth="4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Scoop({ of: [n, d], onClick, disabled }: { of: Frac; onClick?: () => void; disabled?: boolean }) {
+  const body = (
+    <span className="flex flex-col items-center gap-1">
+      <svg width={d === 4 ? 70 : 52} height="44" viewBox="0 0 70 44" aria-hidden="true">
+        <path d="M4 8 H50 Q50 40 27 40 Q4 40 4 8 Z" fill="#DDE3EA" stroke="#7D8894" strokeWidth="3" />
+        <rect x="48" y="8" width="20" height="7" rx="3" fill="#9E2259" />
+      </svg>
+      <span className="text-xs font-black text-ink">
+        {n}/{d} cup
+      </span>
+    </span>
+  );
+  return onClick ? (
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={`Pour a ${n} over ${d} cup scoop`} className="rounded-xl bg-white/80 px-3 py-2 shadow-sm transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 disabled:opacity-60">
+      {body}
+    </button>
+  ) : (
+    body
+  );
+}
+
+function RecipeCard({ rows }: { rows: [string, Frac][] }) {
+  return (
+    <div className="rotate-[-2deg] rounded-md bg-white p-4 shadow-[0_10px_18px_-10px_rgba(38,35,92,0.45)]">
+      <p className="font-[Caveat,cursive] text-2xl font-bold text-primary-700">Dadi&apos;s recipe</p>
+      {rows.map(([what, [n, d]], i) => (
+        <p key={i} className="flex items-center justify-between gap-6 text-sm font-semibold text-ink">
+          {what}
+          <span className="font-black">
+            {n}/{d} cup
+          </span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function RecipeMixer({ round, onResult }: { round: HalwaRound; onResult: Done }) {
+  const start = round.kind === 'left' ? eighths(round.start) : 0;
+  const [level, setLevel] = useState(start);
+  const [won, setWon] = useState(false);
+  useEffect(() => {
+    if (round.kind !== 'left') return;
+    const t = setTimeout(() => setLevel(eighths(round.start) - eighths(round.spill)), 1400); // the spill
+    return () => clearTimeout(t);
+  }, [round]);
+  const finish = (ok: boolean, line?: string) => {
+    if (ok) setWon(true);
+    onResult(ok, line);
+  };
+  if (round.kind === 'left')
+    return (
+      <div className="flex flex-col items-center gap-4">
+        <motion.div animate={level < start ? { rotate: [0, -14, 0] } : {}} transition={{ duration: 0.8 }}>
+          <Jug level={level} />
+        </motion.div>
+        <div className="flex flex-wrap justify-center gap-4">
+          {round.cards.map((c, i) => (
+            <button key={i} type="button" disabled={won || level === start} onClick={() => finish(eighths(c) === level)} className="rounded-md transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 disabled:opacity-60">
+              <FractionCard n={c[0]} d={c[1]} />
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  const target = round.parts.reduce((s, [, p]) => s + eighths(p), 0);
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        <RecipeCard rows={round.parts} />
+        <Jug level={level} />
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {round.scoops.map((sc) => (
+          <Scoop
+            key={sc[1]}
+            of={sc}
+            disabled={won}
+            onClick={() => {
+              const next = level + eighths(sc);
+              if (next > 8) {
+                setLevel(0);
+                onResult(false, 'Oops, it spilled over the top! Start again, one scoop at a time.');
+              } else setLevel(next);
+            }}
+          />
+        ))}
+        <Button variant="ghost" disabled={won || !level} onClick={() => setLevel(0)}>
+          Empty the jug
+        </Button>
+        <Button disabled={won || !level} onClick={() => finish(level === target)}>
+          That is the right amount
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ---- Pot Sorter ----
+
+/** A pot (watered when on), a slipper (put away), a marigold (picked) or a diya (lit). */
+function Item({ thing, on }: { thing: PotRound['thing']; on?: boolean }) {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" className={cn('transition-opacity', thing === 'slipper' && on && 'opacity-30')}>
+      {thing === 'pot' && (
+        <>
+          <path d="M14 13 Q8 4 11 2 Q14 6 14 13 Q15 5 19 3 Q20 8 14 13" fill={on ? '#2F8F5B' : '#8BB174'} />
+          <path d="M6 13 H22 L19 26 H9 Z" fill="#C9653A" stroke="#26235C" strokeWidth="1.2" />
+          {on && <circle cx="22" cy="6" r="2.4" fill="#4F8BD6" />}
+        </>
+      )}
+      {thing === 'slipper' && <path d="M9 3 Q15 2 15 9 L15 24 Q12 27 9 24 Z M9 9 Q12 6 15 9" fill="#9E2259" stroke="#26235C" strokeWidth="1.2" />}
+      {thing === 'marigold' && (
+        <>
+          {Array.from({ length: 8 }, (_, k) => (
+            <circle key={k} cx={14 + 7 * Math.cos((k * Math.PI) / 4)} cy={14 + 7 * Math.sin((k * Math.PI) / 4)} r="4.5" fill={on ? '#FF9F1C' : '#FFC46B'} />
+          ))}
+          <circle cx="14" cy="14" r="4.5" fill="#E07B00" />
+        </>
+      )}
+      {thing === 'diya' && (
+        <>
+          <path d="M3 17 Q14 28 25 17 Z" fill="#C9653A" stroke="#26235C" strokeWidth="1.2" />
+          {on && <path d="M14 15 Q9 9 14 2 Q19 9 14 15 Z" fill="#FFB61E" />}
+        </>
+      )}
+    </svg>
+  );
+}
+
+const DOING: Record<PotRound['thing'], string> = { pot: 'Water these', slipper: 'Put these away', marigold: 'Pick these', diya: 'Light these' };
+
+/** Make equal groups of the things (choose how many), choose groups, then (the big job) say how many. */
+function PotSorter({ round, onResult }: { round: PotRound; onResult: Done }) {
+  const [groups, setGroups] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<Set<number>>(new Set());
+  const [step, setStep] = useState<'sort' | 'count' | 'won'>('sort');
+  const size = groups ? round.total / groups : round.total;
+  const done = (ok: boolean, line?: string) => {
+    if (ok) setStep('won');
+    onResult(ok, line);
+  };
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="flex flex-wrap justify-center gap-2">
+        {round.groups.map((g) => (
+          <Button
+            key={g}
+            size="sm"
+            variant={groups === g ? 'primary' : 'outline'}
+            disabled={step !== 'sort'}
+            onClick={() => {
+              setGroups(g);
+              setChosen(new Set());
+            }}
+          >
+            {g} equal groups
+          </Button>
+        ))}
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        {Array.from({ length: groups ?? 1 }, (_, g) => {
+          const on = chosen.has(g);
+          const items = Array.from({ length: size }, (_, k) => <Item key={k} thing={round.thing} on={on} />);
+          return groups ? (
+            <motion.button
+              key={`${groups}-${g}`}
+              type="button"
+              layout
+              disabled={step !== 'sort'}
+              aria-pressed={on}
+              aria-label={`Group ${g + 1} of ${size}`}
+              onClick={() =>
+                setChosen((s) => {
+                  const next = new Set(s);
+                  if (next.has(g)) next.delete(g);
+                  else next.add(g);
+                  return next;
+                })
+              }
+              className={cn('flex max-w-[180px] flex-wrap justify-center gap-1 rounded-xl border-2 p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600', on ? 'border-success bg-success-soft' : 'border-dashed border-line-strong bg-white/70')}
+            >
+              {items}
+            </motion.button>
+          ) : (
+            <div key="all" className="flex max-w-md flex-wrap justify-center gap-1">
+              {items}
+            </div>
+          );
+        })}
+      </div>
+      {step === 'sort' && (
+        <Button
+          disabled={!groups || !chosen.size}
+          onClick={() => {
+            const ok = groups === round.d && chosen.size === round.n;
+            if (!ok) return onResult(false);
+            if (round.counts) setStep('count');
+            else done(true);
+          }}
+        >
+          {DOING[round.thing]}
+        </Button>
+      )}
+      {step !== 'sort' && round.counts && (
+        <div className="flex flex-col items-center gap-2">
+          <p className="text-sm font-semibold text-ink">How many are lit?</p>
+          <div className="flex gap-3">
+            {round.counts.map((c) => (
+              <Button key={c} variant="outline" disabled={step === 'won'} onClick={() => done(c === (round.total / round.d) * round.n, c === round.n ? 'That is how many groups. How many diyas are in those groups?' : undefined)}>
+                {c}
+              </Button>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );

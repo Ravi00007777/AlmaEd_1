@@ -260,6 +260,62 @@ export const EPISODES: Episode[] = [
     code: ['Here is the secret code. When the top is bigger than the bottom, it is called an improper fraction, like seven over four.', 'And one and three fourths is a mixed fraction. The same amount, said another way.'],
     next: "Let us make Dadi's halwa next!",
   },
+  // 7. Dadi's Halwa: half a cup of suji, but only a one fourth and a one eighth scoop.
+  {
+    ask: {
+      line: 'The recipe says half a cup of suji, but I only have a one fourth scoop. Can I still measure half a cup?',
+      options: ['No, we need a half cup', 'Yes, use two scoops'],
+      right: 1,
+      yes: ['Yes! Two one fourth scoops make one half. Twins again!'],
+      no: ['Let us try. One fourth, and one more fourth: two fourths. That is one half!'],
+    },
+    rounds: ['First the ghee! Three eighths, then two eighths more. Fill the jug to the right amount.', 'Now the suji: one half cup and one fourth cup. Use the scoops to fill the jug!', 'Oops! I spilled one fourth from three fourths of milk. How much is left?'],
+    wins: ['Five eighths! Three eighths and two eighths make five eighths.', 'Three fourths! One half is two fourths, and one more fourth makes three.', 'One half is left! Three fourths take away one fourth.'],
+    hints: ['Look at the marks on the jug. Count the eighths.', 'Make the pieces the same size: one half is two fourths, or four eighths.', 'Here is a hint: pour one small scoop at a time, and watch the line.'],
+    mistake: {
+      line: 'My turn! One half plus one fourth: one plus one is two, two plus four is six. Two sixths! Right?',
+      options: ['Yes, two sixths', 'No, three fourths'],
+      right: 1,
+      yes: ['You caught me! Look, the jug went past two sixths. Make the pieces the same size, then count.'],
+      no: ['Pour them in and look! One half and one fourth fill much more than two sixths.'],
+      retry: true,
+    },
+    boss: {
+      ask: "Last job in the kitchen! Dadi's halwa needs one half cup of suji, one fourth cup of sugar, and one fourth cup of ghee. Pour it all into the jug.",
+      win: "One whole cup! Dadi's halwa smells wonderful.",
+      hint: 'Make all the pieces fourths: one half is two fourths. Then count them all.',
+    },
+    code: ['Here is the secret code. To add fractions, make the pieces the same size, then count them.', 'Three eighths and two eighths make five eighths. One half and one fourth make three fourths.'],
+    next: "Let us water Dadi's balcony garden next!",
+  },
+  // 8. The Balcony Garden: twenty pots, and Mummy's note says water three fourths of them before dark.
+  {
+    ask: {
+      line: 'Dadi has twenty pots. Can we put them in four equal rows?',
+      options: ['Yes, five in each row', 'No, it can not be done'],
+      right: 0,
+      yes: ['Yes! Four equal rows of five pots.'],
+      no: ['Let us try. Five, ten, fifteen, twenty: four rows of five!'],
+    },
+    rounds: ['Make four equal rows of the twenty pots, then water three of the rows!', 'Twelve slippers at the door. Make three equal groups, and put away two of them.', "Fifteen marigolds for Dadi's garland. Make five equal groups, and pick three of them."],
+    wins: ['Three rows of five: fifteen pots watered. Three fourths of twenty is fifteen!', 'Eight slippers put away. Two thirds of twelve is eight!', 'Nine marigolds! Three fifths of fifteen is nine.'],
+    hints: ['The bottom number tells how many equal groups to make.', 'Make the groups first. Then the top number tells how many groups to choose.', 'Here is a hint: count the equal groups, then pick that many of them.'],
+    mistake: {
+      line: 'My turn! Three fourths of the pots means three pots. I watered three. All done! Right?',
+      options: ['Yes, three pots', 'No, fifteen pots'],
+      right: 1,
+      yes: ['You caught me! The bottom number says how many equal groups. Three of the four groups is fifteen pots.'],
+      no: ['Look at all those thirsty pots! Make four equal groups first.'],
+      retry: true,
+    },
+    boss: {
+      ask: 'Last job on the balcony! Twenty four diyas for Dadi. Light three eighths of them, then tell me how many are lit.',
+      win: 'Nine diyas glowing! Three eighths of twenty four is nine.',
+      hint: 'Make eight equal groups first. Then light three of the groups.',
+    },
+    code: ['Here is the secret code. For three fourths of twenty, the bottom number makes four equal groups.', 'The top number picks three of the groups. Three groups of five is fifteen!'],
+    next: 'Listen! Is that the doorbell?',
+  },
 ];
 
 /** Almo reads out Dadi's voice note at the end of a room. */
@@ -334,3 +390,22 @@ export const MATTRESS_ROUNDS: MattressRound[] = [
 export const MATTRESS_BOSS: MattressRound = { cousins: 11, cards: [{ w: 0, n: 11, d: 4 }, { w: 3, n: 2, d: 4 }, { w: 2, n: 3, d: 4 }, { w: 0, n: 4, d: 11 }] };
 /** The cards that say how many mattresses `cousins` children fill. */
 export const rightCards = (r: MattressRound) => r.cards.filter((c) => Math.abs(cardValue(c) - r.cousins / PER_MATTRESS) < 1e-9);
+
+// ---- Room 7's game: Recipe Mixer. Pour scoops into a one-cup jug marked in eighths, or say what is left ----
+export type HalwaRound = { kind: 'fill'; parts: [string, Frac][]; scoops: Frac[] } | { kind: 'left'; start: Frac; spill: Frac; cards: Frac[] };
+export const eighths = ([n, d]: Frac) => (8 * n) / d;
+export const HALWA_ROUNDS: HalwaRound[] = [
+  { kind: 'fill', parts: [['Ghee', [3, 8]], ['More ghee', [2, 8]]], scoops: [[1, 8], [1, 4]] },
+  { kind: 'fill', parts: [['Suji', [1, 2]], ['More suji', [1, 4]]], scoops: [[1, 4], [1, 8]] },
+  { kind: 'left', start: [3, 4], spill: [1, 4], cards: [[3, 8], [1, 2], [2, 8]] },
+];
+export const HALWA_BOSS: HalwaRound = { kind: 'fill', parts: [['Suji', [1, 2]], ['Sugar', [1, 4]], ['Ghee', [1, 4]]], scoops: [[1, 4], [1, 8]] };
+
+// ---- Room 8's game: Pot Sorter. Make d equal groups of the things, choose n of them (the big job: then say how many) ----
+export type PotRound = { thing: 'pot' | 'slipper' | 'marigold' | 'diya'; total: number; n: number; d: number; groups: number[]; counts?: number[] };
+export const POT_ROUNDS: PotRound[] = [
+  { thing: 'pot', total: 20, n: 3, d: 4, groups: [2, 4, 5] },
+  { thing: 'slipper', total: 12, n: 2, d: 3, groups: [2, 3, 4] },
+  { thing: 'marigold', total: 15, n: 3, d: 5, groups: [3, 5] },
+];
+export const POT_BOSS: PotRound = { thing: 'diya', total: 24, n: 3, d: 8, groups: [3, 4, 6, 8], counts: [3, 8, 9, 11] };
