@@ -213,9 +213,9 @@ export const EPISODES: Episode[] = [
       yes: ["Yes! Chhotu's lassi is a little higher. Let us find out why."],
       no: ["Look at the tops of the lassi. Chhotu's is a little higher. Let us find out why."],
     },
-    rounds: ['Same glasses, same marks. Tap the glass with more lassi!', 'One glass is one half full. The other is three eighths full. Tap the fuller glass!', 'Two thirds, or three fourths? Tap the glass with more lassi!'],
+    rounds: ['Same glasses, with the same lines. Tap the glass with more lassi!', 'One glass is one half full. The other is three eighths full. Tap the fuller glass!', 'Two thirds, or three fourths? Tap the glass with more lassi!'],
     wins: ['Yes! Four fifths is more than two fifths. Same size pieces, more of them.', 'Right! One half is four eighths, and that is more than three eighths.', 'Three fourths is more! Just a little more than two thirds.'],
-    hints: ['Look at the tops of the lassi. Which one is higher?', 'Make them twins first: give both glasses the same marks.', 'Here is a hint: hold the glasses side by side, and look at the top of the lassi.'],
+    hints: ['Look at the tops of the lassi. Which one is higher?', 'Make them twins first: give both glasses the same lines.', 'Here is a hint: hold the glasses side by side, and look at the top of the lassi.'],
     mistake: {
       line: 'My turn! This glass is one eighth full. That one is one fourth full. Eight is bigger, so one eighth is more! Right?',
       options: ['Yes, one eighth is more', 'No, one fourth is more'],
@@ -271,7 +271,7 @@ export const EPISODES: Episode[] = [
     },
     rounds: ['First the ghee! Three eighths, then two eighths more. Fill the jug to the right amount.', 'Now the suji: one half cup and one fourth cup. Use the scoops to fill the jug!', 'Oops! I spilled one fourth from three fourths of milk. How much is left?'],
     wins: ['Five eighths! Three eighths and two eighths make five eighths.', 'Three fourths! One half is two fourths, and one more fourth makes three.', 'One half is left! Three fourths take away one fourth.'],
-    hints: ['Look at the marks on the jug. Count the eighths.', 'Make the pieces the same size: one half is two fourths, or four eighths.', 'Here is a hint: pour one small scoop at a time, and watch the line.'],
+    hints: ['Look at the lines on the jug. Count the eighths.', 'Make the pieces the same size: one half is two fourths, or four eighths.', 'Here is a hint: pour one small scoop at a time, and watch the line.'],
     mistake: {
       line: 'My turn! One half plus one fourth: one plus one is two, two plus four is six. Two sixths! Right?',
       options: ['Yes, two sixths', 'No, three fourths'],

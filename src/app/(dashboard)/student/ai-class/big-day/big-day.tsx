@@ -621,7 +621,7 @@ const VIEWS: RoomViews[] = [
       </div>
     ),
     play: (round, _tries, done) => <SipPick key={round} pair={SIP_ROUNDS[round]!} onResult={done} />,
-    playLabel: (round) => ['the same marks', 'twins help', 'different marks'][round]!,
+    playLabel: (round) => ['the same lines', 'twins help', 'different lines'][round]!,
     mistakePicture: (
       <div className="flex flex-wrap items-end justify-center gap-10">
         <Glass of={[1, 8]} label="1/8" />
