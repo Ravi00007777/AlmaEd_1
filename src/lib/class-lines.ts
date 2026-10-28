@@ -26,7 +26,8 @@ export const CLASS_LINES: Step[] = [
 ].filter((s) => s.who === 'mentor');
 
 // The same class in Hindi and Hinglish (src/components/landing/lessons-i18n.ts): recorded in the
-// teacher's Gemini voice only (Piper "kristin" speaks English), each with its language for the style.
+// teacher's Gemini voice, each with its language for the style; their Piper backup is Hindi "priyamvada"
+// for Hindi and "kristin" for Hinglish (scripts/piper-voices.ts).
 import { classTalk, fractionsClass } from '@/components/landing/lessons-i18n';
 import { gameLinesIn } from './fraction-games';
 

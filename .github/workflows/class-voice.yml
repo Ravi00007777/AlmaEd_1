@@ -1,6 +1,7 @@
 # The AI class teacher's voice (src/lib/piper-voice.ts): fetches the Piper "kristin" model into tts/
-# (sherpa-onnx's packaging; English espeak data copied from the "joe" model) and records the class's
-# fixed lines (scripts/piper-voices.ts) into public/voice/kristin, then commits both to the branch it
+# (sherpa-onnx's packaging; English espeak data copied from the "joe" model), and the Hindi "priyamvada"
+# (the same English data plus Hindi's), and records the class's fixed lines (scripts/piper-voices.ts)
+# into public/voice/kristin (English, Hinglish) and public/voice/priyamvada (Hindi), then commits them to the branch it
 # ran on. In the cloud, not on a laptop. Runs when this file is pushed, or by hand (Actions →
 # class-voice → Run workflow) once it is on main; lines already recorded are skipped (after changing
 # the voice's pitch or tune, delete public/voice/kristin first so every line is recorded again;
@@ -40,11 +41,25 @@ jobs:
             cp /tmp/vits-piper-en_US-kristin-medium/MODEL_CARD "$d/" 2>/dev/null || true
             cp -R tts/en_US-joe-medium/espeak-ng-data "$d/"
           fi
+          h=tts/hi_IN-priyamvada-medium
+          if [ ! -f "$h/hi_IN-priyamvada-medium.onnx" ]; then
+            curl -sSL https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-hi_IN-priyamvada-medium.tar.bz2 | tar xj -C /tmp
+            src=/tmp/vits-piper-hi_IN-priyamvada-medium
+            ls $src
+            mkdir -p "$h"
+            cp $src/*.onnx "$h/hi_IN-priyamvada-medium.onnx"
+            cp $src/tokens.txt "$h/"
+            cp $src/MODEL_CARD "$h/" 2>/dev/null || true
+            cp -R "$d/espeak-ng-data" "$h/"
+            cp $src/espeak-ng-data/hi_dict "$h/espeak-ng-data/"
+            (cd $src/espeak-ng-data && find lang -name 'hi*' -exec cp --parents {} "$GITHUB_WORKSPACE/$h/espeak-ng-data/" \;)
+            find "$h/espeak-ng-data/lang" -name 'hi*'
+          fi
       - run: npm ci
       - run: npx tsx scripts/piper-voices.ts
       - run: node --import tsx --test test/lessons.test.ts test/fraction-doubts.test.ts
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tts/en_US-kristin-medium public/voice/kristin
-          git diff --cached --quiet || (git commit -m "AI class: the teacher's girl voice (Piper kristin) and its recorded lines" && git pull --rebase && git push)
+          git add tts/en_US-kristin-medium tts/hi_IN-priyamvada-medium public/voice/kristin public/voice/priyamvada
+          git diff --cached --quiet || (git commit -m "AI class: the teacher's Piper voices (kristin, Hindi priyamvada) and their recorded lines" && git pull --rebase && git push)

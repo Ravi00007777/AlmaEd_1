@@ -207,7 +207,8 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
   // The last answer, sent with the next doubt so "I didn't get it" or "why?" is answered about it.
   const earlier = useRef<{ question: string; answer: string; said: string[] } | null>(null);
   const openers = useRef(0);
-  const classClip = (text: string) => voiceFile({ who: 'mentor', text }, CLASS_VOICE);
+  // A class line: its recording, else the device voice (a Hindi line not recorded yet).
+  const sayLine = (text: string) => playClip(voiceFile({ who: 'mentor', text }, CLASS_VOICE)).done.then((r) => (r === 'ok' ? r : sayOnDevice(text, 'mentor').done));
 
   // `from`: the line to start at; by default where this class was left last time.
   const join = (l: Lesson, from = l.plan ? placeOf(l.key) : 0) => {
@@ -233,7 +234,7 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
     // Wakes the teacher's voice on the server (its model takes a few seconds to load), so the first
     // live answer is spoken at once.
     fetch('/api/lesson/voice?warm=1').catch(() => {});
-    preloadClips([...talk.openers, talk.thinking, talk.still, ...Object.values(talk.sorry)].map(classClip));
+    preloadClips([...talk.openers, talk.thinking, talk.still, ...Object.values(talk.sorry)].map((text) => voiceFile({ who: 'mentor', text }, CLASS_VOICE)));
   };
 
   const leave = () => {
@@ -288,13 +289,13 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
       return playClip(line.url).done.then((r) => (r === 'ok' ? undefined : sayOnDevice(line.text, 'mentor').done));
     };
     opening.current = sound
-      ? playClip(classClip(talk.openers[openers.current++ % talk.openers.length]!))
-          .done.then(() => (arrived || early ? undefined : Promise.race([arriving, new Promise((r) => setTimeout(r, 1500))])))
-          .then(() => (early || arrived ? sayEarly() : playClip(classClip(talk.thinking)).done.then(sayEarly)))
+      ? sayLine(talk.openers[openers.current++ % talk.openers.length]!)
+          .then(() => (arrived || early ? undefined : Promise.race([arriving, new Promise((r) => setTimeout(r, 1500))])))
+          .then(() => (early || arrived ? sayEarly() : sayLine(talk.thinking).then(sayEarly)))
       : Promise.resolve();
     // An answer the AI writes can take a while: after 12 s the teacher says so, once (more felt like
     // nagging while the student waited).
-    const still = setTimeout(() => sound && !arrived && !early && playClip(classClip(talk.still)), 12_000);
+    const still = setTimeout(() => sound && !arrived && !early && sayLine(talk.still), 12_000);
     const body = JSON.stringify({ question: q, topic: lesson.key === 'ask' ? '' : lesson.title, earlier: earlier.current, lang });
     // JSON lines: an AI answer sends { first } ahead of the rest; every answer ends with one object.
     let data: { solution?: Solution; lines?: Line[]; left?: number; asked?: string; fallback?: string } = {};
@@ -345,7 +346,7 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
         // The AI teacher answers every doubt here: none goes to the batch teacher.
         const reason = FALLBACK[data.fallback ?? ''] ?? talk.sorry.error!;
         setDoubt({ state: 'failed', question: q, reason });
-        if (sound && reason !== FALLBACK.empty) opening.current.then(() => playClip(classClip(reason)));
+        if (sound && reason !== FALLBACK.empty) opening.current.then(() => sayLine(reason));
       }
     } catch {
       arrived = true;

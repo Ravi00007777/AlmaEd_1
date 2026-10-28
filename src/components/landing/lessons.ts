@@ -12,6 +12,7 @@
 
 import almoClips from './almo-clips.json';
 import teacherClips from './teacher-clips.json';
+import { isHindi } from '@/lib/lang';
 
 export type Pic = { shaded: number; parts: number; sweets?: number; kind?: 'pizza' | 'bar' | 'line' };
 export type Quiz = { options: string[]; answer: number; hint: string };
@@ -176,6 +177,11 @@ export const DOUBT_SORRY: Record<string, string> = {
  * man's voice ("joe") stays in public/voice/joe, unused.
  */
 export const CLASS_VOICE = 'kristin';
+// Lines in Hindi (Devanagari) are recorded in Piper's Hindi girl's voice instead (public/voice/priyamvada,
+// same script): "kristin" speaks English only. Hinglish (Roman script) stays in "kristin".
+export const HINDI_VOICE = 'priyamvada';
+/** The Piper voice a class line is recorded in. */
+export const pipeVoice = (text: string) => (isHindi(text) ? HINDI_VOICE : CLASS_VOICE);
 // The teacher's lines recorded in the teacher's Gemini voice (public/voice/teacher, scripts/teacher-voices.ts):
 // on the home page and in the AI class, these play instead of the older recording.
 const TEACHER_CLIPS = new Set<string>(teacherClips);
@@ -323,6 +329,6 @@ export function clipName(step: Pick<Step, 'who' | 'text'>) {
 export function voiceFile(step: Pick<Step, 'who' | 'text'>, clips?: string) {
   const name = clipName(step);
   // A line recorded in the current teacher's or Almo's voice plays that recording.
-  const folder = TEACHER_CLIPS.has(name) ? 'teacher' : ALMO_CLIPS.has(name) ? 'almo' : clips;
+  const folder = TEACHER_CLIPS.has(name) ? 'teacher' : ALMO_CLIPS.has(name) ? 'almo' : clips === CLASS_VOICE ? pipeVoice(step.text) : clips;
   return `/voice/${folder ? `${folder}/` : ''}${name}.m4a`;
 }
