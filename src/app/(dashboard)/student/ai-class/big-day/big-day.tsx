@@ -8,12 +8,13 @@ import { Almo, type AlmoMood } from '@/components/landing/almo';
 import { Confetti, useAlmo } from '@/components/landing/fraction-games';
 import { preloadClips, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_VOICE, voiceFile } from '@/components/landing/lessons';
-import { EP1, FOODS, ROOMS, area, bigDayLines, cutPieces, dadiLine, isFair, shares, type Food, type Pt } from '@/lib/big-day';
+import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, area, bigDayLines, cutPieces, dadiLine, isFair, shares, type Choice, type Food, type Pt, type QuiltRound } from '@/lib/big-day';
 import { STORY_VIDEOS } from '@/lib/story-videos';
 
-// Almo's Big Day at Home: the house and Dadi's train (the map), and room 1, Tiffin Trouble: the hook video,
-// Fair Share Cutter, Almo's mistake, the big job, the secret code and Dadi's voice note. Game words only:
-// no marks, no red crosses; a cut that isn't fair wobbles and the child tries again at once.
+// Almo's Big Day at Home: the house and Dadi's train (the map), and the rooms built so far, each the same
+// loop (src/lib/big-day.ts): the hook video, a question, three rounds of its game, Almo's mistake, the big
+// job, the secret code and Dadi's voice note. Game words only: no marks, no red crosses; a try that isn't
+// there yet wobbles and the child tries again at once.
 
 const KEY = 'big-day-done';
 // ponytail: finished rooms live in this browser only; move them to the database (like the games' rounds) once rooms 2-9 exist.
@@ -37,30 +38,34 @@ function useDone() {
 
 export function BigDay({ name }: { name: string }) {
   const [done, finish] = useDone();
-  const [playing, setPlaying] = useState(false);
-  if (playing) return <TiffinTrouble onFinish={() => finish(0)} onLeave={() => setPlaying(false)} />;
+  const [room, setRoom] = useState<number | null>(null);
+  if (room !== null) return <EpisodePlayer key={room} room={room} onFinish={() => finish(room)} onLeave={() => setRoom(null)} />;
   return (
     <div className="flex flex-col gap-5">
       <TrainTracker stops={done.length} />
       <House name={name} done={done} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {ROOMS.map((r, i) => (
-          <StickyNote key={r.title} n={i + 1} title={r.title} where={`${r.room} · ${r.time}`} note={r.note} done={done.includes(i)} tilt={i % 2 ? 1.2 : -1.2}>
-            {i === 0 ? (
-              <Button
-                size="sm"
-                onClick={() => {
-                  unlockAudio(); // inside the tap, so Almo can speak
-                  setPlaying(true);
-                }}
-              >
-                {done.includes(0) ? 'Play again' : 'Peel the note'}
-              </Button>
-            ) : (
-              <span className="text-xs font-semibold text-ink-subtle">Opens soon</span>
-            )}
-          </StickyNote>
-        ))}
+        {ROOMS.map((r, i) => {
+          // A room opens once the one before it is ready (the day runs in order).
+          const open = i < EPISODES.length && (i === 0 || done.includes(i - 1));
+          return (
+            <StickyNote key={r.title} n={i + 1} title={r.title} where={`${r.room} · ${r.time}`} note={r.note} done={done.includes(i)} open={open} tilt={i % 2 ? 1.2 : -1.2}>
+              {open ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    unlockAudio(); // inside the tap, so Almo can speak
+                    setRoom(i);
+                  }}
+                >
+                  {done.includes(i) ? 'Play again' : 'Peel the note'}
+                </Button>
+              ) : (
+                <span className="text-xs font-semibold text-ink-subtle">{i < EPISODES.length ? `After room ${i}` : 'Opens soon'}</span>
+              )}
+            </StickyNote>
+          );
+        })}
       </div>
     </div>
   );
@@ -68,9 +73,9 @@ export function BigDay({ name }: { name: string }) {
 
 // ---- The map ----
 
-function StickyNote({ n, title, where, note, done, tilt, children }: { n: number; title: string; where: string; note: string; done: boolean; tilt: number; children: React.ReactNode }) {
+function StickyNote({ n, title, where, note, done, open, tilt, children }: { n: number; title: string; where: string; note: string; done: boolean; open: boolean; tilt: number; children: React.ReactNode }) {
   return (
-    <div className={cn('relative flex flex-col gap-2 rounded-sm bg-[#FFF4B8] p-4 pt-6 shadow-[0_10px_18px_-10px_rgba(38,35,92,0.45)]', n > 1 && 'opacity-80')} style={{ rotate: `${tilt}deg` }}>
+    <div className={cn('relative flex flex-col gap-2 rounded-sm bg-[#FFF4B8] p-4 pt-6 shadow-[0_10px_18px_-10px_rgba(38,35,92,0.45)]', !open && !done && 'opacity-70')} style={{ rotate: `${tilt}deg` }}>
       <span className="absolute -top-2 left-1/2 h-5 w-16 -translate-x-1/2 rotate-[-3deg] bg-white/60 shadow-sm" aria-hidden="true" />
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8A6A12]">Room {n}</p>
@@ -194,32 +199,43 @@ function House({ name, done }: { name: string; done: number[] }) {
   );
 }
 
-// ---- Room 1: Tiffin Trouble ----
+// ---- A room: the same loop every time, with the room's own pictures and game ----
 
 type Beat = 'hook' | 'ask' | 'play' | 'mistake' | 'boss' | 'code' | 'dadi';
-const BEATS: { id: Beat; label: string }[] = [
-  { id: 'hook', label: 'The note' },
-  { id: 'ask', label: 'Fair?' },
-  { id: 'play', label: 'Fair Share Cutter' },
-  { id: 'mistake', label: "Almo's turn" },
-  { id: 'boss', label: 'The big job' },
-  { id: 'code', label: 'Secret code' },
-  { id: 'dadi', label: 'Dadi' },
-];
-const HOOK = STORY_VIDEOS.find((v) => v.id === 'big-day-1')!;
 
-function TiffinTrouble({ onFinish, onLeave }: { onFinish: () => void; onLeave: () => void }) {
+/** What a room shows at each beat (the lines are in EPISODES). `done(ok, line?)` reports a try; `line` replaces the next hint. */
+type Done = (ok: boolean, line?: string) => void;
+type RoomViews = {
+  game: string;
+  askPicture: (answered: 'right' | 'other' | null) => React.ReactNode;
+  play: (round: number, tries: number, done: Done) => React.ReactNode;
+  playLabel: (round: number) => string;
+  mistakePicture: React.ReactNode;
+  boss: (done: Done) => React.ReactNode;
+  bossLabel: string;
+  code: (said: number) => React.ReactNode;
+};
+
+function EpisodePlayer({ room, onFinish, onLeave }: { room: number; onFinish: () => void; onLeave: () => void }) {
+  const ep = EPISODES[room]!;
+  const views = VIEWS[room]!;
+  const info = ROOMS[room]!;
+  const hook = STORY_VIDEOS.find((v) => v.id === `big-day-${room + 1}`);
   const [sound, setSound] = useState(true);
   const almo = useAlmo(sound);
-  const [beat, setBeat] = useState<Beat>('hook');
+  const [beat, setBeat] = useState<Beat>(hook ? 'hook' : 'ask');
   const [mood, setMood] = useState<AlmoMood>('hello');
   const [round, setRound] = useState(0);
   const [tries, setTries] = useState(0);
   const [burst, setBurst] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [overlap, setOverlap] = useState(false); // the torn pieces laid on top of each other
-  const [quarter, setQuarter] = useState(false);
+  const [answered, setAnswered] = useState<'right' | 'other' | null>(null);
+  const [said, setSaid] = useState(0); // code lines said so far
   useEffect(() => preloadClips(bigDayLines().map((text) => voiceFile({ who: 'mentor', text }, CLASS_VOICE))), []);
+  useEffect(() => {
+    if (beat === 'ask') ask(); // the room opens on its question when there is no video yet
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Almo says lines one after another; false if the child moved on meanwhile.
   const says = async (...lines: string[]) => {
@@ -228,110 +244,121 @@ function TiffinTrouble({ onFinish, onLeave }: { onFinish: () => void; onLeave: (
     setBusy(false);
     return true;
   };
-  const go = (b: Beat) => {
+  const ask = () => {
+    setBeat('ask');
+    setMood('hmm');
+    void says(ep.ask.line);
+  };
+  const go = async (b: Beat) => {
     setBeat(b);
     setTries(0);
-    if (b === 'ask') {
-      setMood('hmm');
-      void says(EP1.ask);
-    } else if (b === 'play') {
+    setAnswered(null);
+    if (b === 'play') {
       setMood('hello');
       setRound(0);
-      void says(EP1.rounds[0]!.ask);
+      void says(ep.rounds[0]!);
     } else if (b === 'mistake') {
       setMood('hello');
-      void says(EP1.mistake);
+      void says(ep.mistake.line);
     } else if (b === 'boss') {
       setMood('keep-going');
-      void says(EP1.boss);
+      void says(ep.boss.ask);
     } else if (b === 'code') {
       setMood('yay');
-      setQuarter(false);
-      void says(EP1.reveal).then((ok) => ok && (setQuarter(true), says(EP1.revealQuarter)));
+      setSaid(0);
+      for (const [i, l] of ep.code.entries()) {
+        setSaid(i + 1);
+        if (!(await says(l))) return;
+      }
     } else if (b === 'dadi') {
       setMood('hello');
       onFinish();
-      void says(EP1.dadiIntro, dadiLine(0), EP1.next);
+      void says(DADI_INTRO, dadiLine(room), ep.next);
     }
   };
   const win = () => {
     setBurst((n) => n + 1);
     setMood('yay');
   };
-
-  const answerAsk = async (bigger: boolean) => {
+  const choose = async (c: Choice, i: number, then: Beat) => {
     if (busy) return;
-    if (bigger) {
-      win();
-      if (await says(EP1.sharpEyes, EP1.needCut)) go('play');
-    } else {
-      setOverlap(true);
-      setMood('hmm');
-      if (await says(EP1.check, EP1.checked, EP1.needCut)) go('play');
-    }
+    const right = i === c.right;
+    setAnswered(right ? 'right' : 'other');
+    if (right) win();
+    else setMood('hmm');
+    if (!(await says(...(right ? c.yes : c.no)))) return;
+    if (right || !c.retry) void go(then);
+    else setAnswered(null);
   };
-  const cutDone = async (fair: boolean) => {
-    if (fair) {
+  const played: Done = async (ok, line) => {
+    if (ok) {
       win();
-      if (!(await says(EP1.fair[round]!))) return;
-      if (round + 1 < EP1.rounds.length) {
+      if (!(await says(ep.wins[round]!))) return;
+      if (round + 1 < ep.rounds.length) {
         setRound(round + 1);
         setTries(0);
         setMood('hello');
-        void says(EP1.rounds[round + 1]!.ask);
-      } else go('mistake');
+        void says(ep.rounds[round + 1]!);
+      } else void go('mistake');
     } else {
       setMood('hmm');
       setTries((t) => t + 1);
-      void says(EP1.wobble[Math.min(tries, EP1.wobble.length - 1)]!);
+      void says(line ?? ep.hints[Math.min(tries, ep.hints.length - 1)]!);
     }
   };
-  const answerMistake = async (caught: boolean) => {
-    if (busy) return;
-    if (caught) {
+  const bossed: Done = async (ok, line) => {
+    if (ok) {
       win();
-      if (await says(EP1.mistakeCaught)) go('boss');
+      if (await says(ep.boss.win)) void go('code');
     } else {
       setMood('hmm');
-      void says(EP1.mistakeMissed);
+      void says(line ?? ep.boss.hint);
     }
   };
-  const bossDone = async (fair: boolean) => {
-    if (fair) {
-      win();
-      if (await says(EP1.bossFair)) go('code');
-    } else {
-      setMood('hmm');
-      void says(EP1.bossWobble);
-    }
+  const leave = () => {
+    almo.hush();
+    onLeave();
   };
 
-  const at = BEATS.findIndex((b) => b.id === beat);
+  const beats: { id: Beat; label: string }[] = [
+    ...(hook ? [{ id: 'hook' as const, label: 'The note' }] : []),
+    { id: 'ask', label: 'Look' },
+    { id: 'play', label: views.game },
+    { id: 'mistake', label: "Almo's turn" },
+    { id: 'boss', label: 'The big job' },
+    { id: 'code', label: 'Secret code' },
+    { id: 'dadi', label: 'Dadi' },
+  ];
+  const at = beats.findIndex((b) => b.id === beat);
+  const choice = (c: Choice, then: Beat) => (
+    <div className="flex flex-wrap justify-center gap-3">
+      {c.options.map((o, i) => (
+        <Button key={o} size="lg" variant={i === 0 ? 'outline' : 'primary'} disabled={busy || answered !== null} onClick={() => choose(c, i, then)}>
+          {o}
+        </Button>
+      ))}
+    </div>
+  );
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">Room 1 · Kitchen · 8 am</p>
-          <p className="text-xl font-bold text-ink">Tiffin Trouble</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
+            Room {room + 1} · {info.room} · {info.time}
+          </p>
+          <p className="text-xl font-bold text-ink">{info.title}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={() => setSound((s) => !s)} aria-pressed={sound}>
             {sound ? 'Sound on' : 'Sound off'}
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              almo.hush();
-              onLeave();
-            }}
-          >
+          <Button variant="outline" size="sm" onClick={leave}>
             Back to the house
           </Button>
         </div>
       </div>
-      <ol className="flex gap-1.5 overflow-x-auto pb-1" aria-label="Room 1 jobs">
-        {BEATS.map((b, i) => (
+      <ol className="flex gap-1.5 overflow-x-auto pb-1" aria-label={`Room ${room + 1} jobs`}>
+        {beats.map((b, i) => (
           <li
             key={b.id}
             aria-current={i === at ? 'step' : undefined}
@@ -342,14 +369,14 @@ function TiffinTrouble({ onFinish, onLeave }: { onFinish: () => void; onLeave: (
         ))}
       </ol>
 
-      {beat === 'hook' ? (
+      {beat === 'hook' && hook ? (
         <div className="overflow-hidden rounded-2xl border border-line bg-ink">
-          <video src={`/videos/${HOOK.id}.mp4`} className="aspect-video w-full" controls autoPlay playsInline muted={!sound} onEnded={() => go('ask')} onError={() => go('ask')}>
-            {HOOK.lines.join(' ')}
+          <video src={`/videos/${hook.id}.mp4`} className="aspect-video w-full" controls autoPlay playsInline muted={!sound} onEnded={ask} onError={ask}>
+            {hook.lines.join(' ')}
           </video>
           <div className="flex items-center justify-between gap-3 bg-surface px-4 py-3">
-            <p className="text-sm text-ink-muted">Mummy left a sticky note on the fridge…</p>
-            <Button size="sm" variant="ghost" onClick={() => go('ask')}>
+            <p className="text-sm text-ink-muted">Mummy&apos;s sticky note: &ldquo;{info.note}&rdquo;</p>
+            <Button size="sm" variant="ghost" onClick={ask}>
               Skip
             </Button>
           </div>
@@ -359,85 +386,47 @@ function TiffinTrouble({ onFinish, onLeave }: { onFinish: () => void; onLeave: (
           <div className="relative overflow-hidden rounded-2xl border border-line bg-[linear-gradient(180deg,#FFF8EC_0%,#FBEBD3_100%)] p-4 sm:p-6">
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-[repeating-linear-gradient(90deg,#E8D2B0_0_60px,#E2C9A3_60px_120px)] opacity-60" aria-hidden="true" />
             <Confetti burst={burst} />
-            <div className="relative">
+            <div className="relative flex flex-col items-center gap-4">
               {beat === 'ask' && (
-                <div className="flex flex-col items-center gap-4">
-                  <Chhotu says="Hey! Mine is the tiny one!" />
-                  <Plate>
-                    <FoodPieces food={FOODS.paratha} cuts={TORN} gap={10} stack={overlap} />
-                  </Plate>
-                  <div className="flex flex-wrap justify-center gap-3">
-                    <Button size="lg" variant="outline" disabled={busy || overlap} onClick={() => answerAsk(false)}>
-                      They look fair
-                    </Button>
-                    <Button size="lg" disabled={busy || overlap} onClick={() => answerAsk(true)}>
-                      One piece is bigger
-                    </Button>
-                  </div>
-                </div>
+                <>
+                  {views.askPicture(answered)}
+                  {choice(ep.ask, 'play')}
+                </>
               )}
               {beat === 'play' && (
-                <div className="flex flex-col items-center gap-3">
+                <>
                   <p className="text-sm font-semibold text-ink-muted">
-                    Fair Share Cutter · {round + 1} of {EP1.rounds.length}: the {FOODS[EP1.rounds[round]!.food].name}
+                    {views.game} · {round + 1} of {ep.rounds.length}: {views.playLabel(round)}
                   </p>
-                  <Cutter key={round} food={FOODS[EP1.rounds[round]!.food]} parts={2} hint={tries > 1} onResult={cutDone} />
-                </div>
+                  {views.play(round, tries, played)}
+                </>
               )}
               {beat === 'mistake' && (
-                <div className="flex flex-col items-center gap-4">
-                  <p className="text-sm font-semibold text-ink-muted">Almo cut the roti. Two halves?</p>
-                  <Plate>
-                    <FoodPieces food={FOODS.roti} cuts={[[[0, 64], [200, 64]]]} gap={10} />
-                  </Plate>
-                  <div className="flex flex-wrap justify-center gap-3">
-                    <Button size="lg" variant="outline" disabled={busy} onClick={() => answerMistake(false)}>
-                      Yes, two halves
-                    </Button>
-                    <Button size="lg" disabled={busy} onClick={() => answerMistake(true)}>
-                      No, not fair
-                    </Button>
-                  </div>
-                </div>
+                <>
+                  {views.mistakePicture}
+                  {choice(ep.mistake, 'boss')}
+                </>
               )}
               {beat === 'boss' && (
-                <div className="flex flex-col items-center gap-3">
-                  <p className="text-sm font-semibold text-ink-muted">The big job: four fair pieces, two cuts</p>
-                  <div className="flex gap-3 text-xs font-semibold text-ink">
-                    {['Mummy', 'Papa', 'Chhotu', 'Almo'].map((p) => (
-                      <span key={p} className="rounded-full bg-white/80 px-3 py-1 shadow-sm">
-                        {p}
-                      </span>
-                    ))}
-                  </div>
-                  <Cutter food={FOODS.paratha} parts={4} cuts={2} onResult={bossDone} />
-                </div>
+                <>
+                  <p className="text-sm font-semibold text-ink-muted">The big job: {views.bossLabel}</p>
+                  {views.boss(bossed)}
+                </>
               )}
               {beat === 'code' && (
-                <div className="flex flex-col items-center gap-4 py-2">
-                  <p className="text-sm font-semibold text-ink-muted">Almo&apos;s secret code, on the steel tiffin lid</p>
-                  <div className="flex flex-wrap items-center justify-center gap-6">
-                    <TiffinLid n={1} d={2} />
-                    <AnimatePresence>{quarter && <TiffinLid key="q" n={1} d={4} />}</AnimatePresence>
-                  </div>
-                  <p className="max-w-md text-center text-sm text-ink-muted">The bottom number: how many fair pieces in all. The top number: how many we take.</p>
+                <>
+                  <p className="text-sm font-semibold text-ink-muted">Almo&apos;s secret code</p>
+                  {views.code(said)}
                   <Button disabled={busy} onClick={() => go('dadi')}>
-                    The kitchen is ready
+                    The {info.room.toLowerCase()} is ready
                   </Button>
-                </div>
+                </>
               )}
               {beat === 'dadi' && (
                 <div className="flex flex-col items-center gap-5 py-4">
-                  <VoiceNote text={ROOMS[0]!.dadi} onPlay={() => void says(dadiLine(0))} />
-                  <p className="text-center text-sm text-ink-muted">The kitchen lights up, and Dadi&apos;s train moves one stop closer.</p>
-                  <Button
-                    onClick={() => {
-                      almo.hush();
-                      onLeave();
-                    }}
-                  >
-                    Back to the house
-                  </Button>
+                  <VoiceNote text={info.dadi} onPlay={() => void says(dadiLine(room))} />
+                  <p className="text-center text-sm text-ink-muted">The {info.room.toLowerCase()} lights up, and Dadi&apos;s train moves one stop closer.</p>
+                  <Button onClick={leave}>Back to the house</Button>
                 </div>
               )}
             </div>
@@ -448,6 +437,82 @@ function TiffinTrouble({ onFinish, onLeave }: { onFinish: () => void; onLeave: (
     </div>
   );
 }
+
+const PEOPLE = ['Mummy', 'Papa', 'Chhotu', 'Almo'];
+const VIEWS: RoomViews[] = [
+  // 1. Tiffin Trouble: Fair Share Cutter.
+  {
+    game: 'Fair Share Cutter',
+    askPicture: (answered) => (
+      <>
+        <Chhotu says="Hey! Mine is the tiny one!" />
+        <Plate>
+          <FoodPieces food={FOODS.paratha} cuts={TORN} gap={10} stack={answered === 'other'} />
+        </Plate>
+      </>
+    ),
+    play: (round, tries, done) => <Cutter key={round} food={FOODS[CUTTER_ROUNDS[round]!]} parts={2} hint={tries > 1} onResult={(ok) => done(ok)} />,
+    playLabel: (round) => `the ${FOODS[CUTTER_ROUNDS[round]!].name}`,
+    mistakePicture: (
+      <>
+        <p className="text-sm font-semibold text-ink-muted">Almo cut the roti. Two halves?</p>
+        <Plate>
+          <FoodPieces food={FOODS.roti} cuts={[[[0, 64], [200, 64]]]} gap={10} />
+        </Plate>
+      </>
+    ),
+    boss: (done) => (
+      <>
+        <div className="flex gap-3 text-xs font-semibold text-ink">
+          {PEOPLE.map((p) => (
+            <span key={p} className="rounded-full bg-white/80 px-3 py-1 shadow-sm">
+              {p}
+            </span>
+          ))}
+        </div>
+        <Cutter food={FOODS.paratha} parts={4} cuts={2} onResult={(ok) => done(ok)} />
+      </>
+    ),
+    bossLabel: 'four fair pieces, two cuts',
+    code: (said) => (
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        <TiffinLid n={1} d={2} />
+        <AnimatePresence>{said >= 2 && <TiffinLid key="q" n={1} d={4} />}</AnimatePresence>
+      </div>
+    ),
+  },
+  // 2. Dadi's Quilt: Colour the Quilt.
+  {
+    game: 'Colour the Quilt',
+    askPicture: () => <Patches d={8} cols={4} look="quilt" faded />,
+    play: (round, _tries, done) => <QuiltGame key={round} round={QUILT_ROUNDS[round]!} onResult={(ok) => done(ok)} />,
+    playLabel: (round) => ({ quilt: "Dadi's quilt", tiles: 'the floor tiles', chocolate: 'a chocolate bar' })[QUILT_ROUNDS[round]!.look],
+    mistakePicture: (
+      <>
+        <Patches d={8} cols={4} look="quilt" painted={[0, 2, 5].reduce((m, i) => ({ ...m, [i]: 'yellow' }), {})} />
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-semibold text-ink-muted">Almo&apos;s card:</span>
+          <FractionCard n={8} d={3} />
+        </div>
+      </>
+    ),
+    boss: (done) => <QuiltBoss onResult={done} />,
+    bossLabel: '3 yellow, 2 red, and what is still white?',
+    code: (said) => (
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        <FractionCard n={3} d={8} big />
+        <div className="flex flex-col gap-3 text-sm">
+          <p className={cn('rounded-xl bg-white/80 px-4 py-2 transition-opacity', said >= 1 ? 'opacity-100' : 'opacity-0')}>
+            <b className="text-primary-700">Top: numerator</b> · how many we coloured
+          </p>
+          <p className={cn('rounded-xl bg-white/80 px-4 py-2 transition-opacity', said >= 2 ? 'opacity-100' : 'opacity-0')}>
+            <b className="text-primary-700">Bottom: denominator</b> · how many equal parts in all
+          </p>
+        </div>
+      </div>
+    ),
+  },
+];
 
 // Almo tore the paratha: a big piece and a tiny one.
 const TORN: [Pt, Pt][] = [[[0, 58], [200, 44]]];
@@ -652,6 +717,148 @@ function VoiceNote({ text, onPlay }: { text: string; onPlay: () => void }) {
         </div>
       </div>
       <p className="mt-3 text-sm text-ink">&ldquo;{text}&rdquo;</p>
+    </div>
+  );
+}
+
+// ---- Colour the Quilt ----
+
+type Paint = 'on' | 'yellow' | 'red';
+const PATCH_LOOK: Record<QuiltRound['look'], { base: string[]; paint: Record<Paint, string>; cell: string }> = {
+  quilt: { base: ['#EDE6F4', '#E4EEF4', '#F5E8E2', '#E8F1E4'], paint: { on: '#FFD54A', yellow: '#FFD54A', red: '#E2574C' }, cell: 'h-16 w-16 rounded-md border-2 border-dashed border-[#B9A9C9]' },
+  tiles: { base: ['#EFEAE4'], paint: { on: '#D9774B', yellow: '#D9774B', red: '#D9774B' }, cell: 'h-16 w-16 rounded-sm border border-[#CFC6BB]' },
+  chocolate: { base: ['#6B3A1F'], paint: { on: '#F6C667', yellow: '#F6C667', red: '#F6C667' }, cell: 'h-12 w-14 rounded-[4px] border-2 border-[#4A2512] shadow-[inset_0_3px_0_rgba(255,255,255,0.12)]' },
+};
+
+/** A shape of d equal parts in a grid: tap a part to colour it (when `onTap`). */
+function Patches({ d, cols, look, painted = {}, faded, onTap }: { d: number; cols: number; look: QuiltRound['look']; painted?: Record<number, Paint>; faded?: boolean; onTap?: (i: number) => void }) {
+  const l = PATCH_LOOK[look];
+  return (
+    <div className={cn('grid gap-1.5 rounded-2xl p-3 shadow-[0_14px_26px_-14px_rgba(38,35,92,0.5)]', look === 'quilt' ? 'bg-[#F7F2EA]' : look === 'tiles' ? 'bg-[#DCD3C8]' : 'bg-[#4A2512]', faded && 'saturate-50')} style={{ gridTemplateColumns: `repeat(${cols}, auto)` }}>
+      {Array.from({ length: d }, (_, i) => {
+        const p = painted[i];
+        const style = { background: p ? l.paint[p] : l.base[i % l.base.length] };
+        return onTap ? (
+          <motion.button key={i} type="button" whileTap={{ scale: 0.9 }} className={cn(l.cell, 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600')} style={style} onClick={() => onTap(i)} aria-label={`Part ${i + 1}${p ? ', coloured' : ''}`} aria-pressed={!!p} />
+        ) : (
+          <span key={i} className={l.cell} style={style} aria-hidden="true" />
+        );
+      })}
+    </div>
+  );
+}
+
+function FractionCard({ n, d, big }: { n: number; d: number; big?: boolean }) {
+  return (
+    <span className={cn('inline-flex flex-col items-center rounded-md bg-[#FFF4B8] font-black leading-none text-ink shadow-[0_8px_14px_-8px_rgba(38,35,92,0.5)]', big ? 'px-8 py-5 text-6xl' : 'px-4 py-2.5 text-3xl')} role="img" aria-label={`${n} over ${d}`}>
+      <span aria-hidden="true">{n}</span>
+      <span className={cn('my-1 rounded-full bg-primary-600', big ? 'h-1.5 w-16' : 'h-1 w-8')} aria-hidden="true" />
+      <span aria-hidden="true">{d}</span>
+    </span>
+  );
+}
+
+const spread = (n: number, d: number) => Array.from({ length: n }, (_, i) => Math.floor((i * d) / n));
+
+function QuiltGame({ round, onResult }: { round: QuiltRound; onResult: (ok: boolean) => void }) {
+  const [painted, setPainted] = useState<Record<number, Paint>>(round.kind === 'read' ? Object.fromEntries(spread(round.n, round.d).map((i) => [i, 'on'])) : {});
+  const [won, setWon] = useState(false);
+  const count = Object.keys(painted).length;
+  const tap = (i: number) =>
+    setPainted((p) => {
+      const next = { ...p };
+      if (next[i]) delete next[i];
+      else next[i] = 'on';
+      return next;
+    });
+  const check = (ok: boolean) => {
+    if (ok) setWon(true);
+    onResult(ok);
+  };
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <Patches d={round.d} cols={round.cols} look={round.look} painted={painted} onTap={round.kind === 'colour' && !won ? tap : undefined} />
+      {round.kind === 'colour' ? (
+        <div className="flex items-center gap-4">
+          <p className="text-sm font-semibold text-ink">
+            Coloured: {count} of {round.d}
+          </p>
+          <Button disabled={won || count === 0} onClick={() => check(count === round.n)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap justify-center gap-4">
+          {round.cards!.map(([n, d]) => (
+            <button key={`${n}/${d}`} type="button" disabled={won} onClick={() => check(n === round.n && d === round.d)} className="rounded-md transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 disabled:opacity-60">
+              <FractionCard n={n} d={d} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The quilt's big job: paint three yellow and two red, then pick the card for what is still white. */
+function QuiltBoss({ onResult }: { onResult: Done }) {
+  const [brush, setBrush] = useState<'yellow' | 'red'>('yellow');
+  const [painted, setPainted] = useState<Record<number, Paint>>({});
+  const [step, setStep] = useState<'paint' | 'card' | 'won'>('paint');
+  const count = (c: Paint) => Object.values(painted).filter((p) => p === c).length;
+  const tap = (i: number) =>
+    setPainted((p) => {
+      const next = { ...p };
+      if (next[i] === brush) delete next[i];
+      else next[i] = brush;
+      return next;
+    });
+  return (
+    <div className="flex flex-col items-center gap-4">
+      {step === 'paint' && (
+        <div className="flex gap-2" role="radiogroup" aria-label="Colour">
+          {(['yellow', 'red'] as const).map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={brush === c} onClick={() => setBrush(c)} className={cn('flex min-h-[40px] items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold capitalize', brush === c ? 'border-ink bg-white' : 'border-transparent bg-white/60')}>
+              <span className="h-4 w-4 rounded-full" style={{ background: PATCH_LOOK.quilt.paint[c] }} />
+              {c} · {count(c)}
+            </button>
+          ))}
+        </div>
+      )}
+      <Patches d={QUILT_BOSS.d} cols={4} look="quilt" painted={painted} onTap={step === 'paint' ? tap : undefined} />
+      {step === 'paint' ? (
+        <Button
+          disabled={!Object.keys(painted).length}
+          onClick={() => {
+            if (count('yellow') === QUILT_BOSS.yellow && count('red') === QUILT_BOSS.red) {
+              setStep('card');
+            } else onResult(false, EPISODES[1]!.hints[0]);
+          }}
+        >
+          Done colouring
+        </Button>
+      ) : (
+        <div className="flex flex-col items-center gap-3">
+          <p className="text-sm font-semibold text-ink">What part is still white?</p>
+          <div className="flex flex-wrap justify-center gap-4">
+            {QUILT_BOSS.cards.map(([n, d]) => (
+              <button
+                key={`${n}/${d}`}
+                type="button"
+                disabled={step === 'won'}
+                onClick={() => {
+                  const ok = n === QUILT_BOSS.d - QUILT_BOSS.yellow - QUILT_BOSS.red && d === QUILT_BOSS.d;
+                  if (ok) setStep('won');
+                  onResult(ok);
+                }}
+                className="rounded-md transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 disabled:opacity-60"
+              >
+                <FractionCard n={n} d={d} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

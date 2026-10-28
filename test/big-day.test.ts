@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EP1, FOODS, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
+import { CUTTER_ROUNDS, EPISODES, FOODS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
 
 const fair = (food: keyof typeof FOODS, cuts: [Pt, Pt][], n: number) => isFair(shares(FOODS[food].poly, cutPieces(FOODS[food].poly, cuts)), n);
 
@@ -19,7 +19,22 @@ test('Fair Share Cutter: a cut is fair only when the pieces are the same size', 
 test('Big Day: nine rooms, a voice note between each, and no test words in what Almo says', () => {
   assert.equal(ROOMS.length, 9);
   for (const r of ROOMS.slice(0, -1)) assert.ok(r.dadi, r.title);
-  assert.equal(EP1.rounds.length, EP1.fair.length);
-  assert.equal(EP1.rounds.length, EP1.wobble.length);
+  for (const [i, e] of EPISODES.entries()) {
+    assert.equal(e.rounds.length, 3, `room ${i + 1}: three rounds`);
+    assert.equal(e.wins.length, e.rounds.length, `room ${i + 1}: a win line a round`);
+    assert.ok(e.hints.length >= 2, `room ${i + 1}: hints that grow`);
+    assert.ok(e.mistake.retry, `room ${i + 1}: the child must catch Almo's mistake`);
+  }
   for (const line of bigDayLines()) assert.doesNotMatch(line, /\b(wrong|lesson|chapter|test|marks)\b/i, line);
+});
+
+test("each room's game rounds can be won", () => {
+  assert.equal(CUTTER_ROUNDS.length, EPISODES[0]!.rounds.length);
+  assert.equal(QUILT_ROUNDS.length, EPISODES[1]!.rounds.length);
+  for (const r of QUILT_ROUNDS) {
+    assert.ok(r.n > 0 && r.n < r.d && r.d % r.cols === 0, `${r.n}/${r.d}`);
+    if (r.kind === 'read') assert.equal(r.cards!.filter(([n, d]) => n === r.n && d === r.d).length, 1, 'one right card');
+  }
+  const white = QUILT_BOSS.d - QUILT_BOSS.yellow - QUILT_BOSS.red;
+  assert.equal(QUILT_BOSS.cards.filter(([n, d]) => n === white && d === QUILT_BOSS.d).length, 1);
 });

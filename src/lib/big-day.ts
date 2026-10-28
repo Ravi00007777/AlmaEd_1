@@ -71,43 +71,106 @@ export const shares = (poly: Pt[], parts: Pt[][]) => parts.map((p) => area(p) / 
 /** Fair: exactly n pieces, each within 10% of a fair share (a child's knife, not a laser). */
 export const isFair = (s: number[], n: number) => s.length === n && s.every((x) => Math.abs(x * n - 1) < 0.1);
 
-// ---- Episode 1: Tiffin Trouble ----
+// ---- The episodes: every room runs the same loop ----
+// The hook video (its lines in src/lib/story-videos.ts, id big-day-<room>), a question about it, three
+// rounds of the room's game, Almo's mistake for the child to catch, the big job, the secret code (the
+// written fraction, last), and Dadi's voice note.
 
-// The hook video ends on Almo's torn paratha and his question; the child answers in the app.
-export const EP1 = {
-  ask: 'Hmm, they look the same to me. What do you think?',
-  sharpEyes: 'You have sharp eyes! One piece is much bigger.',
-  check: "Let's check! Put one piece on top of the other.",
-  checked: 'Oh no! The tiny piece does not cover the big one. That is not fair.',
-  needCut: 'I need a better way to cut. Can you cut it for me? Drag the knife across, and make both pieces fair!',
-  // Fair Share Cutter: halves of three foods, easy to hard.
-  rounds: [
-    { food: 'paratha' as const, ask: 'Cut the paratha into two fair pieces, for Chhotu and me.' },
-    { food: 'sandwich' as const, ask: "Now Papa's sandwich. Two fair pieces, please!" },
-    { food: 'samosa' as const, ask: 'A samosa is tricky! Can you cut it into two fair pieces?' },
-  ],
-  fair: ['Click! Both pieces are the same size. Fair!', 'Perfect! Chhotu cannot complain now.', 'Wow, you cut the samosa fair! That was the hardest one.'],
-  wobble: ['Wobble! One piece is bigger. Chhotu will complain! Try again.', 'Hmm, not quite fair. Try cutting through the middle.', 'Here is a hint: one straight cut, right through the very middle.'],
-  // Almo's mistake: he cuts the roti off the middle and calls both pieces halves.
-  mistake: 'My turn! I cut the roti. Look, two halves! Are they?',
-  mistakeCaught: 'You caught me! Halves must be the same size. Fair means same size.',
-  mistakeMissed: 'Look closely. One piece is bigger! Halves must be the same size.',
-  // The mini-boss: one paratha, four fair pieces, for Mummy, Papa, Chhotu and Almo.
-  boss: 'Last job in the kitchen! Mummy, Papa, Chhotu and me. Cut one paratha into four fair pieces. You get two cuts.',
-  bossFair: 'Four fair pieces! Everyone gets the same. The kitchen is ready!',
-  bossWobble: 'Some pieces are bigger. Try two cuts through the middle, one straight across the other.',
-  // The symbol reveal: Almo's secret code on the steel tiffin lid.
-  reveal: 'Here is my secret code. One of two fair pieces is one half. We write it one over two.',
-  revealQuarter: 'And one of four fair pieces is one fourth. One over four!',
-  dadiIntro: 'A voice note from Dadi!',
-  next: 'Let us go to the spare bedroom next!',
+/** Two answers; `yes` is what Almo says to the right one, `no` to the other (then the child tries again if `retry`). */
+export type Choice = { line: string; options: [string, string]; right: 0 | 1; yes: string[]; no: string[]; retry?: boolean };
+export type Episode = {
+  ask: Choice;
+  rounds: string[]; // what Almo asks in each round
+  wins: string[]; // and says when it is done
+  hints: string[]; // hints that grow, after each try that isn't there yet
+  mistake: Choice;
+  boss: { ask: string; win: string; hint: string };
+  code: string[];
+  next: string;
 };
+
+export const DADI_INTRO = 'A voice note from Dadi!';
+
+export const EPISODES: Episode[] = [
+  // 1. Tiffin Trouble: the hook ends on Almo's torn paratha and his question.
+  {
+    ask: {
+      line: 'Hmm, they look the same to me. What do you think?',
+      options: ['They look fair', 'One piece is bigger'],
+      right: 1,
+      yes: ['You have sharp eyes! One piece is much bigger.', 'I need a better way to cut. Can you cut it for me? Drag the knife across, and make both pieces fair!'],
+      no: ["Let's check! Put one piece on top of the other.", 'Oh no! The tiny piece does not cover the big one. That is not fair.', 'I need a better way to cut. Can you cut it for me? Drag the knife across, and make both pieces fair!'],
+    },
+    rounds: ['Cut the paratha into two fair pieces, for Chhotu and me.', "Now Papa's sandwich. Two fair pieces, please!", 'A samosa is tricky! Can you cut it into two fair pieces?'],
+    wins: ['Click! Both pieces are the same size. Fair!', 'Perfect! Chhotu cannot complain now.', 'Wow, you cut the samosa fair! That was the hardest one.'],
+    hints: ['Wobble! One piece is bigger. Chhotu will complain! Try again.', 'Hmm, not quite fair. Try cutting through the middle.', 'Here is a hint: one straight cut, right through the very middle.'],
+    mistake: {
+      line: 'My turn! I cut the roti. Look, two halves! Are they?',
+      options: ['Yes, two halves', 'No, not fair'],
+      right: 1,
+      yes: ['You caught me! Halves must be the same size. Fair means same size.'],
+      no: ['Look closely. One piece is bigger! Halves must be the same size.'],
+      retry: true,
+    },
+    boss: {
+      ask: 'Last job in the kitchen! Mummy, Papa, Chhotu and me. Cut one paratha into four fair pieces. You get two cuts.',
+      win: 'Four fair pieces! Everyone gets the same. The kitchen is ready!',
+      hint: 'Some pieces are bigger. Try two cuts through the middle, one straight across the other.',
+    },
+    code: ['Here is my secret code. One of two fair pieces is one half. We write it one over two.', 'And one of four fair pieces is one fourth. One over four!'],
+    next: 'Let us go to the spare bedroom next!',
+  },
+  // 2. Dadi's Quilt: eight faded patches; the hook ends on Almo looking at them.
+  {
+    ask: {
+      line: "Dadi's quilt has eight patches. Are all the patches the same size?",
+      options: ['Yes, all the same', 'No, they are different'],
+      right: 0,
+      yes: ['Yes! Eight equal patches, like the fair pieces of a paratha.'],
+      no: ['Look again. Every patch is the same size. Equal parts, just like the paratha!'],
+    },
+    rounds: ['Mummy says colour three of the eight patches yellow. Tap three patches!', 'Chhotu coloured some floor tiles. Which card tells how many are coloured?', 'Now a chocolate bar. Colour five of the twelve pieces!'],
+    wins: ['Three yellow patches out of eight. Dadi will love it!', 'Yes! Two coloured tiles out of six.', 'Five out of twelve. You are a colouring champion!'],
+    hints: ['Count again. How many did Mummy ask for?', 'Count the coloured ones for the top, and all the parts for the bottom.', 'Here is a hint: tap one part at a time, and count out loud.'],
+    mistake: {
+      line: 'My turn! Three of the eight patches are yellow, so I wrote eight over three. Is that right?',
+      options: ['Yes, eight over three', 'No, three over eight'],
+      right: 1,
+      yes: ['You caught me! The bottom number tells how many parts in all. The top number tells how many we coloured.'],
+      no: ['Hmm, look again. How many parts in all? That number goes at the bottom.'],
+      retry: true,
+    },
+    boss: {
+      ask: 'Last job in this room! Colour three patches yellow and two patches red. Then tell me what part is still white.',
+      win: 'Three over eight is still white. The quilt looks beautiful!',
+      hint: 'Count the white patches for the top, and all eight patches for the bottom.',
+    },
+    code: ['Here is the secret code with its grown-up names. The top number is the numerator: how many we coloured.', 'The bottom number is the denominator: how many equal parts in all.'],
+    next: 'Let us go up to the terrace next!',
+  },
+];
 
 /** Almo reads out Dadi's voice note at the end of a room. */
 export const dadiLine = (room: number) => `Dadi says: ${ROOMS[room]!.dadi}`;
 
-/** Every line Almo says in the built episodes, for recording. */
+/** Every line Almo says in the built rooms, for recording. */
 export function bigDayLines(): string[] {
-  const { rounds, fair, wobble, ...rest } = EP1;
-  return [...Object.values(rest), ...rounds.map((r) => r.ask), ...fair, ...wobble, dadiLine(0)];
+  const choice = (c: Choice) => [c.line, ...c.yes, ...c.no];
+  return [
+    DADI_INTRO,
+    ...EPISODES.flatMap((e, i) => [...choice(e.ask), ...e.rounds, ...e.wins, ...e.hints, ...choice(e.mistake), e.boss.ask, e.boss.win, e.boss.hint, ...e.code, e.next, dadiLine(i)]),
+  ];
 }
+
+// ---- Room 1's game: Fair Share Cutter, halves of three foods, easy to hard ----
+export const CUTTER_ROUNDS: Food['id'][] = ['paratha', 'sandwich', 'samosa'];
+
+// ---- Room 2's game: Colour the Quilt. Colour n of d parts, or read a coloured shape back into a card ----
+export type QuiltRound = { kind: 'colour' | 'read'; n: number; d: number; cols: number; look: 'quilt' | 'tiles' | 'chocolate'; cards?: [number, number][] };
+export const QUILT_ROUNDS: QuiltRound[] = [
+  { kind: 'colour', n: 3, d: 8, cols: 4, look: 'quilt' },
+  { kind: 'read', n: 2, d: 6, cols: 3, look: 'tiles', cards: [[6, 2], [2, 6], [4, 6]] },
+  { kind: 'colour', n: 5, d: 12, cols: 4, look: 'chocolate' },
+];
+// The big job: three yellow, two red, then the card for what is still white.
+export const QUILT_BOSS = { d: 8, yellow: 3, red: 2, cards: [[8, 3], [5, 8], [3, 8]] as [number, number][] };

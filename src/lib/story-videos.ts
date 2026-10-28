@@ -34,6 +34,18 @@ export const STORY_VIDEOS: StoryVideo[] = [
     ],
   },
   {
+    // Room 2: the spare bedroom at 10 am; the hook ends on Almo's question about the quilt's patches.
+    id: 'big-day-2',
+    title: "Dadi's Quilt",
+    lines: [
+      'Good morning, spare bedroom! This is where Dadi will sleep tonight.',
+      "Oh no! Dadi's old quilt has lost all its colours.",
+      'Mummy says Dadi loves yellow. We can colour some patches for her!',
+      'Let me count the patches. One, two, three, four, five, six, seven, eight!',
+      "Dadi's quilt has eight patches. Are all the patches the same size?",
+    ],
+  },
+  {
     id: 'almaed-demo',
     title: 'AlmaEd in one minute',
     lines: [
