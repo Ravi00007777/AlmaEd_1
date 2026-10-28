@@ -95,7 +95,7 @@
       const ROOMS = [["Terrace", 70, 40, 230, 70], ["Spare bedroom", 70, 110, 230, 110], ["Balcony", 300, 110, 230, 110], ["Kitchen", 70, 220, 170, 120], ["Dining", 240, 220, 130, 120], ["Living room", 370, 220, 160, 120]];
       const g = document.getElementById("rooms");
       ROOMS.forEach(([name, x, y, w, h], i) => {
-        g.insertAdjacentHTML("beforeend", `<rect class="rm" id="r${i}" x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="6" fill="#cdc9ea" /><text class="label" x="${x + 14}" y="${y + 30}" style="font-size: 15px">${name}</text>`);
+        g.insertAdjacentHTML("beforeend", `<rect class="rm" id="r${i}" x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="6" fill="#cdc9ea" /><text class="label" data-layout-allow-occlusion x="${x + 14}" y="${y + 30}" style="font-size: 15px">${name}</text>`);
       });
 
       const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
