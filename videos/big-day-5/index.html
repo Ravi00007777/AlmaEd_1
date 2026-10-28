@@ -26,7 +26,7 @@
       .glass svg { width: 100%; height: 100%; overflow: visible; }
       .tag { position: absolute; left: 50%; bottom: -70px; transform: translateX(-50%); padding: 10px 26px; background: #fff; border-radius: 999px; font-size: 34px; font-weight: 900; white-space: nowrap; box-shadow: 0 10px 20px rgba(38, 35, 92, 0.14); }
       #jug { position: absolute; left: 640px; top: 120px; width: 220px; height: 240px; opacity: 0; }
-      #stream { position: absolute; width: 22px; border-radius: 11px; background: #fff4d6; opacity: 0; }
+      #stream { position: absolute; left: 0; top: 150px; width: 22px; height: 360px; border-radius: 11px; background: #fff4d6; opacity: 0; transform-origin: 50% 0; }
 
       #train { position: absolute; left: 1420px; top: 940px; display: flex; align-items: center; gap: 18px; padding: 16px 26px; background: #fff; border-radius: 999px; box-shadow: 0 12px 26px rgba(38, 35, 92, 0.16); font-size: 30px; font-weight: 800; }
       #train small { display: block; font-size: 22px; font-weight: 700; color: #6b6890; }
@@ -123,7 +123,7 @@
       const pour = (x, at, dur) => {
         tl.set("#jug", { x: x - 650 }, at - 0.4);
         tl.to("#jug", { opacity: 1, rotation: -28, transformOrigin: "20% 20%", duration: 0.4 }, at - 0.4);
-        tl.fromTo("#stream", { left: x - 11, top: 150, height: 0, opacity: 1 }, { height: 360, duration: 0.3 }, at);
+        tl.fromTo("#stream", { x: x - 11, scaleY: 0, opacity: 1 }, { scaleY: 1, duration: 0.3 }, at);
         tl.to("#stream", { opacity: 0, duration: 0.2 }, at + dur);
         tl.to("#jug", { opacity: 0, rotation: 0, duration: 0.3 }, at + dur + 0.1);
       };

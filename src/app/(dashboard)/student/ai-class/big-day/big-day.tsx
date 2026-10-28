@@ -1,45 +1,38 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
 import { Almo, type AlmoMood } from '@/components/landing/almo';
 import { Confetti, useAlmo } from '@/components/landing/fraction-games';
-import { preloadClips, unlockAudio } from '@/components/landing/device-voice';
-import { CLASS_VOICE, voiceFile } from '@/components/landing/lessons';
-import { CUTTER_ROUNDS, DADI_INTRO, DINNER_QUESTIONS, EPISODES, FOODS, HUNT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, PER_MATTRESS, PEG_BOSS, PEG_ROUNDS, POT_BOSS, POT_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, eighths, gcd, isFair, more, onFraction, rightCards, shares, twins, type Card, type Choice, type Food, type Frac, type HalwaRound, type HuntRound, type MattressRound, type PegRound, type PegThing, type PotRound, type Pt, type QuiltRound } from '@/lib/big-day';
+import { playClip, preloadClips, sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
+import { CLASS_VOICE, DOUBT_SORRY, voiceFile } from '@/components/landing/lessons';
+import type { Solution } from '@/lib/doubt-discussion';
+import { CUTTER_ROUNDS, DADI_INTRO, DINNER_QUESTIONS, EPISODES, FOODS, HUNT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, PER_MATTRESS, PEG_BOSS, PEG_ROUNDS, POT_BOSS, POT_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, eighths, gcd, isFair, more, onFraction, rightCards, shares, twins, type Card, byMisses, type Choice, type Food, type Misconception, type Frac, type HalwaRound, type HuntRound, type MattressRound, type PegRound, type PegThing, type PotRound, type Pt, type QuiltRound } from '@/lib/big-day';
 import { STORY_VIDEOS } from '@/lib/story-videos';
+import { saveBeat, saveRoomDone } from './actions';
+
+// The ideas this child has missed so far (the finale asks about them first).
+const MissesCtx = createContext<Partial<Record<Misconception, number>>>({});
 
 // Almo's Big Day at Home: the house and Dadi's train (the map), and the rooms built so far, each the same
 // loop (src/lib/big-day.ts): the hook video, a question, three rounds of its game, Almo's mistake, the big
 // job, the secret code and Dadi's voice note. Game words only: no marks, no red crosses; a try that isn't
 // there yet wobbles and the child tries again at once.
 
-const KEY = 'big-day-done';
-// ponytail: finished rooms live in this browser only; move them to the database (like the games' rounds) once rooms 2-9 exist.
-function useDone() {
-  const [done, setDone] = useState<number[]>([]);
-  useEffect(() => {
-    try {
-      setDone(JSON.parse(localStorage.getItem(KEY) ?? '[]'));
-    } catch {}
-  }, []);
-  const finish = (i: number) =>
-    setDone((d) => {
-      const next = [...new Set([...d, i])];
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  return [done, finish] as const;
-}
-
-export function BigDay({ name }: { name: string }) {
-  const [done, finish] = useDone();
+export function BigDay({ name, done: saved, misses }: { name: string; done: number[]; misses: Partial<Record<Misconception, number>> }) {
+  const [done, setDone] = useState(saved);
+  const finish = (room: number) => {
+    setDone((d) => [...new Set([...d, room])]);
+    void saveRoomDone(room);
+  };
   const [room, setRoom] = useState<number | null>(null);
-  if (room !== null) return <EpisodePlayer key={room} room={room} name={name} onFinish={() => finish(room)} onLeave={() => setRoom(null)} />;
+  if (room !== null) return (
+    <MissesCtx.Provider value={misses}>
+      <EpisodePlayer key={room} room={room} name={name} onFinish={() => finish(room)} onLeave={() => setRoom(null)} />
+    </MissesCtx.Provider>
+  );
   return (
     <div className="flex flex-col gap-5">
       <TrainTracker stops={done.length} />
@@ -231,6 +224,7 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
   const [busy, setBusy] = useState(false);
   const [answered, setAnswered] = useState<'right' | 'other' | null>(null);
   const [said, setSaid] = useState(0); // code lines said so far
+  const [asking, setAsking] = useState(false);
   useEffect(() => preloadClips(bigDayLines().map((text) => voiceFile({ who: 'mentor', text }, CLASS_VOICE))), []);
   useEffect(() => {
     if (beat === 'ask') ask(); // the room opens on its question when there is no video yet
@@ -284,8 +278,13 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
     if (busy) return;
     const right = i === c.right;
     setAnswered(right ? 'right' : 'other');
-    if (right) win();
-    else setMood('hmm');
+    if (right) {
+      win();
+      if (then === 'boss') void saveBeat(room, 'mistake', 0, tries);
+    } else {
+      setMood('hmm');
+      setTries((t) => t + 1);
+    }
     if (!(await says(...(right ? c.yes : c.no)))) return;
     if (right || !c.retry) void go(then);
     else setAnswered(null);
@@ -293,6 +292,7 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
   const played: Done = async (ok, line) => {
     if (ok) {
       win();
+      void saveBeat(room, 'round', round, tries);
       if (!(await says(ep.wins[round]!))) return;
       if (round + 1 < ep.rounds.length) {
         setRound(round + 1);
@@ -309,9 +309,11 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
   const bossed: Done = async (ok, line) => {
     if (ok) {
       win();
+      void saveBeat(room, 'boss', 0, tries);
       if (await says(ep.boss.win)) void go('code');
     } else {
       setMood('hmm');
+      setTries((t) => t + 1);
       void says(line ?? ep.boss.hint);
     }
   };
@@ -352,6 +354,17 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
           <Button variant="ghost" size="sm" onClick={() => setSound((s) => !s)} aria-pressed={sound}>
             {sound ? 'Sound on' : 'Sound off'}
           </Button>
+          <Button
+            variant={asking ? 'primary' : 'secondary'}
+            size="sm"
+            aria-expanded={asking}
+            onClick={() => {
+              almo.hush();
+              setAsking((a) => !a);
+            }}
+          >
+            Ask Almo
+          </Button>
           <Button variant="outline" size="sm" onClick={leave}>
             Back to the house
           </Button>
@@ -368,6 +381,7 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
           </li>
         ))}
       </ol>
+      {asking && <AskAlmo topic={`${info.title}: ${info.idea}`} picture={views.askPicture(null)} sound={sound} onClose={() => setAsking(false)} />}
 
       {beat === 'hook' && hook ? (
         <div className="overflow-hidden rounded-2xl border border-line bg-ink">
@@ -1928,13 +1942,15 @@ function MistakeHunt({ round, onResult }: { round: HuntRound; onResult: Done }) 
 }
 
 function DinnerQuestions({ onResult }: { onResult: Done }) {
+  const misses = useContext(MissesCtx);
+  const [questions] = useState(() => byMisses(DINNER_QUESTIONS, misses));
   const [q, setQ] = useState(0);
   const [won, setWon] = useState(false);
-  const now = DINNER_QUESTIONS[q]!;
+  const now = questions[q]!;
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="flex gap-1.5" aria-label={`Question ${q + 1} of ${DINNER_QUESTIONS.length}`}>
-        {DINNER_QUESTIONS.map((_, i) => (
+      <div className="flex gap-1.5" aria-label={`Question ${q + 1} of ${questions.length}`}>
+        {questions.map((_, i) => (
           <span key={i} className={cn('h-2.5 w-8 rounded-full', i < q || won ? 'bg-success' : i === q ? 'bg-primary-600' : 'bg-line-strong')} />
         ))}
       </div>
@@ -1951,7 +1967,7 @@ function DinnerQuestions({ onResult }: { onResult: Done }) {
             disabled={won}
             onClick={() => {
               if (a !== now.right) return onResult(false);
-              if (q + 1 < DINNER_QUESTIONS.length) setQ(q + 1);
+              if (q + 1 < questions.length) setQ(q + 1);
               else {
                 setWon(true);
                 onResult(true);
@@ -2000,5 +2016,86 @@ function Certificate({ name }: { name: string }) {
       <p className="mt-2 text-sm text-ink-muted">Got the whole house ready for Dadi, one fraction at a time.</p>
       <p className="mt-3 text-sm font-semibold text-ink">Dadi, Almo, Mummy, Papa and Chhotu</p>
     </motion.div>
+  );
+}
+
+// ---- Ask Almo: a doubt any time, answered by the AI class's teacher (/api/lesson) beside the room's own picture ----
+
+type Line = { who: 'mentor' | 'student'; text: string; url: string };
+function AskAlmo({ topic, picture, sound, onClose }: { topic: string; picture: React.ReactNode; sound: boolean; onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reply, setReply] = useState<{ answer?: Solution; sorry?: string } | null>(null);
+  const stop = useRef<() => void>(() => {});
+  useEffect(() => () => stop.current(), []);
+  const ask = async () => {
+    if (q.trim().length < 3 || busy) return;
+    stop.current();
+    setBusy(true);
+    setReply(null);
+    let data: { solution?: Solution; lines?: Line[]; fallback?: string } = {};
+    try {
+      const res = await fetch('/api/lesson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q.trim(), topic, lang: 'en' }) });
+      data = await res.json();
+    } catch {
+      data = { fallback: 'error' };
+    }
+    setBusy(false);
+    if (!data.solution) return setReply({ sorry: DOUBT_SORRY[data.fallback ?? 'error'] ?? DOUBT_SORRY.error });
+    setReply({ answer: data.solution });
+    if (!sound) return;
+    // Almo says the answer's lines one after another: each its voice, else the device's.
+    let stopped = false;
+    stop.current = () => {
+      stopped = true;
+    };
+    for (const l of (data.lines ?? []).filter((l) => l.who === 'mentor')) {
+      if (stopped) break;
+      const played = l.url ? playClip(l.url) : null;
+      stop.current = () => {
+        stopped = true;
+        played?.stop();
+      };
+      if ((played ? await played.done : 'failed') !== 'ok' && !stopped) await sayOnDevice(l.text, 'mentor').done;
+    }
+  };
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-4">
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void ask();
+        }}
+      >
+        <label htmlFor="ask-almo" className="sr-only">
+          Your doubt
+        </label>
+        <input id="ask-almo" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="Ask Almo anything about this room's fractions" className="min-h-[44px] flex-1 rounded-xl border border-line-strong bg-surface px-4 text-ink placeholder:text-ink-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600" />
+        <Button type="submit" disabled={busy || q.trim().length < 3}>
+          {busy ? 'Thinking…' : 'Ask'}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onClose}>
+          Close
+        </Button>
+      </form>
+      {reply && (
+        <div className="mt-4 grid items-center gap-4 sm:grid-cols-[auto_1fr]">
+          <div className="flex justify-center">{picture}</div>
+          <div className="flex flex-col gap-2 text-ink" aria-live="polite">
+            {reply.sorry ? (
+              <p>{reply.sorry}</p>
+            ) : (
+              <>
+                {reply.answer!.steps.filter((st) => st.who === 'mentor').map((st, i) => (
+                  <p key={i}>{st.say}</p>
+                ))}
+                <p className="font-semibold text-primary-700">{reply.answer!.answer}</p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

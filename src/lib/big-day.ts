@@ -445,9 +445,29 @@ export const HUNT_ROUNDS: HuntRound[] = [
   { kind: 'peg', note: '1/2 goes after the 1', peg: { max: 2, per: 2, things: [{ thing: 'shawl', n: 1, d: 2 }] } },
   { kind: 'card', note: '1/2 + 1/4 = 2/6', cards: [[2, 6], [3, 4], [2, 4]], right: [3, 4] },
 ];
-export type BossQuestion = { ask: string; answers: string[]; right: string };
+export type BossQuestion = { ask: string; answers: string[]; right: string; misconception: Misconception };
 export const DINNER_QUESTIONS: BossQuestion[] = [
-  { ask: 'Which glass has more lassi: 2/3 or 3/5?', answers: ['2/3', '3/5'], right: '2/3' },
-  { ask: 'Water 3/4 of 12 pots. How many pots?', answers: ['3', '9', '4'], right: '9' },
-  { ask: 'Pour 1/4 cup, then 2/4 cup. How much?', answers: ['3/8', '3/4', '2/4'], right: '3/4' },
+  { ask: 'Which glass has more lassi: 2/3 or 3/5?', answers: ['2/3', '3/5'], right: '2/3', misconception: 'bigger-denominator' },
+  { ask: 'Water 3/4 of 12 pots. How many pots?', answers: ['3', '9', '4'], right: '9', misconception: 'numerator-only' },
+  { ask: 'Pour 1/4 cup, then 2/4 cup. How much?', answers: ['3/8', '3/4', '2/4'], right: '3/4', misconception: 'add-tops' },
 ];
+
+// ---- Quiet assessment: which idea each room catches, logged when it took the child more than one try ----
+// (ai_class_attempts, lesson "big-day"; never shown to the child). The finale asks first about what was missed most.
+export const MISCONCEPTIONS = {
+  'unequal-parts': 'Parts need not be equal',
+  swapped: 'Top and bottom swapped',
+  'not-numbers': 'Fractions are not numbers',
+  'bigger-numbers': 'Bigger numbers mean a bigger fraction',
+  'bigger-denominator': 'A bigger bottom means a bigger fraction',
+  'no-improper': 'Improper fractions can not exist',
+  'add-tops': 'Add the tops and add the bottoms',
+  'numerator-only': 'The top number is the answer for a group',
+  mixed: 'Everything together',
+} as const;
+export type Misconception = keyof typeof MISCONCEPTIONS;
+/** The idea room i catches. */
+export const ROOM_IDEA: Misconception[] = ['unequal-parts', 'swapped', 'not-numbers', 'bigger-numbers', 'bigger-denominator', 'no-improper', 'add-tops', 'numerator-only', 'mixed'];
+/** Items about the most-missed ideas first (a stable order otherwise). */
+export const byMisses = <T extends { misconception: Misconception }>(items: T[], misses: Partial<Record<Misconception, number>>) =>
+  items.map((it, i) => ({ it, i })).sort((a, b) => (misses[b.it.misconception] ?? 0) - (misses[a.it.misconception] ?? 0) || a.i - b.i).map(({ it }) => it);

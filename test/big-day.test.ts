@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CUTTER_ROUNDS, DINNER_QUESTIONS, EPISODES, FOODS, HUNT_ROUNDS, POT_BOSS, POT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, PEG_BOSS, PEG_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, eighths, gcd, more, onFraction, rightCards, twins, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
+import { CUTTER_ROUNDS, DINNER_QUESTIONS, ROOM_IDEA, byMisses, EPISODES, FOODS, HUNT_ROUNDS, POT_BOSS, POT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, PEG_BOSS, PEG_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, eighths, gcd, more, onFraction, rightCards, twins, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
 
 const fair = (food: keyof typeof FOODS, cuts: [Pt, Pt][], n: number) => isFair(shares(FOODS[food].poly, cutPieces(FOODS[food].poly, cuts)), n);
 
@@ -69,4 +69,11 @@ test("each room's game rounds can be won", () => {
   assert.ok(more([2, 3], [3, 5]));
   const white = QUILT_BOSS.d - QUILT_BOSS.yellow - QUILT_BOSS.red;
   assert.equal(QUILT_BOSS.cards.filter(([n, d]) => n === white && d === QUILT_BOSS.d).length, 1);
+});
+
+test('the finale asks first about what the child missed most', () => {
+  assert.equal(ROOM_IDEA.length, 9);
+  assert.deepEqual(byMisses(DINNER_QUESTIONS, {}).map((q) => q.misconception), DINNER_QUESTIONS.map((q) => q.misconception));
+  assert.equal(byMisses(DINNER_QUESTIONS, { 'add-tops': 3, 'numerator-only': 1 })[0]!.misconception, 'add-tops');
+  assert.equal(byMisses(DINNER_QUESTIONS, { 'add-tops': 3, 'numerator-only': 1 })[1]!.misconception, 'numerator-only');
 });
