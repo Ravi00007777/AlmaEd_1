@@ -21,6 +21,19 @@ export const STORY_VIDEOS: StoryVideo[] = [
     ],
   },
   {
+    // Almo's Big Day at Home, room 1 (src/lib/big-day.ts): the hook before Fair Share Cutter. It ends on
+    // Almo's question; the child answers in the app. Chhotu speaks in bubbles.
+    id: 'big-day-1',
+    title: 'Tiffin Trouble',
+    lines: [
+      'Hello! Is this really your house? It smells so good!',
+      'Mummy left us a note. Dadi is coming tonight, and we are the helpers!',
+      'One big paratha, hot and ready, for Chhotu and me. Watch me share it!',
+      'There! Two halves. One for Chhotu, one for me.',
+      'Hmm, they look the same to me. What do you think?',
+    ],
+  },
+  {
     id: 'almaed-demo',
     title: 'AlmaEd in one minute',
     lines: [
