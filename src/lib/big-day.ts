@@ -204,6 +204,34 @@ export const EPISODES: Episode[] = [
     code: ['Here is the secret code. One over two, two over four, four over eight: equivalent fractions, the same amount.', 'Divide the top and the bottom by the same number, and you find the simplest twin.'],
     next: 'Let us go to the dining table next!',
   },
+  // 5. Sip Showdown: Chhotu's lassi is three fourths full, Almo's five eighths. Each says he has more.
+  {
+    ask: {
+      line: "Chhotu's glass is three fourths full. Mine is five eighths full. Which glass looks fuller?",
+      options: ["Chhotu's glass", "Almo's glass"],
+      right: 0,
+      yes: ["Yes! Chhotu's lassi is a little higher. Let us find out why."],
+      no: ["Look at the tops of the lassi. Chhotu's is a little higher. Let us find out why."],
+    },
+    rounds: ['Same glasses, same marks. Tap the glass with more lassi!', 'One glass is one half full. The other is three eighths full. Tap the fuller glass!', 'Two thirds, or three fourths? Tap the glass with more lassi!'],
+    wins: ['Yes! Four fifths is more than two fifths. Same size pieces, more of them.', 'Right! One half is four eighths, and that is more than three eighths.', 'Three fourths is more! Just a little more than two thirds.'],
+    hints: ['Look at the tops of the lassi. Which one is higher?', 'Make them twins first: give both glasses the same marks.', 'Here is a hint: hold the glasses side by side, and look at the top of the lassi.'],
+    mistake: {
+      line: 'My turn! This glass is one eighth full. That one is one fourth full. Eight is bigger, so one eighth is more! Right?',
+      options: ['Yes, one eighth is more', 'No, one fourth is more'],
+      right: 1,
+      yes: ['You caught me! More pieces means smaller pieces. One fourth is more than one eighth.'],
+      no: ['Pour them into the same glasses and look. Which one has more lassi?'],
+      retry: true,
+    },
+    boss: {
+      ask: 'Last job at the table! Tap the four glasses in order, from the least lassi to the most.',
+      win: 'From the least to the most! Everyone gets their lassi.',
+      hint: 'Find the glass with the least lassi first. Then the next one.',
+    },
+    code: ['Here is the secret code. When the bottom numbers are the same, the bigger top number is more.', 'And more pieces means smaller pieces. One fourth is more than one eighth.'],
+    next: 'Let us get the living room ready next!',
+  },
 ];
 
 /** Almo reads out Dadi's voice note at the end of a room. */
@@ -254,3 +282,12 @@ export const TWIN_ROUNDS: TwinRound[] = [
   { kind: 'shrink', of: [4, 8] },
 ];
 export const TWIN_BOSS: { of: Frac; cards: Frac[] } = { of: [1, 2], cards: [[2, 4], [3, 4], [3, 6], [2, 3], [4, 8], [5, 10]] };
+
+// ---- Room 5's game: Bigger or Smaller Sip. Tap the fuller glass; the big job puts four in order ----
+export const more = ([a, b]: Frac, [c, d]: Frac) => a * d > c * b;
+export const SIP_ROUNDS: [Frac, Frac][] = [
+  [[2, 5], [4, 5]], // the same bottom number
+  [[1, 2], [3, 8]], // twins from room 4
+  [[2, 3], [3, 4]], // different bottoms
+];
+export const SIP_BOSS: Frac[] = [[2, 3], [1, 4], [5, 6], [1, 2]];

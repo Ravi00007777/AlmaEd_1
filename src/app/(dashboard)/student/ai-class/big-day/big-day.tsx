@@ -8,7 +8,7 @@ import { Almo, type AlmoMood } from '@/components/landing/almo';
 import { Confetti, useAlmo } from '@/components/landing/fraction-games';
 import { preloadClips, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_VOICE, voiceFile } from '@/components/landing/lessons';
-import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, gcd, isFair, onFraction, shares, twins, type Choice, type Food, type Frac, type PegRound, type PegThing, type Pt, type QuiltRound } from '@/lib/big-day';
+import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, gcd, isFair, more, onFraction, shares, twins, type Choice, type Food, type Frac, type PegRound, type PegThing, type Pt, type QuiltRound } from '@/lib/big-day';
 import { STORY_VIDEOS } from '@/lib/story-videos';
 
 // Almo's Big Day at Home: the house and Dadi's train (the map), and the rooms built so far, each the same
@@ -593,6 +593,39 @@ const VIEWS: RoomViews[] = [
           <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl bg-white/80 px-4 py-2 text-sm text-ink">
             <b className="text-primary-700">Shrink ray:</b> 4/8 → divide top and bottom by 4 → 1/2
           </motion.p>
+        )}
+      </div>
+    ),
+  },
+  // 5. Sip Showdown: Bigger or Smaller Sip.
+  {
+    game: 'Bigger or Smaller Sip',
+    askPicture: () => (
+      <div className="flex flex-wrap items-end justify-center gap-10">
+        <Glass of={[3, 4]} label="Chhotu's" />
+        <Glass of={[5, 8]} label="Almo's" />
+      </div>
+    ),
+    play: (round, _tries, done) => <SipPick key={round} pair={SIP_ROUNDS[round]!} onResult={done} />,
+    playLabel: (round) => ['the same marks', 'twins help', 'different marks'][round]!,
+    mistakePicture: (
+      <div className="flex flex-wrap items-end justify-center gap-10">
+        <Glass of={[1, 8]} label="1/8" />
+        <Glass of={[1, 4]} label="1/4" />
+        <span className="self-center rotate-3 rounded-sm bg-[#FFF4B8] px-4 py-3 font-[Caveat,cursive] text-2xl font-bold text-ink shadow">Almo: 1/8 is more!</span>
+      </div>
+    ),
+    boss: (done) => <SipOrder onResult={done} />,
+    bossLabel: 'four glasses, the least to the most',
+    code: (said) => (
+      <div className="flex flex-col items-center gap-4 text-2xl font-black text-ink">
+        <span className="flex items-center gap-3">
+          <FractionCard n={2} d={5} /> &lt; <FractionCard n={4} d={5} />
+        </span>
+        {said >= 2 && (
+          <motion.span initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3">
+            <FractionCard n={1} d={8} /> &lt; <FractionCard n={1} d={4} />
+          </motion.span>
         )}
       </div>
     ),
@@ -1254,6 +1287,88 @@ function TwinBoss({ onResult }: { onResult: Done }) {
       >
         Those are all the twins
       </Button>
+    </div>
+  );
+}
+
+// ---- Bigger or Smaller Sip ----
+
+/** A tall steel tumbler with a mark at every 1/d, filled with lassi to n/d. */
+function Glass({ of: [n, d], label, badge }: { of: Frac; label?: string; badge?: number }) {
+  const id = useId().replace(/:/g, '');
+  const H = 170;
+  const top = 20 + H * (1 - n / d);
+  return (
+    <span className="relative flex flex-col items-center gap-2">
+      <svg width="110" height="210" viewBox="0 0 110 210" aria-hidden="true">
+        <defs>
+          <clipPath id={id}>
+            <path d="M12 20 L98 20 L90 190 L20 190 Z" />
+          </clipPath>
+        </defs>
+        <path d="M12 20 L98 20 L90 190 L20 190 Z" fill="#EEF2F6" />
+        <g clipPath={`url(#${id})`}>
+          <motion.rect x="0" width="110" initial={{ y: 190, height: 0 }} animate={{ y: top, height: 190 - top }} transition={{ type: 'spring', stiffness: 70, damping: 16 }} fill="#FFF4D6" />
+          <motion.rect x="0" width="110" height="6" initial={{ y: 190 }} animate={{ y: top }} transition={{ type: 'spring', stiffness: 70, damping: 16 }} fill="#FFFFFF" />
+        </g>
+        {Array.from({ length: d - 1 }, (_, i) => (
+          <line key={i} x1="16" x2="30" y1={20 + (H * (i + 1)) / d} y2={20 + (H * (i + 1)) / d} stroke="#7D8894" strokeWidth="2" />
+        ))}
+        <path d="M12 20 L98 20 L90 190 L20 190 Z" fill="none" stroke="#7D8894" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M24 30 L30 180" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
+      </svg>
+      {badge !== undefined && <span className="absolute -top-2 right-0 grid h-8 w-8 place-items-center rounded-full bg-primary-600 text-sm font-black text-white">{badge}</span>}
+      {label && <span className="text-sm font-semibold text-ink">{label}</span>}
+    </span>
+  );
+}
+
+function SipPick({ pair, onResult }: { pair: [Frac, Frac]; onResult: Done }) {
+  const [won, setWon] = useState<number | null>(null);
+  return (
+    <div className="flex flex-wrap items-end justify-center gap-10">
+      {pair.map((f, i) => (
+        <button
+          key={i}
+          type="button"
+          disabled={won !== null}
+          aria-label={`Glass ${i + 1}: ${f[0]} over ${f[1]} full`}
+          onClick={() => {
+            const ok = more(f, pair[1 - i]!);
+            if (ok) setWon(i);
+            onResult(ok);
+          }}
+          className={cn('rounded-2xl p-3 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600', won === i && 'ring-4 ring-success')}
+        >
+          <Glass of={f} label={`${f[0]}/${f[1]}`} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SipOrder({ onResult }: { onResult: Done }) {
+  const [order, setOrder] = useState<number[]>([]);
+  const [won, setWon] = useState(false);
+  const reset = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(reset.current), []);
+  const tap = (i: number) => {
+    if (won || order.includes(i)) return;
+    const next = [...order, i];
+    setOrder(next);
+    if (next.length < SIP_BOSS.length) return;
+    const ok = next.every((g, k) => k === 0 || more(SIP_BOSS[g]!, SIP_BOSS[next[k - 1]!]!));
+    if (ok) setWon(true);
+    else reset.current = setTimeout(() => setOrder([]), 1400);
+    onResult(ok);
+  };
+  return (
+    <div className="flex flex-wrap items-end justify-center gap-6">
+      {SIP_BOSS.map((f, i) => (
+        <button key={i} type="button" onClick={() => tap(i)} aria-label={`Glass ${f[0]} over ${f[1]} full${order.includes(i) ? `, number ${order.indexOf(i) + 1}` : ''}`} className="rounded-2xl p-2 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600">
+          <Glass of={f} label={`${f[0]}/${f[1]}`} badge={order.includes(i) ? order.indexOf(i) + 1 : undefined} />
+        </button>
+      ))}
     </div>
   );
 }

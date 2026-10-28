@@ -70,6 +70,17 @@ export const STORY_VIDEOS: StoryVideo[] = [
     ],
   },
   {
+    // Room 5: the dining table at 3 pm; the hook ends on Almo's question about the two glasses of lassi.
+    id: 'big-day-5',
+    title: 'Sip Showdown',
+    lines: [
+      'Lassi time! Mummy made sweet, cold lassi.',
+      'She poured it into two glasses, exactly the same size.',
+      'Chhotu says he has more. But I think I have more!',
+      "Chhotu's glass is three fourths full. Mine is five eighths full. Which glass looks fuller?",
+    ],
+  },
+  {
     id: 'almaed-demo',
     title: 'AlmaEd in one minute',
     lines: [
