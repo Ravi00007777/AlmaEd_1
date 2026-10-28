@@ -63,9 +63,9 @@
           </svg>
         </div>
         <div id="ding">Ding dong!</div>
-        <div class="note" data-layout-allow-overlap id="n1" style="left: 360px; top: 330px; transform: rotate(-4deg)">8/3 yellow</div>
-        <div class="note" data-layout-allow-overlap id="n2" style="left: 380px; top: 170px; transform: rotate(3deg)">1/2 after 1</div>
-        <div class="note" data-layout-allow-overlap id="n3" style="left: 470px; top: 600px; transform: rotate(-3deg)">1/2 + 1/4 = 2/6</div>
+        <div class="note" data-layout-allow-overlap data-layout-allow-occlusion id="n1" style="left: 360px; top: 330px; transform: rotate(-4deg)">8/3 yellow</div>
+        <div class="note" data-layout-allow-overlap data-layout-allow-occlusion id="n2" style="left: 380px; top: 170px; transform: rotate(3deg)">1/2 after 1</div>
+        <div class="note" data-layout-allow-overlap data-layout-allow-occlusion id="n3" style="left: 470px; top: 600px; transform: rotate(-3deg)">1/2 + 1/4 = 2/6</div>
         <div id="almo">
           <img id="a-hello" src="assets/almo-hello.svg" alt="" />
           <img id="a-wave" src="assets/almo-wave.svg" alt="" />
@@ -95,7 +95,7 @@
       const ROOMS = [["Terrace", 70, 40, 230, 70], ["Spare bedroom", 70, 110, 230, 110], ["Balcony", 300, 110, 230, 110], ["Kitchen", 70, 220, 170, 120], ["Dining", 240, 220, 130, 120], ["Living room", 370, 220, 160, 120]];
       const g = document.getElementById("rooms");
       ROOMS.forEach(([name, x, y, w, h], i) => {
-        g.insertAdjacentHTML("beforeend", `<rect class="rm" id="r${i}" x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="6" fill="#4a4780" /><text class="label" x="${x + 14}" y="${y + 30}" style="font-size: 15px">${name}</text>`);
+        g.insertAdjacentHTML("beforeend", `<rect class="rm" id="r${i}" x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="6" fill="#cdc9ea" /><text class="label" x="${x + 14}" y="${y + 30}" style="font-size: 15px">${name}</text>`);
       });
 
       const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
