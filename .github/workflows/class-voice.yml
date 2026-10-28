@@ -42,7 +42,7 @@ jobs:
           fi
       - run: npm ci
       - run: npx tsx scripts/piper-voices.ts
-      - run: node --import tsx --test test/lessons.test.ts test/fraction-doubts.test.ts
+      - run: node --import tsx --test test/lessons.test.ts test/fraction-doubts.test.ts test/big-day.test.ts
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
