@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Almo } from '@/components/landing/almo';
 import { MicIcon, VideoCall, type VoiceClip } from '@/components/landing/video-call';
@@ -430,6 +431,18 @@ export function AiClassroom({ studentName, checks = {} }: { studentName: string;
             <Button className="mt-auto self-start" onClick={() => join(ASK)}>
               Start live doubt class
             </Button>
+          </CardContent>
+        </Card>
+        <Card className="border-accent">
+          <CardContent className="flex h-full flex-col gap-3 pt-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">New · a story with Almo</p>
+              <p className="mt-1 font-semibold text-ink">Almo&apos;s Big Day at Home</p>
+              <p className="mt-1 text-sm text-ink-muted">Dadi arrives tonight! Help Almo get the house ready, one room at a time.</p>
+            </div>
+            <Link href="/student/ai-class/big-day" className={buttonVariants({ className: 'mt-auto self-start' })}>
+              Start the day
+            </Link>
           </CardContent>
         </Card>
         <Card>

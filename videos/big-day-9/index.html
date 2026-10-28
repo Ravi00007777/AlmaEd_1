@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Caveat:wght@700&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <!-- Almo's Big Day at Home, room 9: Dadi Arrives (src/lib/big-day.ts; lines in src/lib/story-videos.ts, id
+         big-day-9). The cutaway house at 7:30 pm (the same house as the app's map): the doorbell rings, every room
+         lights up, then Almo's own sticky notes turn out to have mistakes. Almo's voice is the clock. -->
+    <style>
+      :root { --plum: #9e2259; --gold: #f6c667; --ink: #26235c; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #2b2a5e; font-family: "Nunito", sans-serif; color: var(--ink); letter-spacing: -0.01em; }
+      #room { position: absolute; inset: 0; }
+      #sky { position: absolute; inset: 0; background: linear-gradient(180deg, #1f1d4f 0%, #3b3870 60%, #6b5fb5 100%); }
+      .star { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff6c4; }
+      #moon { position: absolute; left: 1560px; top: 80px; width: 110px; height: 110px; border-radius: 50%; background: #fff6c4; box-shadow: -26px 0 0 0 #1f1d4f inset; }
+      #ground { position: absolute; left: 0; right: 0; top: 930px; height: 150px; background: #3f6b3a; }
+      #house { position: absolute; left: 230px; top: 150px; width: 1200px; height: 780px; }
+      #house svg { width: 100%; height: 100%; overflow: visible; }
+      .label { font: 900 30px Nunito, sans-serif; fill: #26235c; }
+      .note { position: absolute; padding: 14px 22px; background: #fff4b8; font-family: "Caveat", cursive; font-size: 44px; color: var(--ink); box-shadow: 0 12px 20px rgba(0, 0, 0, 0.3); opacity: 0; }
+      #ding { position: absolute; left: 700px; top: 760px; font-size: 64px; font-weight: 900; color: var(--gold); opacity: 0; transform: rotate(-8deg); text-shadow: 0 4px 0 #26235c; }
+
+      #train { position: absolute; left: 1420px; top: 940px; display: flex; align-items: center; gap: 18px; padding: 16px 26px; background: #fff; border-radius: 999px; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.3); font-size: 30px; font-weight: 800; }
+      #train small { display: block; font-size: 22px; font-weight: 700; color: #6b6890; }
+      #almo { position: absolute; left: 1480px; top: 440px; width: 400px; height: 470px; }
+      #almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #almo #a-hello { opacity: 1; }
+
+      #ask { position: absolute; left: 0; right: 0; top: 40px; display: flex; flex-direction: column; align-items: center; gap: 26px; opacity: 0; }
+      #ask p { padding: 18px 44px; background: #fff; color: var(--ink); border-radius: 999px; font-size: 44px; font-weight: 900; }
+      #ask div { display: flex; gap: 34px; }
+      #ask span { padding: 24px 46px; border-radius: 24px; background: #fff; border: 4px solid var(--plum); font-size: 42px; font-weight: 900; color: var(--plum); box-shadow: 0 14px 26px rgba(0, 0, 0, 0.3); }
+      #ask span + span { background: var(--plum); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="26.1" data-width="1920" data-height="1080">
+      <div id="room">
+        <div id="sky"></div>
+        <div class="star" style="left: 120px; top: 90px"></div>
+        <div class="star" style="left: 420px; top: 60px"></div>
+        <div class="star" style="left: 900px; top: 110px"></div>
+        <div class="star" style="left: 1280px; top: 70px"></div>
+        <div class="star" style="left: 1800px; top: 260px"></div>
+        <div id="moon"></div>
+        <div id="ground"></div>
+        <!-- the house: the app map's cutaway, twice as big -->
+        <div id="house">
+          <svg viewBox="40 20 520 340">
+            <path d="M60 40 H310 L310 110 H540 L540 340 H60 Z" fill="#fff" stroke="#26235c" stroke-width="3" stroke-linejoin="round" />
+            <path d="M300 110 L320 82 H550 L540 110" fill="#9e2259" stroke="#26235c" stroke-width="3" stroke-linejoin="round" />
+            <g id="rooms"></g>
+            <line x1="300" y1="110" x2="300" y2="340" stroke="#26235c" stroke-width="3" />
+            <line x1="60" y1="220" x2="540" y2="220" stroke="#26235c" stroke-width="3" />
+            <g transform="translate(262 268)">
+              <rect id="door" width="76" height="72" rx="4" fill="#9e2259" stroke="#26235c" stroke-width="3" />
+              <circle cx="62" cy="40" r="4" fill="#f6c667" />
+              <circle id="bell" cx="38" cy="16" r="7" fill="#f6c667" stroke="#26235c" stroke-width="2" />
+            </g>
+          </svg>
+        </div>
+        <div id="ding">Ding dong!</div>
+        <div class="note" data-layout-allow-overlap data-layout-allow-occlusion id="n1" style="left: 360px; top: 330px; transform: rotate(-4deg)">8/3 yellow</div>
+        <div class="note" data-layout-allow-overlap data-layout-allow-occlusion id="n2" style="left: 380px; top: 170px; transform: rotate(3deg)">1/2 after 1</div>
+        <div class="note" data-layout-allow-overlap data-layout-allow-occlusion id="n3" style="left: 470px; top: 600px; transform: rotate(-3deg)">1/2 + 1/4 = 2/6</div>
+        <div id="almo">
+          <img id="a-hello" src="assets/almo-hello.svg" alt="" />
+          <img id="a-wave" src="assets/almo-wave.svg" alt="" />
+          <img id="a-hmm" src="assets/almo-hmm.svg" alt="" />
+          <img id="a-yay" src="assets/almo-yay.svg" alt="" />
+        </div>
+      </div>
+
+      <div id="train">
+        <svg width="74" height="38" viewBox="0 0 58 30"><rect x="2" y="8" width="24" height="14" rx="3" fill="#f6c667" stroke="#26235c" stroke-width="2" /><rect x="28" y="6" width="26" height="16" rx="4" fill="#9e2259" stroke="#26235c" stroke-width="2" /><rect x="44" y="2" width="6" height="6" rx="1" fill="#26235c" /><circle cx="8" cy="25" r="3.5" fill="#26235c" /><circle cx="20" cy="25" r="3.5" fill="#26235c" /><circle cx="34" cy="25" r="3.5" fill="#26235c" /><circle cx="48" cy="25" r="3.5" fill="#26235c" /></svg>
+        <span>Dadi&rsquo;s train<small>Dadi is at the door!</small></span>
+      </div>
+
+      <div id="ask" data-layout-allow-overlap>
+        <p>Your turn! Fix the notes first?</p>
+        <div><span>Let Dadi in first</span><span>Yes, let&rsquo;s fix them</span></div>
+      </div>
+
+      <!-- Almo's voice (src/lib/story-videos.ts, big-day-9), each clip for its own length. -->
+      <audio id="v1" class="clip" data-start="1.6" data-duration="3.42" data-track-index="2" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="v2" class="clip" data-start="6.0" data-duration="5.16" data-track-index="2" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="v3" class="clip" data-start="12.2" data-duration="4.71" data-track-index="2" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="v4" class="clip" data-start="17.9" data-duration="5.44" data-track-index="2" data-volume="1" src="assets/voice/04.m4a"></audio>
+    </div>
+    <script>
+      // The rooms of the house (the same as HOUSE in the app's big-day.tsx), dim until they light up.
+      const ROOMS = [["Terrace", 70, 40, 230, 70], ["Spare bedroom", 70, 110, 230, 110], ["Balcony", 300, 110, 230, 110], ["Kitchen", 70, 220, 170, 120], ["Dining", 240, 220, 130, 120], ["Living room", 370, 220, 160, 120]];
+      const g = document.getElementById("rooms");
+      ROOMS.forEach(([name, x, y, w, h], i) => {
+        g.insertAdjacentHTML("beforeend", `<rect class="rm" id="r${i}" x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="6" fill="#cdc9ea" /><text class="label" data-layout-allow-occlusion x="${x + 14}" y="${y + 30}" style="font-size: 15px">${name}</text>`);
+      });
+
+      const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
+      const AT = LINES.map(([at]) => at);
+      const END = LINES.at(-1)[0] + LINES.at(-1)[1];
+      const tl = gsap.timeline({ paused: true });
+      const face = (from, to, at) => tl.to(`#a-${from}`, { opacity: 0, duration: 0.15 }, at).to(`#a-${to}`, { opacity: 1, duration: 0.15 }, at);
+
+      // 1: night; the doorbell rings.
+      tl.fromTo("#room", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
+      tl.fromTo(".star", { opacity: 0.3 }, { opacity: 1, duration: 0.6, stagger: 0.2, yoyo: true, repeat: 3 }, 0);
+      tl.fromTo("#ding", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.4)" }, AT[0]);
+      tl.to("#bell", { attr: { r: 10 }, duration: 0.1, yoyo: true, repeat: 7 }, AT[0]);
+      tl.to("#ding", { opacity: 0, duration: 0.3 }, AT[1] - 0.3);
+      face("hello", "yay", AT[0]);
+
+      // 2: every room is ready: one by one they light up.
+      document.querySelectorAll(".rm").forEach((r, i) => tl.to(r, { attr: { fill: "#ffe79a" }, duration: 0.4 }, AT[1] + 0.8 + i * 0.45));
+      tl.to("#door", { attr: { fill: "#ffe79a" }, duration: 0.4 }, AT[1] + 0.8 + 6 * 0.45);
+
+      // 3: uh oh: Almo's sticky notes.
+      face("yay", "hmm", AT[2] + 1.8);
+      ["#n1", "#n2", "#n3"].forEach((n, i) => {
+        tl.fromTo(n, { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)" }, AT[2] + 1.6 + i * 0.4);
+        tl.to(n, { x: 8, duration: 0.08, yoyo: true, repeat: 5 }, AT[2] + LINES[2][1] - 0.6 + i * 0.1);
+      });
+
+      // 4: fix them first? Over to the child.
+      tl.fromTo("#ask", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.8)" }, END + 0.2);
+
+      LINES.forEach(([at, dur]) => {
+        const k = Math.max(1, Math.round(dur * 3));
+        tl.to("#almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
+      });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

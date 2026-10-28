@@ -1,7 +1,8 @@
 # The AI class's story videos (videos/<id>/, HyperFrames compositions; src/lib/story-videos.ts): checks each
 # one, takes review snapshots (uploaded as an artifact) and renders it to public/videos/<id>.mp4, then
 # commits the video to the branch it ran on. In the cloud, never on a laptop (rendering is heavy).
-# Runs when a video's files change, or by hand (Actions → story-video → Run workflow).
+# Runs when a video's files change (only the videos that changed in the push), or by hand (Actions →
+# story-video → Run workflow: every video).
 name: story-video
 
 on:
@@ -23,6 +24,8 @@ jobs:
       HF: hyperframes@0.8.198
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -33,10 +36,23 @@ jobs:
       - name: Check, snapshot and render every video
         run: |
           mkdir -p public/videos review
-          for dir in videos/*/; do
+          # A push renders the videos it changed; by hand, every video.
+          before="${{ github.event.before }}"
+          if [ "${{ github.event_name }}" = push ] && [ -n "$before" ] && git cat-file -e "$before" 2>/dev/null; then
+            dirs=$(git diff --name-only "$before" HEAD -- videos | cut -d/ -f2 | sort -u | sed 's#.*#videos/&/#')
+          else
+            dirs=$(ls -d videos/*/)
+          fi
+          # and any video not rendered yet (a run that failed part-way commits nothing)
+          for d in videos/*/; do [ -f "public/videos/$(basename "$d").mp4" ] || dirs="$dirs $d"; done
+          dirs=$(echo $dirs | tr ' ' '\n' | sort -u)
+          echo "Rendering: $dirs"
+          for dir in $dirs; do
+            [ -f "$dir/index.html" ] || continue
             id=$(basename "$dir")
             echo "::group::$id"
-            (cd "$dir" && npx -y $HF check --json > ../../review/$id-check.json) || { cat review/$id-check.json; exit 1; }
+            # A video that fails its check is reported and skipped; the others still render and are committed.
+            if ! (cd "$dir" && npx -y $HF check --json > ../../review/$id-check.json); then cat review/$id-check.json; failed="$failed $id"; echo "::endgroup::"; continue; fi
             (cd "$dir" && npx -y $HF snapshot --at "$(cat snapshots.txt 2>/dev/null || echo 3,10.9,16.2,20,29.8,35)") || true
             cp -r "$dir/.hyperframes/artifacts/snapshots" "review/$id-snapshots" 2>/dev/null || true
             (cd "$dir" && npx -y $HF render --quality delivery --output out.mp4)
@@ -44,6 +60,7 @@ jobs:
             mv "$dir/out.mp4" "public/videos/$id.mp4"
             echo "::endgroup::"
           done
+          if [ -n "$failed" ]; then echo "::error::Failed its check:$failed"; echo "failed=$failed" >> "$GITHUB_ENV"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -55,3 +72,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/videos
           git diff --cached --quiet || (git commit -m "Story videos: rendered" && git pull --rebase && git push)
+          # Then fail the run if a video failed its check, so it shows.
+          [ -z "$failed" ]

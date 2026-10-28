@@ -1,10 +1,11 @@
 // Every fixed line the student AI class's teacher says, for recording its voice (scripts/piper-voices.ts,
 // scripts/teacher-voices.ts): the NCERT Fractions lesson and its quiz hints, the praise, the
 // opener and "let me work it out" lines, the sorry lines, the doubt class's greetings and the ready
-// fraction answers, Almo's fraction games and the story videos. The student's lines (the question shown in the call) aren't said.
+// fraction answers, Almo's fraction games, Almo's Big Day and the story videos. The student's lines (the question shown in the call) aren't said.
 import stored from './fraction-doubts.json';
 import { discussion, type Solution } from './doubt-discussion';
 import { gameLines } from './fraction-games';
+import { bigDayLines } from './big-day';
 import { STORY_VIDEOS } from './story-videos';
 import { CLASS_PRAISE, DOUBT_CLASS, DOUBT_SORRY, FRACTIONS_CLASS, OPENERS, STILL_THINKING, THINKING, type Step } from '@/components/landing/lessons';
 
@@ -21,6 +22,7 @@ export const CLASS_LINES: Step[] = [
   ...Object.values(DOUBT_SORRY).map(mentor),
   ...DOUBT_CLASS.steps,
   ...gameLines().map(mentor),
+  ...bigDayLines().map(mentor),
   ...STORY_VIDEOS.flatMap((v) => v.lines).map(mentor),
   ...(stored as { solution: Solution }[]).flatMap(({ solution }) => [...discussion(solution), ...(solution.quiz ? [mentor(solution.quiz.hint)] : [])]),
 ].filter((s) => s.who === 'mentor');

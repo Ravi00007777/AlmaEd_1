@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Caveat:wght@700&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <!-- Almo's Big Day at Home, room 4: Pizza Twins (src/lib/big-day.ts; lines in src/lib/story-videos.ts, id
+         big-day-4). The kitchen at 1 pm: two pizzas the same size. Chhotu cuts his in 4 and eats 2; Almo cuts his
+         in 8 and eats 4. Chhotu says Almo ate more; Almo asks. Almo's voice is the clock. -->
+    <style>
+      :root { --plum: #9e2259; --gold: #f6c667; --ink: #26235c; --wall: #fcebd0; --tile: #e7f0f7; --tile2: #c9dcec; --counter: #8a5a3b; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--wall); font-family: "Nunito", sans-serif; color: var(--ink); letter-spacing: -0.01em; }
+      #room { position: absolute; inset: 0; transform-origin: 960px 760px; }
+      #wall { position: absolute; inset: 0; background: linear-gradient(180deg, #fff3df 0%, var(--wall) 60%); }
+      #window { position: absolute; left: 760px; top: 110px; width: 440px; height: 310px; border: 14px solid #fff; border-radius: 18px; background: linear-gradient(180deg, #7cc5f3 0%, #cde9ff 100%); box-shadow: 0 10px 30px rgba(38, 35, 92, 0.12); overflow: hidden; }
+      #window::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 12px; margin-left: -6px; background: #fff; }
+      #tiles { position: absolute; left: 0; right: 0; top: 560px; height: 280px; background-color: var(--tile); background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.9) 2px, transparent 2px), linear-gradient(0deg, rgba(255, 255, 255, 0.9) 2px, transparent 2px), radial-gradient(circle at 50% 50%, var(--tile2) 0 9px, transparent 10px); background-size: 70px 70px; }
+      #shelf { position: absolute; left: 1260px; top: 300px; width: 520px; height: 18px; border-radius: 6px; background: #b07a52; }
+      .glass { position: absolute; top: 210px; width: 54px; height: 90px; border-radius: 6px 6px 12px 12px; background: linear-gradient(90deg, #d9dfe6, #ffffff 40%, #b8c2cc); border: 2px solid #9aa6b2; }
+      #counter { position: absolute; left: 0; right: 0; top: 830px; height: 250px; background: linear-gradient(180deg, #3f3a52 0 26px, #6d4a33 26px, var(--counter) 100%); }
+      #fridge { position: absolute; left: 90px; top: 130px; width: 360px; height: 720px; border-radius: 30px 30px 10px 10px; background: linear-gradient(90deg, #e9f6f2, #ffffff 45%, #d7ebe5); border: 4px solid #b9d6cd; }
+      #note { position: absolute; left: 150px; top: 290px; width: 250px; height: 200px; padding: 26px 22px; background: #fff4b8; box-shadow: 0 16px 24px rgba(38, 35, 92, 0.22); font-family: "Caveat", cursive; font-size: 46px; line-height: 1.02; transform: rotate(3deg); }
+
+      /* the two pizzas, seen from above on their boards */
+      .pizza { position: absolute; top: 470px; width: 380px; height: 380px; }
+      .pizza .board { position: absolute; inset: -20px; border-radius: 50%; background: #f3f5f8; border: 6px solid #c5ccd6; }
+      .pizza svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+      .tag { position: absolute; left: 50%; bottom: -96px; transform: translateX(-50%); padding: 10px 26px; background: #fff; border-radius: 999px; font-size: 34px; font-weight: 900; white-space: nowrap; box-shadow: 0 10px 20px rgba(38, 35, 92, 0.14); }
+
+      #train { position: absolute; left: 1420px; top: 52px; display: flex; align-items: center; gap: 18px; padding: 16px 26px; background: #fff; border-radius: 999px; box-shadow: 0 12px 26px rgba(38, 35, 92, 0.16); font-size: 30px; font-weight: 800; }
+      #train small { display: block; font-size: 22px; font-weight: 700; color: #6b6890; }
+
+      #almo { position: absolute; left: 1480px; top: 420px; width: 400px; height: 470px; }
+      #almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #almo #a-hello { opacity: 1; }
+      #chhotu { position: absolute; left: 90px; top: 830px; width: 240px; height: 260px; }
+      .bubble { position: absolute; padding: 22px 34px; background: #fff; border-radius: 34px; box-shadow: 0 14px 30px rgba(38, 35, 92, 0.16); font-size: 46px; font-weight: 900; white-space: nowrap; opacity: 0; }
+      .bubble::after { content: ""; position: absolute; left: 60px; bottom: -18px; width: 36px; height: 36px; background: #fff; transform: rotate(45deg); border-radius: 6px; }
+      .bubble em { font-style: normal; color: var(--plum); }
+
+      #ask { position: absolute; left: 0; right: 0; top: 70px; display: flex; flex-direction: column; align-items: center; gap: 26px; opacity: 0; }
+      #ask p { padding: 18px 44px; background: var(--ink); color: #fff; border-radius: 999px; font-size: 44px; font-weight: 900; }
+      #ask div { display: flex; gap: 34px; }
+      #ask span { padding: 24px 46px; border-radius: 24px; background: #fff; border: 4px solid var(--plum); font-size: 42px; font-weight: 900; color: var(--plum); box-shadow: 0 14px 26px rgba(38, 35, 92, 0.16); }
+      #ask span + span { background: var(--plum); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="25.4" data-width="1920" data-height="1080">
+      <div id="room">
+        <div id="wall"></div>
+        <div id="window"></div>
+        <div id="tiles"></div>
+        <div id="shelf"></div>
+        <div class="glass" style="left: 1300px"></div>
+        <div class="glass" style="left: 1380px; height: 70px; top: 230px"></div>
+        <div class="glass" style="left: 1460px"></div>
+        <div id="counter"></div>
+        <div id="fridge"></div>
+        <div id="note">Papa is bringing pizza!</div>
+        <div id="p4" class="pizza" style="left: 520px"><div class="board"></div><svg viewBox="-100 -100 200 200"></svg><div class="tag">Chhotu&rsquo;s</div></div>
+        <div id="p8" class="pizza" style="left: 1010px"><div class="board"></div><svg viewBox="-100 -100 200 200"></svg><div class="tag">Almo&rsquo;s</div></div>
+        <svg id="chhotu" viewBox="0 0 240 260">
+          <path d="M30 260 Q30 170 120 168 Q210 170 210 260 Z" fill="#4f8bd6" stroke="#26235c" stroke-width="5" />
+          <circle cx="120" cy="104" r="76" fill="#c98a5e" stroke="#26235c" stroke-width="5" />
+          <path d="M46 92 Q52 24 120 26 Q192 24 196 92 Q166 58 120 62 Q72 58 46 92 Z" fill="#26235c" />
+          <circle cx="94" cy="108" r="9" fill="#26235c" /><circle cx="148" cy="108" r="9" fill="#26235c" />
+          <path id="c-mouth" d="M94 142 Q120 160 146 142" fill="none" stroke="#26235c" stroke-width="7" stroke-linecap="round" />
+        </svg>
+        <div id="b1" class="bubble" style="left: 200px; top: 680px">You ate <em>four</em> slices! I ate only <em>two!</em></div>
+        <div id="almo">
+          <img id="a-hello" src="assets/almo-hello.svg" alt="" />
+          <img id="a-wave" src="assets/almo-wave.svg" alt="" />
+          <img id="a-hmm" src="assets/almo-hmm.svg" alt="" />
+          <img id="a-yay" src="assets/almo-yay.svg" alt="" />
+        </div>
+      </div>
+
+      <div id="train">
+        <svg width="74" height="38" viewBox="0 0 58 30"><rect x="2" y="8" width="24" height="14" rx="3" fill="#f6c667" stroke="#26235c" stroke-width="2" /><rect x="28" y="6" width="26" height="16" rx="4" fill="#9e2259" stroke="#26235c" stroke-width="2" /><rect x="44" y="2" width="6" height="6" rx="1" fill="#26235c" /><circle cx="8" cy="25" r="3.5" fill="#26235c" /><circle cx="20" cy="25" r="3.5" fill="#26235c" /><circle cx="34" cy="25" r="3.5" fill="#26235c" /><circle cx="48" cy="25" r="3.5" fill="#26235c" /></svg>
+        <span>Dadi&rsquo;s train<small>Home by 7 pm · 6 stops</small></span>
+      </div>
+
+      <div id="ask">
+        <p>Your turn! Are the two pizzas the same size?</p>
+        <div><span>Yes, the same size</span><span>No, different sizes</span></div>
+      </div>
+
+      <!-- Almo's voice (src/lib/story-videos.ts, big-day-4), each clip for its own length. -->
+      <audio id="v1" class="clip" data-start="1.6" data-duration="2.86" data-track-index="2" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="v2" class="clip" data-start="5.5" data-duration="3.76" data-track-index="2" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="v3" class="clip" data-start="10.3" data-duration="3.57" data-track-index="2" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="v4" class="clip" data-start="14.9" data-duration="2.84" data-track-index="2" data-volume="1" src="assets/voice/04.m4a"></audio>
+      <audio id="v5" class="clip" data-start="18.7" data-duration="3.91" data-track-index="2" data-volume="1" src="assets/voice/05.m4a"></audio>
+    </div>
+    <script>
+      // The pizzas: n slices each (a slice is an SVG wedge, with pepperoni), and the cut lines, hidden until cut.
+      const NS = "http://www.w3.org/2000/svg";
+      const R = 86;
+      const pt = (k, n, r = R) => [r * Math.cos((k / n) * 2 * Math.PI - Math.PI / 2), r * Math.sin((k / n) * 2 * Math.PI - Math.PI / 2)];
+      function pizza(id, n) {
+        const svg = document.getElementById(id).querySelector("svg");
+        svg.insertAdjacentHTML("beforeend", `<circle r="${R}" fill="#ffffff" stroke="#e2e6ec" stroke-width="2" />`);
+        for (let k = 0; k < n; k++) {
+          const [x1, y1] = pt(k, n), [x2, y2] = pt(k + 1, n), [mx, my] = pt(k + 0.5, n, R * 0.58);
+          svg.insertAdjacentHTML("beforeend", `<g class="slice ${id}-s"><path d="M0 0 L${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2} Z" fill="#e2574c" stroke="#c4762e" stroke-width="6" stroke-linejoin="round" /><circle cx="${mx}" cy="${my}" r="${n > 4 ? 8 : 10}" fill="#9e2b25" /><circle cx="${mx * 0.5}" cy="${my * 0.5}" r="5" fill="#ffd77a" /></g>`);
+        }
+        for (let k = 0; k < n; k++) {
+          const [x, y] = pt(k, n, R + 4);
+          svg.insertAdjacentHTML("beforeend", `<line class="${id}-cut" x1="0" y1="0" x2="${x}" y2="${y}" stroke="#26235c" stroke-width="3" stroke-dasharray="100" stroke-dashoffset="100" />`);
+        }
+      }
+      pizza("p4", 4);
+      pizza("p8", 8);
+
+      const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
+      const AT = LINES.map(([at]) => at);
+      const END = LINES.at(-1)[0] + LINES.at(-1)[1];
+      const tl = gsap.timeline({ paused: true });
+      const face = (from, to, at) => tl.to(`#a-${from}`, { opacity: 0, duration: 0.15 }, at).to(`#a-${to}`, { opacity: 1, duration: 0.15 }, at);
+
+      // 1: two pizzas arrive, the same size.
+      tl.fromTo("#room", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
+      tl.fromTo(".pizza", { y: -620, rotation: -20 }, { y: 0, rotation: 0, duration: 0.8, ease: "back.out(1.4)", stagger: 0.25 }, AT[0] + 0.4);
+      face("hello", "yay", AT[0]);
+
+      // 2: Chhotu cuts his into four and eats two.
+      tl.fromTo("#chhotu", { y: 200 }, { y: 0, duration: 0.5, ease: "back.out(1.8)" }, AT[1] - 0.6);
+      tl.to(".p4-cut", { strokeDashoffset: 0, duration: 0.35, stagger: 0.15 }, AT[1] + 0.8);
+      [...document.querySelectorAll(".p4-s")].slice(0, 2).forEach((s, i) => tl.to(s, { scale: 0, opacity: 0, svgOrigin: "0 0", duration: 0.4, ease: "back.in(2)" }, AT[1] + 2.4 + i * 0.4));
+
+      // 3: Almo cuts his into eight and eats four.
+      face("yay", "hello", AT[2]);
+      tl.to(".p8-cut", { strokeDashoffset: 0, duration: 0.25, stagger: 0.1 }, AT[2] + 0.6);
+      [...document.querySelectorAll(".p8-s")].slice(0, 4).forEach((s, i) => tl.to(s, { scale: 0, opacity: 0, svgOrigin: "0 0", duration: 0.35, ease: "back.in(2)" }, AT[2] + 2.0 + i * 0.3));
+      face("hello", "yay", AT[2] + 3.4);
+
+      // Chhotu counts slices, not amounts.
+      tl.to("#c-mouth", { attr: { d: "M94 152 Q120 136 146 152" }, duration: 0.2 }, AT[3] - 0.9);
+      tl.fromTo("#b1", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)" }, AT[3] - 0.9);
+      tl.to("#b1", { opacity: 0, duration: 0.25 }, AT[4] - 0.2);
+
+      // 4: did Almo eat more?
+      face("yay", "hmm", AT[3]);
+      tl.to("#room", { scale: 1.12, duration: 1.0, ease: "power2.inOut" }, AT[3]);
+      tl.to("#room", { scale: 1, duration: 0.8, ease: "power2.inOut" }, AT[4]);
+
+      // 5: the same size? Over to the child.
+      tl.to(".board", { boxShadow: "0 0 0 10px #f6c667", duration: 0.3, yoyo: true, repeat: 1 }, AT[4] + 1.6);
+      tl.fromTo("#ask", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.8)" }, END + 0.2);
+      tl.to("#room", { filter: "brightness(0.92)", duration: 0.5 }, END + 0.2);
+
+      LINES.forEach(([at, dur]) => {
+        const k = Math.max(1, Math.round(dur * 3));
+        tl.to("#almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
+      });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

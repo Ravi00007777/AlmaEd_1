@@ -28,7 +28,7 @@ export type RoundResult = { game: GameId; round: number; tries: number };
  * Almo's voice in the games, kept in step with the play: a new line (the child acted) cuts off the one
  * being said instead of queueing behind it, and the speech bubble writes itself out as the voice goes.
  */
-function useAlmo(sound: boolean) {
+export function useAlmo(sound: boolean) {
   const [line, setLine] = useState('');
   const [shown, setShown] = useState(1); // share of the line written out so far
   const [talking, setTalking] = useState(false);
@@ -97,7 +97,7 @@ function useAlmo(sound: boolean) {
 }
 
 /** Bursts of plum and gold when a round is won. */
-function Confetti({ burst }: { burst: number }) {
+export function Confetti({ burst }: { burst: number }) {
   const reduce = useReducedMotion();
   if (!burst || reduce) return null;
   return (
