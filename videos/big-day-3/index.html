@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Caveat:wght@700&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <!-- Almo's Big Day at Home, room 3: The Clothesline (src/lib/big-day.ts; lines in src/lib/story-videos.ts, id
+         big-day-3). The terrace at 11 am: a clothesline in four equal gaps, the water tank's shadow over its
+         start, Dadi's washed shawl in a basket. Chhotu says three fourths of the way; Almo counts the gaps and
+         asks. Almo's voice is the clock. -->
+    <style>
+      :root { --plum: #9e2259; --gold: #f6c667; --ink: #26235c; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #bfe4fb; font-family: "Nunito", sans-serif; color: var(--ink); letter-spacing: -0.01em; }
+      #room { position: absolute; inset: 0; transform-origin: 960px 420px; }
+      #sky { position: absolute; inset: 0; background: linear-gradient(180deg, #8fd0f7 0%, #d6efff 60%, #fff4dc 100%); }
+      #sun { position: absolute; left: 1560px; top: 70px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, #fff7c9 0%, #ffd66b 55%, rgba(255, 214, 107, 0) 72%); }
+      .cloud { position: absolute; height: 60px; border-radius: 40px; background: #fff; opacity: 0.9; }
+      .cloud::before { content: ""; position: absolute; left: 30%; top: -34px; width: 90px; height: 90px; border-radius: 50%; background: #fff; }
+      #city { position: absolute; left: 0; right: 0; top: 560px; height: 160px; background: linear-gradient(180deg, #c6d4e4, #aebfd3); clip-path: polygon(0 60%, 6% 60%, 6% 20%, 13% 20%, 13% 45%, 22% 45%, 22% 10%, 28% 10%, 28% 50%, 40% 50%, 40% 30%, 47% 30%, 47% 55%, 60% 55%, 60% 15%, 66% 15%, 66% 40%, 78% 40%, 78% 25%, 86% 25%, 86% 50%, 100% 50%, 100% 100%, 0 100%); }
+      #terrace { position: absolute; left: 0; right: 0; top: 700px; height: 380px; background: linear-gradient(180deg, #e9d8c1, #dcc6a9); }
+      #parapet { position: absolute; left: 0; right: 0; top: 660px; height: 60px; background: #f3e7d6; border-bottom: 6px solid #cdb79a; }
+
+      /* the water tank and its shadow over the line's start */
+      #tank { position: absolute; left: 70px; top: 300px; width: 260px; height: 400px; }
+      #tank b { position: absolute; left: 0; top: 40px; width: 260px; height: 330px; border-radius: 30px 30px 20px 20px; background: linear-gradient(90deg, #1f1f2e, #3d3d52 45%, #1f1f2e); }
+      #tank i { position: absolute; left: 70px; top: 10px; width: 120px; height: 50px; border-radius: 20px 20px 4px 4px; background: #2b2b3d; }
+      #tank u { position: absolute; left: 20px; top: 370px; width: 220px; height: 30px; background: #8a7a68; }
+      #shadow { position: absolute; left: 300px; top: 700px; width: 420px; height: 380px; background: linear-gradient(90deg, rgba(38, 35, 92, 0.28), rgba(38, 35, 92, 0.1)); clip-path: polygon(0 0, 70% 0, 100% 100%, 0 100%); }
+
+      /* the clothesline: posts at 0 and 1, four equal gaps */
+      #line { position: absolute; left: 420px; top: 380px; width: 1100px; height: 360px; }
+      .post { position: absolute; top: 0; width: 24px; height: 360px; border-radius: 6px; background: #8a6a4f; border: 3px solid var(--ink); }
+      #rope { position: absolute; left: 12px; right: 12px; top: 26px; height: 5px; background: var(--ink); }
+      .tick { position: absolute; top: 12px; width: 8px; height: 34px; margin-left: -4px; border-radius: 4px; background: var(--ink); }
+      .gap { position: absolute; top: 60px; height: 70px; display: grid; place-items: center; font-size: 54px; font-weight: 900; color: var(--plum); opacity: 0; }
+      .end { position: absolute; top: -64px; width: 60px; margin-left: -30px; text-align: center; font-size: 44px; font-weight: 900; }
+
+      #basket { position: absolute; left: 980px; top: 820px; width: 260px; height: 130px; border-radius: 10px 10px 60px 60px; background: repeating-linear-gradient(45deg, #c98f5a 0 14px, #b67c49 14px 28px); border: 4px solid #8a5a3b; }
+      #shawl { position: absolute; left: 1010px; top: 760px; width: 200px; height: 110px; border-radius: 10px; background: repeating-linear-gradient(90deg, var(--plum) 0 30px, #b8336f 30px 60px); border: 4px solid var(--ink); }
+      #shawl::after { content: ""; position: absolute; left: 0; right: 0; top: 34px; height: 12px; background: var(--gold); }
+
+      #train { position: absolute; left: 1420px; top: 940px; display: flex; align-items: center; gap: 18px; padding: 16px 26px; background: #fff; border-radius: 999px; box-shadow: 0 12px 26px rgba(38, 35, 92, 0.16); font-size: 30px; font-weight: 800; }
+      #train small { display: block; font-size: 22px; font-weight: 700; color: #6b6890; }
+
+      #almo { position: absolute; left: 1480px; top: 440px; width: 400px; height: 470px; }
+      #almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #almo #a-hello { opacity: 1; }
+      #chhotu { position: absolute; left: 700px; top: 800px; width: 240px; height: 260px; }
+      .bubble { position: absolute; padding: 22px 34px; background: #fff; border-radius: 34px; box-shadow: 0 14px 30px rgba(38, 35, 92, 0.16); font-size: 46px; font-weight: 900; white-space: nowrap; opacity: 0; }
+      .bubble::after { content: ""; position: absolute; left: 60px; bottom: -18px; width: 36px; height: 36px; background: #fff; transform: rotate(45deg); border-radius: 6px; }
+      .bubble em { font-style: normal; color: var(--plum); }
+
+      #ask { position: absolute; left: 0; right: 0; top: 70px; display: flex; flex-direction: column; align-items: center; gap: 26px; opacity: 0; }
+      #ask p { padding: 18px 44px; background: var(--ink); color: #fff; border-radius: 999px; font-size: 44px; font-weight: 900; }
+      #ask div { display: flex; gap: 34px; }
+      #ask span { padding: 24px 46px; border-radius: 24px; background: #fff; border: 4px solid var(--plum); font-size: 42px; font-weight: 900; color: var(--plum); box-shadow: 0 14px 26px rgba(38, 35, 92, 0.16); }
+      #ask span + span { background: var(--plum); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="27.8" data-width="1920" data-height="1080">
+      <div id="room">
+        <div id="sky"></div>
+        <div id="sun"></div>
+        <div class="cloud" style="left: 260px; top: 120px; width: 220px"></div>
+        <div class="cloud" style="left: 1080px; top: 180px; width: 260px"></div>
+        <div id="city"></div>
+        <div id="parapet"></div>
+        <div id="terrace"></div>
+        <div id="shadow"></div>
+        <div id="tank"><i></i><b></b><u></u></div>
+        <div id="line">
+          <div class="post" style="left: 0"></div>
+          <div class="post" style="right: 0"></div>
+          <div id="rope"></div>
+          <div class="tick" style="left: 287px"></div>
+          <div class="tick" style="left: 550px"></div>
+          <div class="tick" style="left: 813px"></div>
+          <div class="gap" style="left: 24px; width: 263px">1</div>
+          <div class="gap" style="left: 287px; width: 263px">2</div>
+          <div class="gap" style="left: 550px; width: 263px">3</div>
+          <div class="gap" style="left: 813px; width: 263px">4</div>
+          <div class="end" style="left: 12px">0</div>
+          <div class="end" style="left: 1088px">1</div>
+        </div>
+        <div id="basket"></div>
+        <div id="shawl"></div>
+        <svg id="chhotu" viewBox="0 0 240 260">
+          <path d="M30 260 Q30 170 120 168 Q210 170 210 260 Z" fill="#4f8bd6" stroke="#26235c" stroke-width="5" />
+          <circle cx="120" cy="104" r="76" fill="#c98a5e" stroke="#26235c" stroke-width="5" />
+          <path d="M46 92 Q52 24 120 26 Q192 24 196 92 Q166 58 120 62 Q72 58 46 92 Z" fill="#26235c" />
+          <circle cx="94" cy="108" r="9" fill="#26235c" /><circle cx="148" cy="108" r="9" fill="#26235c" />
+          <path d="M94 146 Q120 160 146 146" fill="none" stroke="#26235c" stroke-width="7" stroke-linecap="round" />
+        </svg>
+        <div id="b1" class="bubble" style="left: 560px; top: 660px">Hang it <em>three fourths</em> of the way!</div>
+        <div id="almo">
+          <img id="a-hello" src="assets/almo-hello.svg" alt="" />
+          <img id="a-wave" src="assets/almo-wave.svg" alt="" />
+          <img id="a-hmm" src="assets/almo-hmm.svg" alt="" />
+          <img id="a-yay" src="assets/almo-yay.svg" alt="" />
+        </div>
+      </div>
+
+      <div id="train">
+        <svg width="74" height="38" viewBox="0 0 58 30"><rect x="2" y="8" width="24" height="14" rx="3" fill="#f6c667" stroke="#26235c" stroke-width="2" /><rect x="28" y="6" width="26" height="16" rx="4" fill="#9e2259" stroke="#26235c" stroke-width="2" /><rect x="44" y="2" width="6" height="6" rx="1" fill="#26235c" /><circle cx="8" cy="25" r="3.5" fill="#26235c" /><circle cx="20" cy="25" r="3.5" fill="#26235c" /><circle cx="34" cy="25" r="3.5" fill="#26235c" /><circle cx="48" cy="25" r="3.5" fill="#26235c" /></svg>
+        <span>Dadi&rsquo;s train<small>Home by 7 pm · 7 stops</small></span>
+      </div>
+
+      <div id="ask">
+        <p>Your turn! Three fourths of the way is&hellip;</p>
+        <div><span>Near the start</span><span>Near the end</span></div>
+      </div>
+
+      <!-- Almo's voice (src/lib/story-videos.ts, big-day-3), each clip for its own length. -->
+      <audio id="v1" class="clip" data-start="1.6" data-duration="3.92" data-track-index="2" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="v2" class="clip" data-start="6.5" data-duration="3.4" data-track-index="2" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="v3" class="clip" data-start="10.9" data-duration="3.18" data-track-index="2" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="v4" class="clip" data-start="15.1" data-duration="4.0" data-track-index="2" data-volume="1" src="assets/voice/04.m4a"></audio>
+      <audio id="v5" class="clip" data-start="20.1" data-duration="4.91" data-track-index="2" data-volume="1" src="assets/voice/05.m4a"></audio>
+    </div>
+    <script>
+      const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
+      const AT = LINES.map(([at]) => at);
+      const END = LINES.at(-1)[0] + LINES.at(-1)[1];
+      const tl = gsap.timeline({ paused: true });
+      const face = (from, to, at) => tl.to(`#a-${from}`, { opacity: 0, duration: 0.15 }, at).to(`#a-${to}`, { opacity: 1, duration: 0.15 }, at);
+
+      // 0: the terrace in the sun; clouds drift; Almo hops up the stairs.
+      tl.fromTo("#room", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
+      tl.fromTo(".cloud", { x: 0 }, { x: 120, duration: END + 3, ease: "none" }, 0);
+      tl.fromTo("#almo", { y: 300 }, { y: 0, duration: 0.8, ease: "back.out(1.6)" }, Math.max(0, AT[0] - 1.0));
+      face("hello", "wave", AT[0]);
+      face("wave", "hello", AT[0] + 2.4);
+
+      // 1: Dadi's shawl, washed, lifts out of the basket.
+      tl.to("#shawl", { y: -40, rotation: -4, duration: 0.6, ease: "back.out(2)" }, AT[1] + 0.6);
+      face("hello", "yay", AT[1]);
+
+      // 2: the tank's shadow darkens the start of the line.
+      tl.fromTo("#shadow", { opacity: 0.4 }, { opacity: 1, duration: 0.8 }, AT[2]);
+      tl.to("#shadow", { filter: "brightness(0.7)", duration: 0.3, yoyo: true, repeat: 1 }, AT[2] + 1.4);
+      face("yay", "hmm", AT[2]);
+
+      // Chhotu knows exactly where.
+      tl.fromTo("#chhotu", { y: 160 }, { y: 0, duration: 0.5, ease: "back.out(1.8)" }, AT[3] - 1.0);
+      tl.fromTo("#b1", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)" }, AT[3] - 0.8);
+      tl.to("#b1", { opacity: 0, duration: 0.25 }, AT[4] - 0.2);
+
+      // 3: Almo counts the four equal gaps.
+      tl.to("#room", { scale: 1.15, duration: 1.0, ease: "power2.inOut" }, AT[3]);
+      document.querySelectorAll(".gap").forEach((g, i) => tl.fromTo(g, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(2)" }, AT[3] + 1.6 + i * 0.45));
+      tl.to("#room", { scale: 1, duration: 0.8, ease: "power2.inOut" }, AT[4] - 0.4);
+
+      // 4: near the start, or near the end? Over to the child.
+      tl.to(".gap", { opacity: 0.35, duration: 0.3 }, AT[4]);
+      tl.fromTo("#ask", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.8)" }, END + 0.2);
+      tl.to("#room", { filter: "brightness(0.92)", duration: 0.5 }, END + 0.2);
+
+      // Almo bobs while he speaks (finite, ending back at rest).
+      LINES.forEach(([at, dur]) => {
+        const k = Math.max(1, Math.round(dur * 3));
+        tl.to("#almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
+      });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

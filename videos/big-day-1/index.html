@@ -137,7 +137,7 @@
           <circle cx="120" cy="104" r="76" fill="#c98a5e" stroke="#26235c" stroke-width="5" />
           <path d="M46 92 Q52 24 120 26 Q192 24 196 92 Q166 58 120 62 Q72 58 46 92 Z" fill="#26235c" />
           <circle cx="94" cy="108" r="9" fill="#26235c" /><circle cx="148" cy="108" r="9" fill="#26235c" />
-          <path id="c-mouth" d="M94 146 Q120 134 146 146" fill="none" stroke="#26235c" stroke-width="7" stroke-linecap="round" />
+          <path id="c-mouth" d="M94 142 Q120 160 146 142" fill="none" stroke="#26235c" stroke-width="7" stroke-linecap="round" />
         </svg>
         <div id="b1" class="bubble" style="left: 300px; top: 690px">I&rsquo;m hungry. Where&rsquo;s <em>breakfast?</em></div>
         <div id="b2" class="bubble" style="left: 300px; top: 690px">Hey! Mine is the <em>tiny</em> one!</div>
@@ -205,7 +205,7 @@
       face("hello", "yay", AT[3]);
 
       // Chhotu is not happy.
-      tl.to("#c-mouth", { attr: { d: "M94 150 Q120 162 146 150" }, duration: 0.2 }, AT[3] + 3.2);
+      tl.to("#c-mouth", { attr: { d: "M94 152 Q120 136 146 152" }, duration: 0.2 }, AT[3] + 3.2);
       tl.to("#chhotu", { rotation: -6, transformOrigin: "50% 100%", duration: 0.12, yoyo: true, repeat: 3 }, AT[3] + 3.3);
       pop("#b2", AT[3] + 3.2);
       out("#b2", AT[4] + 1.6);

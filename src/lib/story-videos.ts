@@ -58,6 +58,18 @@ export const STORY_VIDEOS: StoryVideo[] = [
     ],
   },
   {
+    // Room 4: the kitchen at 1 pm; the hook ends on Almo's question about the two pizzas.
+    id: 'big-day-4',
+    title: 'Pizza Twins',
+    lines: [
+      'Lunch time! Papa brought two big pizzas.',
+      'Chhotu cut his pizza into four slices, and ate two.',
+      'I cut mine into eight slices, and ate four. Yum!',
+      'Now Chhotu says I ate more. Did I?',
+      'Papa brought two pizzas. Are the two pizzas the same size?',
+    ],
+  },
+  {
     id: 'almaed-demo',
     title: 'AlmaEd in one minute',
     lines: [

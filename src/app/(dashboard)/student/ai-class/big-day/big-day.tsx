@@ -8,7 +8,7 @@ import { Almo, type AlmoMood } from '@/components/landing/almo';
 import { Confetti, useAlmo } from '@/components/landing/fraction-games';
 import { preloadClips, unlockAudio } from '@/components/landing/device-voice';
 import { CLASS_VOICE, voiceFile } from '@/components/landing/lessons';
-import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, area, bigDayLines, cutPieces, dadiLine, isFair, onFraction, shares, type Choice, type Food, type PegRound, type PegThing, type Pt, type QuiltRound } from '@/lib/big-day';
+import { CUTTER_ROUNDS, DADI_INTRO, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, gcd, isFair, onFraction, shares, twins, type Choice, type Food, type Frac, type PegRound, type PegThing, type Pt, type QuiltRound } from '@/lib/big-day';
 import { STORY_VIDEOS } from '@/lib/story-videos';
 
 // Almo's Big Day at Home: the house and Dadi's train (the map), and the rooms built so far, each the same
@@ -542,6 +542,61 @@ const VIEWS: RoomViews[] = [
       />
     ),
   },
+  // 4. Pizza Twins: Twin Finder.
+  {
+    game: 'Twin Finder',
+    askPicture: () => (
+      <>
+        <Chhotu says="I want the bigger pizza!" />
+        <div className="flex flex-wrap justify-center gap-6">
+          <Pizza slices={4} />
+          <Pizza slices={8} />
+        </div>
+      </>
+    ),
+    play: (round, _tries, done) => {
+      const r = TWIN_ROUNDS[round]!;
+      return r.kind === 'match' ? <TwinMatch key={round} of={r.of} slices={r.slices} onResult={done} /> : <TwinShrink key={round} of={r.of} onResult={done} />;
+    },
+    playLabel: (round) => (TWIN_ROUNDS[round]!.kind === 'match' ? 'colour the same amount' : 'the shrink ray'),
+    mistakePicture: (
+      <div className="flex flex-wrap justify-center gap-8">
+        {[
+          { who: 'Chhotu ate', slices: 4, eaten: 2 },
+          { who: 'Almo ate', slices: 8, eaten: 4 },
+        ].map((p) => (
+          <div key={p.who} className="flex flex-col items-center gap-2">
+            <Pizza slices={p.slices} eaten={p.eaten} />
+            <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+              {p.who} <FractionCard n={p.eaten} d={p.slices} />
+            </span>
+          </div>
+        ))}
+      </div>
+    ),
+    boss: (done) => <TwinBoss onResult={done} />,
+    bossLabel: 'every twin of one half',
+    code: (said) => (
+      <div className="flex flex-col items-center gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-3xl font-black text-ink">
+          {([[1, 2], [2, 4], [4, 8]] as Frac[]).map(([n, d], i) => (
+            <span key={d} className="flex items-center gap-3">
+              {i > 0 && '='}
+              <span className="flex flex-col items-center gap-2">
+                <Pizza slices={d} topped={n} size={96} />
+                <FractionCard n={n} d={d} />
+              </span>
+            </span>
+          ))}
+        </div>
+        {said >= 2 && (
+          <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl bg-white/80 px-4 py-2 text-sm text-ink">
+            <b className="text-primary-700">Shrink ray:</b> 4/8 → divide top and bottom by 4 → 1/2
+          </motion.p>
+        )}
+      </div>
+    ),
+  },
 ];
 
 // Almo tore the paratha: a big piece and a tiny one.
@@ -1020,6 +1075,185 @@ function PegIt({ round, onResult }: { round: PegRound; onResult: Done }) {
         )}
       </Clothesline>
       {now && <Button onClick={hang}>Hang it here</Button>}
+    </div>
+  );
+}
+
+// ---- Twin Finder ----
+
+const wedgePath = (i: number, n: number, r: number) => {
+  if (n === 1) return `M0 ${-r} A${r} ${r} 0 1 1 0 ${r} A${r} ${r} 0 1 1 0 ${-r} Z`;
+  const a = (k: number) => (k / n) * 2 * Math.PI - Math.PI / 2;
+  const p = (k: number) => `${(r * Math.cos(a(k))).toFixed(2)} ${(r * Math.sin(a(k))).toFixed(2)}`;
+  return `M0 0 L${p(i)} A${r} ${r} 0 0 1 ${p(i + 1)} Z`;
+};
+const PEPPERONI: Pt[] = [[0.45, 0.35], [0.7, 0.62], [0.3, 0.7]];
+
+/** A pizza in `slices` equal slices: the first `topped` covered in sauce and pepperoni (or the `on` set), the first `eaten` gone. */
+function Pizza({ slices, topped = 0, on, eaten = 0, size = 150, onTap }: { slices: number; topped?: number; on?: Set<number>; eaten?: number; size?: number; onTap?: (i: number) => void }) {
+  const r = 86;
+  return (
+    <svg viewBox="-100 -100 200 200" width={size} height={size} className="overflow-visible" role={onTap ? undefined : 'img'} aria-label={onTap ? undefined : `A pizza in ${slices} slices`}>
+      <circle r="98" fill="#F3F5F8" stroke="#C5CCD6" strokeWidth="3" />
+      {Array.from({ length: slices }, (_, i) => {
+        if (i < eaten) return null;
+        const top = on ? on.has(i) : i < topped;
+        const mid = ((i + 0.5) / slices) * 2 * Math.PI - Math.PI / 2;
+        const body = (
+          <g>
+            <path d={wedgePath(i, slices, r)} fill={top ? '#E2574C' : '#FFD77A'} stroke="#C4762E" strokeWidth="4" strokeLinejoin="round" />
+            {top &&
+              PEPPERONI.slice(0, slices > 4 ? 1 : 3).map(([d, t], k) => (
+                <circle key={k} cx={Math.cos(mid + (t - 0.5) * (2 / slices)) * r * d} cy={Math.sin(mid + (t - 0.5) * (2 / slices)) * r * d} r={slices > 4 ? 7 : 9} fill="#9E2B25" />
+              ))}
+          </g>
+        );
+        return onTap ? (
+          <g key={i} role="button" tabIndex={0} aria-pressed={top} aria-label={`Slice ${i + 1}`} className="cursor-pointer outline-none focus-visible:[&_path]:stroke-primary-600" onClick={() => onTap(i)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onTap(i))}>
+            {body}
+          </g>
+        ) : (
+          <g key={i}>{body}</g>
+        );
+      })}
+      <circle r={r} fill="none" stroke="#C4762E" strokeWidth="9" opacity="0.9" />
+    </svg>
+  );
+}
+
+/** One pizza shows the amount; slice the other and top the same amount. */
+function TwinMatch({ of: [n, d], slices, onResult }: { of: Frac; slices: number[]; onResult: Done }) {
+  const [cut, setCut] = useState<number | null>(null);
+  const [on, setOn] = useState<Set<number>>(new Set());
+  const [won, setWon] = useState(false);
+  const tap = (i: number) =>
+    !won &&
+    setOn((s) => {
+      const next = new Set(s);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="flex flex-wrap items-end justify-center gap-8">
+        <div className="flex flex-col items-center gap-2">
+          <Pizza slices={d} topped={n} />
+          <span className="text-xs font-semibold text-ink-muted">Chhotu&apos;s pizza</span>
+        </div>
+        <div className="flex flex-col items-center gap-2">
+          <Pizza slices={cut ?? 1} on={on} onTap={cut ? tap : undefined} />
+          <span className="text-xs font-semibold text-ink-muted">Your pizza</span>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {slices.map((sl) => (
+          <Button
+            key={sl}
+            size="sm"
+            variant={cut === sl ? 'primary' : 'outline'}
+            disabled={won}
+            onClick={() => {
+              setCut(sl);
+              setOn(new Set());
+            }}
+          >
+            Cut in {sl}
+          </Button>
+        ))}
+        <Button
+          disabled={won || !cut || !on.size}
+          onClick={() => {
+            const ok = twins([on.size, cut!], [n, d]);
+            if (ok) setWon(true);
+            onResult(ok);
+          }}
+        >
+          Same amount!
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The shrink ray divides the top and the bottom by the same number, until it can't. */
+function TwinShrink({ of, onResult }: { of: Frac; onResult: Done }) {
+  const [[n, d], setFrac] = useState<Frac>(of);
+  const [zap, setZap] = useState(0);
+  const [won, setWon] = useState(false);
+  const shrink = () => {
+    const g = gcd(n, d);
+    if (g === 1) return setZap((z) => z - 1); // nothing to shrink: a fizzle
+    const p = [2, 3, 5, 7].find((q) => g % q === 0) ?? g;
+    setFrac([n / p, d / p]);
+    setZap((z) => z + 1);
+  };
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="flex items-center gap-6">
+        <Pizza slices={d} topped={n} />
+        <motion.span key={zap} initial={{ scale: zap ? 1.3 : 1, rotate: zap < 0 ? -8 : 0 }} animate={{ scale: 1, rotate: 0 }}>
+          <FractionCard n={n} d={d} big />
+        </motion.span>
+      </div>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Button variant="outline" disabled={won} onClick={shrink}>
+          Shrink ray
+        </Button>
+        <Button
+          disabled={won}
+          onClick={() => {
+            const ok = gcd(n, d) === 1;
+            if (ok) setWon(true);
+            onResult(ok, ok ? undefined : 'The shrink ray still works on it! Keep shrinking.');
+          }}
+        >
+          This is the simplest twin
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function TwinBoss({ onResult }: { onResult: Done }) {
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [won, setWon] = useState(false);
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="flex items-center gap-3 text-sm font-semibold text-ink">
+        Twins of <FractionCard n={TWIN_BOSS.of[0]} d={TWIN_BOSS.of[1]} />
+      </div>
+      <div className="grid grid-cols-3 gap-4">
+        {TWIN_BOSS.cards.map(([n, d], i) => (
+          <button
+            key={i}
+            type="button"
+            disabled={won}
+            aria-pressed={picked.has(i)}
+            onClick={() =>
+              setPicked((s) => {
+                const next = new Set(s);
+                if (next.has(i)) next.delete(i);
+                else next.add(i);
+                return next;
+              })
+            }
+            className={cn('rounded-lg p-1 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600', picked.has(i) && 'ring-4 ring-success')}
+          >
+            <FractionCard n={n} d={d} />
+          </button>
+        ))}
+      </div>
+      <Button
+        disabled={won || !picked.size}
+        onClick={() => {
+          const ok = TWIN_BOSS.cards.every((c, i) => picked.has(i) === twins(c, TWIN_BOSS.of));
+          if (ok) setWon(true);
+          onResult(ok);
+        }}
+      >
+        Those are all the twins
+      </Button>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CUTTER_ROUNDS, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, onFraction, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
+import { CUTTER_ROUNDS, EPISODES, FOODS, PEG_BOSS, PEG_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, gcd, onFraction, twins, ROOMS, bigDayLines, cutPieces, isFair, shares, type Pt } from '../src/lib/big-day';
 
 const fair = (food: keyof typeof FOODS, cuts: [Pt, Pt][], n: number) => isFair(shares(FOODS[food].poly, cutPieces(FOODS[food].poly, cuts)), n);
 
@@ -39,6 +39,13 @@ test("each room's game rounds can be won", () => {
   // every thing to peg sits exactly on a tick of its line
   for (const r of [...PEG_ROUNDS, PEG_BOSS])
     for (const t of r.things) assert.equal(Array.from({ length: r.max * r.per + 1 }, (_, i) => i).filter((i) => onFraction(i, r.per, t.n, t.d)).length, 1, `${t.n}/${t.d}`);
+  assert.equal(TWIN_ROUNDS.length, EPISODES[3]!.rounds.length);
+  for (const r of TWIN_ROUNDS) {
+    if (r.kind === 'match') assert.ok(r.slices.some((sl) => (r.of[0] * sl) % r.of[1] === 0), `${r.of} can be matched`);
+    else assert.ok(gcd(...r.of) > 1, 'something to shrink');
+  }
+  assert.ok(twins([2, 4], [4, 8]) && !twins([3, 4], [1, 2]));
+  assert.ok(TWIN_BOSS.cards.some((c) => twins(c, TWIN_BOSS.of)) && TWIN_BOSS.cards.some((c) => !twins(c, TWIN_BOSS.of)));
   const white = QUILT_BOSS.d - QUILT_BOSS.yellow - QUILT_BOSS.red;
   assert.equal(QUILT_BOSS.cards.filter(([n, d]) => n === white && d === QUILT_BOSS.d).length, 1);
 });

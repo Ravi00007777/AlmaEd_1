@@ -176,6 +176,34 @@ export const EPISODES: Episode[] = [
     code: ['Here is the secret code. Fractions live on the number line, between the whole numbers.', 'Three fourths is three hops of one fourth. One and one fourth is five hops: five over four!'],
     next: 'Let us have lunch in the kitchen next!',
   },
+  // 4. Pizza Twins: Chhotu cut his pizza in four and ate two; Almo cut his in eight and ate four.
+  {
+    ask: {
+      line: 'Papa brought two pizzas. Are the two pizzas the same size?',
+      options: ['Yes, the same size', 'No, different sizes'],
+      right: 0,
+      yes: ['Yes! Two pizzas, exactly the same size. That matters!'],
+      no: ['Look again. Papa ordered two pizzas exactly the same size. That matters!'],
+    },
+    rounds: ['Here is half a pizza. Slice the other pizza, and colour the same amount!', 'Now three fourths. Slice your pizza, and colour the same amount!', 'Use the shrink ray! Make four over eight as small as it can go.'],
+    wins: ['Twins! The same amount, in different clothes.', 'Six eighths and three fourths are twins!', 'One half! That is the simplest twin of four over eight.'],
+    hints: ['Look at both pizzas. Is the coloured part the same size?', 'Count the slices. For one half, half of the slices must be coloured.', 'Here is a hint: more slices means you need more of them for the same amount.'],
+    mistake: {
+      line: 'My turn! Chhotu ate two of four slices. I ate four of eight. Eight is bigger, so I ate more! Right?',
+      options: ['Yes, you ate more', 'No, the same amount'],
+      right: 1,
+      yes: ['You caught me! Two fourths and four eighths are the same amount. Same amount, different clothes.'],
+      no: ['Put the two pizzas side by side. Is my eaten part bigger?'],
+      retry: true,
+    },
+    boss: {
+      ask: 'Last job in the kitchen! Find every twin of one half. Tap all the cards that are the same as one half.',
+      win: 'You found every twin of one half! Same amount, different clothes.',
+      hint: 'A twin of one half has a top that is exactly half of its bottom.',
+    },
+    code: ['Here is the secret code. One over two, two over four, four over eight: equivalent fractions, the same amount.', 'Divide the top and the bottom by the same number, and you find the simplest twin.'],
+    next: 'Let us go to the dining table next!',
+  },
 ];
 
 /** Almo reads out Dadi's voice note at the end of a room. */
@@ -214,3 +242,15 @@ export const PEG_ROUNDS: PegRound[] = [
 export const PEG_BOSS: PegRound = { max: 2, per: 4, things: [{ thing: 'shawl', n: 1, d: 4 }, { thing: 'sock', n: 3, d: 4 }, { thing: 'towel', n: 5, d: 4 }] };
 /** Whether a peg on tick `t` (of `per` a whole) is at n/d. */
 export const onFraction = (t: number, per: number, n: number, d: number) => t * d === n * per;
+
+// ---- Room 4's game: Twin Finder. Slice a pizza to colour the same amount, or shrink a fraction to its simplest twin ----
+export type Frac = [number, number];
+export const twins = ([a, b]: Frac, [c, d]: Frac) => a * d === b * c;
+export const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+export type TwinRound = { kind: 'match'; of: Frac; slices: number[] } | { kind: 'shrink'; of: Frac };
+export const TWIN_ROUNDS: TwinRound[] = [
+  { kind: 'match', of: [1, 2], slices: [2, 4, 8] },
+  { kind: 'match', of: [3, 4], slices: [2, 4, 8] },
+  { kind: 'shrink', of: [4, 8] },
+];
+export const TWIN_BOSS: { of: Frac; cards: Frac[] } = { of: [1, 2], cards: [[2, 4], [3, 4], [3, 6], [2, 3], [4, 8], [5, 10]] };

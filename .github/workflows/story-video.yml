@@ -1,7 +1,8 @@
 # The AI class's story videos (videos/<id>/, HyperFrames compositions; src/lib/story-videos.ts): checks each
 # one, takes review snapshots (uploaded as an artifact) and renders it to public/videos/<id>.mp4, then
 # commits the video to the branch it ran on. In the cloud, never on a laptop (rendering is heavy).
-# Runs when a video's files change, or by hand (Actions → story-video → Run workflow).
+# Runs when a video's files change (only the videos that changed in the push), or by hand (Actions →
+# story-video → Run workflow: every video).
 name: story-video
 
 on:
@@ -23,6 +24,8 @@ jobs:
       HF: hyperframes@0.8.198
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -33,7 +36,16 @@ jobs:
       - name: Check, snapshot and render every video
         run: |
           mkdir -p public/videos review
-          for dir in videos/*/; do
+          # A push renders the videos it changed; by hand, every video.
+          before="${{ github.event.before }}"
+          if [ "${{ github.event_name }}" = push ] && [ -n "$before" ] && git cat-file -e "$before" 2>/dev/null; then
+            dirs=$(git diff --name-only "$before" HEAD -- videos | cut -d/ -f2 | sort -u | sed 's#.*#videos/&/#')
+          else
+            dirs=$(ls -d videos/*/)
+          fi
+          echo "Rendering: $dirs"
+          for dir in $dirs; do
+            [ -f "$dir/index.html" ] || continue
             id=$(basename "$dir")
             echo "::group::$id"
             (cd "$dir" && npx -y $HF check --json > ../../review/$id-check.json) || { cat review/$id-check.json; exit 1; }

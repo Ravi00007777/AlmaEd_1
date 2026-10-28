@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Caveat:wght@700&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <!-- Almo's Big Day at Home, room 2: Dadi's Quilt (src/lib/big-day.ts; lines in src/lib/story-videos.ts, id
+         big-day-2). The spare bedroom at 10 am: Dadi's photo on the wall, her faded patchwork quilt on the bed.
+         Almo finds the colours gone, counts the eight patches, and asks. Almo's voice is the clock. -->
+    <style>
+      :root { --plum: #9e2259; --gold: #f6c667; --ink: #26235c; --wall: #e9f0f7; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--wall); font-family: "Nunito", sans-serif; color: var(--ink); letter-spacing: -0.01em; }
+      #room { position: absolute; inset: 0; transform-origin: 900px 640px; }
+      #wall { position: absolute; inset: 0; background: linear-gradient(180deg, #f4f8fc 0%, var(--wall) 70%); }
+      #wall::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 760px; background-image: radial-gradient(circle at 20px 20px, rgba(158, 34, 89, 0.06) 0 6px, transparent 7px); background-size: 80px 80px; }
+      #floor { position: absolute; left: 0; right: 0; top: 860px; height: 220px; background: repeating-linear-gradient(90deg, #d8b48a 0 180px, #cfa87c 180px 360px); }
+      #window { position: absolute; left: 1380px; top: 120px; width: 380px; height: 360px; border: 14px solid #fff; border-radius: 18px; background: linear-gradient(180deg, #a7d8f7, #e6f5ff 80%); box-shadow: 0 10px 30px rgba(38, 35, 92, 0.12); overflow: hidden; }
+      #window::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 12px; margin-left: -6px; background: #fff; }
+      #curtain { position: absolute; left: 1340px; top: 96px; width: 90px; height: 420px; border-radius: 0 0 40px 10px; background: linear-gradient(90deg, #f6c667, #f9d98f); }
+      #light { position: absolute; left: 980px; top: 420px; width: 760px; height: 460px; background: linear-gradient(200deg, rgba(255, 236, 170, 0.45), rgba(255, 236, 170, 0)); clip-path: polygon(55% 0, 100% 0, 60% 100%, 0 100%); }
+
+      /* Dadi's photo, smiling from the wall */
+      #photo { position: absolute; left: 420px; top: 120px; width: 230px; height: 270px; padding: 16px; background: #b07a52; border-radius: 10px; box-shadow: 0 12px 24px rgba(38, 35, 92, 0.18); transform: rotate(-2deg); }
+      #photo svg { width: 100%; height: 100%; background: #fdf3e3; border-radius: 4px; }
+      #garland { position: absolute; left: 400px; top: 110px; width: 270px; height: 50px; }
+
+      /* the bed and the quilt: 4 x 2 patches */
+      #bed { position: absolute; left: 330px; top: 520px; width: 1080px; height: 360px; }
+      #headboard { position: absolute; left: 0; top: 0; width: 40px; height: 360px; border-radius: 18px; background: #8a5a3b; }
+      #frame { position: absolute; left: 20px; top: 250px; width: 1060px; height: 80px; border-radius: 14px; background: #a46c46; }
+      #pillow { position: absolute; left: 60px; top: 110px; width: 200px; height: 110px; border-radius: 50px; background: #fff; box-shadow: inset 0 -10px 0 #e6e8f0; }
+      #quilt { position: absolute; left: 270px; top: 70px; width: 780px; height: 200px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; border-radius: 20px; background: #f7f2ea; box-shadow: 0 16px 26px rgba(38, 35, 92, 0.18); }
+      .patch { position: relative; border-radius: 10px; border: 3px dashed #b9a9c9; }
+      .patch b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 56px; font-weight: 900; color: var(--plum); opacity: 0; }
+
+      #note { position: absolute; left: 1110px; top: 540px; width: 250px; height: 230px; padding: 26px 22px; background: #fff4b8; box-shadow: 0 16px 24px rgba(38, 35, 92, 0.22); font-family: "Caveat", cursive; font-size: 44px; line-height: 1.02; transform: rotate(5deg); opacity: 0; }
+      #note b { display: block; margin-top: 8px; font-size: 36px; color: var(--plum); text-align: right; }
+      #crayon { position: absolute; left: 1150px; top: 800px; width: 190px; height: 34px; border-radius: 6px 18px 18px 6px; background: linear-gradient(180deg, #ffd54a, #f2b800); box-shadow: 0 8px 12px rgba(38, 35, 92, 0.2); opacity: 0; }
+      #crayon::after { content: ""; position: absolute; right: -26px; top: 4px; border-left: 30px solid #f2b800; border-top: 13px solid transparent; border-bottom: 13px solid transparent; }
+
+      #train { position: absolute; left: 1420px; top: 940px; display: flex; align-items: center; gap: 18px; padding: 16px 26px; background: #fff; border-radius: 999px; box-shadow: 0 12px 26px rgba(38, 35, 92, 0.16); font-size: 30px; font-weight: 800; }
+      #train small { display: block; font-size: 22px; font-weight: 700; color: #6b6890; }
+
+      #almo { position: absolute; left: 1440px; top: 420px; width: 400px; height: 470px; }
+      #almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #almo #a-hello { opacity: 1; }
+
+      #ask { position: absolute; left: 0; right: 0; top: 70px; display: flex; flex-direction: column; align-items: center; gap: 26px; opacity: 0; }
+      #ask p { padding: 18px 44px; background: var(--ink); color: #fff; border-radius: 999px; font-size: 44px; font-weight: 900; }
+      #ask div { display: flex; gap: 34px; }
+      #ask span { padding: 24px 46px; border-radius: 24px; background: #fff; border: 4px solid var(--plum); font-size: 42px; font-weight: 900; color: var(--plum); box-shadow: 0 14px 26px rgba(38, 35, 92, 0.16); }
+      #ask span + span { background: var(--plum); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="30.3" data-width="1920" data-height="1080">
+      <div id="room">
+        <div id="wall"></div>
+        <div id="curtain"></div>
+        <div id="window"></div>
+        <div id="light"></div>
+        <div id="floor"></div>
+        <div id="photo">
+          <svg viewBox="0 0 200 240">
+            <path d="M30 240 Q30 170 100 164 Q170 170 170 240 Z" fill="#f6c667" />
+            <path d="M58 200 Q100 186 142 200 L150 240 H50 Z" fill="#fff" opacity="0.6" />
+            <circle cx="100" cy="104" r="52" fill="#b98060" />
+            <path d="M48 98 Q52 46 100 44 Q150 46 152 98 Q142 70 100 68 Q58 70 48 98 Z" fill="#d9d6dc" />
+            <circle cx="100" cy="40" r="18" fill="#d9d6dc" />
+            <circle cx="80" cy="106" r="12" fill="none" stroke="#26235c" stroke-width="4" />
+            <circle cx="120" cy="106" r="12" fill="none" stroke="#26235c" stroke-width="4" />
+            <path d="M92 106 H108" stroke="#26235c" stroke-width="4" />
+            <circle cx="100" cy="88" r="4" fill="#9e2259" />
+            <path d="M80 132 Q100 146 120 132" fill="none" stroke="#26235c" stroke-width="5" stroke-linecap="round" />
+          </svg>
+        </div>
+        <svg id="garland" viewBox="0 0 270 50"><path d="M6 6 Q135 70 264 6" fill="none" stroke="#3f8a4a" stroke-width="4" />
+          <g fill="#ff9f1c"><circle cx="30" cy="20" r="9" /><circle cx="70" cy="34" r="9" /><circle cx="110" cy="40" r="9" /><circle cx="160" cy="40" r="9" /><circle cx="200" cy="34" r="9" /><circle cx="240" cy="20" r="9" /></g>
+        </svg>
+        <div id="bed">
+          <div id="headboard"></div>
+          <div id="frame"></div>
+          <div id="pillow"></div>
+          <div id="quilt">
+            <div class="patch" style="background: #f7b6c2"><b>1</b></div>
+            <div class="patch" style="background: #9fd3f5"><b>2</b></div>
+            <div class="patch" style="background: #ffd54a"><b>3</b></div>
+            <div class="patch" style="background: #a6dba0"><b>4</b></div>
+            <div class="patch" style="background: #c9b2ea"><b>5</b></div>
+            <div class="patch" style="background: #ffbf86"><b>6</b></div>
+            <div class="patch" style="background: #8fd1c7"><b>7</b></div>
+            <div class="patch" style="background: #f5a3a3"><b>8</b></div>
+          </div>
+        </div>
+        <div id="note">Dadi&rsquo;s quilt needs colouring.<b>Mummy</b></div>
+        <div id="crayon"></div>
+        <div id="almo">
+          <img id="a-hello" src="assets/almo-hello.svg" alt="" />
+          <img id="a-wave" src="assets/almo-wave.svg" alt="" />
+          <img id="a-hmm" src="assets/almo-hmm.svg" alt="" />
+          <img id="a-yay" src="assets/almo-yay.svg" alt="" />
+        </div>
+      </div>
+
+      <div id="train">
+        <svg width="74" height="38" viewBox="0 0 58 30"><rect x="2" y="8" width="24" height="14" rx="3" fill="#f6c667" stroke="#26235c" stroke-width="2" /><rect x="28" y="6" width="26" height="16" rx="4" fill="#9e2259" stroke="#26235c" stroke-width="2" /><rect x="44" y="2" width="6" height="6" rx="1" fill="#26235c" /><circle cx="8" cy="25" r="3.5" fill="#26235c" /><circle cx="20" cy="25" r="3.5" fill="#26235c" /><circle cx="34" cy="25" r="3.5" fill="#26235c" /><circle cx="48" cy="25" r="3.5" fill="#26235c" /></svg>
+        <span>Dadi&rsquo;s train<small>Home by 7 pm · 8 stops</small></span>
+      </div>
+
+      <div id="ask">
+        <p>Your turn! What do you think?</p>
+        <div><span>Yes, all the same</span><span>No, they are different</span></div>
+      </div>
+
+      <!-- Almo's voice (src/lib/story-videos.ts, big-day-2), each clip for its own length. -->
+      <audio id="v1" class="clip" data-start="1.6" data-duration="4.08" data-track-index="2" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="v2" class="clip" data-start="6.7" data-duration="3.58" data-track-index="2" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="v3" class="clip" data-start="11.3" data-duration="4.16" data-track-index="2" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="v4" class="clip" data-start="16.5" data-duration="5.53" data-track-index="2" data-volume="1" src="assets/voice/04.m4a"></audio>
+      <audio id="v5" class="clip" data-start="23.0" data-duration="4.47" data-track-index="2" data-volume="1" src="assets/voice/05.m4a"></audio>
+    </div>
+    <script>
+      const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
+      const AT = LINES.map(([at]) => at);
+      const END = LINES.at(-1)[0] + LINES.at(-1)[1];
+      const tl = gsap.timeline({ paused: true });
+      const face = (from, to, at) => tl.to(`#a-${from}`, { opacity: 0, duration: 0.15 }, at).to(`#a-${to}`, { opacity: 1, duration: 0.15 }, at);
+      const patches = [...document.querySelectorAll(".patch")];
+
+      // 0: the bedroom in morning light; Almo walks in and waves.
+      tl.fromTo("#room", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
+      tl.fromTo("#light", { opacity: 0.3 }, { opacity: 1, duration: 2.4, ease: "sine.inOut" }, 0);
+      tl.fromTo("#almo", { x: 420 }, { x: 0, duration: 0.9, ease: "power3.out" }, Math.max(0, AT[0] - 1.0));
+      face("hello", "wave", AT[0]);
+      face("wave", "hello", AT[0] + 2.4);
+
+      // 1: the quilt's colours drain away.
+      tl.to("#room", { scale: 1.25, duration: 1.0, ease: "power2.inOut" }, AT[1] - 0.3);
+      tl.to(patches, { filter: "saturate(0.05) brightness(1.08)", duration: 1.4, stagger: 0.08, ease: "power1.in" }, AT[1] + 0.4);
+      face("hello", "hmm", AT[1] + 0.6);
+      tl.to("#room", { scale: 1, duration: 1.0, ease: "power2.inOut" }, AT[2] - 0.6);
+
+      // 2: Mummy's note and a yellow crayon.
+      tl.fromTo("#note", { y: -200, rotation: 18, opacity: 0 }, { y: 0, rotation: 5, opacity: 1, duration: 0.8, ease: "bounce.out" }, AT[2]);
+      tl.fromTo("#crayon", { x: 160, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "back.out(1.8)" }, AT[2] + 1.6);
+      face("hmm", "yay", AT[2] + 0.8);
+
+      // 3: Almo counts the eight patches, one by one with his words.
+      face("yay", "hello", AT[3]);
+      const step = (LINES[3][1] - 1.6) / 8;
+      patches.forEach((p, i) => {
+        const at = AT[3] + 1.4 + i * step;
+        tl.to(p.querySelector("b"), { opacity: 1, scale: 1, duration: 0.15 }, at);
+        tl.fromTo(p, { y: 0 }, { y: -10, duration: 0.15, yoyo: true, repeat: 1, ease: "power2.out" }, at);
+      });
+
+      // 4: are they all the same size? Over to the child.
+      face("hello", "hmm", AT[4]);
+      tl.to(patches.map((p) => p.querySelector("b")), { opacity: 0, duration: 0.3 }, AT[4]);
+      tl.to(patches, { outline: "4px solid #9e2259", duration: 0.2, stagger: 0.05 }, AT[4] + 0.6);
+      tl.fromTo("#ask", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.8)" }, END + 0.2);
+      tl.to("#room", { filter: "brightness(0.92)", duration: 0.5 }, END + 0.2);
+
+      // Almo bobs while he speaks (finite, ending back at rest).
+      LINES.forEach(([at, dur]) => {
+        const k = Math.max(1, Math.round(dur * 3));
+        tl.to("#almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
+      });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
