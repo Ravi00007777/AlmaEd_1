@@ -87,7 +87,7 @@ export const EP1 = {
     { food: 'samosa' as const, ask: 'A samosa is tricky! Can you cut it into two fair pieces?' },
   ],
   fair: ['Click! Both pieces are the same size. Fair!', 'Perfect! Chhotu cannot complain now.', 'Wow, you cut the samosa fair! That was the hardest one.'],
-  wobble: ['Wobble! One piece is bigger. Chhotu will complain! Try again.', 'Hmm, not quite fair. Try cutting through the middle.', 'Try a cut from the top corner, straight down the middle.'],
+  wobble: ['Wobble! One piece is bigger. Chhotu will complain! Try again.', 'Hmm, not quite fair. Try cutting through the middle.', 'Here is a hint: one straight cut, right through the very middle.'],
   // Almo's mistake: he cuts the roti off the middle and calls both pieces halves.
   mistake: 'My turn! I cut the roti. Look, two halves! Are they?',
   mistakeCaught: 'You caught me! Halves must be the same size. Fair means same size.',

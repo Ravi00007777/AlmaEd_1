@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Caveat:wght@700&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <!-- Almo's Big Day at Home, room 1: Tiffin Trouble (src/lib/big-day.ts; lines in src/lib/story-videos.ts, id
+         big-day-1). One sunny kitchen at 8 am: Mummy's note lands on the fridge, Almo peeks out from behind the
+         tiffin, tears the paratha into a big and a tiny piece, and asks. The child answers in the app.
+         Almo's voice is the clock (AT below = the audio tags' data-start); Chhotu speaks in bubbles. -->
+    <style>
+      :root { --plum: #9e2259; --gold: #f6c667; --ink: #26235c; --wall: #fcebd0; --tile: #e7f0f7; --tile2: #c9dcec; --counter: #8a5a3b; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--wall); font-family: "Nunito", sans-serif; color: var(--ink); letter-spacing: -0.01em; }
+      #room { position: absolute; inset: 0; transform-origin: 300px 380px; }
+
+      /* the kitchen: warm wall, a window with the morning sun, blue tiles behind the counter */
+      #wall { position: absolute; inset: 0; background: linear-gradient(180deg, #fff3df 0%, var(--wall) 60%); }
+      #window { position: absolute; left: 760px; top: 110px; width: 440px; height: 310px; border: 14px solid #fff; border-radius: 18px; background: linear-gradient(180deg, #9fd3f5 0%, #d8efff 70%, #fff4d6 100%); box-shadow: 0 10px 30px rgba(38, 35, 92, 0.12); overflow: hidden; }
+      #window::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 12px; margin-left: -6px; background: #fff; }
+      #sun { position: absolute; left: 280px; top: 60px; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, #fff6c4 0%, #ffd66b 60%, rgba(255, 214, 107, 0) 72%); }
+      #rays { position: absolute; left: 700px; top: 380px; width: 560px; height: 460px; background: linear-gradient(180deg, rgba(255, 230, 150, 0.35), rgba(255, 230, 150, 0)); clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%); }
+      #tiles { position: absolute; left: 0; right: 0; top: 560px; height: 280px; background-color: var(--tile); background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.9) 2px, transparent 2px), linear-gradient(0deg, rgba(255, 255, 255, 0.9) 2px, transparent 2px), radial-gradient(circle at 50% 50%, var(--tile2) 0 9px, transparent 10px); background-size: 70px 70px; }
+      #shelf { position: absolute; left: 1260px; top: 300px; width: 520px; height: 18px; border-radius: 6px; background: #b07a52; box-shadow: 0 8px 14px rgba(38, 35, 92, 0.12); }
+      .glass { position: absolute; top: 210px; width: 54px; height: 90px; border-radius: 6px 6px 12px 12px; background: linear-gradient(90deg, #d9dfe6, #ffffff 40%, #b8c2cc); border: 2px solid #9aa6b2; }
+      #counter { position: absolute; left: 0; right: 0; top: 830px; height: 250px; background: linear-gradient(180deg, #3f3a52 0 26px, #6d4a33 26px, var(--counter) 100%); }
+
+      /* the fridge, and Mummy's sticky note */
+      #fridge { position: absolute; left: 90px; top: 130px; width: 360px; height: 720px; border-radius: 30px 30px 10px 10px; background: linear-gradient(90deg, #e9f6f2, #ffffff 45%, #d7ebe5); border: 4px solid #b9d6cd; }
+      #fridge::before { content: ""; position: absolute; left: 0; right: 0; top: 250px; height: 4px; background: #b9d6cd; }
+      #fridge i { position: absolute; right: 26px; width: 14px; height: 110px; border-radius: 8px; background: #b9d6cd; }
+      #note { position: absolute; left: 150px; top: 290px; width: 250px; height: 230px; padding: 28px 22px; background: #fff4b8; box-shadow: 0 16px 24px rgba(38, 35, 92, 0.22); font-family: "Caveat", cursive; font-size: 46px; line-height: 1.02; transform: rotate(-4deg); }
+      #note b { display: block; margin-top: 10px; font-size: 38px; color: var(--plum); text-align: right; }
+      #magnet { position: absolute; left: 112px; top: -14px; width: 30px; height: 30px; border-radius: 50%; background: var(--plum); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.25); }
+
+      /* the pressure cooker on the stove, and its morning whistle */
+      #stove { position: absolute; left: 500px; top: 800px; width: 220px; height: 30px; border-radius: 6px; background: #2f2b3d; }
+      #cooker { position: absolute; left: 520px; top: 640px; width: 180px; height: 160px; border-radius: 26px 26px 40px 40px; background: linear-gradient(90deg, #a9b3bd, #f1f4f7 40%, #9ba6b1); border: 3px solid #7d8894; }
+      #cooker::before { content: ""; position: absolute; left: 20px; right: 20px; top: -22px; height: 26px; border-radius: 14px 14px 4px 4px; background: #c4ccd4; border: 3px solid #7d8894; }
+      #cooker::after { content: ""; position: absolute; left: 160px; top: 30px; width: 120px; height: 18px; border-radius: 9px; background: #2f2b3d; }
+      #weight { position: absolute; left: 594px; top: 586px; width: 32px; height: 40px; border-radius: 8px 8px 4px 4px; background: #2f2b3d; }
+      .steam { position: absolute; width: 60px; height: 60px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); filter: blur(4px); opacity: 0; }
+      #whee { position: absolute; left: 640px; top: 470px; font-size: 64px; font-weight: 900; color: var(--plum); opacity: 0; transform: rotate(-8deg); }
+
+      /* Dadi's train, on its way */
+      #train { position: absolute; left: 1420px; top: 52px; display: flex; align-items: center; gap: 18px; padding: 16px 26px; background: #fff; border-radius: 999px; box-shadow: 0 12px 26px rgba(38, 35, 92, 0.16); font-size: 30px; font-weight: 800; opacity: 0; }
+      #train small { display: block; font-size: 22px; font-weight: 700; color: #6b6890; }
+
+      /* the paratha on its steel plate */
+      #plate { position: absolute; left: 820px; top: 690px; width: 420px; height: 300px; opacity: 0; }
+      #plate svg { width: 100%; height: 100%; overflow: visible; }
+      .whiff { position: absolute; width: 18px; height: 80px; border-radius: 10px; border-left: 6px solid rgba(255, 255, 255, 0.9); opacity: 0; }
+
+      /* Almo, behind the steel tiffin */
+      #almo { position: absolute; left: 1400px; top: 420px; width: 400px; height: 470px; }
+      #almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #almo #a-hello { opacity: 1; }
+      #tiffin { position: absolute; left: 1330px; top: 700px; width: 230px; }
+      #tiffin i { display: block; height: 62px; margin-top: 4px; border-radius: 14px; background: linear-gradient(90deg, #a9b3bd, #ffffff 38%, #a1acb7); border: 3px solid #7d8894; }
+      #tiffin b { display: block; width: 120px; height: 46px; margin: 0 auto -6px; border: 8px solid #8a95a1; border-bottom: 0; border-radius: 60px 60px 0 0; }
+
+      /* Chhotu, the little brother, peeking over the counter */
+      #chhotu { position: absolute; left: 470px; top: 860px; width: 240px; height: 260px; opacity: 0; }
+      .bubble { position: absolute; padding: 22px 34px; background: #fff; border-radius: 34px; box-shadow: 0 14px 30px rgba(38, 35, 92, 0.16); font-size: 46px; font-weight: 900; white-space: nowrap; opacity: 0; }
+      .bubble::after { content: ""; position: absolute; left: 60px; bottom: -18px; width: 36px; height: 36px; background: #fff; transform: rotate(45deg); border-radius: 6px; }
+      .bubble em { font-style: normal; color: var(--plum); }
+
+      /* the question, for the child to answer in the app */
+      #ask { position: absolute; left: 0; right: 0; top: 70px; display: flex; flex-direction: column; align-items: center; gap: 26px; opacity: 0; }
+      #ask p { padding: 18px 44px; background: var(--ink); color: #fff; border-radius: 999px; font-size: 44px; font-weight: 900; }
+      #ask div { display: flex; gap: 34px; }
+      #ask span { padding: 24px 46px; border-radius: 24px; background: #fff; border: 4px solid var(--plum); font-size: 42px; font-weight: 900; color: var(--plum); box-shadow: 0 14px 26px rgba(38, 35, 92, 0.16); }
+      #ask span + span { background: var(--plum); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="28" data-width="1920" data-height="1080">
+      <div id="room">
+        <div id="wall"></div>
+        <div id="window"><div id="sun"></div></div>
+        <div id="rays"></div>
+        <div id="tiles"></div>
+        <div id="shelf"></div>
+        <div class="glass" style="left: 1300px"></div>
+        <div class="glass" style="left: 1380px; height: 70px; top: 230px"></div>
+        <div class="glass" style="left: 1460px"></div>
+        <div class="glass" style="left: 1560px; width: 90px; height: 60px; top: 240px; border-radius: 40px 40px 10px 10px"></div>
+        <div id="counter"></div>
+        <div id="fridge"><i style="top: 90px"></i><i style="top: 320px"></i></div>
+        <div id="note"><span id="magnet"></span>Dadi arrives tonight. Get the house ready!<b>Mummy</b></div>
+        <div id="stove"></div>
+        <div id="weight"></div>
+        <div id="cooker"></div>
+        <div class="steam" style="left: 580px; top: 540px"></div>
+        <div class="steam" style="left: 610px; top: 520px"></div>
+        <div class="steam" style="left: 560px; top: 510px"></div>
+        <div id="whee">Wheee!</div>
+
+        <div id="plate">
+          <svg viewBox="-20 -20 240 170">
+            <defs>
+              <radialGradient id="dough" cx="45%" cy="40%" r="70%"><stop offset="0%" stop-color="#f7cf7a" /><stop offset="100%" stop-color="#d99a45" /></radialGradient>
+              <pattern id="cooked" patternUnits="userSpaceOnUse" width="200" height="200">
+                <rect width="200" height="200" fill="url(#dough)" />
+                <circle cx="62" cy="70" r="6" fill="#9a5a22" opacity="0.28" /><circle cx="128" cy="58" r="8" fill="#9a5a22" opacity="0.28" /><circle cx="90" cy="112" r="10" fill="#9a5a22" opacity="0.28" />
+                <circle cx="140" cy="120" r="6" fill="#9a5a22" opacity="0.28" /><circle cx="70" cy="140" r="8" fill="#9a5a22" opacity="0.28" /><circle cx="150" cy="88" r="5" fill="#9a5a22" opacity="0.28" />
+              </pattern>
+              <!-- the tear: a jagged line well off the middle, so one piece is tiny -->
+              <clipPath id="top"><path d="M0 0 H200 V48 L180 54 L160 46 L140 56 L120 47 L100 57 L80 46 L60 55 L40 47 L20 56 L0 50 Z" /></clipPath>
+              <clipPath id="bottom"><path d="M0 200 H200 V48 L180 54 L160 46 L140 56 L120 47 L100 57 L80 46 L60 55 L40 47 L20 56 L0 50 Z" /></clipPath>
+            </defs>
+            <ellipse cx="100" cy="108" rx="122" ry="44" fill="#26235c" opacity="0.12" />
+            <ellipse cx="100" cy="100" rx="122" ry="44" fill="#eef1f5" stroke="#aeb8c2" stroke-width="3" />
+            <ellipse cx="100" cy="98" rx="104" ry="36" fill="#fff" stroke="#dfe4ea" stroke-width="2" />
+            <!-- the paratha, seen a little from above: a circle squashed to the plate's tilt -->
+            <g transform="translate(0 52) scale(1 0.42)">
+              <g id="big"><circle cx="100" cy="100" r="86" fill="url(#cooked)" stroke="#a8692a" stroke-width="4" clip-path="url(#bottom)" /></g>
+              <g id="tiny"><circle cx="100" cy="100" r="86" fill="url(#cooked)" stroke="#a8692a" stroke-width="4" clip-path="url(#top)" /></g>
+            </g>
+          </svg>
+        </div>
+        <div class="whiff" style="left: 980px; top: 640px"></div>
+        <div class="whiff" style="left: 1030px; top: 620px"></div>
+        <div class="whiff" style="left: 1080px; top: 640px"></div>
+
+        <div id="almo">
+          <img id="a-hello" src="assets/almo-hello.svg" alt="" />
+          <img id="a-wave" src="assets/almo-wave.svg" alt="" />
+          <img id="a-hmm" src="assets/almo-hmm.svg" alt="" />
+          <img id="a-yay" src="assets/almo-yay.svg" alt="" />
+        </div>
+        <div id="tiffin"><b></b><i></i><i></i><i></i></div>
+
+        <svg id="chhotu" viewBox="0 0 240 260">
+          <path d="M30 260 Q30 170 120 168 Q210 170 210 260 Z" fill="#4f8bd6" stroke="#26235c" stroke-width="5" />
+          <circle cx="120" cy="104" r="76" fill="#c98a5e" stroke="#26235c" stroke-width="5" />
+          <path d="M46 92 Q52 24 120 26 Q192 24 196 92 Q166 58 120 62 Q72 58 46 92 Z" fill="#26235c" />
+          <circle cx="94" cy="108" r="9" fill="#26235c" /><circle cx="148" cy="108" r="9" fill="#26235c" />
+          <path id="c-mouth" d="M94 146 Q120 134 146 146" fill="none" stroke="#26235c" stroke-width="7" stroke-linecap="round" />
+        </svg>
+        <div id="b1" class="bubble" style="left: 300px; top: 690px">I&rsquo;m hungry. Where&rsquo;s <em>breakfast?</em></div>
+        <div id="b2" class="bubble" style="left: 300px; top: 690px">Hey! Mine is the <em>tiny</em> one!</div>
+      </div>
+
+      <div id="train">
+        <svg width="74" height="38" viewBox="0 0 58 30"><rect x="2" y="8" width="24" height="14" rx="3" fill="#f6c667" stroke="#26235c" stroke-width="2" /><rect x="28" y="6" width="26" height="16" rx="4" fill="#9e2259" stroke="#26235c" stroke-width="2" /><rect x="44" y="2" width="6" height="6" rx="1" fill="#26235c" /><circle cx="8" cy="25" r="3.5" fill="#26235c" /><circle cx="20" cy="25" r="3.5" fill="#26235c" /><circle cx="34" cy="25" r="3.5" fill="#26235c" /><circle cx="48" cy="25" r="3.5" fill="#26235c" /></svg>
+        <span>Dadi&rsquo;s train<small>Home by 7 pm · 9 stops</small></span>
+      </div>
+
+      <div id="ask">
+        <p>Your turn! What do you think?</p>
+        <div><span>They look fair</span><span>One piece is bigger</span></div>
+      </div>
+
+      <!-- Almo's voice (src/lib/story-videos.ts, big-day-1), each clip for its own length. -->
+      <audio id="v1" class="clip" data-start="1.6" data-duration="3.26" data-track-index="2" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="v2" class="clip" data-start="5.6" data-duration="4.13" data-track-index="2" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="v3" class="clip" data-start="12.2" data-duration="5.39" data-track-index="2" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="v4" class="clip" data-start="18.6" data-duration="4.22" data-track-index="2" data-volume="1" src="assets/voice/04.m4a"></audio>
+      <audio id="v5" class="clip" data-start="24.2" data-duration="2.68" data-track-index="2" data-volume="1" src="assets/voice/05.m4a"></audio>
+    </div>
+    <script>
+      // Each line's start and length, the same as the audio tags above.
+      const LINES = [...document.querySelectorAll("audio")].map((a) => [+a.dataset.start, +a.dataset.duration]);
+      const AT = LINES.map(([at]) => at);
+      const tl = gsap.timeline({ paused: true });
+      const pop = (sel, at) => tl.fromTo(sel, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)" }, at);
+      const out = (sel, at) => tl.to(sel, { opacity: 0, duration: 0.25, ease: "power2.in" }, at);
+
+      // 0: the kitchen at 8 am; the cooker whistles, Mummy's note flutters onto the fridge.
+      tl.fromTo("#room", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
+      tl.fromTo("#weight", { y: 0 }, { y: -10, duration: 0.08, yoyo: true, repeat: 7, ease: "none" }, 0.3);
+      document.querySelectorAll(".steam").forEach((s, i) => tl.fromTo(s, { opacity: 0.9, y: 0, scale: 0.6 }, { opacity: 0, y: -170, scale: 1.8, duration: 1.4, ease: "power1.out" }, 0.3 + i * 0.18));
+      tl.fromTo("#whee", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 0.4).to("#whee", { opacity: 0, duration: 0.3 }, 1.5);
+      tl.fromTo("#note", { y: -260, rotation: 14, opacity: 0 }, { y: 0, rotation: -4, opacity: 1, duration: 0.9, ease: "bounce.out" }, 0.5);
+
+      // 1: Almo peeks out from behind the tiffin and waves hello.
+      tl.fromTo("#almo", { y: 260 }, { y: 0, duration: 0.7, ease: "back.out(1.6)" }, AT[0] - 0.9);
+      const face = (from, to, at) => tl.to(`#a-${from}`, { opacity: 0, duration: 0.15 }, at).to(`#a-${to}`, { opacity: 1, duration: 0.15 }, at);
+      face("hello", "wave", AT[0]);
+      face("wave", "hello", AT[0] + 2.6);
+
+      // 2: the camera leans in to Mummy's note; Dadi's train sets off.
+      tl.to("#room", { scale: 1.35, duration: 1.1, ease: "power2.inOut" }, AT[1]);
+      tl.to("#note", { scale: 1.06, duration: 0.25, yoyo: true, repeat: 1 }, AT[1] + 1.1);
+      tl.fromTo("#train", { x: 220, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, AT[1] + 2.0);
+      face("hello", "yay", AT[1] + 2.4);
+      tl.to("#room", { scale: 1, duration: 1.0, ease: "power2.inOut" }, AT[2] - 2.0);
+
+      // Chhotu is hungry.
+      tl.fromTo("#chhotu", { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "back.out(1.8)" }, AT[2] - 1.6);
+      pop("#b1", AT[2] - 1.3);
+      out("#b1", AT[2] + 1.0);
+
+      // 3: one big paratha, hot and ready.
+      face("yay", "hello", AT[2]);
+      tl.fromTo("#plate", { opacity: 0, x: 400 }, { opacity: 1, x: 0, duration: 0.8, ease: "power3.out" }, AT[2] + 0.4);
+      document.querySelectorAll(".whiff").forEach((w, i) => tl.fromTo(w, { opacity: 0, y: 30 }, { opacity: 0.8, y: -40, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, AT[2] + 1.2 + i * 0.25));
+
+      // 4: Almo tears it: a big piece and a tiny one. The tiny one goes to Chhotu.
+      tl.to("#tiny", { y: -18, rotation: -6, transformOrigin: "50% 30%", duration: 0.25, ease: "power2.out" }, AT[3] - 0.3);
+      tl.to("#big", { y: 10, duration: 0.25, ease: "power2.out" }, AT[3] - 0.3);
+      tl.to("#tiny", { x: -150, y: -30, duration: 0.9, ease: "power2.inOut" }, AT[3] + 1.6);
+      face("hello", "yay", AT[3]);
+
+      // Chhotu is not happy.
+      tl.to("#c-mouth", { attr: { d: "M94 150 Q120 162 146 150" }, duration: 0.2 }, AT[3] + 3.2);
+      tl.to("#chhotu", { rotation: -6, transformOrigin: "50% 100%", duration: 0.12, yoyo: true, repeat: 3 }, AT[3] + 3.3);
+      pop("#b2", AT[3] + 3.2);
+      out("#b2", AT[4] + 1.6);
+
+      // 5: Almo isn't sure. Over to the child.
+      face("yay", "hmm", AT[4]);
+      tl.fromTo("#ask", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.8)" }, AT[4] + 2.2);
+      tl.to("#room", { filter: "brightness(0.92)", duration: 0.5 }, AT[4] + 2.2);
+
+      // Almo bobs while he speaks (finite, ending back at rest).
+      LINES.forEach(([at, dur]) => {
+        const k = Math.max(1, Math.round(dur * 3));
+        tl.to("#almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at);
+      });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
