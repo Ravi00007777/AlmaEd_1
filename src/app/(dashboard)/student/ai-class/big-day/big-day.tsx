@@ -6,8 +6,11 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
 import { Almo, type AlmoMood } from '@/components/landing/almo';
 import { Confetti, useAlmo } from '@/components/landing/fraction-games';
-import { playClip, preloadClips, sayOnDevice, unlockAudio } from '@/components/landing/device-voice';
-import { CLASS_VOICE, DOUBT_SORRY, voiceFile } from '@/components/landing/lessons';
+import { playClip, preloadClips, unlockAudio } from '@/components/landing/device-voice';
+import { CLASS_PRAISE, CLASS_VOICE, DOUBT_SORRY, OPENERS, voiceFile, type Lesson } from '@/components/landing/lessons';
+import { VideoCall, type VoiceClip } from '@/components/landing/video-call';
+import { canListen, listenOnce } from '@/components/landing/listen';
+import { discussion } from '@/lib/doubt-discussion';
 import type { Solution } from '@/lib/doubt-discussion';
 import { CUTTER_ROUNDS, DADI_INTRO, DINNER_QUESTIONS, EPISODES, FOODS, HUNT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, PER_MATTRESS, PEG_BOSS, PEG_ROUNDS, POT_BOSS, POT_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, eighths, gcd, isFair, more, onFraction, rightCards, shares, twins, type Card, byMisses, type Choice, type Food, type Misconception, type Frac, type HalwaRound, type HuntRound, type MattressRound, type PegRound, type PegThing, type PotRound, type Pt, type QuiltRound } from '@/lib/big-day';
 import { STORY_VIDEOS } from '@/lib/story-videos';
@@ -381,7 +384,7 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
           </li>
         ))}
       </ol>
-      {asking && <AskAlmo topic={`${info.title}: ${info.idea}`} picture={views.askPicture(null)} sound={sound} onClose={() => setAsking(false)} />}
+      {asking && <AskAlmo topic={`${info.title}: ${info.idea}`} name={name} sound={sound} onClose={() => setAsking(false)} />}
 
       {beat === 'hook' && hook ? (
         <div className="overflow-hidden rounded-2xl border border-line bg-ink">
@@ -2019,82 +2022,100 @@ function Certificate({ name }: { name: string }) {
   );
 }
 
-// ---- Ask Almo: a doubt any time, answered by the AI class's teacher (/api/lesson) beside the room's own picture ----
+// ---- Ask Almo: a doubt any time, said or typed, answered as a little class in the call (like the AI class's doubts) ----
 
 type Line = { who: 'mentor' | 'student'; text: string; url: string };
-function AskAlmo({ topic, picture, sound, onClose }: { topic: string; picture: React.ReactNode; sound: boolean; onClose: () => void }) {
+function AskAlmo({ topic, name, sound, onClose }: { topic: string; name: string; sound: boolean; onClose: () => void }) {
   const [q, setQ] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [reply, setReply] = useState<{ answer?: Solution; sorry?: string } | null>(null);
-  const stop = useRef<() => void>(() => {});
-  useEffect(() => () => stop.current(), []);
-  const ask = async () => {
-    if (q.trim().length < 3 || busy) return;
-    stop.current();
-    setBusy(true);
-    setReply(null);
+  const [state, setState] = useState<'idle' | 'listening' | 'asking' | 'answered'>('idle');
+  const [sorry, setSorry] = useState('');
+  const [answer, setAnswer] = useState<{ lesson: Lesson; lines: Line[] } | null>(null);
+  const [n, setN] = useState(0);
+  // The opener ("Good question!") plays the moment a doubt is asked; the answer's first line waits for it.
+  const opener = useRef<Promise<unknown>>(Promise.resolve());
+  const listen = useRef<() => void>(() => {});
+  useEffect(() => () => listen.current(), []);
+
+  const ask = async (text: string) => {
+    if (text.length < 3 || state === 'asking') return;
+    if (sound) unlockAudio(); // inside the tap, so the answer can be spoken
+    setState('asking');
+    setSorry('');
+    setAnswer(null);
+    opener.current = sound ? playClip(voiceFile({ who: 'mentor', text: OPENERS[n % OPENERS.length]! }, CLASS_VOICE)).done : Promise.resolve();
+    setN((k) => k + 1);
     let data: { solution?: Solution; lines?: Line[]; fallback?: string } = {};
     try {
-      const res = await fetch('/api/lesson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q.trim(), topic, lang: 'en' }) });
+      const res = await fetch('/api/lesson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: text, topic, lang: 'en' }) });
       data = await res.json();
     } catch {
       data = { fallback: 'error' };
     }
-    setBusy(false);
-    if (!data.solution) return setReply({ sorry: DOUBT_SORRY[data.fallback ?? 'error'] ?? DOUBT_SORRY.error });
-    setReply({ answer: data.solution });
-    if (!sound) return;
-    // Almo says the answer's lines one after another: each its voice, else the device's.
-    let stopped = false;
-    stop.current = () => {
-      stopped = true;
-    };
-    for (const l of (data.lines ?? []).filter((l) => l.who === 'mentor')) {
-      if (stopped) break;
-      const played = l.url ? playClip(l.url) : null;
-      stop.current = () => {
-        stopped = true;
-        played?.stop();
-      };
-      if ((played ? await played.done : 'failed') !== 'ok' && !stopped) await sayOnDevice(l.text, 'mentor').done;
+    if (!data.solution) {
+      setSorry(DOUBT_SORRY[data.fallback ?? 'error'] ?? DOUBT_SORRY.error!);
+      return setState('idle');
     }
+    const solution = data.solution;
+    setAnswer({
+      lesson: { key: 'doubt', chip: 'Doubt', subject: solution.subject, title: `Your doubt: ${solution.title}`, praise: CLASS_PRAISE, clips: CLASS_VOICE, steps: [{ who: 'student', text }, ...discussion(solution)] },
+      lines: data.lines ?? [],
+    });
+    setQ('');
+    setState('answered');
   };
+  const speak = async () => {
+    if (state === 'asking' || state === 'listening') return;
+    if (sound) unlockAudio();
+    setState('listening');
+    const l = listenOnce();
+    listen.current = l.stop;
+    const [heard] = await l.heard;
+    setState('idle');
+    if (heard) void ask(heard.slice(0, 300));
+    else setSorry('I didn\u2019t hear you. Check the mic is allowed, then try again or type your doubt.');
+  };
+  // The question (step 0) is shown, not said, once the opener ends; then each line's voice from /api/lesson.
+  const voice = (i: number): Promise<VoiceClip | null> => {
+    if (i === 0) return opener.current.then(() => null);
+    const line = answer?.lines[i - 1];
+    return Promise.resolve(line ? { url: line.url, text: line.text, who: line.who } : null);
+  };
+
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
-      <form
-        className="flex flex-wrap items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ask();
-        }}
-      >
-        <label htmlFor="ask-almo" className="sr-only">
-          Your doubt
-        </label>
-        <input id="ask-almo" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="Ask Almo anything about this room's fractions" className="min-h-[44px] flex-1 rounded-xl border border-line-strong bg-surface px-4 text-ink placeholder:text-ink-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600" />
-        <Button type="submit" disabled={busy || q.trim().length < 3}>
-          {busy ? 'Thinking…' : 'Ask'}
-        </Button>
-        <Button type="button" variant="ghost" onClick={onClose}>
-          Close
-        </Button>
-      </form>
-      {reply && (
-        <div className="mt-4 grid items-center gap-4 sm:grid-cols-[auto_1fr]">
-          <div className="flex justify-center">{picture}</div>
-          <div className="flex flex-col gap-2 text-ink" aria-live="polite">
-            {reply.sorry ? (
-              <p>{reply.sorry}</p>
-            ) : (
-              <>
-                {reply.answer!.steps.filter((st) => st.who === 'mentor').map((st, i) => (
-                  <p key={i}>{st.say}</p>
-                ))}
-                <p className="font-semibold text-primary-700">{reply.answer!.answer}</p>
-              </>
+    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+      {answer && state === 'answered' ? (
+        <VideoCall key={n} lesson={answer.lesson} studentName={name} sound={sound} voice={voice} interactive initialStep={1} onFinished={() => setState('idle')} />
+      ) : (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void ask(q.trim());
+          }}
+        >
+          <label htmlFor="ask-almo" className="text-sm font-semibold text-ink">
+            Ask Almo a doubt
+          </label>
+          <textarea id="ask-almo" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} rows={2} placeholder="e.g. Why must the pieces be the same size?" className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-ink placeholder:text-ink-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600" />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" disabled={state === 'asking' || q.trim().length < 3}>
+              {state === 'asking' ? 'Almo is thinking…' : 'Ask'}
+            </Button>
+            {canListen() && (
+              <Button type="button" variant="outline" disabled={state === 'asking'} onClick={speak} aria-pressed={state === 'listening'}>
+                {state === 'listening' ? 'Listening…' : 'Speak your doubt'}
+              </Button>
             )}
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Back to the room
+            </Button>
           </div>
-        </div>
+          {sorry && (
+            <p className="text-sm text-ink" aria-live="polite">
+              {sorry}
+            </p>
+          )}
+        </form>
       )}
     </div>
   );
