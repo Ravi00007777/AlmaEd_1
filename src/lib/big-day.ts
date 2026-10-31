@@ -351,11 +351,14 @@ export const dadiLine = (room: number) => `Dadi says: ${ROOMS[room]!.dadi}`;
 
 /** Every line Almo says in the built rooms, for recording. */
 export function bigDayLines(): string[] {
+  return [DADI_INTRO, ...EPISODES.flatMap((_, i) => roomLines(i))];
+}
+
+// One room's lines, so a room loads only its own clips.
+export function roomLines(i: number): string[] {
+  const e = EPISODES[i]!;
   const choice = (c: Choice) => [c.line, ...c.yes, ...c.no];
-  return [
-    DADI_INTRO,
-    ...EPISODES.flatMap((e, i) => [...choice(e.ask), ...e.rounds, ...e.wins, ...e.hints, ...choice(e.mistake), e.boss.ask, e.boss.win, e.boss.hint, ...e.code, e.next, dadiLine(i)]),
-  ];
+  return [...choice(e.ask), ...e.rounds, ...e.wins, ...e.hints, ...choice(e.mistake), e.boss.ask, e.boss.win, e.boss.hint, ...e.code, e.next, dadiLine(i)];
 }
 
 // ---- Room 1's game: Fair Share Cutter, halves of three foods, easy to hard ----

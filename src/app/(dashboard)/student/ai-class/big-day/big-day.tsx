@@ -12,7 +12,7 @@ import { VideoCall, type VoiceClip } from '@/components/landing/video-call';
 import { canListen, listenOnce } from '@/components/landing/listen';
 import { discussion } from '@/lib/doubt-discussion';
 import type { Solution } from '@/lib/doubt-discussion';
-import { CUTTER_ROUNDS, DADI_INTRO, DINNER_QUESTIONS, EPISODES, FOODS, HUNT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, PER_MATTRESS, PEG_BOSS, PEG_ROUNDS, POT_BOSS, POT_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, bigDayLines, cutPieces, dadiLine, eighths, gcd, isFair, more, onFraction, rightCards, shares, twins, type Card, byMisses, type Choice, type Food, type Misconception, type Frac, type HalwaRound, type HuntRound, type MattressRound, type PegRound, type PegThing, type PotRound, type Pt, type QuiltRound } from '@/lib/big-day';
+import { CUTTER_ROUNDS, DADI_INTRO, DINNER_QUESTIONS, EPISODES, FOODS, HUNT_ROUNDS, HALWA_BOSS, HALWA_ROUNDS, MATTRESS_BOSS, MATTRESS_ROUNDS, PER_MATTRESS, PEG_BOSS, PEG_ROUNDS, POT_BOSS, POT_ROUNDS, QUILT_BOSS, QUILT_ROUNDS, ROOMS, SIP_BOSS, SIP_ROUNDS, TWIN_BOSS, TWIN_ROUNDS, area, cutPieces, roomLines, dadiLine, eighths, gcd, isFair, more, onFraction, rightCards, shares, twins, type Card, byMisses, type Choice, type Food, type Misconception, type Frac, type HalwaRound, type HuntRound, type MattressRound, type PegRound, type PegThing, type PotRound, type Pt, type QuiltRound } from '@/lib/big-day';
 import { STORY_VIDEOS } from '@/lib/story-videos';
 import { saveBeat, saveRoomDone } from './actions';
 
@@ -228,7 +228,7 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
   const [answered, setAnswered] = useState<'right' | 'other' | null>(null);
   const [said, setSaid] = useState(0); // code lines said so far
   const [asking, setAsking] = useState(false);
-  useEffect(() => preloadClips(bigDayLines().map((text) => voiceFile({ who: 'mentor', text }, CLASS_VOICE))), []);
+  useEffect(() => preloadClips([DADI_INTRO, ...roomLines(room)].map((text) => voiceFile({ who: 'mentor', text }, CLASS_VOICE))), [room]);
   // Loads the server's voice now (like joining the AI class), so a doubt's first answer isn't kept waiting for it.
   useEffect(() => void fetch('/api/lesson/voice?warm=1').catch(() => {}), []);
   const video = useRef<HTMLVideoElement>(null);
