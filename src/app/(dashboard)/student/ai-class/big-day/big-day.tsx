@@ -229,6 +229,9 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
   const [said, setSaid] = useState(0); // code lines said so far
   const [asking, setAsking] = useState(false);
   useEffect(() => preloadClips(bigDayLines().map((text) => voiceFile({ who: 'mentor', text }, CLASS_VOICE))), []);
+  // Loads the server's voice now (like joining the AI class), so a doubt's first answer isn't kept waiting for it.
+  useEffect(() => void fetch('/api/lesson/voice?warm=1').catch(() => {}), []);
+  const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (beat === 'ask') ask(); // the room opens on its question when there is no video yet
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -363,6 +366,7 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
             aria-expanded={asking}
             onClick={() => {
               almo.hush();
+              video.current?.pause(); // the hook video holds while a doubt is answered
               setAsking((a) => !a);
             }}
           >
@@ -388,7 +392,7 @@ function EpisodePlayer({ room, name, onFinish, onLeave }: { room: number; name: 
 
       {beat === 'hook' && hook ? (
         <div className="overflow-hidden rounded-2xl border border-line bg-ink">
-          <video src={`/videos/${hook.id}.mp4`} className="aspect-video w-full" controls autoPlay playsInline muted={!sound} onEnded={ask} onError={ask}>
+          <video ref={video} src={`/videos/${hook.id}.mp4`} className="aspect-video w-full" controls autoPlay playsInline muted={!sound} onEnded={ask} onError={ask}>
             {hook.lines.join(' ')}
           </video>
           <div className="flex items-center justify-between gap-3 bg-surface px-4 py-3">
