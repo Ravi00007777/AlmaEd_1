@@ -565,8 +565,10 @@ export function FractionGames({
   lang?: Lang;
 }) {
   const { line, shown, talking, say, hush, clear } = useAlmo(sound);
+  // After the doubt, a line it cut off mid-word is said again, so Almo isn't left half-way through it.
   useEffect(() => {
     if (quiet) hush();
+    else if (line && shown < 1) void say(line);
   }, [quiet]); // eslint-disable-line react-hooks/exhaustive-deps
   const [game, setGame] = useState<Game | null>(null);
   const [round, setRound] = useState(0);
