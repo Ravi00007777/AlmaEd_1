@@ -139,6 +139,21 @@ export const STORY_VIDEOS: StoryVideo[] = [
       'AlmaEd. Try it free for seven days.',
     ],
   },
+  {
+    // The YC demo (videos/almaed-yc): one evening with Riya, Class 5. Between these lines the video plays
+    // the app's own recorded lines (the stored "equivalent fractions" doubt answer, Pizza Party's round).
+    id: 'almaed-yc',
+    title: 'AlmaEd: one evening with Riya',
+    lines: [
+      'Six forty in the evening. Riya is in class five, and her fractions homework makes no sense.',
+      'There is no tutor at home. So she joins my class. It feels like a video call.',
+      'She raises her hand, and asks her doubt out loud.',
+      'In English, Hindi or Hinglish. Then we play, so it sticks.',
+      'And my Big Day at Home. Nine rooms, one fraction job in each, before Dadi arrives at seven.',
+      'Every tap is a quiet check. Her parents get a weekly note on what she really learned.',
+      'AlmaEd. A patient AI teacher for every child in India.',
+    ],
+  },
 ];
 
 /** The story video for a lesson part, if it has one. */
