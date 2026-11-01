@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+Devanagari:wght@700;800&family=Caveat:wght@700&family=Patrick+Hand&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/TextPlugin.min.js"></script>
+    <!-- AlmaEd for the YC application: one evening with Riya, Class 5 (STORYLINES.md, storyline A). Almo's
+         narration is src/lib/story-videos.ts (id almaed-yc); between its lines play the app's own recorded
+         lines: the stored "equivalent fractions" doubt answer (a1, a2) and Pizza Party's 3/8 round (cut,
+         serve, yummy). The call, the AI classes page and Pizza Party are rebuilt from their components
+         (video-call.tsx, ai-classroom.tsx, fraction-games.ts) with their real labels. Almo's voice is the clock. -->
+    <style>
+      :root { --plum: #9e2259; --plum-7: #801a48; --gold: #f6c667; --amber: #a16207; --ink: #0f172a; --muted: #475569; --subtle: #64748b; --line: #e2e8f0; --paper: #fbf7f2; --canvas: #f8fafc; --green: #2f8f5b; --red: #be123c; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); font-family: "Nunito", "Noto Sans Devanagari", sans-serif; color: var(--ink); letter-spacing: -0.01em; }
+      .scene { position: absolute; inset: 0; opacity: 0; }
+
+      /* 1: Riya's desk at 6:40 pm */
+      #s1 { background: linear-gradient(180deg, #f3dcc4 0%, #f0d2b4 64%, #b9834f 64%, #a7713f 100%); }
+      #window { position: absolute; left: 120px; top: 90px; width: 520px; height: 420px; border: 16px solid #fff; border-radius: 10px; background: linear-gradient(180deg, #4b3f8f 0%, #c06c8f 55%, #ffb36b 100%); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.15); }
+      #lamp { position: absolute; left: 820px; top: 0; width: 600px; height: 700px; background: radial-gradient(ellipse at 50% 10%, rgba(255, 236, 170, 0.75), rgba(255, 236, 170, 0) 65%); }
+      #book-wrap { position: absolute; left: 200px; top: 380px; transform: rotate(-3deg); }
+      #book { width: 820px; height: 600px; border-radius: 14px; background: repeating-linear-gradient(0deg, #fff 0 66px, #cfe0f3 66px 68px); box-shadow: 0 20px 40px rgba(60, 30, 10, 0.3); padding: 40px 70px; }
+      .hand { font-family: "Caveat", cursive; font-size: 74px; color: #1d3f8f; line-height: 68px; height: 68px; }
+      #strikes { position: absolute; left: 0; top: 0; width: 820px; height: 600px; }
+      #phone { position: absolute; left: 1100px; top: 250px; width: 330px; height: 660px; border-radius: 48px; background: #111827; padding: 14px; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35); }
+      #screen { width: 100%; height: 100%; border-radius: 36px; background: linear-gradient(180deg, #2b2a5e, #6b5fb5); color: #fff; text-align: center; padding-top: 110px; }
+      #screen big { display: block; font-size: 110px; font-weight: 900; line-height: 1; }
+      #screen small { display: block; margin-top: 14px; font-size: 30px; font-weight: 700; color: #e5e1ff; }
+
+      /* 2: the AI classes page (ai-classroom.tsx) */
+      #s2 { background: var(--canvas); }
+      #s2 h1 { position: absolute; left: 160px; top: 110px; font-size: 76px; font-weight: 900; }
+      #s2 .desc { position: absolute; left: 160px; top: 215px; width: 1220px; font-size: 32px; font-weight: 700; color: var(--muted); line-height: 1.35; }
+      .pcard { position: absolute; top: 400px; height: 470px; padding: 44px; background: #fff; border: 2px solid var(--line); border-radius: 22px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06); }
+      .pcard .kick { font-size: 26px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+      .pcard h3 { margin-top: 14px; font-size: 44px; font-weight: 900; line-height: 1.1; }
+      .pcard p { margin-top: 16px; font-size: 30px; font-weight: 700; color: var(--muted); line-height: 1.3; }
+      .btn { position: absolute; left: 44px; bottom: 44px; padding: 20px 34px; border-radius: 14px; background: var(--plum); color: #fff; font-size: 30px; font-weight: 800; }
+
+      /* 3-4: the call (video-call.tsx) */
+      #call { position: absolute; left: 110px; top: 50px; width: 1320px; height: 980px; border-radius: 30px; border: 2px solid var(--line); background: #fff; overflow: hidden; box-shadow: 0 30px 60px rgba(15, 23, 42, 0.18); opacity: 0; }
+      #c-head { height: 76px; padding: 0 30px; display: flex; align-items: center; gap: 18px; border-bottom: 2px solid var(--line); font-size: 28px; font-weight: 700; }
+      #live { padding: 4px 16px; border-radius: 999px; background: #fff1f2; color: var(--red); font-weight: 900; font-size: 24px; }
+      #clock { margin-left: auto; font-family: monospace; color: var(--subtle); }
+      #stage { position: absolute; left: 0; top: 76px; width: 1320px; height: 744px; background: linear-gradient(135deg, #fdf2f7 0%, #fdf2f7 45%, #fef6e0 100%); overflow: hidden; }
+      #board { position: absolute; left: 520px; top: 34px; width: 760px; height: 430px; border-radius: 20px; border: 6px solid #eadde4; background: #fff; padding: 22px 30px; }
+      #b-title { font-size: 24px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--subtle); }
+      .bl { font-family: "Patrick Hand", cursive; font-size: 60px; line-height: 1.15; opacity: 0; }
+      #pics { position: absolute; right: 34px; bottom: 26px; display: flex; gap: 26px; opacity: 0; }
+      #c-almo { position: absolute; left: 40px; top: 190px; width: 470px; height: 552px; }
+      #c-almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #c-almo #ca-hello { opacity: 1; }
+      .tag { position: absolute; padding: 6px 14px; border-radius: 10px; background: rgba(15, 23, 42, 0.72); color: #fff; font-size: 24px; font-weight: 700; }
+      #pip { position: absolute; right: 28px; bottom: 28px; width: 400px; height: 330px; border-radius: 22px; border: 5px solid #fff; background: #fdf2f7; overflow: hidden; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }
+      #arm { transform-origin: 236px 268px; }
+      .pill { position: absolute; left: 50%; top: 22px; padding: 10px 26px; border-radius: 999px; font-size: 28px; font-weight: 800; color: #fff; opacity: 0; white-space: nowrap; }
+      #langs { position: absolute; left: 34px; top: 30px; display: flex; gap: 14px; opacity: 0; }
+      #langs span { padding: 10px 24px; border-radius: 999px; border: 3px solid var(--plum); background: #fff; color: var(--plum); font-size: 28px; font-weight: 800; }
+      #c-cap { position: absolute; left: 0; top: 820px; width: 1320px; height: 160px; padding: 24px 34px; border-top: 2px solid var(--line); font-size: 34px; font-weight: 700; line-height: 1.35; }
+      #who { margin-right: 10px; font-weight: 900; }
+
+      /* 5: Pizza Party (fraction-games.ts) */
+      #s5 { background: #fef6e0; }
+      #g-kick { position: absolute; left: 160px; top: 90px; font-size: 28px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); }
+      #g-title { position: absolute; left: 160px; top: 132px; font-size: 76px; font-weight: 900; }
+      #g-teach { position: absolute; left: 164px; top: 230px; font-size: 34px; font-weight: 700; color: var(--muted); }
+      #pizza { position: absolute; left: 260px; top: 300px; width: 700px; height: 700px; }
+      #frac { position: absolute; left: 1060px; top: 380px; font-size: 230px; font-weight: 900; color: var(--plum); opacity: 0; }
+      #stars { position: absolute; left: 1070px; top: 680px; font-size: 90px; color: #e0a321; opacity: 0; letter-spacing: 0.1em; }
+      #confetti i { position: absolute; width: 18px; height: 30px; border-radius: 4px; opacity: 0; }
+      #bubble { position: absolute; left: 1000px; top: 300px; width: 520px; padding: 26px 32px; border-radius: 26px; background: #fff; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12); font-size: 34px; font-weight: 800; line-height: 1.3; opacity: 0; }
+
+      /* 6: Almo's Big Day at Home (big-day.tsx's house) */
+      #s6 { background: linear-gradient(180deg, #6b5fb5 0%, #e98aa0 55%, #ffc48a 100%); }
+      #bd-title { position: absolute; left: 160px; top: 70px; font-size: 68px; font-weight: 900; color: #fff; }
+      #house { position: absolute; left: 160px; top: 190px; width: 1150px; height: 752px; }
+      #house svg { width: 100%; height: 100%; overflow: visible; }
+      #train { position: absolute; left: 160px; top: 960px; width: 1150px; height: 70px; }
+      #track { position: absolute; left: 0; right: 0; top: 33px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.7); }
+      .stop { position: absolute; top: 24px; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 4px solid #26235c; }
+      #engine { position: absolute; left: -40px; top: 0; padding: 10px 22px; border-radius: 999px; background: #fff; font-size: 28px; font-weight: 800; color: #26235c; white-space: nowrap; }
+
+      /* 7: the weekly note for parents (ai-classes/insights.ts summaryDraft, a mentor approves it) */
+      #s7 { background: var(--canvas); }
+      #note { position: absolute; left: 160px; top: 150px; width: 1220px; height: 760px; padding: 56px 64px; background: #fff; border: 2px solid var(--line); border-radius: 28px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08); }
+      #note h3 { font-size: 50px; font-weight: 900; }
+      #ok { display: inline-block; margin-top: 18px; padding: 8px 20px; border-radius: 999px; background: #e8f6ee; color: #1f6b41; font-size: 26px; font-weight: 800; }
+      #note p { margin-top: 34px; font-size: 38px; font-weight: 700; line-height: 1.45; color: #1e293b; }
+      #note p b { color: var(--plum); }
+      .row { display: inline-block; margin: 34px 14px 0 0; padding: 12px 24px; border-radius: 14px; background: var(--canvas); border: 2px solid var(--line); font-size: 28px; font-weight: 800; opacity: 0; }
+      #eg { position: absolute; right: 40px; bottom: 30px; font-size: 26px; font-weight: 700; color: var(--subtle); }
+
+      /* 8: end card */
+      #s8 { background: var(--paper); }
+      #mark { position: absolute; left: 160px; top: 330px; font-size: 190px; font-weight: 900; color: var(--plum); line-height: 1; }
+      #mark span { color: #e0a321; }
+      #claim { position: absolute; left: 168px; top: 560px; font-size: 52px; font-weight: 800; }
+      #cta { position: absolute; left: 168px; top: 680px; padding: 26px 56px; border-radius: 60px; background: var(--plum); color: #fff; font-size: 52px; font-weight: 900; }
+      #url { position: absolute; left: 172px; top: 830px; font-size: 40px; font-weight: 700; color: var(--subtle); }
+
+      /* Almo, the narrator (out of the corner while he is in the call) */
+      #almo { position: absolute; left: 1480px; top: 560px; width: 400px; height: 470px; }
+      #almo img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+      #almo #a-hello { opacity: 1; }
+      #cursor { position: absolute; left: 0; top: 0; width: 80px; height: 96px; opacity: 0; }
+      #ripple { position: absolute; left: 0; top: 0; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 6px solid var(--plum); opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="64.2" data-width="1920" data-height="1080">
+      <div id="s1" class="scene">
+        <div id="window"></div>
+        <div id="lamp"></div>
+        <div id="book-wrap">
+          <div id="book">
+            <div class="hand">Homework: Fractions</div>
+            <div class="hand">&nbsp;</div>
+            <div class="hand" id="h1">Is 1/2 = 2/4 ?</div>
+            <div class="hand" id="h2">2/4 is bigger</div>
+            <div class="hand" id="h3">1/2 is bigger</div>
+          </div>
+          <svg id="strikes" viewBox="0 0 820 600">
+            <line id="k1" x1="60" y1="290" x2="470" y2="270" stroke="#d6453d" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" />
+            <line id="k2" x1="60" y1="360" x2="470" y2="340" stroke="#d6453d" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" />
+          </svg>
+        </div>
+        <div id="phone"><div id="screen"><big>6:40</big><small>PM · Saturday</small></div></div>
+      </div>
+
+      <div id="s2" class="scene">
+        <h1>AI classes</h1>
+        <div class="desc">Fractions (Class 5, NCERT Maths Mela chapter 2). Join any time: the AI teacher explains the lesson and answers your fraction doubts.</div>
+        <div id="card-ask" class="pcard" style="left: 160px; width: 640px">
+          <div class="kick" style="color: var(--plum-7)">Live doubt class</div>
+          <h3>Ask the AI teacher about fractions</h3>
+          <p>Say or type any doubt about fractions; the teacher explains it in the call.</p>
+          <div id="btn-ask" class="btn">Start live doubt class</div>
+        </div>
+        <div class="pcard" style="left: 840px; width: 560px">
+          <div class="kick" style="color: var(--amber)">New · a story with Almo</div>
+          <h3>Almo&rsquo;s Big Day at Home</h3>
+          <p>Dadi arrives tonight! Help Almo get the house ready, one room at a time.</p>
+          <div class="btn">Start the day</div>
+        </div>
+      </div>
+
+      <div id="call">
+        <div id="c-head"><span id="live">LIVE</span><span>1-on-1 · Maths: Your doubt: Equivalent Fractions</span><span id="clock">00:42</span></div>
+        <div id="stage">
+          <div id="board">
+            <div id="b-title">Your doubt: Equivalent Fractions</div>
+            <div id="bl1" class="bl">1/2 = 2/4 = 4/8</div>
+            <div id="bl2" class="bl" style="color: var(--plum)">1/2 = 2/4</div>
+            <div id="pics">
+              <svg width="150" height="150" viewBox="-50 -50 100 100"><circle r="46" fill="#f3e3cf" stroke="#a16207" stroke-width="3" /><path d="M0 -46 A46 46 0 0 1 0 46 Z" fill="#f6c667" stroke="#a16207" stroke-width="3" /><line x1="0" y1="-46" x2="0" y2="46" stroke="#a16207" stroke-width="3" /></svg>
+              <svg id="pic2" width="150" height="150" viewBox="-50 -50 100 100"><circle r="46" fill="#f3e3cf" stroke="#a16207" stroke-width="3" /><path d="M0 0 L0 -46 A46 46 0 0 1 46 0 Z M0 0 L46 0 A46 46 0 0 1 0 46 Z" fill="#f6c667" stroke="#a16207" stroke-width="3" /><line x1="0" y1="-46" x2="0" y2="46" stroke="#a16207" stroke-width="3" /><line x1="-46" y1="0" x2="46" y2="0" stroke="#a16207" stroke-width="3" /></svg>
+            </div>
+          </div>
+          <div id="langs"><span id="l1">English</span><span id="l2">हिंदी</span><span id="l3">Hinglish</span></div>
+          <div id="c-almo">
+            <img id="ca-hello" src="assets/almo-hello.svg" alt="" />
+            <img id="ca-hmm" src="assets/almo-hmm.svg" alt="" />
+            <img id="ca-yay" src="assets/almo-yay.svg" alt="" />
+          </div>
+          <div class="tag" style="left: 22px; bottom: 22px">Mentor</div>
+          <div id="pip">
+            <svg viewBox="0 0 400 330" width="390" height="320">
+              <rect x="150" y="215" width="100" height="115" rx="40" fill="#4f8bd6" />
+              <rect x="110" y="240" width="180" height="90" rx="50" fill="#4f8bd6" />
+              <g id="arm"><rect x="236" y="160" width="34" height="110" rx="17" fill="#4f8bd6" /><circle cx="253" cy="158" r="22" fill="#c98b62" /></g>
+              <path d="M140 120 Q140 50 200 50 Q260 50 260 120 L262 190 L138 190 Z" fill="#2a1a12" />
+              <circle cx="200" cy="140" r="58" fill="#d9a17a" />
+              <path d="M142 128 Q150 72 200 72 Q252 72 258 128 Q228 100 200 104 Q170 100 142 128 Z" fill="#2a1a12" />
+              <circle cx="180" cy="142" r="6" fill="#2a1a12" /><circle cx="220" cy="142" r="6" fill="#2a1a12" />
+              <path id="mouth" d="M186 166 Q200 176 214 166" stroke="#7a2e2e" stroke-width="5" fill="none" stroke-linecap="round" />
+              <circle cx="200" cy="122" r="5" fill="#9e2259" />
+            </svg>
+            <div class="tag" style="left: 10px; bottom: 10px">Riya</div>
+          </div>
+          <div id="p-hand" class="pill" style="background: rgba(15, 23, 42, 0.82)" data-layout-allow-overlap>Riya raised a hand</div>
+          <div id="p-mic" class="pill" style="background: var(--red)" data-layout-allow-overlap>Listening… ask your doubt</div>
+        </div>
+        <div id="c-cap"><span id="who" style="color: var(--amber)">Riya:</span><span id="said"></span></div>
+      </div>
+
+      <div id="s5" class="scene">
+        <div id="g-kick">Play with Almo</div>
+        <div id="g-title">Pizza Party</div>
+        <div id="g-teach">Equal parts of a whole</div>
+        <svg id="pizza" viewBox="-130 -130 260 260">
+          <circle r="112" fill="#e2a24a" />
+          <g id="slices"></g>
+          <g id="cuts" stroke="#8a4b12" stroke-width="3" stroke-linecap="round"></g>
+        </svg>
+        <div id="bubble" data-layout-allow-overlap><span id="b-text"></span></div>
+        <div id="frac">3/8</div>
+        <div id="stars">★★★</div>
+        <div id="confetti"></div>
+      </div>
+
+      <div id="s6" class="scene">
+        <div id="bd-title">Almo&rsquo;s Big Day at Home</div>
+        <div id="house">
+          <svg viewBox="40 20 520 340">
+            <path d="M60 40 H310 L310 110 H540 L540 340 H60 Z" fill="#fff" stroke="#26235c" stroke-width="3" stroke-linejoin="round" />
+            <path d="M300 110 L320 82 H550 L540 110" fill="#9e2259" stroke="#26235c" stroke-width="3" stroke-linejoin="round" />
+            <g id="rooms"></g>
+            <line x1="300" y1="110" x2="300" y2="340" stroke="#26235c" stroke-width="3" />
+            <line x1="60" y1="220" x2="540" y2="220" stroke="#26235c" stroke-width="3" />
+            <g transform="translate(262 268)"><rect id="door" width="76" height="72" rx="4" fill="#9e2259" stroke="#26235c" stroke-width="3" /><circle cx="62" cy="40" r="4" fill="#f6c667" /></g>
+          </svg>
+        </div>
+        <div id="train">
+          <div id="track"></div>
+          <div class="stop" style="left: 100px"></div><div class="stop" style="left: 220px"></div><div class="stop" style="left: 340px"></div>
+          <div class="stop" style="left: 460px"></div><div class="stop" style="left: 580px"></div><div class="stop" style="left: 700px"></div>
+          <div class="stop" style="left: 820px"></div><div class="stop" style="left: 940px"></div><div class="stop" style="left: 1060px"></div>
+          <div id="engine" data-layout-allow-overlap>Dadi&rsquo;s train · Home by 7 pm</div>
+        </div>
+      </div>
+
+      <div id="s7" class="scene">
+        <div id="note">
+          <h3>This week, for Riya&rsquo;s parents</h3>
+          <span id="ok">Checked and sent by a mentor</span>
+          <p id="note-p">This week Riya spent about <b>45 minutes</b> in the AI classes and worked through <b>14 practice questions</b>, getting <b>12 right</b>. A common slip this week was &ldquo;a bigger bottom means a bigger fraction&rdquo;; we will keep practising it.</p>
+          <div><span id="r1" class="row">Doubt: Equivalent Fractions</span><span id="r2" class="row">Pizza Party ★★★</span><span id="r3" class="row">Big Day · 4 rooms ready</span></div>
+          <div id="eg">Example week</div>
+        </div>
+      </div>
+
+      <div id="s8" class="scene">
+        <div id="mark">Alma<span>Ed</span></div>
+        <div id="claim">A patient AI teacher for every child in India</div>
+        <div id="cta">Try it free for 7 days</div>
+        <div id="url">alma-ed-1.vercel.app</div>
+      </div>
+
+      <div id="almo">
+        <img id="a-hello" src="assets/almo-hello.svg" alt="" />
+        <img id="a-wave" src="assets/almo-wave.svg" alt="" />
+        <img id="a-hmm" src="assets/almo-hmm.svg" alt="" />
+        <img id="a-yay" src="assets/almo-yay.svg" alt="" />
+      </div>
+      <div id="ripple"></div>
+      <svg id="cursor" viewBox="0 0 40 48"><path d="M4 2 L4 38 L13 30 L19 45 L26 42 L20 28 L33 28 Z" fill="#fff" stroke="#0f172a" stroke-width="3" stroke-linejoin="round" /></svg>
+
+      <!-- Narration n1..n7 (story video almaed-yc) and the app's own lines, each clip for its own length. -->
+      <audio id="n1" class="clip" data-start="0.6" data-duration="5.99" data-track-index="2" data-volume="1" src="assets/voice/01.m4a"></audio>
+      <audio id="n2" class="clip" data-start="7.09" data-duration="5.32" data-track-index="2" data-volume="1" src="assets/voice/02.m4a"></audio>
+      <audio id="n3" class="clip" data-start="12.91" data-duration="2.73" data-track-index="2" data-volume="1" src="assets/voice/03.m4a"></audio>
+      <audio id="a1" class="clip" data-start="17.84" data-duration="3.74" data-track-index="2" data-volume="1" src="assets/voice/a1.m4a"></audio>
+      <audio id="a2" class="clip" data-start="21.98" data-duration="7.25" data-track-index="2" data-volume="1" src="assets/voice/a2.m4a"></audio>
+      <audio id="n4" class="clip" data-start="29.73" data-duration="4.06" data-track-index="2" data-volume="1" src="assets/voice/04.m4a"></audio>
+      <audio id="cut" class="clip" data-start="34.29" data-duration="2.33" data-track-index="2" data-volume="1" src="assets/voice/cut.m4a"></audio>
+      <audio id="serve" class="clip" data-start="37.12" data-duration="3.65" data-track-index="2" data-volume="1" src="assets/voice/serve.m4a"></audio>
+      <audio id="yummy" class="clip" data-start="41.97" data-duration="3.1" data-track-index="2" data-volume="1" src="assets/voice/yummy.m4a"></audio>
+      <audio id="n5" class="clip" data-start="45.67" data-duration="5.5" data-track-index="2" data-volume="1" src="assets/voice/05.m4a"></audio>
+      <audio id="n6" class="clip" data-start="51.77" data-duration="4.69" data-track-index="2" data-volume="1" src="assets/voice/06.m4a"></audio>
+      <audio id="n7" class="clip" data-start="57.06" data-duration="3.89" data-track-index="2" data-volume="1" src="assets/voice/07.m4a"></audio>
+    </div>
+    <script>
+      gsap.registerPlugin(TextPlugin);
+      // Each line's [start, length], from the audio tags above.
+      const L = Object.fromEntries([...document.querySelectorAll("audio")].map((a) => [a.id, [+a.dataset.start, +a.dataset.duration]]));
+      const at = (id) => L[id][0];
+      const end = (id) => L[id][0] + L[id][1];
+      const tl = gsap.timeline({ paused: true });
+      const show = (sel, t, d = 0.4) => tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: d, ease: "power2.out" }, t);
+      const hide = (sel, t, d = 0.35) => tl.to(sel, { opacity: 0, duration: d, ease: "power2.in" }, t);
+      const pop = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)" }, t);
+      const rise = (sel, t) => tl.fromTo(sel, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, t);
+      const face = (pre, from, to, t) => tl.to(`#${pre}-${from}`, { opacity: 0, duration: 0.15 }, t).to(`#${pre}-${to}`, { opacity: 1, duration: 0.15 }, t);
+      // The cursor glides to a point, then taps it (the ripple lands on the same frame as the tap).
+      const tap = (x, y, t, move = 0.5) => {
+        tl.to("#cursor", { x: x - 6, y: y - 4, duration: move, ease: "power3.inOut" }, t - move);
+        tl.to("#cursor", { scale: 0.85, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: "10% 5%" }, t);
+        tl.fromTo("#ripple", { x, y, scale: 0.3, opacity: 0.9 }, { scale: 1.4, opacity: 0, duration: 0.45, ease: "power2.out" }, t);
+      };
+      // Captions type at the speed of the line (TextPlugin, so every frame is a function of time).
+      const say = (who, color, text, t, d) => {
+        tl.set("#who", { text: who, color }, t);
+        tl.set("#said", { text: "" }, t);
+        tl.to("#said", { text: { value: text }, duration: d, ease: "none" }, t);
+      };
+
+      // 1: 6:40 pm, the notebook: the same question answered twice, both crossed out.
+      show("#s1", 0, 0.5);
+      tl.fromTo("#phone", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.3);
+      show("#h1", 1.6, 0.3);
+      show("#h2", 2.6, 0.3);
+      tl.to("#k1", { strokeDashoffset: 0, duration: 0.4, ease: "power2.inOut" }, 3.3);
+      show("#h3", 3.9, 0.3);
+      tl.to("#k2", { strokeDashoffset: 0, duration: 0.4, ease: "power2.inOut" }, 4.6);
+      // Into the phone: the screen becomes the AI classes page.
+      tl.to("#s1", { scale: 3.4, transformOrigin: "1265px 580px", duration: 0.7, ease: "power3.in" }, end("n1") - 0.1);
+      show("#s2", end("n1") + 0.35, 0.4);
+      hide("#s1", end("n1") + 0.5, 0.2);
+      rise("#card-ask", end("n1") + 0.5);
+
+      // 2: the class: tap "Start live doubt class"; the card opens into the call.
+      tl.set("#cursor", { x: 1300, y: 1000, opacity: 1 }, at("n2") + 0.6);
+      tap(340, 800, at("n2") + 2.6, 1.2);
+      tl.fromTo("#call", { opacity: 0, scale: 0.4, transformOrigin: "300px 600px" }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, at("n2") + 2.8);
+      hide("#s2", at("n2") + 3.0, 0.3);
+      hide("#cursor", at("n2") + 2.9, 0.2);
+      tl.to("#almo", { opacity: 0, duration: 0.3 }, at("n2") + 2.8);
+
+      // 3: the doubt: hand up, the mic listens, Riya asks; Almo answers on the board.
+      tl.to("#arm", { rotation: -150, duration: 0.4, ease: "back.out(2)" }, at("n3") + 0.3);
+      tl.fromTo("#p-hand", { opacity: 0, xPercent: -50, y: -10 }, { opacity: 1, xPercent: -50, y: 0, duration: 0.3 }, at("n3") + 0.4);
+      hide("#p-hand", end("n3") - 0.2, 0.2);
+      tl.fromTo("#p-mic", { opacity: 0, xPercent: -50 }, { opacity: 1, xPercent: -50, duration: 0.3 }, end("n3"));
+      tl.to("#arm", { rotation: 0, duration: 0.4 }, end("n3") + 0.2);
+      say("Riya:", "#a16207", "Is 2/4 the same as 1/2?", end("n3") + 0.3, 1.4);
+      tl.to("#mouth", { scaleY: 1.8, transformOrigin: "200px 168px", duration: 0.12, yoyo: true, repeat: 9 }, end("n3") + 0.3);
+      hide("#p-mic", at("a1") - 0.3, 0.2);
+      face("ca", "hello", "hmm", end("n3") + 0.5);
+      face("ca", "hmm", "hello", at("a1"));
+      say("Mentor:", "#801a48", "Equivalent fractions are different names for the same part of a whole.", at("a1"), L.a1[1] - 0.3);
+      rise("#bl1", at("a1") + 0.3);
+      say("Mentor:", "#801a48", "Cut a pizza into 2 and eat 1 piece. Cut the same pizza into 4 and eat 2 pieces. You ate the same amount!", at("a2"), L.a2[1] - 0.4);
+      rise("#bl2", at("a2") + 0.3);
+      pop("#pics", at("a2") + 1.8);
+      face("ca", "hello", "yay", end("a2") - 1.2);
+      // Almo bobs while he talks in the call.
+      ["a1", "a2"].forEach((id) => {
+        const k = Math.max(1, Math.round(L[id][1] * 3));
+        tl.to("#c-almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at(id));
+      });
+
+      // 4: any of three languages: the board's idea in each (the games' own words), then to the game.
+      show("#langs", at("n4"), 0.3);
+      [["#l1", "Equal parts of a whole"], ["#l2", "पूरे के बराबर हिस्से"], ["#l3", "Whole ke equal parts"]].forEach(([chip, text], i) => {
+        const t = at("n4") + 0.2 + i * 0.75;
+        tl.to(chip, { backgroundColor: "#9e2259", color: "#ffffff", duration: 0.15 }, t);
+        if (i) tl.to(["#l1", "#l2"][i - 1], { backgroundColor: "#ffffff", color: "#9e2259", duration: 0.15 }, t);
+        say("Mentor:", "#801a48", text, t, 0.01);
+      });
+      // "Then we play": the board's pizza grows into Pizza Party.
+      tl.to("#call", { scale: 2.6, transformOrigin: "1150px 470px", duration: 0.7, ease: "power3.in" }, end("n4") - 0.9);
+      show("#s5", end("n4") - 0.35, 0.35);
+      hide("#call", end("n4") - 0.2, 0.2);
+      tl.to("#almo", { opacity: 1, duration: 0.3 }, end("n4") - 0.1);
+      face("a", "hello", "yay", end("n4"));
+
+      // 5: Pizza Party, round 3/8: cut into eight, tap three, three eighths.
+      const slices = document.getElementById("slices");
+      const cuts = document.getElementById("cuts");
+      for (let k = 0; k < 8; k++) {
+        const a0 = (k * Math.PI) / 4 - Math.PI / 2, a1 = a0 + Math.PI / 4;
+        slices.insertAdjacentHTML("beforeend", `<path id="sl${k}" d="M0 0 L${104 * Math.cos(a0)} ${104 * Math.sin(a0)} A104 104 0 0 1 ${104 * Math.cos(a1)} ${104 * Math.sin(a1)} Z" fill="#f3c35c" />`);
+        cuts.insertAdjacentHTML("beforeend", `<line class="cut" x1="0" y1="0" x2="${112 * Math.cos(a0)}" y2="${112 * Math.sin(a0)}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" />`);
+      }
+      tl.fromTo("#pizza", { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.6)" }, end("n4") - 0.3);
+      say("Mentor:", "#801a48", "", end("n4"), 0.01);
+      show("#bubble", at("cut") - 0.1, 0.25);
+      tl.set("#b-text", { text: "Cut the pizza into eight equal slices." }, at("cut") - 0.1);
+      tl.to(".cut", { strokeDashoffset: 0, duration: 0.18, stagger: 0.14, ease: "power1.in" }, at("cut") + 0.6);
+      tl.set("#b-text", { text: "Now serve three eighths of the pizza. Tap three slices." }, at("serve"));
+      tl.set("#cursor", { x: 1300, y: 1000 }, at("serve") + 0.4).to("#cursor", { opacity: 1, duration: 0.2 }, at("serve") + 0.4);
+      // The slice centres (the pizza's 700 px box, viewBox -130..130).
+      const s = 700 / 260;
+      [0, 1, 2].forEach((k) => {
+        const mid = (k * Math.PI) / 4 - Math.PI / 2 + Math.PI / 8;
+        const x = 260 + 350 + 62 * Math.cos(mid) * s, y = 300 + 350 + 62 * Math.sin(mid) * s;
+        const t = end("serve") - 0.3 + k * 0.5;
+        tap(x, y, t, k ? 0.35 : 0.9);
+        tl.to(`#sl${k}`, { x: 14 * Math.cos(mid), y: 14 * Math.sin(mid), fill: "#e66b4f", duration: 0.3, ease: "back.out(2)" }, t);
+      });
+      hide("#cursor", at("yummy") + 0.4, 0.2);
+      tl.set("#b-text", { text: "Yummy! Three out of eight slices is three eighths." }, at("yummy"));
+      pop("#frac", at("yummy") + 0.2);
+      pop("#stars", at("yummy") + 0.8);
+      // Confetti (a seeded spread, so every render is the same).
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const conf = document.getElementById("confetti");
+      const COLS = ["#9e2259", "#f6c667", "#2f8f5b", "#4f8bd6", "#e66b4f"];
+      for (let i = 0; i < 40; i++) conf.insertAdjacentHTML("beforeend", `<i style="left: ${900 + rnd() * 700}px; top: 260px; background: ${COLS[i % 5]}"></i>`);
+      conf.querySelectorAll("i").forEach((c) => {
+        tl.fromTo(c, { opacity: 1, y: 0, rotation: 0 }, { y: 360 + rnd() * 420, x: (rnd() - 0.5) * 300, rotation: rnd() * 720, duration: 1.6, ease: "power1.in" }, at("yummy") + 0.3 + rnd() * 0.3);
+        tl.to(c, { opacity: 0, duration: 0.3 }, at("yummy") + 1.9);
+      });
+
+      // 6: Almo's Big Day: the house's rooms light up one by one; Dadi's train runs to 7 pm.
+      const ROOMS = [["Terrace", 70, 40, 230, 70], ["Spare bedroom", 70, 110, 230, 110], ["Balcony", 300, 110, 230, 110], ["Kitchen", 70, 220, 170, 120], ["Dining", 240, 220, 130, 120], ["Living room", 370, 220, 160, 120]];
+      const g = document.getElementById("rooms");
+      ROOMS.forEach(([name, x, y, w, h], i) => {
+        g.insertAdjacentHTML("beforeend", `<rect class="rm" x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="6" fill="#cdc9ea" /><text data-layout-allow-occlusion x="${x + 14}" y="${y + 30}" style="font: 900 16px Nunito, sans-serif; fill: #26235c">${name}</text>`);
+      });
+      show("#s6", at("n5") - 0.4, 0.4);
+      hide("#s5", at("n5"), 0.3);
+      face("a", "yay", "hello", at("n5"));
+      rise("#bd-title", at("n5") - 0.2);
+      tl.fromTo("#house", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, at("n5"));
+      document.querySelectorAll(".rm").forEach((r, i) => tl.to(r, { attr: { fill: "#ffe79a" }, duration: 0.3 }, at("n5") + 1.6 + i * 0.55));
+      tl.to("#door", { attr: { fill: "#ffe79a" }, duration: 0.3 }, at("n5") + 1.6 + 6 * 0.55);
+      tl.fromTo("#engine", { x: 0 }, { x: 700, duration: L.n5[1], ease: "none" }, at("n5"));
+
+      // 7: the parents' weekly note: the week's numbers and the slip to work on.
+      show("#s7", at("n6") - 0.4, 0.4);
+      hide("#s6", at("n6"), 0.3);
+      rise("#note", at("n6") - 0.2);
+      ["#r1", "#r2", "#r3"].forEach((r, i) => pop(r, at("n6") + 2.2 + i * 0.4));
+      face("a", "hello", "yay", at("n6") + 3.4);
+
+      // 8: the end card: the mark wipes in, the claim, the button.
+      show("#s8", at("n7") - 0.4, 0.4);
+      hide("#s7", at("n7"), 0.3);
+      tl.fromTo("#mark", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "power3.inOut" }, at("n7"));
+      rise("#claim", at("n7") + 1.1);
+      pop("#cta", at("n7") + 2.4);
+      rise("#url", at("n7") + 2.8);
+      face("a", "yay", "wave", at("n7"));
+
+      // Almo, the narrator: up from the corner, thinks at the stuck homework, bobs while he speaks.
+      tl.fromTo("#almo", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "back.out(2)" }, 0.2);
+      face("a", "hello", "hmm", 3.3);
+      face("a", "hmm", "hello", at("n2"));
+      ["n1", "n2", "n4", "cut", "serve", "yummy", "n5", "n6", "n7"].forEach((id) => {
+        const k = Math.max(1, Math.round(L[id][1] * 3));
+        tl.to("#almo", { y: -6, duration: 1 / 6, ease: "sine.inOut", yoyo: true, repeat: 2 * k - 1 }, at(id));
+      });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
