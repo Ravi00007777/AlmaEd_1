@@ -14,7 +14,7 @@ import { BatchEmailsForm } from './batch-emails-form';
 import { batchEmails } from '@/lib/batch-emails';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
-import { cancelClass, markClassEnded, removeClass, removeWeeklySlot, setAutoRecord, setWaReminders, updateClassTopic } from '../actions';
+import { cancelClass, markClassEnded, removeClass, setClassTaker, removeWeeklySlot, setAutoRecord, setWaReminders, updateClassTopic } from '../actions';
 import { classEnded } from '@/lib/class-status';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
@@ -37,6 +37,7 @@ const sections = [
   ['links', 'Links'],
   ['schedule', 'Weekly schedule'],
   ['classes', 'Classes'],
+  ['taken', 'Classes taken'],
   ['resources', 'Resources'],
   ['doubts', 'Doubts'],
 ] as const;
@@ -103,6 +104,27 @@ export default async function BatchDetailPage({
     }
     return { text: 'No WhatsApp group yet', tone: 'text-ink-subtle' };
   };
+
+  // Who taught the classes: the last 60 days' ended classes to mark, and every marked class to count.
+  const now = new Date();
+  const [recentClasses, markedClasses, teachers] = await Promise.all([
+    prisma.class.findMany({
+      where: { batchId: batch.id, scheduledAt: { gte: new Date(now.getTime() - 60 * 864e5), lte: now }, status: { in: ['SCHEDULED', 'COMPLETED'] } },
+      include: { takenBy: { select: { name: true } } },
+      orderBy: { scheduledAt: 'desc' },
+    }),
+    prisma.class.findMany({ where: { batchId: batch.id, takenById: { not: null } }, select: { scheduledAt: true, takenBy: { select: { name: true } } } }),
+    prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+  ]);
+  const endedClasses = recentClasses.filter((cls) => classEnded(cls, now));
+  const istMonth = (d: Date) => new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 7);
+  const takenCounts = new Map<string, { month: number; all: number }>();
+  for (const cls of markedClasses) {
+    const c = takenCounts.get(cls.takenBy!.name) ?? { month: 0, all: 0 };
+    c.all++;
+    if (istMonth(cls.scheduledAt) === istMonth(now)) c.month++;
+    takenCounts.set(cls.takenBy!.name, c);
+  }
 
   const selectedStudentId = searchParams.student ?? batch.students[0]?.student.id;
   const doubtCounts = await getDoubtCounts(batch.id);
@@ -418,6 +440,77 @@ export default async function BatchDetailPage({
                     />
                     <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
                       Save
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card id="taken" className="scroll-mt-20">
+        <CardHeader>
+          <CardTitle>Classes taken</CardTitle>
+          <CardDescription>
+            Mark who taught each ended class (the batch&rsquo;s teacher or a substitute). The counts are the classes marked; this month is IST.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {takenCounts.size > 0 && (
+            <table className="w-full max-w-md text-sm">
+              <thead>
+                <tr className="text-left text-xs text-ink-subtle">
+                  <th className="py-1 font-medium">Teacher</th>
+                  <th className="py-1 text-right font-medium">This month</th>
+                  <th className="py-1 text-right font-medium">All time</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {[...takenCounts].sort((a, b) => b[1].all - a[1].all).map(([name, c]) => (
+                  <tr key={name}>
+                    <td className="py-1.5 text-ink">{name}</td>
+                    <td className="py-1.5 text-right tabular-nums">{c.month}</td>
+                    <td className="py-1.5 text-right tabular-nums">{c.all}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {endedClasses.length === 0 ? (
+            <p className="text-sm text-ink-subtle">No ended classes in the last 60 days.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {endedClasses.map((cls) => (
+                <li key={cls.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                  <div className="flex flex-col">
+                    <span className="font-medium text-ink">
+                      {formatIstDayLabel(cls.scheduledAt)}, {formatIstTime(cls.scheduledAt)} IST
+                      {cls.topic && <span className="font-normal text-ink-subtle"> · {cls.topic}</span>}
+                    </span>
+                    <span className={`text-xs ${cls.takenBy ? 'text-success' : 'text-warning'}`}>
+                      {cls.takenBy ? `Done by ${cls.takenBy.name} ✓` : 'Not marked'}
+                    </span>
+                  </div>
+                  {/* Keyed by the marked teacher, so the box shows it after saving. */}
+                  <form key={cls.takenById ?? ''} action={setClassTaker} className="flex items-center gap-2">
+                    <input type="hidden" name="classId" value={cls.id} />
+                    <input type="hidden" name="batchId" value={batch.id} />
+                    <select
+                      name="teacherId"
+                      defaultValue={cls.takenById ?? batch.teacherId}
+                      aria-label="Taught by"
+                      className="h-8 rounded border border-line px-2 text-xs text-ink focus:border-primary-500 focus:outline-none"
+                    >
+                      {teachers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                      <option value="">Not taken / clear</option>
+                    </select>
+                    <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                      {cls.takenBy ? 'Change' : 'Mark done'}
                     </button>
                   </form>
                 </li>

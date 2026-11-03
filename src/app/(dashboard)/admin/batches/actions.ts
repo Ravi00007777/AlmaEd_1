@@ -488,6 +488,21 @@ export async function markClassEnded(formData: FormData) {
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
+/** Admin: marks who taught a class (the batch's teacher or a substitute); blank clears it. */
+export async function setClassTaker(formData: FormData) {
+  await requireAdmin();
+  const parsed = cancelClassSchema.extend({ teacherId: z.string() }).safeParse({
+    classId: formData.get('classId'),
+    batchId: formData.get('batchId'),
+    teacherId: formData.get('teacherId'),
+  });
+  if (!parsed.success) return;
+  const { classId, batchId, teacherId } = parsed.data;
+  if (teacherId && !(await prisma.user.findFirst({ where: { id: teacherId, role: 'TEACHER' }, select: { id: true } }))) return;
+  await prisma.class.updateMany({ where: { id: classId, batchId }, data: { takenById: teacherId || null } });
+  revalidatePath(`/admin/batches/${batchId}`);
+}
+
 /**
  * Admin: takes a cancelled class off the admin, teacher and student lists; the next calendar sync
  * deletes its events. Kept as REMOVED rather than deleted, or the weekly top-up would bring it back.
