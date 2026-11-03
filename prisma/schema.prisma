@@ -85,6 +85,7 @@ model User {
   waConvAsStudent   WaConversation[] @relation("WaConvStudent")
   stream            TeacherStream?
   recordings        ClassRecording[]
+  classesTaken      Class[]          @relation("ClassesTaken")
 
   @@index([role])
 }
@@ -164,6 +165,10 @@ model Class {
   topic       String?
   // This class's own Google Meet link (from the sheet or typed by admin); null uses the batch's.
   meetLink    String?
+  // Who taught it, as admin marked it on the batch page (the batch's teacher or a substitute); null
+  // = not marked yet. prisma/sql/2026-11-03-class-taken-by.sql.
+  takenById   String?
+  takenBy     User?       @relation("ClassesTaken", fields: [takenById], references: [id])
   createdAt   DateTime    @default(now())
   recording   ClassRecording?
 

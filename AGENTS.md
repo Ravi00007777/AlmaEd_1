@@ -29,7 +29,7 @@ Two Prisma CLI gotchas hit while setting this up, worth knowing before you redis
 
 **Route groups**:
 - `(auth)/{login,register}` — public. Only students self-register (`register/actions.ts`); teacher accounts are created by admin (`admin/teachers/actions.ts`), there's no public teacher signup.
-- `(dashboard)/admin/{teachers,students,batches,payments}` — admin CRUD. Batches are the unit admin actually schedules: one teacher, one or more students, one persistent Meet link (`admin/batches/actions.ts`).
+- `(dashboard)/admin/{teachers,students,batches,payments}` — admin CRUD. Batches are the unit admin actually schedules: one teacher, one or more students, one persistent Meet link (`admin/batches/actions.ts`). The batch page's Classes taken section lets admin mark who taught each ended class of the last 60 days (`Class.takenById`, `setClassTaker`; defaults to the batch's teacher, a substitute can be picked) and counts the marked classes per teacher, this month and all time. Column: `prisma/sql/2026-11-03-class-taken-by.sql`.
 - `(dashboard)/teacher` — a teacher's own batches, their upcoming classes, and resource (assignment/test/note) uploads to Supabase Storage (`teacher/batches/[id]/actions.ts`).
 - `(dashboard)/student` — a student's own batches, classes and resources, and `student/payments` (Fees): their own payments, admin's UPI ID (`src/lib/upi.ts`, stored in `AppSetting`) and an "I've paid" button (`Payment.parentPaidAt`/`parentReference`, `prisma/sql/2026-10-08-parent-payments.sql`). Only admin marks a payment received. Teachers never see payments.
 
