@@ -86,6 +86,7 @@ model User {
   stream            TeacherStream?
   recordings        ClassRecording[]
   classesTaken      Class[]          @relation("ClassesTaken")
+  classFeedback     ClassFeedback[]
 
   @@index([role])
 }
@@ -171,9 +172,25 @@ model Class {
   takenBy     User?       @relation("ClassesTaken", fields: [takenById], references: [id])
   createdAt   DateTime    @default(now())
   recording   ClassRecording?
+  feedback    ClassFeedback[]
 
   @@unique([slotId, scheduledAt])
   @@index([batchId, scheduledAt])
+}
+
+// A student's rating of a class they had (1-5 stars, optional comment), asked on their dashboard
+// after it ends. Only admin sees them. prisma/sql/2026-11-08-class-feedback.sql.
+model ClassFeedback {
+  id        String   @id @default(cuid())
+  classId   String
+  class     Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  stars     Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@unique([classId, studentId])
 }
 
 // A batch's repeating weekly class, e.g. every Tuesday at 17:30 IST. Classes for the next few

@@ -23,6 +23,17 @@ export default async function TeachersPage() {
   const inactiveIds = await getInactiveUserIds(allTeachers.map((t) => t.id));
   const teachers = allTeachers.filter((t) => !inactiveIds.has(t.id));
 
+  // Students' star ratings of the last 90 days, each counted for whoever taught the class (as marked, else the batch's teacher).
+  const ratings = new Map<string, { sum: number; n: number }>();
+  for (const f of await prisma.classFeedback.findMany({
+    where: { createdAt: { gte: new Date(Date.now() - 90 * 864e5) } },
+    select: { stars: true, class: { select: { takenById: true, batch: { select: { teacherId: true } } } } },
+  })) {
+    const id = f.class.takenById ?? f.class.batch.teacherId;
+    const r = ratings.get(id) ?? { sum: 0, n: 0 };
+    ratings.set(id, { sum: r.sum + f.stars, n: r.n + 1 });
+  }
+
   return (
     <div>
       <PageHeader
@@ -50,6 +61,7 @@ export default async function TeachersPage() {
                   <TableHead>Email</TableHead>
                   <TableHead>WhatsApp</TableHead>
                   <TableHead>Batches</TableHead>
+                  <TableHead>Rating (90 days)</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
@@ -67,6 +79,11 @@ export default async function TeachersPage() {
                     </TableCell>
                     <TableCell>{teacher.phone ?? '—'}</TableCell>
                     <TableCell>{teacher._count.teachingBatches}</TableCell>
+                    <TableCell>
+                      {ratings.get(teacher.id)
+                        ? `${(ratings.get(teacher.id)!.sum / ratings.get(teacher.id)!.n).toFixed(1)} ★ (${ratings.get(teacher.id)!.n})`
+                        : '—'}
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap items-start justify-end gap-2">
                         <ResetPasswordButton userId={teacher.id} name={teacher.name} />

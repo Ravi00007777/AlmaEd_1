@@ -110,7 +110,7 @@ export default async function BatchDetailPage({
   const [recentClasses, markedClasses, teachers] = await Promise.all([
     prisma.class.findMany({
       where: { batchId: batch.id, scheduledAt: { gte: new Date(now.getTime() - 60 * 864e5), lte: now }, status: { in: ['SCHEDULED', 'COMPLETED'] } },
-      include: { takenBy: { select: { name: true } } },
+      include: { takenBy: { select: { name: true } }, feedback: { select: { stars: true, comment: true } } },
       orderBy: { scheduledAt: 'desc' },
     }),
     prisma.class.findMany({ where: { batchId: batch.id, takenById: { not: null } }, select: { scheduledAt: true, takenBy: { select: { name: true } } } }),
@@ -491,6 +491,15 @@ export default async function BatchDetailPage({
                     <span className={`text-xs ${cls.takenBy ? 'text-success' : 'text-warning'}`}>
                       {cls.takenBy ? `Done by ${cls.takenBy.name} ✓` : 'Not marked'}
                     </span>
+                    {/* Students' ratings of this class, from their dashboard. */}
+                    {cls.feedback.length > 0 && (
+                      <span className="text-xs text-ink-subtle">
+                        {(cls.feedback.reduce((sum, f) => sum + f.stars, 0) / cls.feedback.length).toFixed(1)} ★ from {cls.feedback.length}
+                        {cls.feedback.filter((f) => f.comment).map((f, i) => (
+                          <span key={i} className="block italic">&ldquo;{f.comment}&rdquo;</span>
+                        ))}
+                      </span>
+                    )}
                   </div>
                   {/* Keyed by the marked teacher, so the box shows it after saving. */}
                   <form key={cls.takenById ?? ''} action={setClassTaker} className="flex items-center gap-2">

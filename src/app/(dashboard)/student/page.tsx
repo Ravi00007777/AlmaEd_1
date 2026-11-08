@@ -5,6 +5,10 @@ import { MyCalendarCard } from '@/components/my-calendar-card';
 import { ClassRow } from '@/components/class-row';
 import { NextClassCard } from '@/components/next-class-card';
 import { prisma } from '@/lib/prisma';
+import { badges } from '@/lib/badges';
+import { classEnded } from '@/lib/class-status';
+import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
+import { rateClass } from './actions';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -29,6 +33,32 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
       },
     },
   });
+
+  // The latest class of the last 2 days that has ended and they haven't rated, to ask about.
+  const now = new Date();
+  const toRate = (
+    await prisma.class.findMany({
+      where: {
+        batchId: { in: memberships.map((m) => m.batch.id) },
+        scheduledAt: { gte: new Date(now.getTime() - 2 * 864e5), lte: now },
+        status: { in: ['SCHEDULED', 'COMPLETED'] },
+        feedback: { none: { studentId } },
+      },
+      include: { batch: { select: { name: true } } },
+      orderBy: { scheduledAt: 'desc' },
+    })
+  ).find((cls) => classEnded(cls, now));
+
+  // Badges from what they've done. The AI class tables are additive SQL, so a missing one counts as nothing.
+  const [classesRated, puzzlesSolved, rooms, doubtsAsked] = await Promise.all([
+    prisma.classFeedback.count({ where: { studentId } }),
+    prisma.aiClassAttempt.count({ where: { studentId, solved: true } }).catch(() => 0),
+    prisma.aiClassAttempt
+      .findMany({ where: { studentId, lessonId: 'big-day', questionId: { endsWith: '-done' } }, distinct: ['questionId'], select: { questionId: true } })
+      .catch(() => []),
+    prisma.aiLessonUse.count({ where: { visitor: `student:${studentId}` } }),
+  ]);
+  const myBadges = badges({ classesRated, puzzlesSolved, bigDayRooms: rooms.length, doubtsAsked });
 
   // The soonest class across all batches, shown on top so joining is one tap.
   const next = memberships
@@ -86,6 +116,63 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
           ))}
         </div>
       )}
+      {toRate && (
+        <Card className="mt-4">
+          <CardContent>
+            {/* One tap on a star saves it; the comment box is optional. */}
+            <form action={rateClass} className="flex flex-col gap-2">
+              <input type="hidden" name="classId" value={toRate.id} />
+              <p className="text-sm font-semibold text-ink">How was your class?</p>
+              <p className="text-xs text-ink-subtle">
+                {toRate.batch.name} · {formatIstDayLabel(toRate.scheduledAt)}, {formatIstTime(toRate.scheduledAt)}
+                {toRate.topic && ` · ${toRate.topic}`}
+              </p>
+              <input
+                name="comment"
+                maxLength={500}
+                placeholder="Anything to tell us? (optional)"
+                aria-label="Comment"
+                className="h-9 rounded border border-line px-2 text-sm text-ink focus:border-primary-500 focus:outline-none placeholder:text-ink-subtle"
+              />
+              {/* Reversed in the markup so hovering a star lights it and the ones before it (peer-hover). */}
+              <div className="flex flex-row-reverse justify-end gap-1">
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <button
+                    key={n}
+                    type="submit"
+                    name="stars"
+                    value={n}
+                    aria-label={`${n} star${n > 1 ? 's' : ''}`}
+                    className="peer text-3xl leading-none text-line-strong transition-colors hover:text-warning peer-hover:text-warning"
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+      <Card className="mt-4">
+        <CardContent className="flex flex-col gap-3">
+          <p className="text-sm font-semibold text-ink">
+            My badges <span className="font-normal text-ink-subtle">({myBadges.filter((b) => b.earned).length} of {myBadges.length})</span>
+          </p>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {myBadges.map((b) => (
+              <li
+                key={b.id}
+                title={b.hint}
+                className={`flex flex-col items-center gap-1 rounded-md border border-line p-3 text-center ${b.earned ? 'bg-canvas' : 'opacity-40 grayscale'}`}
+              >
+                <span className="text-2xl" aria-hidden>{b.emoji}</span>
+                <span className="text-xs font-medium text-ink">{b.name}</span>
+                <span className="text-[11px] text-ink-subtle">{b.earned ? 'Earned' : b.hint}</span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
       <div className="mt-6">
         <MyCalendarCard userId={studentId} result={searchParams.calendar} />
       </div>
