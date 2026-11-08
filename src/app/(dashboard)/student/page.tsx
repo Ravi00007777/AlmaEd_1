@@ -50,15 +50,21 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
   ).find((cls) => classEnded(cls, now));
 
   // Badges from what they've done. The AI class tables are additive SQL, so a missing one counts as nothing.
-  const [classesRated, puzzlesSolved, rooms, doubtsAsked] = await Promise.all([
+  const [classesRated, puzzlesSolved, rooms, doubtsAsked, attendance] = await Promise.all([
     prisma.classFeedback.count({ where: { studentId } }),
     prisma.aiClassAttempt.count({ where: { studentId, solved: true } }).catch(() => 0),
     prisma.aiClassAttempt
       .findMany({ where: { studentId, lessonId: 'big-day', questionId: { endsWith: '-done' } }, distinct: ['questionId'], select: { questionId: true } })
       .catch(() => []),
     prisma.aiLessonUse.count({ where: { visitor: `student:${studentId}` } }),
+    prisma.attendance.findMany({ where: { studentId }, select: { present: true, class: { select: { batchId: true } } } }),
   ]);
-  const myBadges = badges({ classesRated, puzzlesSolved, bigDayRooms: rooms.length, doubtsAsked });
+  const classesAttended = attendance.filter((a) => a.present).length;
+  const myBadges = badges({ classesRated, puzzlesSolved, bigDayRooms: rooms.length, doubtsAsked, classesAttended });
+  const attendanceIn = (batchId: string) => {
+    const marked = attendance.filter((a) => a.class.batchId === batchId);
+    return marked.length ? `Attended ${marked.filter((a) => a.present).length} of ${marked.length} classes` : null;
+  };
 
   // The soonest class across all batches, shown on top so joining is one tap.
   const next = memberships
@@ -95,7 +101,10 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
                     <span className="block text-base font-semibold tracking-tight text-ink transition-colors group-hover:text-primary-600">
                       {batch.name}
                     </span>
-                    <span className="text-sm text-ink-subtle">with {batch.teacher.name}</span>
+                    <span className="text-sm text-ink-subtle">
+                      with {batch.teacher.name}
+                      {attendanceIn(batch.id) && ` · ${attendanceIn(batch.id)}`}
+                    </span>
                   </span>
                   <span className="flex flex-none items-center gap-1 text-sm font-medium text-primary-600">
                     Assignments & doubts

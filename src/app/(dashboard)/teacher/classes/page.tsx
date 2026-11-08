@@ -8,6 +8,7 @@ import { ClassPlayer, RecordingChip } from '@/components/class-player';
 import { formatIstDayLabel, formatIstTime, startOfTodayIst } from '@/lib/ist';
 import { StartClass } from './start-class';
 import { ObsSetup } from './obs-setup';
+import { AttendanceForm } from '@/components/attendance-form';
 
 const WEEK_MS = 7 * 24 * 3600e3;
 
@@ -19,7 +20,8 @@ export default async function TeacherClassesPage() {
   const teacherId = session!.user.id;
   const today = startOfTodayIst();
 
-  const [classes, past] = await Promise.all([
+  const now = new Date();
+  const [classes, past, toMark] = await Promise.all([
     prisma.class.findMany({
       where: { batch: { teacherId, archivedAt: null }, status: 'SCHEDULED', scheduledAt: { gte: today, lt: new Date(today.getTime() + WEEK_MS) } },
       include: { batch: { select: { name: true, meetLink: true, autoRecordAt: true } }, recording: { select: { status: true, consentConfirmedAt: true } } },
@@ -30,6 +32,20 @@ export default async function TeacherClassesPage() {
       include: { class: { select: { id: true, topic: true, batch: { select: { name: true } } } } },
       orderBy: { scheduledAt: 'desc' },
       take: 20,
+    }),
+    // Classes of the last 7 days that have started, theirs or taken by them, to mark attendance.
+    prisma.class.findMany({
+      where: {
+        OR: [{ batch: { teacherId } }, { takenById: teacherId }],
+        batch: { archivedAt: null },
+        status: { in: ['SCHEDULED', 'COMPLETED'] },
+        scheduledAt: { gte: new Date(now.getTime() - WEEK_MS), lte: now },
+      },
+      include: {
+        batch: { select: { name: true, students: { select: { student: { select: { id: true, name: true } } } } } },
+        attendance: { select: { studentId: true, present: true } },
+      },
+      orderBy: { scheduledAt: 'desc' },
     }),
   ]);
 
@@ -67,6 +83,34 @@ export default async function TeacherClassesPage() {
                       auto={Boolean(cls.batch.autoRecordAt)}
                     />
                   </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Attendance</CardTitle>
+          <CardDescription>Tick who came to each class of the last 7 days and save. Admin and parents see it.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {toMark.length === 0 ? (
+            <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes in the last 7 days" />
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {toMark.map((cls) => (
+                <li key={cls.id} className="flex flex-col gap-2 py-3 text-sm">
+                  <span className="flex flex-wrap items-baseline gap-2">
+                    <span className="font-semibold text-ink">{formatIstDayLabel(cls.scheduledAt)}</span>
+                    <span className="tabular-nums text-ink-subtle">{formatIstTime(cls.scheduledAt)} IST</span>
+                    <span className="text-ink-muted">
+                      {cls.batch.name}
+                      {cls.topic && ` · ${cls.topic}`}
+                    </span>
+                  </span>
+                  <AttendanceForm classId={cls.id} students={cls.batch.students.map((m) => m.student)} marks={cls.attendance} />
                 </li>
               ))}
             </ul>
