@@ -21,6 +21,7 @@ import { WEEKDAYS } from '@/lib/weekly-occurrences';
 import { createStudentGroup } from '../actions';
 import { ConfirmAction } from '@/components/confirm-action';
 import { ResourcesTable } from '@/components/resources-table';
+import { AttendanceForm } from '@/components/attendance-form';
 import { attachResourceDueDates } from '@/lib/resource-due-dates';
 import { getDoubtThread, getDoubtCounts } from '@/lib/doubts';
 import { DoubtChat } from '@/components/doubt-chat';
@@ -110,7 +111,7 @@ export default async function BatchDetailPage({
   const [recentClasses, markedClasses, teachers] = await Promise.all([
     prisma.class.findMany({
       where: { batchId: batch.id, scheduledAt: { gte: new Date(now.getTime() - 60 * 864e5), lte: now }, status: { in: ['SCHEDULED', 'COMPLETED'] } },
-      include: { takenBy: { select: { name: true } }, feedback: { select: { stars: true, comment: true } } },
+      include: { takenBy: { select: { name: true } }, feedback: { select: { stars: true, comment: true } }, attendance: { select: { studentId: true, present: true } } },
       orderBy: { scheduledAt: 'desc' },
     }),
     prisma.class.findMany({ where: { batchId: batch.id, takenById: { not: null } }, select: { scheduledAt: true, takenBy: { select: { name: true } } } }),
@@ -453,7 +454,7 @@ export default async function BatchDetailPage({
         <CardHeader>
           <CardTitle>Classes taken</CardTitle>
           <CardDescription>
-            Mark who taught each ended class (the batch&rsquo;s teacher or a substitute). The counts are the classes marked; this month is IST.
+            Mark who taught each ended class (the batch&rsquo;s teacher or a substitute) and who attended (the teacher can mark it too, from their Classes page). The counts are the classes marked; this month is IST.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -522,6 +523,9 @@ export default async function BatchDetailPage({
                       {cls.takenBy ? 'Change' : 'Mark done'}
                     </button>
                   </form>
+                  <div className="w-full">
+                    <AttendanceForm classId={cls.id} students={batch.students.map((m) => m.student)} marks={cls.attendance} />
+                  </div>
                 </li>
               ))}
             </ul>

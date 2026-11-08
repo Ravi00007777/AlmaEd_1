@@ -87,6 +87,7 @@ model User {
   recordings        ClassRecording[]
   classesTaken      Class[]          @relation("ClassesTaken")
   classFeedback     ClassFeedback[]
+  attendance        Attendance[]
 
   @@index([role])
 }
@@ -173,6 +174,7 @@ model Class {
   createdAt   DateTime    @default(now())
   recording   ClassRecording?
   feedback    ClassFeedback[]
+  attendance  Attendance[]
 
   @@unique([slotId, scheduledAt])
   @@index([batchId, scheduledAt])
@@ -191,6 +193,22 @@ model ClassFeedback {
   createdAt DateTime @default(now())
 
   @@unique([classId, studentId])
+}
+
+// Whether a student was at a class, as the teacher (or admin) marked it after it started; no row =
+// not marked. markedById is who saved it. prisma/sql/2026-11-08-attendance.sql.
+model Attendance {
+  id         String   @id @default(cuid())
+  classId    String
+  class      Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  present    Boolean
+  markedById String
+  markedAt   DateTime @default(now())
+
+  @@unique([classId, studentId])
+  @@index([studentId])
 }
 
 // A batch's repeating weekly class, e.g. every Tuesday at 17:30 IST. Classes for the next few
