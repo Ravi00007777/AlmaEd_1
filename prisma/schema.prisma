@@ -659,3 +659,53 @@ model AiClassSummary {
   @@unique([studentId, weekStart])
   @@map("ai_class_summaries")
 }
+
+// ---- Leads (docs/ROADMAP.md, Phase 1 items 3-5): families who booked a free demo or took the free
+// diagnostic. Their own tables, with plain ids instead of relations to User, so the shared User table
+// (read by the WhatsApp relay) is left untouched. prisma/sql/2026-11-09-leads.sql.
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  DEMO_SCHEDULED
+  DEMO_DONE
+  ENROLLED
+  LOST
+}
+
+model Lead {
+  id           String     @id @default(cuid())
+  source       String // "book" (the booking flow) or "diagnostic"
+  grade        String? // "3".."12" or "college"
+  board        String?
+  subjects     String[]   @default([])
+  goal         String?
+  parentName   String
+  phone        String // digits only, with country code, e.g. 919876543210
+  email        String?
+  city         String?
+  slot         String?
+  status       LeadStatus @default(NEW)
+  counsellorId String? // an admin's User id
+  // A one-way hash of the visitor's IP, only to rate-limit the public form.
+  ipHash       String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  notes        LeadNote[]
+
+  @@index([status, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("leads")
+}
+
+model LeadNote {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorId  String // the admin's User id
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([leadId, createdAt])
+  @@map("lead_notes")
+}
