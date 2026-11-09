@@ -167,6 +167,22 @@ export function paymentRequest(student: string, amount: string, note: string | n
   };
 }
 
+/** A parent's one-time link to sign in to the parent portal. */
+export function parentSignIn(parent: string, link: string) {
+  return {
+    subject: 'Your AlmaED sign-in link',
+    html: layout(
+      `Dear ${esc(firstName(parent))},`,
+      [
+        'Here is your link to sign in to the AlmaED parent portal. It works once, for 30 minutes.',
+        `<a href="${esc(link)}" style="display:inline-block;background:#9e2259;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:6px">Sign in</a>`,
+        'If you did not ask for this, you can ignore this email.',
+      ],
+      [],
+    ),
+  };
+}
+
 type Demo = { at: Date; topic: string | null; link: string };
 
 const demoDetails = (d: Demo): [string, string][] => [

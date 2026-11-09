@@ -14,7 +14,8 @@ const roleHome: Record<string, string> = {
 // The google…html file proves to Google (Search Console) that AlmaEd owns this site, for app verification.
 const publicRoutes = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/privacy', '/terms', '/googleb9934d9463b0d702.html'];
 // Public marketing pages under these paths (docs/ROADMAP.md, Phase 1).
-const publicPrefixes = ['/programs/', '/book', '/diagnostic', '/pricing', '/teach'];
+// /parent is the parent portal: it checks its own session (src/lib/parent-session.ts), not NextAuth.
+const publicPrefixes = ['/programs/', '/book', '/diagnostic', '/pricing', '/teach', '/parent'];
 
 export default auth((req) => {
   const { nextUrl } = req;

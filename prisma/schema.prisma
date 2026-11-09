@@ -770,3 +770,45 @@ model Enrollment {
   @@index([endsAt])
   @@map("enrollments")
 }
+
+// ---- Parent portal (docs/ROADMAP.md, Phase 2): parents are not Users. They have their own table,
+// their own /parent section and session cookie (src/lib/parent-session.ts), and sign in with an
+// emailed one-time link. Children are linked by plain student User ids, so the shared User table
+// and auth stay untouched. prisma/sql/2026-11-10-parent-portal.sql.
+
+model Parent {
+  id        String        @id @default(cuid())
+  name      String
+  email     String        @unique // lower-case
+  phone     String?
+  createdAt DateTime      @default(now())
+  children  ParentChild[]
+  tokens    ParentLoginToken[]
+
+  @@map("parents")
+}
+
+model ParentChild {
+  parentId  String
+  parent    Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  studentId String
+  createdAt DateTime @default(now())
+
+  @@id([parentId, studentId])
+  @@index([studentId])
+  @@map("parent_children")
+}
+
+// A one-time sign-in link: only its SHA-256 is stored.
+model ParentLoginToken {
+  id        String    @id @default(cuid())
+  parentId  String
+  parent    Parent    @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([parentId, createdAt])
+  @@map("parent_login_tokens")
+}
