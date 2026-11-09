@@ -8,6 +8,7 @@ import { CalendarIcon, UsersIcon } from '@/components/ui/icons';
 import { formatIstDay, formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { planById, planLabel } from '@/config/pricing';
 import { signOutParent } from './actions';
+import { ScoreTrend } from '@/components/score-trend';
 
 // The parent's home: one child at a time (siblings switch with the tabs). Mentors show by first name
 // only: families and mentors don't contact each other directly.
@@ -36,7 +37,7 @@ export default async function ParentHome({ searchParams }: { searchParams: { chi
   }
 
   const now = new Date();
-  const [memberships, attendance, enrollments] = await Promise.all([
+  const [memberships, attendance, enrollments, scores] = await Promise.all([
     prisma.batchStudent.findMany({
       where: { studentId: child.id, batch: { archivedAt: null } },
       select: {
@@ -52,7 +53,26 @@ export default async function ParentHome({ searchParams }: { searchParams: { chi
     }),
     prisma.attendance.findMany({ where: { studentId: child.id }, select: { present: true } }),
     prisma.enrollment.findMany({ where: { studentId: child.id }, orderBy: { endsAt: 'desc' } }),
+    prisma.testScore.findMany({ where: { studentId: child.id }, orderBy: { takenOn: 'asc' } }),
   ]);
+  // The mentor's notes on the child's recent classes (newest first).
+  const recentClasses = await prisma.class.findMany({
+    where: { batchId: { in: memberships.map((m) => m.batch.id) }, scheduledAt: { lte: now }, status: { in: ['SCHEDULED', 'COMPLETED'] } },
+    orderBy: { scheduledAt: 'desc' },
+    take: 20,
+    select: { id: true, scheduledAt: true },
+  });
+  const logs = await prisma.sessionLog.findMany({ where: { classId: { in: recentClasses.map((c) => c.id) } } });
+  const notes = recentClasses.flatMap((c) => logs.filter((l) => l.classId === c.id).map((l) => ({ ...l, at: c.scheduledAt }))).slice(0, 6);
+  const pct = (s: { score: number; maxScore: number }) => Math.round((s.score / s.maxScore) * 100);
+  const subjects = [...new Set(scores.map((s) => s.subject))];
+  // Topic mastery: the average of the tests on each topic.
+  const topics = [...new Set(scores.flatMap((s) => (s.topic ? [s.topic] : [])))]
+    .map((topic) => {
+      const on = scores.filter((s) => s.topic === topic);
+      return { topic, percent: Math.round(on.reduce((sum, s) => sum + pct(s), 0) / on.length), tests: on.length };
+    })
+    .sort((a, b) => b.percent - a.percent);
   const upcoming = memberships
     .flatMap((m) => m.batch.classes.map((c) => ({ ...c, batch: m.batch.name })))
     .sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime())
@@ -99,6 +119,64 @@ export default async function ParentHome({ searchParams }: { searchParams: { chi
           </CardContent>
         </Card>
       </div>
+      {scores.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Weekly test scores</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-6 sm:grid-cols-2">
+            {subjects.map((subject) => (
+              <ScoreTrend
+                key={subject}
+                title={subject}
+                points={scores.filter((s) => s.subject === subject).map((s) => ({ at: s.takenOn, percent: pct(s), label: `${s.score}/${s.maxScore}${s.topic ? ` · ${s.topic}` : ''}` }))}
+              />
+            ))}
+          </CardContent>
+        </Card>
+      )}
+      {topics.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Topic mastery</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col gap-3">
+              {topics.map((t) => (
+                <li key={t.topic}>
+                  <div className="flex justify-between text-sm">
+                    <span>{t.topic}</span>
+                    <span className="tabular-nums text-ink-muted">
+                      {t.percent}% · {t.tests} test{t.tests === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-line">
+                    <div className="h-full rounded-full bg-primary-600" style={{ width: `${t.percent}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      {notes.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>From the mentor</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y divide-line">
+              {notes.map((n) => (
+                <li key={n.classId} className="py-2 text-sm">
+                  <p className="text-xs text-ink-subtle">{formatIstDayLabel(n.at)}</p>
+                  <p className="font-medium">{n.topics}</p>
+                  {n.notes && <p className="whitespace-pre-wrap text-ink-muted">{n.notes}</p>}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>{child.name.split(/\s+/)[0]}&rsquo;s upcoming classes</CardTitle>

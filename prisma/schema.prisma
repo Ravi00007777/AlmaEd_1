@@ -812,3 +812,33 @@ model ParentLoginToken {
   @@index([parentId, createdAt])
   @@map("parent_login_tokens")
 }
+
+// ---- Mentor's records (docs/ROADMAP.md, Phase 2 item 9): what each class covered with a note for the
+// family, and weekly test scores. Plain ids, no relations to the shared Class/User tables.
+// prisma/sql/2026-11-10-mentor-records.sql.
+
+model SessionLog {
+  classId   String   @id
+  topics    String
+  // Shown to the family in the parent portal.
+  notes     String?
+  authorId  String
+  updatedAt DateTime @updatedAt
+
+  @@map("session_logs")
+}
+
+model TestScore {
+  id        String   @id @default(cuid())
+  studentId String
+  teacherId String
+  takenOn   DateTime // the test's date (IST midnight)
+  subject   String
+  topic     String?
+  score     Float
+  maxScore  Float
+  createdAt DateTime @default(now())
+
+  @@index([studentId, takenOn])
+  @@map("test_scores")
+}
