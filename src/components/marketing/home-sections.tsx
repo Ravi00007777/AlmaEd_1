@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 import { Reveal } from '@/components/landing/reveal';
 import { FAQ, MENTORS, TESTIMONIALS, TRUST_STATS } from '@/config/site';
+import { PROGRAMS } from '@/config/programs';
 
 // The marketing parts of the home page (docs/ROADMAP.md, Phase 1 item 1), all from src/config/site.ts.
 
@@ -123,6 +124,27 @@ export function Faq() {
         </div>
       </div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+    </section>
+  );
+}
+
+/** Links to every class group and program page. */
+export function ProgramLinks() {
+  return (
+    <section id="programs" className="scroll-mt-20">
+      <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+        <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Classes and programs</h2>
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {PROGRAMS.map((p) => (
+            <li key={p.slug}>
+              <Link href={`/programs/${p.slug}`} className="block h-full rounded-xl border border-line bg-surface p-4 transition-colors hover:border-primary-300">
+                <span className="font-semibold text-ink">{p.name}</span>
+                <span className="mt-1 block text-xs text-ink-muted">{p.subjects.join(' · ')}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

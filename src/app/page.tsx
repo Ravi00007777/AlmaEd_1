@@ -8,7 +8,7 @@ import { LoopExplorer } from '@/components/landing/loop-explorer';
 import { Reveal } from '@/components/landing/reveal';
 import { PerspectiveTunnel, type TunnelItem } from '@/components/ui/perspective-tunnel';
 import { AlmoCorner, AlmoRoam } from '@/components/landing/almo-live';
-import { BOOK_HREF, Faq, HowItWorks, Mentors, Testimonials, TrustStrip } from '@/components/marketing/home-sections';
+import { BOOK_HREF, Faq, HowItWorks, Mentors, ProgramLinks, Testimonials, TrustStrip } from '@/components/marketing/home-sections';
 import { CONTACT } from '@/config/site';
 
 // Public home page, written for parents. Logged-in users can open it too (the dashboard logo links
@@ -92,6 +92,7 @@ export default async function HomePage() {
         <Hero />
         <TrustStrip />
         <HowItWorks />
+        <ProgramLinks />
         <AlmoCorner />
         <AlmoRoam />
 
