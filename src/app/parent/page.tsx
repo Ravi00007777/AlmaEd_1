@@ -85,6 +85,20 @@ export default async function ParentHome({ searchParams }: { searchParams: { chi
         <h1 className="text-xl font-semibold">Hello, {parent.name.split(/\s+/)[0]}</h1>
         {signOut}
       </div>
+      <nav aria-label="Requests" className="flex flex-wrap gap-2">
+        <Link href="/parent/requests?type=RESCHEDULE" className={buttonVariants({ size: 'sm', variant: 'secondary' })}>
+          Reschedule a class
+        </Link>
+        <Link href="/parent/requests?type=LEAVE" className={buttonVariants({ size: 'sm', variant: 'secondary' })}>
+          Ask for leave
+        </Link>
+        <Link href="/parent/requests?type=TICKET" className={buttonVariants({ size: 'sm', variant: 'secondary' })}>
+          Ask a question
+        </Link>
+        <Link href="/parent/requests?type=MENTOR_CHANGE" className={buttonVariants({ size: 'sm', variant: 'secondary' })}>
+          Change mentor
+        </Link>
+      </nav>
       {children.length > 1 && (
         <nav aria-label="Children" className="flex flex-wrap gap-2">
           {children.map((c) => (

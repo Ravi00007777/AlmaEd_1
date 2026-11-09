@@ -7,6 +7,7 @@ import { BookOpenIcon } from '@/components/ui/icons';
 import { formatIstDay } from '@/lib/ist';
 import { PLANS, planById, planLabel } from '@/config/pricing';
 import { EnrollmentForm } from './form';
+import { renewalDue, unusedValue } from '@/lib/requests';
 
 // Admin → Enrollments: the plans families have bought by UPI. Admin creates one once a payment is
 // received (Payments marks it paid); classes remaining count down from Phase 2's attendance.
@@ -18,12 +19,21 @@ export default async function EnrollmentsPage() {
   ]);
   const name = new Map(students.map((s) => [s.id, s.name]));
   const used = new Set(enrollments.map((e) => e.paymentId));
+  const paid = new Map(payments.map((p) => [p.id, Number(p.amount)]));
   const amount = new Map(payments.map((p) => [p.id, `₹${Number(p.amount).toLocaleString('en-IN')}`]));
+  const now = new Date();
+  // Each student's latest plan that is still running and nearly used up or ending soon.
+  const latest = new Map<string, (typeof enrollments)[number]>();
+  for (const e of enrollments) if (!latest.has(e.studentId)) latest.set(e.studentId, e);
+  const due = [...latest.values()].filter((e) => e.endsAt > now && renewalDue(e, now));
   const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Enrollments" description="Plans families have bought. Payments are by UPI: mark the payment received on Payments, then create the enrollment here." />
+      <PageHeader
+        title="Enrollments"
+        description="Plans families have bought. Payments are by UPI: mark the payment received on Payments, then create the enrollment here. Unused value = classes left × what one class cost, before the refund policy's deductions (policy TODO)."
+      />
       <Card>
         <CardHeader>
           <CardTitle>New enrollment</CardTitle>
@@ -40,6 +50,26 @@ export default async function EnrollmentsPage() {
           />
         </CardContent>
       </Card>
+      {due.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Renewals due</CardTitle>
+            <CardDescription>Plans with 2 or fewer classes left, or ending within 14 days.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y divide-line text-sm">
+              {due.map((e) => (
+                <li key={e.id} className="flex flex-wrap justify-between gap-2 py-2">
+                  <span className="font-medium">{name.get(e.studentId) ?? 'Removed student'}</span>
+                  <span className="text-ink-muted">
+                    {e.classesRemaining} class{e.classesRemaining === 1 ? '' : 'es'} left · ends {formatIstDay(e.endsAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <div className="p-4 sm:p-6">
           {enrollments.length === 0 ? (
@@ -53,6 +83,7 @@ export default async function EnrollmentsPage() {
                   <TableHead>Classes left</TableHead>
                   <TableHead>Runs</TableHead>
                   <TableHead>Payment</TableHead>
+                  <TableHead>Unused value</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -72,6 +103,10 @@ export default async function EnrollmentsPage() {
                         {formatIstDay(e.startsAt)} – {formatIstDay(e.endsAt)}
                       </TableCell>
                       <TableCell className="text-sm">{(e.paymentId && amount.get(e.paymentId)) ?? '—'}</TableCell>
+                      {/* For a refund: classes left at what one class cost, before the refund policy's deductions. */}
+                      <TableCell className="text-sm tabular-nums">
+                        {e.paymentId && paid.has(e.paymentId) ? `₹${unusedValue(paid.get(e.paymentId)!, e.classesPurchased, e.classesRemaining).toLocaleString('en-IN')}` : '—'}
+                      </TableCell>
                     </TableRow>
                   );
                 })}
