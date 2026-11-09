@@ -864,3 +864,27 @@ model ParentRequest {
   @@index([parentId, createdAt])
   @@map("parent_requests")
 }
+
+// ---- Teach with AlmaED (docs/ROADMAP.md, Phase 2 item 11): mentor applications and the hiring pipeline.
+// prisma/sql/2026-11-10-mentor-applications.sql.
+model MentorApplication {
+  id           String   @id @default(cuid())
+  name         String
+  email        String
+  phone        String
+  college      String
+  degree       String
+  subjects     String[] @default([])
+  classes      String[] @default([]) // class bands they can teach
+  experience   String?
+  availability String?
+  status       String   @default("APPLIED") // APPLIED, SCREENED, DEMO, ONBOARDED, REJECTED
+  notes        String? // admin's, never shown to the applicant
+  ipHash       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("mentor_applications")
+}

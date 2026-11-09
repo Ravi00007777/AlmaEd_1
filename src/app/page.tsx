@@ -300,6 +300,8 @@ export default async function HomePage() {
             <Link href={BOOK_HREF} className="hover:text-ink">Book a free demo</Link>
             <Link href="/pricing" className="hover:text-ink">Pricing</Link>
             <Link href="/diagnostic" className="hover:text-ink">Free diagnostic</Link>
+            <Link href="/teach" className="hover:text-ink">Teach with us</Link>
+            <Link href="/parent" className="hover:text-ink">Parent login</Link>
             <Link href="/privacy" className="hover:text-ink">Privacy</Link>
             <Link href="/terms" className="hover:text-ink">Terms</Link>
             <span>© {new Date().getFullYear()} AlmaEd · 1-on-1 tutoring by mentors from IIT, NIT &amp; AIIMS</span>
