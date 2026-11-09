@@ -689,6 +689,8 @@ model Lead {
   counsellorId String? // an admin's User id
   // A one-way hash of the visitor's IP, only to rate-limit the public form.
   ipHash       String?
+  // The referring parent's code, when they booked from a referral link (/book?ref=CODE).
+  referralCode String?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   notes        LeadNote[]
@@ -769,4 +771,124 @@ model Enrollment {
   @@index([studentId])
   @@index([endsAt])
   @@map("enrollments")
+}
+
+// ---- Parent portal (docs/ROADMAP.md, Phase 2): parents are not Users. They have their own table,
+// their own /parent section and session cookie (src/lib/parent-session.ts), and sign in with an
+// emailed one-time link. Children are linked by plain student User ids, so the shared User table
+// and auth stay untouched. prisma/sql/2026-11-10-parent-portal.sql.
+
+model Parent {
+  id        String        @id @default(cuid())
+  name      String
+  email     String        @unique // lower-case
+  phone     String?
+  // Their referral code (Phase 2 item 12), made on first visit to the portal.
+  referralCode String?    @unique
+  createdAt DateTime      @default(now())
+  children  ParentChild[]
+  tokens    ParentLoginToken[]
+
+  @@map("parents")
+}
+
+model ParentChild {
+  parentId  String
+  parent    Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  studentId String
+  createdAt DateTime @default(now())
+
+  @@id([parentId, studentId])
+  @@index([studentId])
+  @@map("parent_children")
+}
+
+// A one-time sign-in link: only its SHA-256 is stored.
+model ParentLoginToken {
+  id        String    @id @default(cuid())
+  parentId  String
+  parent    Parent    @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([parentId, createdAt])
+  @@map("parent_login_tokens")
+}
+
+// ---- Mentor's records (docs/ROADMAP.md, Phase 2 item 9): what each class covered with a note for the
+// family, and weekly test scores. Plain ids, no relations to the shared Class/User tables.
+// prisma/sql/2026-11-10-mentor-records.sql.
+
+model SessionLog {
+  classId   String   @id
+  topics    String
+  // Shown to the family in the parent portal.
+  notes     String?
+  authorId  String
+  updatedAt DateTime @updatedAt
+
+  @@map("session_logs")
+}
+
+model TestScore {
+  id        String   @id @default(cuid())
+  studentId String
+  teacherId String
+  takenOn   DateTime // the test's date (IST midnight)
+  subject   String
+  topic     String?
+  score     Float
+  maxScore  Float
+  createdAt DateTime @default(now())
+
+  @@index([studentId, takenOn])
+  @@map("test_scores")
+}
+
+// ---- Parent requests (docs/ROADMAP.md, Phase 2 items 8 and 10): reschedule, leave, a support ticket or a
+// mentor change, raised in the parent portal and handled in Admin -> Requests.
+// prisma/sql/2026-11-10-parent-requests.sql.
+model ParentRequest {
+  id          String   @id @default(cuid())
+  parentId    String
+  studentId   String
+  type        String // RESCHEDULE, LEAVE, TICKET, MENTOR_CHANGE
+  message     String
+  classId     String? // the class to move (RESCHEDULE)
+  fromDate    DateTime? // LEAVE
+  toDate      DateTime?
+  status      String   @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, DECLINED
+  adminReply  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([parentId, createdAt])
+  @@map("parent_requests")
+}
+
+// ---- Teach with AlmaED (docs/ROADMAP.md, Phase 2 item 11): mentor applications and the hiring pipeline.
+// prisma/sql/2026-11-10-mentor-applications.sql.
+model MentorApplication {
+  id           String   @id @default(cuid())
+  name         String
+  email        String
+  phone        String
+  college      String
+  degree       String
+  subjects     String[] @default([])
+  classes      String[] @default([]) // class bands they can teach
+  experience   String?
+  availability String?
+  status       String   @default("APPLIED") // APPLIED, SCREENED, DEMO, ONBOARDED, REJECTED
+  notes        String? // admin's, never shown to the applicant
+  ipHash       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("mentor_applications")
 }

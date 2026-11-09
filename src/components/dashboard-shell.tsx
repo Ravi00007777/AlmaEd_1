@@ -20,6 +20,7 @@ import {
   MenuIcon,
   ChartIcon,
   PhoneIcon,
+  ChatBubbleIcon,
   XIcon,
   type IconComponent,
 } from '@/components/ui/icons';
@@ -44,6 +45,9 @@ const navByRole: Record<Role, NavItem[]> = {
     { href: '/admin/leads', label: 'Leads', icon: PhoneIcon },
     { href: '/admin/diagnostic', label: 'Diagnostic test', icon: BookOpenIcon },
     { href: '/admin/enrollments', label: 'Enrollments', icon: CreditCardIcon },
+    { href: '/admin/parents', label: 'Parents', icon: UsersIcon },
+    { href: '/admin/requests', label: 'Requests', icon: ChatBubbleIcon },
+    { href: '/admin/hiring', label: 'Hiring', icon: GraduationCapIcon },
     { href: '/admin/teachers', label: 'Teachers', icon: UsersIcon },
     { href: '/admin/students', label: 'Students', icon: GraduationCapIcon },
     { href: '/admin/batches', label: 'Batches', icon: BookOpenIcon },

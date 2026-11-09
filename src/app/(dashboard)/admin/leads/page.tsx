@@ -22,11 +22,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: { stat
       OR: [{ parentName: { contains: q, mode: 'insensitive' } }, { phone: { contains: q.replace(/\D/g, '') || q } }, { city: { contains: q, mode: 'insensitive' } }],
     }),
   };
-  const [leads, counts, admins] = await Promise.all([
+  const [leads, counts, admins, referrers] = await Promise.all([
     prisma.lead.findMany({ where, orderBy: { createdAt: 'desc' }, take: 200 }),
     prisma.lead.groupBy({ by: ['status'], _count: true }),
     prisma.user.findMany({ where: { role: 'ADMIN', isActive: true }, select: { id: true, name: true } }),
+    prisma.parent.findMany({ where: { referralCode: { not: null } }, select: { referralCode: true, name: true } }),
   ]);
+  const referrer = new Map(referrers.map((r) => [r.referralCode, r.name]));
   const count = new Map(counts.map((c) => [c.status, c._count]));
   const adminName = new Map(admins.map((a) => [a.id, a.name]));
   const href = (patch: Record<string, string | undefined>) => {
@@ -95,6 +97,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: { stat
                       </Link>
                       <span className="block text-xs text-ink-subtle">
                         {l.city ?? '—'} · {l.source === 'diagnostic' ? 'Diagnostic' : 'Demo booking'}
+                        {l.referralCode && ` · referred by ${referrer.get(l.referralCode) ?? l.referralCode}`}
                       </span>
                     </TableCell>
                     <TableCell className="text-sm">

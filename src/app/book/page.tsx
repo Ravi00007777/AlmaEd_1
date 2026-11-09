@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 // The booking flow, pre-filled from a program page's link (?grade=9-10&goal=JEE&board=…).
-export default function BookPage({ searchParams }: { searchParams: { grade?: string; goal?: string; board?: string } }) {
+export default function BookPage({ searchParams }: { searchParams: { grade?: string; goal?: string; board?: string; ref?: string } }) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <header className="border-b border-line bg-surface">
@@ -21,7 +21,7 @@ export default function BookPage({ searchParams }: { searchParams: { grade?: str
         </div>
       </header>
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
-        <BookingFlow prefill={{ grade: searchParams.grade, goal: searchParams.goal, board: searchParams.board }} />
+        <BookingFlow prefill={{ grade: searchParams.grade, goal: searchParams.goal, board: searchParams.board, ref: searchParams.ref }} />
       </main>
     </div>
   );

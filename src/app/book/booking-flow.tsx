@@ -18,7 +18,7 @@ const choice = (on: boolean) =>
   `w-full rounded-lg border px-4 py-3 text-left text-base font-medium transition-colors ${on ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-line bg-surface text-ink hover:border-primary-300'}`;
 const input = 'h-12 w-full rounded-lg border border-line bg-surface px-4 text-base text-ink focus:border-primary-500 focus:outline-none';
 
-export function BookingFlow({ prefill }: { prefill: { grade?: string; goal?: string; board?: string } }) {
+export function BookingFlow({ prefill }: { prefill: { grade?: string; goal?: string; board?: string; ref?: string } }) {
   const [a, setA] = useState<Answers>({
     grade: prefill.grade === 'college' ? 'college' : (prefill.grade?.split('-')[0] ?? ''),
     board: [prefill.board, prefill.goal].find((b) => BOARDS.includes(b ?? '')) ?? '',
@@ -155,7 +155,7 @@ export function BookingFlow({ prefill }: { prefill: { grade?: string; goal?: str
   const submit = () =>
     start(async () => {
       setError('');
-      const res = await createLead({ source: 'book', ...a, grade: a.grade || undefined });
+      const res = await createLead({ source: 'book', ...a, grade: a.grade || undefined, referralCode: prefill.ref });
       if (res.ok) setDone(true);
       else setError(res.error);
     });

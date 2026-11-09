@@ -47,7 +47,7 @@ In this repo, read-only for the whole project:
 | Env vars | `WA_TEACHER_NUMBER`, `WA_STUDENT_NUMBER`, `CRON_SECRET`, `APP_URL` (repo secret); relay-side: `TEACHER_DEVICE_ID`, `DEFAULT_COUNTRY_CODE`, `GROUP_DESCRIPTIONS`, `NOTES_SLA_HOURS`, `REMINDER_GAP_HOURS`, `TEST_HOUR_IST`, `PORT` |
 | SQL history | `prisma/sql/2026-09-24-doubts-whatsapp.sql`, `2026-09-26-*` (groups), `2026-09-27-parent-phone.sql`, `2026-10-06-batch-wa-reminders.sql`, `2026-10-10-demo-classes.sql`, `2026-10-25-two-minute-reminder.sql` |
 | Shared code | `prisma/schema.prisma` existing models, `src/lib/auth.ts`, `src/lib/prisma.ts`, `src/middleware.ts` auth logic, `package.json` versions |
-| Allowed exception (owner, 2026-11-09) | `src/middleware.ts` `publicPrefixes`: the public marketing paths only (`/programs/`, `/book`, `/diagnostic`, `/pricing`, `/teach`). Login and role checks stay untouched. |
+| Allowed exception (owner, 2026-11-09) | `src/middleware.ts` `publicPrefixes`: the public marketing paths only (`/programs/`, `/book`, `/diagnostic`, `/pricing`, `/teach`, and `/parent`, the parent portal, which has its own session; owner, 2026-11-10). Login and role checks stay untouched. |
 
 Rules: new features go in **new files, new routes and new tables**. New alerts go by email or
 `ALERT_WEBHOOK_URL`, never through the relay. Before each commit, `git diff --stat` must show no file
@@ -96,16 +96,16 @@ for the owner.
 
 ## Phase 2 – Retention
 
-- [~] **8. Parent dashboard**: child profile(s) with siblings, upcoming classes, classes used/remaining,
+- [x] **8. Parent dashboard**: child profile(s) with siblings, upcoming classes, classes used/remaining,
   Sunday test score chart, topic mastery, mentor notes, reschedule/leave request, ticket, mentor-change
   request. *Siblings need a parent account that isn't a student, see question 2.*
-- [~] **9. Mentor side**: attendance exists. Still to do: attendance decrements `Enrollment.classesRemaining`
+- [x] **9. Mentor side**: attendance exists. Still to do: attendance decrements `Enrollment.classesRemaining`
   (new table), topics + notes per session (new `SessionLog` table), weekly test scores (new table).
-- [ ] **10. Admin**: enrollments, renewals due, tickets, mentor-change requests, refund calculation for unused
+- [x] **10. Admin**: enrollments, renewals due, tickets, mentor-change requests, refund calculation for unused
   classes (formula from the refund policy, TODO).
-- [ ] **11. Teach with AlmaED**: recruiting page + application form + hiring pipeline (applied / screened / demo /
+- [x] **11. Teach with AlmaED**: recruiting page + application form + hiring pipeline (applied / screened / demo /
   onboarded / rejected), in a new `MentorApplication` table.
-- [ ] **12. Referral program**: unique code per parent, tracked to enrollment, reward shown in the dashboard
+- [x] **12. Referral program**: unique code per parent, tracked to enrollment, reward shown in the dashboard
   (reward amount TODO).
 
 ## Phase 3 – Product depth (plan only, not built yet)
@@ -123,7 +123,7 @@ for the owner.
 
 1. **Build check**: nothing runs on the Mac. Each item is pushed to its branch, and its Vercel preview
    build (typecheck + `next build`) must pass before merge.
-2. **Parent accounts (8, 12)**: decided at the start of Phase 2, with a concrete design then.
+2. **Parent accounts (8, 12)** (owner, 2026-11-10): a separate parent portal. It has its own `parents` / `parent_children` tables and its own `/parent` section with a signed session cookie (`src/lib/parent-session.ts`). Parents sign in with a one-time emailed link. `User`, `auth.ts` and roles are untouched. Admin → Parents creates parents and links their children (siblings).
 3. **Payments (7)**: no Razorpay. UPI only, as today. Admin creates the `Enrollment` (plan, classes
    purchased/remaining) when it marks the UPI payment paid.
 4. **Homepage (1)**: a new marketing homepage, keeping the AI class demo as one section.
@@ -133,6 +133,20 @@ for the owner.
 All seven items are built on branch `feat/phase1` (one commit each), and the Vercel preview builds pass.
 Before merging, run these in Supabase, in order: `prisma/sql/2026-11-09-leads.sql`,
 `2026-11-09-diagnostic.sql`, `2026-11-09-enrollments.sql`. New tables only.
+
+## Phase 2 status (2026-11-10)
+
+Items 8–12 are built on branch `feat/phase2-parent-portal`. Before merging, run these in Supabase, in order (new
+tables, plus columns only on AlmaED's own new `parents` and `leads` tables):
+`2026-11-10-parent-portal.sql`, `2026-11-10-mentor-records.sql`, `2026-11-10-parent-requests.sql`,
+`2026-11-10-mentor-applications.sql`, `2026-11-10-referrals.sql`.
+
+TODO for the owner (Phase 2):
+- Add parents in Admin → Parents and link their children. Each parent signs in at /parent with an emailed link.
+- Referral reward (`REFERRAL_REWARD` in `src/lib/referral.ts`).
+- Refund policy deductions. "Unused value" on Enrollments is before any deduction.
+- Teach page: pay, expected hours and selection steps (`src/app/teach/page.tsx`, TODO).
+- Optional: `REQUEST_ALERT_EMAILS` and `HIRING_ALERT_EMAILS` (both fall back to `LEAD_ALERT_EMAILS`).
 
 ## TODO for the owner (Phase 1)
 
