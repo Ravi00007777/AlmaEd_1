@@ -71,27 +71,27 @@ for the owner.
 
 ## Phase 1 – Acquisition (build first, one commit per item)
 
-- [ ] **1. Marketing homepage**: hero with "Book a FREE Demo", trust strip (values from
+- [x] **1. Marketing homepage**: hero with "Book a FREE Demo", trust strip (values from
   `src/config/site.ts`, placeholders like `XX+`, never invented numbers), how it works, mentor cards
   (first name + college + subjects only, from a data file), testimonials (data file, empty or placeholder
   until supplied), FAQ with JSON-LD, footer. Keeps the AI-class demo as a section.
-- [ ] **2. Program pages**: one data file defines class groups 3–5, 6–8, 9–10, 11–12 and programs JEE, NEET,
+- [x] **2. Program pages**: one data file defines class groups 3–5, 6–8, 9–10, 11–12 and programs JEE, NEET,
   IGCSE, IBDP, Boards, College. Each page gets unique meta, Open Graph tags and a pre-filled booking
   CTA. Also adds `sitemap.ts` and `robots.ts`.
-- [ ] **3. Booking flow** (`/book`): one question per screen (class → board → subjects → goal → parent name,
+- [x] **3. Booking flow** (`/book`): one question per screen (class → board → subjects → goal → parent name,
   WhatsApp number, city, preferred slot), with a progress bar, mobile-first layout, honeypot and per-IP
   rate limit (DB-based, no new service). Writes a new `Lead`.
-- [ ] **4. Leads CRM** (admin → Leads): pipeline new / contacted / demo scheduled / demo done / enrolled / lost,
+- [x] **4. Leads CRM** (admin → Leads): pipeline new / contacted / demo scheduled / demo done / enrolled / lost,
   notes, filters, a `wa.me` link (a plain link, not the relay), counsellor assignment. New-lead alert by
   email (`LEAD_ALERT_EMAILS`) and/or `LEAD_WEBHOOK_URL`.
-- [ ] **5. Free diagnostic test** (`/diagnostic`): about 12 questions per class+subject, tagged Recall / Understanding /
+- [x] **5. Free diagnostic test** (`/diagnostic`): about 12 questions per class+subject, tagged Recall / Understanding /
   Application / Reasoning, with a timer and auto-scoring. Name + WhatsApp/email unlocks the report (overall,
   per-skill, strengths/gaps, suggested plan) with a shareable link, and the lead goes into the CRM. Questions
   come from an admin-editable bank (new tables), seeded with a few **sample** questions marked as samples.
-- [ ] **6. Pricing page** from `src/config/pricing.ts`: class band × 3/6/12 months, per-class price,
+- [x] **6. Pricing page** from `src/config/pricing.ts`: class band × 3/6/12 months, per-class price,
   classes a week, what's included, refund policy. **All prices and the policy are TODO placeholders**
   until the owner supplies them.
-- [ ] **7. Enrollments**: UPI only (no Razorpay, owner's call). Admin picks a plan when marking a payment
+- [x] **7. Enrollments**: UPI only (no Razorpay, owner's call). Admin picks a plan when marking a payment
   paid, which creates a new `Enrollment` (plan, classes purchased, classes remaining). `Payment` is unchanged.
 
 ## Phase 2 – Retention
@@ -128,6 +128,12 @@ for the owner.
    purchased/remaining) when it marks the UPI payment paid.
 4. **Homepage (1)**: a new marketing homepage, keeping the AI class demo as one section.
 
+## Phase 1 status (2026-11-09)
+
+All seven items are built on branch `feat/phase1` (one commit each), and the Vercel preview builds pass.
+Before merging, run these in Supabase, in order: `prisma/sql/2026-11-09-leads.sql`,
+`2026-11-09-diagnostic.sql`, `2026-11-09-enrollments.sql`. New tables only.
+
 ## TODO for the owner (Phase 1)
 
 - Trust-strip numbers (students taught, mentors, cities, rating).
@@ -136,4 +142,9 @@ for the owner.
 - FAQ answers specific to AlmaED (fees, rescheduling, refunds).
 - Prices for each class band × 3/6/12 months, classes a week, and what's included.
 - Refund policy text.
-- Lead alert recipients (`LEAD_ALERT_EMAILS`) and an optional `LEAD_WEBHOOK_URL`.
+- Lead alert recipients (`LEAD_ALERT_EMAILS` in Vercel env) and an optional `LEAD_WEBHOOK_URL`.
+- Diagnostic questions: the 8 seeded Class 5 Maths questions are marked SAMPLE. Replace them, and
+  add questions for the other classes and subjects (Admin → Diagnostic test). A class/subject with
+  no questions offers a free demo instead.
+- Prices go in `src/config/pricing.ts` (`PRICES`, `REFUND_POLICY`). The pricing page shows ₹XXX until then.
+- Trust numbers, mentors and testimonials go in `src/config/site.ts`.
