@@ -96,16 +96,16 @@ for the owner.
 
 ## Phase 2 – Retention
 
-- [~] **8. Parent dashboard**: child profile(s) with siblings, upcoming classes, classes used/remaining,
+- [x] **8. Parent dashboard**: child profile(s) with siblings, upcoming classes, classes used/remaining,
   Sunday test score chart, topic mastery, mentor notes, reschedule/leave request, ticket, mentor-change
   request. *Siblings need a parent account that isn't a student, see question 2.*
-- [~] **9. Mentor side**: attendance exists. Still to do: attendance decrements `Enrollment.classesRemaining`
+- [x] **9. Mentor side**: attendance exists. Still to do: attendance decrements `Enrollment.classesRemaining`
   (new table), topics + notes per session (new `SessionLog` table), weekly test scores (new table).
-- [ ] **10. Admin**: enrollments, renewals due, tickets, mentor-change requests, refund calculation for unused
+- [x] **10. Admin**: enrollments, renewals due, tickets, mentor-change requests, refund calculation for unused
   classes (formula from the refund policy, TODO).
-- [ ] **11. Teach with AlmaED**: recruiting page + application form + hiring pipeline (applied / screened / demo /
+- [x] **11. Teach with AlmaED**: recruiting page + application form + hiring pipeline (applied / screened / demo /
   onboarded / rejected), in a new `MentorApplication` table.
-- [ ] **12. Referral program**: unique code per parent, tracked to enrollment, reward shown in the dashboard
+- [x] **12. Referral program**: unique code per parent, tracked to enrollment, reward shown in the dashboard
   (reward amount TODO).
 
 ## Phase 3 – Product depth (plan only, not built yet)
@@ -133,6 +133,20 @@ for the owner.
 All seven items are built on branch `feat/phase1` (one commit each), and the Vercel preview builds pass.
 Before merging, run these in Supabase, in order: `prisma/sql/2026-11-09-leads.sql`,
 `2026-11-09-diagnostic.sql`, `2026-11-09-enrollments.sql`. New tables only.
+
+## Phase 2 status (2026-11-10)
+
+Items 8–12 are built on branch `feat/phase2-parent-portal`. Before merging, run these in Supabase, in order (new
+tables, plus columns only on AlmaED's own new `parents` and `leads` tables):
+`2026-11-10-parent-portal.sql`, `2026-11-10-mentor-records.sql`, `2026-11-10-parent-requests.sql`,
+`2026-11-10-mentor-applications.sql`, `2026-11-10-referrals.sql`.
+
+TODO for the owner (Phase 2):
+- Add parents in Admin → Parents and link their children. Each parent signs in at /parent with an emailed link.
+- Referral reward (`REFERRAL_REWARD` in `src/lib/referral.ts`).
+- Refund policy deductions. "Unused value" on Enrollments is before any deduction.
+- Teach page: pay, expected hours and selection steps (`src/app/teach/page.tsx`, TODO).
+- Optional: `REQUEST_ALERT_EMAILS` and `HIRING_ALERT_EMAILS` (both fall back to `LEAD_ALERT_EMAILS`).
 
 ## TODO for the owner (Phase 1)
 
