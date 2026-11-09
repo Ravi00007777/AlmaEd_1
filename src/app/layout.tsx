@@ -5,8 +5,11 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'AlmaEd',
-  description: 'One-on-one coaching by IITians and Ivy League students.',
+  metadataBase: new URL(process.env.NEXTAUTH_URL ?? 'https://alma-ed-1.vercel.app'),
+  title: { default: 'AlmaED: 1-on-1 online tutoring by IIT, NIT & AIIMS mentors', template: '%s | AlmaED' },
+  description:
+    'Live 1-on-1 online tutoring for classes 3–12 and college: Maths, Physics, Chemistry, Biology for CBSE, ICSE, State, IGCSE, IBDP, JEE and NEET. Book a free demo.',
+  openGraph: { siteName: 'AlmaED', type: 'website', locale: 'en_IN' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
