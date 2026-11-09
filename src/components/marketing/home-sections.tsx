@@ -47,9 +47,14 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
-        <Link href={BOOK_HREF} className={buttonVariants({ size: 'lg', className: 'mt-8' })}>
-          Book a FREE Demo
-        </Link>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href={BOOK_HREF} className={buttonVariants({ size: 'lg' })}>
+            Book a FREE Demo
+          </Link>
+          <Link href="/diagnostic" className={buttonVariants({ size: 'lg', variant: 'secondary' })}>
+            Take the free diagnostic test
+          </Link>
+        </div>
       </div>
     </section>
   );

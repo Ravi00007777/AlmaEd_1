@@ -709,3 +709,43 @@ model LeadNote {
   @@index([leadId, createdAt])
   @@map("lead_notes")
 }
+
+// ---- Free diagnostic test (docs/ROADMAP.md, Phase 1 item 5). Questions are an admin-edited bank;
+// an attempt is reached by its random token (the shareable report link). Its own tables, nothing shared.
+// prisma/sql/2026-11-09-diagnostic.sql.
+
+model DiagnosticQuestion {
+  id          String   @id @default(cuid())
+  grade       String // "3".."12" or "college"
+  subject     String
+  skill       String // RECALL, UNDERSTANDING, APPLICATION, REASONING
+  prompt      String
+  options     String[]
+  answerIndex Int
+  // Seeded examples for the owner to replace; shown as such in admin.
+  isSample    Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([grade, subject, active])
+  @@map("diagnostic_questions")
+}
+
+model DiagnosticAttempt {
+  id          String    @id @default(cuid())
+  token       String    @unique
+  grade       String
+  subject     String
+  questionIds String[]
+  answers     Int[]     @default([]) // -1 = unanswered
+  score       Int? // correct answers, once submitted
+  skillScores Json? // { RECALL: { right, total }, … }
+  durationSec Int?
+  submittedAt DateTime?
+  leadId      String? // set when the parent unlocks the report
+  ipHash      String?
+  createdAt   DateTime  @default(now())
+
+  @@index([ipHash, createdAt])
+  @@map("diagnostic_attempts")
+}

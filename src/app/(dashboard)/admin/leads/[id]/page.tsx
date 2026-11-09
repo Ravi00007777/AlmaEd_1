@@ -97,7 +97,7 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
               <li key={n.id} className="py-3 text-sm">
                 <p className="whitespace-pre-wrap text-ink">{n.body}</p>
                 <p className="mt-1 text-xs text-ink-subtle">
-                  {adminName.get(n.authorId) ?? 'Admin'} · {formatIst(n.createdAt)}
+                  {n.authorId === 'system' ? 'Automatic' : (adminName.get(n.authorId) ?? 'Admin')} · {formatIst(n.createdAt)}
                 </p>
               </li>
             ))}
