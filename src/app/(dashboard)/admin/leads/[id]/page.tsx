@@ -24,6 +24,9 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
     ['Email', lead.email ?? '—'],
     ['Source', lead.source === 'diagnostic' ? 'Free diagnostic' : 'Demo booking'],
     ['Received', formatIst(lead.createdAt)],
+    ...(lead.referralCode
+      ? ([['Referred by', `${(await prisma.parent.findUnique({ where: { referralCode: lead.referralCode }, select: { name: true } }))?.name ?? 'A parent'} (${lead.referralCode})`]] as [string, string][])
+      : []),
   ];
 
   return (

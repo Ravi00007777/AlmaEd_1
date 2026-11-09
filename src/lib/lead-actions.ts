@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { LEADS_PER_HOUR, gradeLabel, normalizePhone, waLink } from '@/lib/leads';
+import { isReferralCode } from '@/lib/referral';
 
 const leadSchema = z.object({
   source: z.enum(['book', 'diagnostic']),
@@ -18,6 +19,7 @@ const leadSchema = z.object({
   email: z.string().trim().email().max(120).optional().or(z.literal('')),
   city: z.string().trim().max(60).optional(),
   slot: z.string().max(60).optional(),
+  referralCode: z.string().max(12).optional(),
   // Honeypot: a field people never see. Anything in it means a bot.
   website: z.string().max(0).optional(),
 });
@@ -42,7 +44,10 @@ export async function createLead(input: LeadInput): Promise<{ ok: true; id: stri
     return { ok: false, error: 'Too many requests. Please try again in an hour, or call us.' };
   }
 
-  const lead = await prisma.lead.create({ data: { ...data, phone, email: email || null, ipHash } });
+  // A referral code counts only if it is a real parent's.
+  const ref = data.referralCode?.toUpperCase();
+  const referralCode = ref && isReferralCode(ref) && (await prisma.parent.findUnique({ where: { referralCode: ref }, select: { id: true } })) ? ref : null;
+  const lead = await prisma.lead.create({ data: { ...data, referralCode, phone, email: email || null, ipHash } });
   await alertNewLead(lead).catch((err) => console.error('[leads] alert failed:', err));
   return { ok: true, id: lead.id };
 }

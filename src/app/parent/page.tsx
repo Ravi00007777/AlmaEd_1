@@ -9,11 +9,42 @@ import { formatIstDay, formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { planById, planLabel } from '@/config/pricing';
 import { signOutParent } from './actions';
 import { ScoreTrend } from '@/components/score-trend';
+import { ReferralShare } from './referral-card';
+import { REFERRAL_REWARD, makeReferralCode } from '@/lib/referral';
 
 // The parent's home: one child at a time (siblings switch with the tabs). Mentors show by first name
 // only: families and mentors don't contact each other directly.
 export default async function ParentHome({ searchParams }: { searchParams: { child?: string } }) {
   const parent = await requireParent();
+  // The parent's referral code, made on their first visit (retrying on the rare clash).
+  let referralCode = parent.referralCode;
+  for (let i = 0; !referralCode && i < 5; i++) {
+    const code = makeReferralCode(parent.name);
+    referralCode = await prisma.parent
+      .update({ where: { id: parent.id }, data: { referralCode: code } })
+      .then(() => code)
+      .catch(() => null);
+  }
+  const referred = referralCode ? await prisma.lead.findMany({ where: { referralCode }, select: { status: true } }) : [];
+  const site = process.env.NEXTAUTH_URL ?? 'https://alma-ed-1.vercel.app';
+  const referralCard = referralCode && (
+    <Card>
+      <CardHeader>
+        <CardTitle>Invite a family</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3 text-sm">
+        <p>
+          Your code: <span className="font-mono font-semibold tracking-wider">{referralCode}</span>
+        </p>
+        <ReferralShare link={`${site}/book?ref=${referralCode}`} />
+        <p className="text-ink-muted">
+          {referred.length} famil{referred.length === 1 ? 'y' : 'ies'} booked a demo with your code
+          {referred.length > 0 && `, ${referred.filter((r) => r.status === 'ENROLLED').length} joined`}.
+        </p>
+        <p className="text-ink-muted">Reward: {REFERRAL_REWARD ?? 'to be announced soon.'}</p>
+      </CardContent>
+    </Card>
+  );
   const children = await prisma.user.findMany({ where: { id: { in: parent.childIds } }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
   const child = children.find((c) => c.id === searchParams.child) ?? children[0];
 
@@ -32,6 +63,7 @@ export default async function ParentHome({ searchParams }: { searchParams: { chi
           {signOut}
         </div>
         <EmptyState icon={<UsersIcon className="h-8 w-8" />} title="No child linked yet" description="AlmaED will link your child's account to yours soon." />
+        {referralCard}
       </div>
     );
   }
@@ -191,6 +223,7 @@ export default async function ParentHome({ searchParams }: { searchParams: { chi
           </CardContent>
         </Card>
       )}
+      {referralCard}
       <Card>
         <CardHeader>
           <CardTitle>{child.name.split(/\s+/)[0]}&rsquo;s upcoming classes</CardTitle>

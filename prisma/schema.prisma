@@ -689,6 +689,8 @@ model Lead {
   counsellorId String? // an admin's User id
   // A one-way hash of the visitor's IP, only to rate-limit the public form.
   ipHash       String?
+  // The referring parent's code, when they booked from a referral link (/book?ref=CODE).
+  referralCode String?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   notes        LeadNote[]
@@ -781,6 +783,8 @@ model Parent {
   name      String
   email     String        @unique // lower-case
   phone     String?
+  // Their referral code (Phase 2 item 12), made on first visit to the portal.
+  referralCode String?    @unique
   createdAt DateTime      @default(now())
   children  ParentChild[]
   tokens    ParentLoginToken[]
