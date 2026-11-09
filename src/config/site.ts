@@ -48,6 +48,6 @@ export const FAQ: { q: string; a: string }[] = [
     q: 'How will I know my child is improving?',
     a: 'Attendance and progress are on your dashboard, and you get a progress report every month.',
   },
-  // TODO(owner): fees and refunds - link the pricing page and the refund policy once they exist.
-  { q: 'What are the fees?', a: 'Fees depend on the class and the plan. Book a free demo and we will share the plan that fits your child.' },
+  // TODO(owner): once prices and the refund policy are set in src/config/pricing.ts, say so here.
+  { q: 'What are the fees?', a: 'Fees depend on the class and the plan length (3, 6 or 12 months); see the Pricing page. Book a free demo first and we will suggest the plan that fits your child.' },
 ];
