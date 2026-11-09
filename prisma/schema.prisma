@@ -749,3 +749,24 @@ model DiagnosticAttempt {
   @@index([ipHash, createdAt])
   @@map("diagnostic_attempts")
 }
+
+// ---- Enrollments (docs/ROADMAP.md, Phase 1 item 7): a plan a family paid for by UPI, created by
+// admin once the payment is received. Plain ids (no relations to User or Payment) so those shared
+// tables stay untouched. prisma/sql/2026-11-09-enrollments.sql.
+model Enrollment {
+  id               String   @id @default(cuid())
+  studentId        String
+  planId           String // src/config/pricing.ts, e.g. "9-10-6m"
+  classesPurchased Int
+  classesRemaining Int
+  paymentId        String?  @unique // the UPI payment it was bought with
+  startsAt         DateTime
+  endsAt           DateTime
+  note             String?
+  createdById      String
+  createdAt        DateTime @default(now())
+
+  @@index([studentId])
+  @@index([endsAt])
+  @@map("enrollments")
+}
