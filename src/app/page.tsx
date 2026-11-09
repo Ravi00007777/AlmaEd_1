@@ -8,13 +8,15 @@ import { LoopExplorer } from '@/components/landing/loop-explorer';
 import { Reveal } from '@/components/landing/reveal';
 import { PerspectiveTunnel, type TunnelItem } from '@/components/ui/perspective-tunnel';
 import { AlmoCorner, AlmoRoam } from '@/components/landing/almo-live';
+import { BOOK_HREF, Faq, HowItWorks, Mentors, ProgramLinks, Testimonials, TrustStrip } from '@/components/marketing/home-sections';
+import { CONTACT } from '@/config/site';
 
 // Public home page, written for parents. Logged-in users can open it too (the dashboard logo links
 // here), and get "Go to dashboard" instead of "Log in". How messages are carried behind the scenes
 // is deliberately not described here.
 
-const PHONE = '7363088804';
-const EMAIL = 'almaed021@gmail.com';
+const PHONE = CONTACT.phone;
+const EMAIL = CONTACT.email;
 const PHONE_SHOWN = `+91 ${PHONE.slice(0, 5)} ${PHONE.slice(5)}`;
 
 // A static picture of one student's week.
@@ -61,9 +63,9 @@ export default async function HomePage() {
           </Link>
           <nav className="flex items-center gap-1 sm:gap-2" aria-label="Main">
             {[
+              ['#how-it-works', 'How it works'],
               ['#how-we-teach', 'How we teach'],
-              ['#why-almaed', 'Why AlmaEd'],
-              ['#parents', 'For parents'],
+              ['#faq', 'FAQ'],
               ['#contact', 'Contact'],
             ].map(([href, label]) => (
               <a
@@ -75,11 +77,11 @@ export default async function HomePage() {
               </a>
             ))}
             {!session && (
-              <Link href="/register" className={buttonVariants({ variant: 'secondary', size: 'md', className: 'ml-1 hidden sm:inline-flex' })}>
-                Try free
+              <Link href={BOOK_HREF} className={buttonVariants({ size: 'md', className: 'ml-1' })}>
+                Book a FREE Demo
               </Link>
             )}
-            <Link href={cta.href} className={buttonVariants({ size: 'md', className: 'ml-1' })}>
+            <Link href={cta.href} className={buttonVariants({ variant: session ? 'primary' : 'secondary', size: 'md', className: 'ml-1 hidden sm:inline-flex' })}>
               {cta.label}
             </Link>
           </nav>
@@ -88,6 +90,9 @@ export default async function HomePage() {
 
       <main>
         <Hero />
+        <TrustStrip />
+        <HowItWorks />
+        <ProgramLinks />
         <AlmoCorner />
         <AlmoRoam />
 
@@ -202,6 +207,9 @@ export default async function HomePage() {
           </Reveal>
         </section>
 
+        <Mentors />
+        <Testimonials />
+
         {/* For parents */}
         <section id="parents" className="scroll-mt-20">
           <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
@@ -236,6 +244,8 @@ export default async function HomePage() {
           </Reveal>
         </section>
 
+        <Faq />
+
         {/* Contact */}
         <section id="contact" className="scroll-mt-20 px-4 pb-20 sm:px-6">
           <Reveal className="mx-auto flex max-w-6xl flex-col items-center gap-6 rounded-2xl bg-gradient-to-r from-primary-900 to-primary-600 px-6 py-14 text-center shadow-lg sm:px-12">
@@ -247,6 +257,12 @@ export default async function HomePage() {
               Call or email us. We&rsquo;ll understand where your child is today and match them with the right mentor.
             </p>
             <div className="flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row">
+              <Link
+                href={BOOK_HREF}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-accent-bright px-6 text-base font-semibold text-ink shadow-sm transition-colors duration-200 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-700"
+              >
+                Book a FREE Demo
+              </Link>
               <a
                 href={`tel:+91${PHONE}`}
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-white px-6 text-base font-semibold text-primary-700 shadow-sm transition-colors duration-200 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-700"
@@ -281,9 +297,12 @@ export default async function HomePage() {
             <a href={`mailto:${EMAIL}`} className="hover:text-ink">{EMAIL}</a>
           </p>
           <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <Link href={BOOK_HREF} className="hover:text-ink">Book a free demo</Link>
+            <Link href="/pricing" className="hover:text-ink">Pricing</Link>
+            <Link href="/diagnostic" className="hover:text-ink">Free diagnostic</Link>
             <Link href="/privacy" className="hover:text-ink">Privacy</Link>
             <Link href="/terms" className="hover:text-ink">Terms</Link>
-            <span>© {new Date().getFullYear()} AlmaEd · 1-on-1 coaching by IITians</span>
+            <span>© {new Date().getFullYear()} AlmaEd · 1-on-1 tutoring by mentors from IIT, NIT &amp; AIIMS</span>
           </p>
         </div>
       </footer>
