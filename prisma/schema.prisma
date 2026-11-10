@@ -95,6 +95,8 @@ model User {
   rescheduleRequests RescheduleRequest[]
   classNotes        ClassNote[]
   leaves            TeacherLeave[]
+  quizzesCreated    Quiz[]
+  quizAttempts      QuizAttempt[]
 
   @@index([role])
 }
@@ -137,6 +139,7 @@ model Batch {
   weeklySlots   WeeklySlot[]
   resources     Resource[]
   doubtMessages DoubtMessage[]
+  quizzes       Quiz[]
 
   @@index([teacherId])
 }
@@ -777,4 +780,36 @@ model Holiday {
   createdAt DateTime @default(now())
 
   @@map("holidays")
+}
+
+// A quiz a teacher posts to a batch. questions: [{ prompt, options[], answer }] (lib/quiz.ts).
+model Quiz {
+  id          String        @id @default(cuid())
+  batchId     String
+  batch       Batch         @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  title       String
+  questions   Json
+  createdById String
+  createdBy   User          @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime      @default(now())
+  attempts    QuizAttempt[]
+
+  @@index([batchId, createdAt])
+  @@map("quizzes")
+}
+
+// A student's one attempt: the option picked per question, and the score at submission.
+model QuizAttempt {
+  id        String   @id @default(cuid())
+  quizId    String
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  answers   Int[]
+  score     Int
+  total     Int
+  createdAt DateTime @default(now())
+
+  @@unique([quizId, studentId])
+  @@map("quiz_attempts")
 }

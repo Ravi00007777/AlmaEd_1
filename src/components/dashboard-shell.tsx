@@ -56,6 +56,7 @@ const navByRole: Record<Role, NavItem[]> = {
   TEACHER: [
     { href: '/teacher', label: 'My batches', icon: BookOpenIcon },
     { href: '/teacher/classes', label: 'Classes', icon: VideoIcon },
+    { href: '/teacher/quizzes', label: 'Quizzes', icon: BookOpenIcon },
     { href: '/teacher/calendar', label: 'Calendar', icon: CalendarIcon },
     { href: '/teacher/profile', label: 'Profile', icon: UsersIcon },
     { href: '/teacher/earnings', label: 'Earnings', icon: CreditCardIcon },
@@ -64,6 +65,7 @@ const navByRole: Record<Role, NavItem[]> = {
   STUDENT: [
     { href: '/student', label: 'My classes', icon: BookOpenIcon },
     { href: '/student/ai-class', label: 'AI classes', icon: VideoIcon },
+    { href: '/student/quizzes', label: 'Quizzes', icon: BookOpenIcon },
     { href: '/student/payments', label: 'Fees', icon: CreditCardIcon },
     { href: '/student/profile', label: 'Profile', icon: UsersIcon },
   ],
