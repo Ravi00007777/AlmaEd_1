@@ -93,6 +93,7 @@ model User {
   progressReports   ProgressReport[]
   availability      TeacherAvailability[]
   rescheduleRequests RescheduleRequest[]
+  classNotes        ClassNote[]
   leaves            TeacherLeave[]
 
   @@index([role])
@@ -182,6 +183,7 @@ model Class {
   feedback    ClassFeedback[]
   attendance  Attendance[]
   rescheduleRequests RescheduleRequest[]
+  note        ClassNote?
 
   @@unique([slotId, scheduledAt])
   @@index([batchId, scheduledAt])
@@ -736,6 +738,21 @@ model RescheduleRequest {
 
   @@index([status, createdAt])
   @@map("reschedule_requests")
+}
+
+// What the teacher writes after a class: topic covered, homework and a note for the family.
+// Students (and parents, on the same login) see it on their dashboard.
+model ClassNote {
+  classId    String   @id
+  class      Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  teacherId  String
+  teacher    User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  covered    String?
+  homework   String?
+  familyNote String?
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("class_notes")
 }
 
 // Days a teacher can't teach, "YYYY-MM-DD" in IST, from..to inclusive.
