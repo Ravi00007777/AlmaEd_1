@@ -7,6 +7,8 @@ import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { moveClass } from '@/lib/class-move';
 import { rescheduleProblem } from '@/lib/reschedule';
+import { dayBlocked } from '@/lib/availability';
+import { istYmd } from '@/lib/ist';
 import { rescheduleApproved, rescheduleDeclined, rescheduleRequested } from '@/lib/email-templates';
 
 const HOUR = 3600e3;
@@ -25,6 +27,17 @@ const clashesFor = async (teacherId: string, classId: string, to: Date) =>
       select: { scheduledAt: true },
     })
   ).map((c) => c.scheduledAt);
+
+// A holiday or the teacher's leave on the new day.
+const blockedDay = async (teacherId: string, to: Date) => {
+  const ymd = istYmd(to);
+  const [holidays, leaves] = await Promise.all([
+    prisma.holiday.findMany({ where: { date: ymd } }),
+    prisma.teacherLeave.findMany({ where: { teacherId, from: { lte: ymd }, to: { gte: ymd } } }),
+  ]);
+  const why = dayBlocked(ymd, teacherId, holidays, leaves);
+  return why && `That day is blocked (${why}).`;
+};
 
 const back = (path: string, msg: string) => redirect(`${path}?reschedule=${encodeURIComponent(msg)}`);
 
@@ -52,7 +65,8 @@ export async function requestReschedule(formData: FormData) {
   const allowed = cls && !cls.batch.archivedAt && (role === 'STUDENT' ? cls.batch.students.some((s) => s.studentId === userId) : cls.batch.teacherId === userId);
   if (!cls || !allowed || cls.status !== 'SCHEDULED') return back(path, 'That class can’t be moved.');
   if (cls.rescheduleRequests.length) return back(path, 'This class already has a request waiting for approval.');
-  const problem = rescheduleProblem({ now: new Date(), from: cls.scheduledAt, to, clashes: await clashesFor(cls.batch.teacherId, cls.id, to) });
+  const problem =
+    rescheduleProblem({ now: new Date(), from: cls.scheduledAt, to, clashes: await clashesFor(cls.batch.teacherId, cls.id, to) }) ?? (await blockedDay(cls.batch.teacherId, to));
   if (problem) return back(path, problem);
 
   await prisma.rescheduleRequest.create({ data: { classId: cls.id, requestedById: userId, newAt: to, reason } });
@@ -116,7 +130,7 @@ export async function decideReschedule(formData: FormData) {
           ? 'the new time has already passed.'
           : (await clashesFor(req.class.batch.teacherId, req.class.id, req.newAt)).length
             ? 'the teacher has another class at that time.'
-            : null;
+            : await blockedDay(req.class.batch.teacherId, req.newAt);
     if (problem) return back(path, `Can’t approve: ${problem}`);
   }
   // Only a still-pending request flips, so two people deciding at once can't both act.
