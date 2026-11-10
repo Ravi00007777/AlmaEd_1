@@ -10,7 +10,7 @@ import { AskAlmo } from './almo-live';
 import { preloadClips } from './device-voice';
 import { LESSONS, voiceFile, type Lesson } from './lessons';
 
-const SUBJECTS = ['Maths, Class 3–12', 'JEE Physics', 'NEET Biology', 'Board Chemistry', 'IGCSE & IBDP'];
+const SUBJECTS = ['JEE Physics', 'NEET Biology', 'Board Maths', 'JEE Chemistry', 'Ivy League essays'];
 const SYMBOLS = [
   { s: 'π', c: 'left-[4%] top-[18%] text-primary-200', d: '0s' },
   { s: '√x', c: 'left-[44%] top-[8%] text-accent-bright', d: '1.2s' },
@@ -90,7 +90,7 @@ export function Hero() {
         <div className="flex flex-col items-start gap-6">
           <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary-700 shadow-xs ring-1 ring-primary-200">
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            Mentors from IIT, NIT &amp; AIIMS
+            Taught by IITians &amp; Ivy League students
           </span>
           <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-ink sm:text-5xl">
             One mentor.
@@ -108,15 +108,18 @@ export function Hero() {
           </p>
           <AskAlmo mood="hello" />
           <div className="flex flex-wrap items-center gap-3">
-            <a href="/book" className={buttonVariants({ size: 'lg' })}>
-              Book a FREE Demo
-            </a>
-            <a href="/register" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+            <a href="/register" className={buttonVariants({ size: 'lg' })}>
               Try AI classes free for 7 days
+            </a>
+            <a href="#contact" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+              Talk to us
+            </a>
+            <a href="#how-we-teach" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+              See how we teach
             </a>
           </div>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
-            {['Live 1-on-1 classes', 'Classes 3–12 & college', 'CBSE · ICSE · State · IGCSE · IBDP · JEE · NEET'].map((t) => (
+            {['Live 1-on-1 classes', 'Weekly tests & mentoring', 'JEE · NEET · IIT · Ivy · School'].map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <CheckIcon className="h-4 w-4 text-success" />
                 {t}

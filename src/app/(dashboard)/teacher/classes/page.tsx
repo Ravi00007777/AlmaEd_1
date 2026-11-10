@@ -9,8 +9,6 @@ import { formatIstDayLabel, formatIstTime, startOfTodayIst } from '@/lib/ist';
 import { StartClass } from './start-class';
 import { ObsSetup } from './obs-setup';
 import { AttendanceForm } from '@/components/attendance-form';
-import { SessionLogForm } from '@/components/session-log-form';
-import { TestScoreForm } from '@/components/test-score-form';
 
 const WEEK_MS = 7 * 24 * 3600e3;
 
@@ -23,7 +21,7 @@ export default async function TeacherClassesPage() {
   const today = startOfTodayIst();
 
   const now = new Date();
-  const [classes, past, toMark, myStudents, recentScores] = await Promise.all([
+  const [classes, past, toMark] = await Promise.all([
     prisma.class.findMany({
       where: { batch: { teacherId, archivedAt: null }, status: 'SCHEDULED', scheduledAt: { gte: today, lt: new Date(today.getTime() + WEEK_MS) } },
       include: { batch: { select: { name: true, meetLink: true, autoRecordAt: true } }, recording: { select: { status: true, consentConfirmedAt: true } } },
@@ -49,18 +47,7 @@ export default async function TeacherClassesPage() {
       },
       orderBy: { scheduledAt: 'desc' },
     }),
-    prisma.user.findMany({
-      where: { role: 'STUDENT', isActive: true, batchMemberships: { some: { batch: { teacherId, archivedAt: null } } } },
-      select: { id: true, name: true },
-      orderBy: { name: 'asc' },
-    }),
-    prisma.testScore.findMany({ where: { teacherId }, orderBy: { createdAt: 'desc' }, take: 10 }),
   ]);
-  const logs = new Map((await prisma.sessionLog.findMany({ where: { classId: { in: toMark.map((c) => c.id) } } })).map((l) => [l.classId, l]));
-  const studentName = new Map(myStudents.map((s) => [s.id, s.name]));
-  // The most recent Sunday (IST), the usual weekly test day.
-  const istToday = new Date(now.getTime() + 330 * 60000);
-  const lastSunday = new Date(istToday.getTime() - istToday.getUTCDay() * 864e5).toISOString().slice(0, 10);
 
   return (
     <div className="flex flex-col gap-6">
@@ -106,9 +93,7 @@ export default async function TeacherClassesPage() {
       <Card>
         <CardHeader>
           <CardTitle>Attendance</CardTitle>
-          <CardDescription>
-            For each class of the last 7 days: tick who came, and note the topics covered with a line for the family. Admin and parents see both.
-          </CardDescription>
+          <CardDescription>Tick who came to each class of the last 7 days and save. Admin and parents see it.</CardDescription>
         </CardHeader>
         <CardContent>
           {toMark.length === 0 ? (
@@ -126,32 +111,6 @@ export default async function TeacherClassesPage() {
                     </span>
                   </span>
                   <AttendanceForm classId={cls.id} students={cls.batch.students.map((m) => m.student)} marks={cls.attendance} />
-                  <SessionLogForm classId={cls.id} log={logs.get(cls.id)} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Weekly test scores</CardTitle>
-          <CardDescription>Add each student&rsquo;s weekly test score. Parents see the trend in their portal.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <TestScoreForm students={myStudents} lastSunday={lastSunday} />
-          {recentScores.length > 0 && (
-            <ul className="flex flex-col divide-y divide-line text-sm">
-              {recentScores.map((t) => (
-                <li key={t.id} className="flex flex-wrap justify-between gap-2 py-2">
-                  <span>
-                    {studentName.get(t.studentId) ?? 'Student'} · {t.subject}
-                    {t.topic && ` · ${t.topic}`}
-                  </span>
-                  <span className="tabular-nums text-ink-muted">
-                    {t.score}/{t.maxScore} · {formatIstDayLabel(t.takenOn)}
-                  </span>
                 </li>
               ))}
             </ul>
