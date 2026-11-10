@@ -9,6 +9,7 @@ import { formatIstDayLabel, formatIstTime, startOfTodayIst } from '@/lib/ist';
 import { StartClass } from './start-class';
 import { ObsSetup } from './obs-setup';
 import { AttendanceForm } from '@/components/attendance-form';
+import { ClassNoteForm } from '@/components/class-note-form';
 import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 
 const WEEK_MS = 7 * 24 * 3600e3;
@@ -45,6 +46,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
       include: {
         batch: { select: { name: true, students: { select: { student: { select: { id: true, name: true } } } } } },
         attendance: { select: { studentId: true, present: true } },
+        note: { select: { covered: true, homework: true, familyNote: true } },
       },
       orderBy: { scheduledAt: 'desc' },
     }),
@@ -123,6 +125,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
                     </span>
                   </span>
                   <AttendanceForm classId={cls.id} students={cls.batch.students.map((m) => m.student)} marks={cls.attendance} />
+                  <ClassNoteForm classId={cls.id} note={cls.note} />
                 </li>
               ))}
             </ul>

@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BookOpenIcon, ChevronRightIcon } from '@/components/ui/icons';
+import { ClassNotesCard } from '@/components/class-notes-card';
 import { RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 
 export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; reschedule?: string } }) {
@@ -131,6 +132,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
           ))}
         </div>
       )}
+      {memberships.length > 0 && <ClassNotesCard batchIds={memberships.map((m) => m.batch.id)} />}
       {memberships.length > 0 && (
         <div className="mt-4">
           <RescheduleRequestCard
