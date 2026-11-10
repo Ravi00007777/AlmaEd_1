@@ -41,6 +41,7 @@ const navByRole: Record<Role, NavItem[]> = {
   ADMIN: [
     { href: '/admin', label: 'Overview', icon: HomeIcon },
     { href: '/admin/calendar', label: 'Calendar', icon: CalendarIcon },
+    { href: '/admin/reschedules', label: 'Reschedules', icon: CalendarIcon },
     { href: '/admin/metrics', label: 'Metrics', icon: ChartIcon },
     { href: '/admin/reports', label: 'Reports', icon: MailIcon },
     { href: '/admin/teachers', label: 'Teachers', icon: UsersIcon },

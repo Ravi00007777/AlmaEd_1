@@ -9,13 +9,14 @@ import { formatIstDayLabel, formatIstTime, startOfTodayIst } from '@/lib/ist';
 import { StartClass } from './start-class';
 import { ObsSetup } from './obs-setup';
 import { AttendanceForm } from '@/components/attendance-form';
+import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 
 const WEEK_MS = 7 * 24 * 3600e3;
 
 // The teacher's classes for the coming week, each started from here: Meet opens and the class is
 // streamed from OBS to the AlmaEd YouTube channel, so every class is recorded. Below, the
 // recordings of earlier classes.
-export default async function TeacherClassesPage() {
+export default async function TeacherClassesPage({ searchParams }: { searchParams: { reschedule?: string } }) {
   const session = await auth();
   const teacherId = session!.user.id;
   const today = startOfTodayIst();
@@ -52,6 +53,17 @@ export default async function TeacherClassesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Classes" description="Start each class here: Meet opens and the class is recorded from OBS. Times are in IST." />
+      <RescheduleNotice message={searchParams.reschedule} />
+      <Card>
+        <CardHeader>
+          <CardTitle>Students’ requests to move a class</CardTitle>
+          <CardDescription>Approving moves the class and emails the batch.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RescheduleApprovals where={{ batchTeacherId: teacherId, studentsOnly: true }} empty="No requests waiting." />
+        </CardContent>
+      </Card>
+      <RescheduleRequestCard userId={teacherId} classes={classes.map((c) => ({ id: c.id, scheduledAt: c.scheduledAt, batchName: c.batch.name }))} />
 
       <Card>
         <CardHeader>

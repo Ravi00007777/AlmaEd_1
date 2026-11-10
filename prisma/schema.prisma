@@ -92,6 +92,7 @@ model User {
   payouts           TeacherPayout[]
   progressReports   ProgressReport[]
   availability      TeacherAvailability[]
+  rescheduleRequests RescheduleRequest[]
 
   @@index([role])
 }
@@ -179,6 +180,7 @@ model Class {
   recording   ClassRecording?
   feedback    ClassFeedback[]
   attendance  Attendance[]
+  rescheduleRequests RescheduleRequest[]
 
   @@unique([slotId, scheduledAt])
   @@index([batchId, scheduledAt])
@@ -714,4 +716,23 @@ model TeacherAvailability {
 
   @@index([weekday])
   @@map("teacher_availability")
+}
+
+// A student or teacher asks to move a class. The batch's teacher (for a student's request) or admin
+// approves; the class then moves (lib/class-move.ts). status: PENDING, APPROVED or DECLINED.
+model RescheduleRequest {
+  id            String    @id @default(cuid())
+  classId       String
+  class         Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  requestedById String
+  requestedBy   User      @relation(fields: [requestedById], references: [id], onDelete: Cascade)
+  newAt         DateTime
+  reason        String?
+  status        String    @default("PENDING")
+  decidedById   String?
+  decidedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@map("reschedule_requests")
 }

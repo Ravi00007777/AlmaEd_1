@@ -13,8 +13,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BookOpenIcon, ChevronRightIcon } from '@/components/ui/icons';
+import { RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 
-export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
+export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; reschedule?: string } }) {
   const session = await auth();
   const studentId = session!.user.id;
 
@@ -74,6 +75,11 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
   return (
     <div>
       <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
+      {searchParams.reschedule && (
+        <div className="mb-4">
+          <RescheduleNotice message={searchParams.reschedule} />
+        </div>
+      )}
       {memberships.length === 0 ? (
         <Card>
           <div className="p-5">
@@ -123,6 +129,14 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
               </CardContent>
             </Card>
           ))}
+        </div>
+      )}
+      {memberships.length > 0 && (
+        <div className="mt-4">
+          <RescheduleRequestCard
+            userId={studentId}
+            classes={memberships.flatMap(({ batch }) => batch.classes.map((c) => ({ id: c.id, scheduledAt: c.scheduledAt, batchName: batch.name })))}
+          />
         </div>
       )}
       {toRate && (
