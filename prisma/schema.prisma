@@ -88,6 +88,8 @@ model User {
   classesTaken      Class[]          @relation("ClassesTaken")
   classFeedback     ClassFeedback[]
   attendance        Attendance[]
+  payRate           TeacherPayRate?
+  payouts           TeacherPayout[]
 
   @@index([role])
 }
@@ -658,4 +660,29 @@ model AiClassSummary {
 
   @@unique([studentId, weekStart])
   @@map("ai_class_summaries")
+}
+
+// A teacher's pay for each class they take, in rupees. Admin → Payouts.
+model TeacherPayRate {
+  teacherId String   @id
+  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  perClass  Int
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("teacher_pay_rates")
+}
+
+// A month's payout once admin marks it paid: the classes and amount at that moment.
+model TeacherPayout {
+  id           String   @id @default(cuid())
+  teacherId    String
+  teacher      User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  month        String // "2026-11", IST
+  classes      Int
+  amount       Int // rupees
+  paidAt       DateTime @default(now())
+  recordedById String
+
+  @@unique([teacherId, month])
+  @@map("teacher_payouts")
 }
