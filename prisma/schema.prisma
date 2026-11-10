@@ -88,6 +88,7 @@ model User {
   classesTaken      Class[]          @relation("ClassesTaken")
   classFeedback     ClassFeedback[]
   attendance        Attendance[]
+  availability      TeacherAvailability[]
 
   @@index([role])
 }
@@ -658,4 +659,18 @@ model AiClassSummary {
 
   @@unique([studentId, weekStart])
   @@map("ai_class_summaries")
+}
+
+// Weekly free hours a teacher marks, in IST. Admin → Availability finds who is free for a class time.
+model TeacherAvailability {
+  id        String   @id @default(cuid())
+  teacherId String
+  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  weekday   Int // 0 = Sunday ... 6 = Saturday
+  start     String // "HH:MM"
+  end       String // "HH:MM"
+  createdAt DateTime @default(now())
+
+  @@index([weekday])
+  @@map("teacher_availability")
 }
