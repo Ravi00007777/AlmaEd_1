@@ -39,6 +39,7 @@ const aiGeneralNav: Record<Role, NavItem | null> = {
 const navByRole: Record<Role, NavItem[]> = {
   ADMIN: [
     { href: '/admin', label: 'Overview', icon: HomeIcon },
+    { href: '/admin/calendar', label: 'Calendar', icon: CalendarIcon },
     { href: '/admin/metrics', label: 'Metrics', icon: ChartIcon },
     { href: '/admin/teachers', label: 'Teachers', icon: UsersIcon },
     { href: '/admin/students', label: 'Students', icon: GraduationCapIcon },
@@ -50,6 +51,7 @@ const navByRole: Record<Role, NavItem[]> = {
   TEACHER: [
     { href: '/teacher', label: 'My batches', icon: BookOpenIcon },
     { href: '/teacher/classes', label: 'Classes', icon: VideoIcon },
+    { href: '/teacher/calendar', label: 'Calendar', icon: CalendarIcon },
     { href: '/teacher/profile', label: 'Profile', icon: UsersIcon },
   ],
   STUDENT: [
