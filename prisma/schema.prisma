@@ -700,6 +700,8 @@ model TeacherPayout {
 
   @@unique([teacherId, month])
   @@map("teacher_payouts")
+}
+
 // Weekly free hours a teacher marks, in IST. Admin → Availability finds who is free for a class time.
 model TeacherAvailability {
   id        String   @id @default(cuid())
