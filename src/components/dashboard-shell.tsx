@@ -148,7 +148,7 @@ export function DashboardShell({
 
   return (
     <div className="min-h-screen bg-canvas">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-line bg-surface px-3 py-5 md:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 print:!hidden flex-col border-r border-line bg-surface px-3 py-5 md:flex">
         <Link href="/" className="mb-6 px-3">
           <Logo className="text-base" />
         </Link>
@@ -191,8 +191,8 @@ export function DashboardShell({
         )}
       </AnimatePresence>
 
-      <div className="flex min-h-screen flex-col md:pl-60">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
+      <div className="flex min-h-screen flex-col md:pl-60 print:pl-0">
+        <header className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
           <button
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"

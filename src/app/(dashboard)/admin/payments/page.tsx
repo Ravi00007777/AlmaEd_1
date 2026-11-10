@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { NewPaymentForm } from './new-payment-form';
@@ -108,6 +109,11 @@ export default async function PaymentsPage() {
                     <TableCell>{payment.note ?? '—'}</TableCell>
                     <TableCell>
                       <div className="flex flex-col items-start gap-2">
+                        {payment.status === 'PAID' && (
+                          <Link href={`/admin/payments/${payment.id}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                            Receipt
+                          </Link>
+                        )}
                         {payment.status === 'PENDING' && (
                           <SendLinkForm paymentId={payment.id} emails={[payment.student.email, ...payment.student.altEmails]} />
                         )}
