@@ -8,8 +8,9 @@ import { sendEmails } from '@/lib/notify';
 import { moveClass } from '@/lib/class-move';
 import { rescheduleProblem } from '@/lib/reschedule';
 import { dayBlocked } from '@/lib/availability';
-import { istYmd } from '@/lib/ist';
+import { formatIst, istYmd } from '@/lib/ist';
 import { rescheduleApproved, rescheduleDeclined, rescheduleRequested } from '@/lib/email-templates';
+import { logActivity } from '@/lib/activity';
 
 const HOUR = 3600e3;
 const base = () => (process.env.NEXTAUTH_URL || '').replace(/\/$/, '');
@@ -70,6 +71,7 @@ export async function requestReschedule(formData: FormData) {
   if (problem) return back(path, problem);
 
   await prisma.rescheduleRequest.create({ data: { classId: cls.id, requestedById: userId, newAt: to, reason } });
+  await logActivity('reschedule', `Asked to move ${cls.batch.name} from ${formatIst(cls.scheduledAt)} to ${formatIst(to)}`);
 
   // A student's request goes to the batch's teacher, and every request to the admins.
   const admins = await prisma.user.findMany({ where: { role: 'ADMIN', isActive: true }, select: { name: true, email: true, altEmails: true } });
@@ -140,6 +142,7 @@ export async function decideReschedule(formData: FormData) {
   });
   if (!count) return back(path, 'That request was already handled.');
   if (approve) await moveClass(req.class, req.newAt);
+  await logActivity('reschedule', `${approve ? 'Approved' : 'Declined'} ${req.requestedBy.name}'s request to move ${req.class.batch.name} from ${formatIst(req.class.scheduledAt)} to ${formatIst(req.newAt)}`);
 
   if (approve) {
     const people = [req.class.batch.teacher, ...req.class.batch.students.map((s) => s.student)];

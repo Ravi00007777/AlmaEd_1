@@ -2,10 +2,13 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { istWeekStart } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
 import { WeekCalendar, type CalendarEvent } from '@/components/week-calendar';
+import Link from 'next/link';
+import { conflicts } from '@/lib/class-conflicts';
+import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type Search = { week?: string; teacher?: string; batch?: string };
 
@@ -25,7 +28,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     ...(batch && { batchId: batch }),
     ...(teacher && { OR: [{ batch: { teacherId: teacher } }, { takenById: teacher }] }),
   };
-  const [classes, demos, teachers, batches] = await Promise.all([
+  const [classes, demos, teachers, batches, upcoming] = await Promise.all([
     prisma.class.findMany({
       where,
       select: { id: true, scheduledAt: true, status: true, topic: true, batchId: true, batch: { select: { name: true, teacher: { select: { name: true } } } }, takenBy: { select: { name: true } } },
@@ -38,7 +41,13 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
         }),
     prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     prisma.batch.findMany({ where: { archivedAt: null }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    // Next 30 days, any week shown, for the clash list.
+    prisma.class.findMany({
+      where: { status: 'SCHEDULED', scheduledAt: { gte: new Date(), lt: new Date(Date.now() + 30 * 864e5) }, batch: { archivedAt: null } },
+      select: { id: true, scheduledAt: true, takenById: true, batchId: true, takenBy: { select: { name: true } }, batch: { select: { name: true, teacherId: true, teacher: { select: { name: true } } } } },
+    }),
   ]);
+  const clashes = conflicts(upcoming);
 
   const events: CalendarEvent[] = [
     ...classes.map((c) => ({
@@ -64,6 +73,28 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Calendar" description="Every class and demo of the week. Click a class to open its batch." />
+      {clashes.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Clashes in the next 30 days</CardTitle>
+            <CardDescription>The same teacher has two classes within an hour. Move or reassign one from its batch.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y divide-line text-sm">
+              {clashes.map(([a, b]) => (
+                <li key={`${a.id}-${b.id}`} className="flex flex-col gap-1 py-2.5">
+                  <span className="font-medium text-warning">{a.takenBy?.name ?? a.batch.teacher.name}</span>
+                  {[a, b].map((c) => (
+                    <Link key={c.id} href={`/admin/batches/${c.batchId}`} className="text-ink-muted hover:text-ink hover:underline">
+                      {formatIstDayLabel(c.scheduledAt)}, {formatIstTime(c.scheduledAt)} · {c.batch.name}
+                    </Link>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardContent className="flex flex-col gap-5 pt-6">
           <form className="flex flex-wrap items-end gap-3 text-sm">

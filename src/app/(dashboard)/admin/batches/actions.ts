@@ -16,6 +16,8 @@ import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { moveClass } from '@/lib/class-move';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
 import { parseSchedule, sheetCsvUrl } from '@/lib/schedule-sheet';
+import { classLabel, logActivity } from '@/lib/activity';
+import { formatIst } from '@/lib/ist';
 
 async function requireAdmin() {
   const session = await auth();
@@ -321,6 +323,7 @@ export async function addClass(_: unknown, formData: FormData) {
 
   // No email now: the reminder 30 minutes before the class is the only message anyone gets.
   await prisma.class.create({ data: { batchId, scheduledAt, topic: topic || null } });
+  await logActivity('class', `Added a class: ${(await prisma.batch.findUnique({ where: { id: batchId }, select: { name: true } }))?.name}, ${formatIst(scheduledAt)}`);
   if (meetLink !== batch.meetLink) await prisma.batch.update({ where: { id: batchId }, data: { meetLink } });
 
   revalidatePath(`/admin/batches/${batchId}`);
@@ -353,7 +356,11 @@ export async function updateClassTopic(formData: FormData) {
   const moved = movedTo && movedTo.getTime() !== cls.scheduledAt.getTime() ? movedTo : null;
 
   if (!moved) await prisma.class.update({ where: { id: classId }, data });
-  else await moveClass({ id: classId, batchId: cls.batchId, slotId: cls.slotId }, moved, data);
+  else {
+    const was = await classLabel(classId);
+    await moveClass({ id: classId, batchId: cls.batchId, slotId: cls.slotId }, moved, data);
+    await logActivity('class', `Moved ${was} to ${formatIst(moved)}`);
+  }
 
   // No email about the move: the reminder 30 minutes before the new time is the only message.
   revalidatePath(`/admin/batches/${cls.batchId}`);
@@ -457,10 +464,11 @@ export async function cancelClass(formData: FormData) {
 
   const { classId, batchId } = parsed.data;
   // Only a still-scheduled class flips. Nobody is emailed: a cancelled class simply gets no reminder.
-  await prisma.class.updateMany({
+  const { count } = await prisma.class.updateMany({
     where: { id: classId, batchId, status: 'SCHEDULED' },
     data: { status: 'CANCELLED' },
   });
+  if (count) await logActivity('class', `Cancelled ${await classLabel(classId)}`);
 
   revalidatePath(`/admin/batches/${batchId}`);
 }
@@ -487,6 +495,8 @@ export async function setClassTaker(formData: FormData) {
   const { classId, batchId, teacherId } = parsed.data;
   if (teacherId && !(await prisma.user.findFirst({ where: { id: teacherId, role: 'TEACHER' }, select: { id: true } }))) return;
   await prisma.class.updateMany({ where: { id: classId, batchId }, data: { takenById: teacherId || null } });
+  const taker = teacherId ? (await prisma.user.findUnique({ where: { id: teacherId }, select: { name: true } }))?.name : null;
+  await logActivity('class', taker ? `Marked ${taker} as taking ${await classLabel(classId)}` : `Cleared who took ${await classLabel(classId)}`);
   revalidatePath(`/admin/batches/${batchId}`);
 }
 

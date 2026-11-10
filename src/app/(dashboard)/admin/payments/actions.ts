@@ -8,6 +8,7 @@ import { sendEmails } from '@/lib/notify';
 import { paymentRequest } from '@/lib/email-templates';
 import { UPI_ID, formatRupees, getUpiId, saveUpiId } from '@/lib/upi';
 import { parseEmails } from '@/lib/batch-emails';
+import { logActivity } from '@/lib/activity';
 
 async function requireAdmin() {
   const session = await auth();
@@ -85,10 +86,12 @@ export async function markPaymentStatus(formData: FormData) {
   if (typeof paymentId !== 'string' || (status !== 'PAID' && status !== 'PENDING')) return;
 
   // Back to pending means the money did not arrive: the parent's "I've paid" is cleared too.
-  await prisma.payment.update({
+  const p = await prisma.payment.update({
     where: { id: paymentId },
     data: status === 'PAID' ? { status } : { status, parentPaidAt: null, parentReference: null },
+    select: { amount: true, student: { select: { name: true } } },
   });
+  await logActivity('payment', `Marked ${formatRupees(Number(p.amount))} from ${p.student.name} as ${status === 'PAID' ? 'received' : 'pending'}`);
   revalidatePath('/admin/payments');
   revalidatePath('/student/payments');
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { classesByTeacher, monthRange } from '@/lib/payouts';
+import { logActivity } from '@/lib/activity';
 
 async function adminId() {
   const session = await auth();
@@ -16,6 +17,8 @@ export async function setPayRate(formData: FormData) {
   const perClass = Number(formData.get('perClass'));
   if (!teacherId || !Number.isInteger(perClass) || perClass < 0 || perClass > 100000) return;
   await prisma.teacherPayRate.upsert({ where: { teacherId }, create: { teacherId, perClass }, update: { perClass } });
+  const t = await prisma.user.findUnique({ where: { id: teacherId }, select: { name: true } });
+  await logActivity('payout', `Set ${t?.name}'s rate to ₹${perClass} per class`);
   revalidatePath('/admin/payouts');
 }
 
@@ -40,5 +43,7 @@ export async function markPayoutPaid(formData: FormData) {
     create: { teacherId, month: ym, classes: count, amount: count * rate.perClass, recordedById },
     update: {},
   });
+  const t = await prisma.user.findUnique({ where: { id: teacherId }, select: { name: true } });
+  await logActivity('payout', `Marked ${ym} paid to ${t?.name}: ${count} classes, ₹${count * rate.perClass}`);
   revalidatePath('/admin/payouts');
 }
