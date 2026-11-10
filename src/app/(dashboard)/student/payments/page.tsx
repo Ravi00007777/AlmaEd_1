@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { PageHeader } from '@/components/ui/page-header';
@@ -106,6 +107,9 @@ export default async function StudentPaymentsPage() {
                       <span className="font-medium tabular-nums text-ink">{formatRupees(Number(p.amount))}</span>
                       <span className="min-w-0 flex-1 truncate text-ink-subtle">{p.note ?? ''}</span>
                       <Badge variant="success">Received</Badge>
+                      <Link href={`/student/payments/${p.id}`} className="text-xs font-medium text-primary-600 hover:underline">
+                        Receipt
+                      </Link>
                     </li>
                   ))}
                 </ul>
