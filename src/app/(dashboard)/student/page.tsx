@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BookOpenIcon, ChevronRightIcon } from '@/components/ui/icons';
+import { LeaderboardCard } from '@/components/leaderboard-card';
 import { RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 
 export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; reschedule?: string } }) {
@@ -176,6 +177,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
           </CardContent>
         </Card>
       )}
+      {memberships.length > 0 && <LeaderboardCard studentId={studentId} batchIds={memberships.map((m) => m.batch.id)} />}
       <Card className="mt-4">
         <CardContent className="flex flex-col gap-3">
           <p className="text-sm font-semibold text-ink">
