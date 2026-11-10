@@ -13,6 +13,7 @@ import { whatsappInstructions } from '@/lib/wa-relay';
 import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-group-link';
 import { isDriveLink } from '@/lib/drive-link';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
+import { moveClass } from '@/lib/class-move';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
 import { parseSchedule, sheetCsvUrl } from '@/lib/schedule-sheet';
 
@@ -351,22 +352,8 @@ export async function updateClassTopic(formData: FormData) {
   const data = { topic: topic || null, meetLink: link && link !== cls.batch.meetLink ? link : null };
   const moved = movedTo && movedTo.getTime() !== cls.scheduledAt.getTime() ? movedTo : null;
 
-  if (!moved) {
-    await prisma.class.update({ where: { id: classId }, data });
-  } else if (cls.slotId) {
-    // A weekly class keeps its slot's time as cancelled, or the weekly top-up would bring it back;
-    // the moved class is a one-off at the new time.
-    await prisma.$transaction([
-      prisma.class.update({ where: { id: classId }, data: { status: 'CANCELLED' } }),
-      prisma.class.create({ data: { batchId: cls.batchId, scheduledAt: moved, ...data } }),
-    ]);
-  } else {
-    // Reminders were for the old time.
-    await prisma.class.update({
-      where: { id: classId },
-      data: { ...data, scheduledAt: moved, reminderSentAt: null, teacherWaRemindedAt: null, lastCallSentAt: null, lastCallWaAt: null },
-    });
-  }
+  if (!moved) await prisma.class.update({ where: { id: classId }, data });
+  else await moveClass({ id: classId, batchId: cls.batchId, slotId: cls.slotId }, moved, data);
 
   // No email about the move: the reminder 30 minutes before the new time is the only message.
   revalidatePath(`/admin/batches/${cls.batchId}`);

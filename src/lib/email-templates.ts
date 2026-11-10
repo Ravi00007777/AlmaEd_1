@@ -242,3 +242,32 @@ export function demoReminder(to: 'student' | 'teacher', name: string, other: str
     ),
   };
 }
+
+type Move = { batch: string; from: Date; to: Date };
+const moveDetails = (m: Move): [string, string][] => [
+  ['Batch', esc(m.batch)],
+  ['Was', `${istDate(m.from)}, ${istTime(m.from)} (IST)`],
+  ['New time', `<strong>${istDate(m.to)}, ${istTime(m.to)} (IST)</strong>`],
+];
+
+/** To whoever approves: someone asked to move a class. */
+export function rescheduleRequested(approver: string, requester: string, m: Move, reason: string | null, link: string) {
+  return layout(
+    `Dear ${esc(firstName(approver))},`,
+    [
+      `${esc(requester)} has asked to move a class.${reason ? ` Reason: “${esc(reason)}”` : ''}`,
+      `Approve or decline it here: <a href="${esc(link)}">${esc(link)}</a>`,
+    ],
+    moveDetails(m),
+  );
+}
+
+/** To the batch's teacher and students once a move is approved. */
+export function rescheduleApproved(m: Move) {
+  return layout('Dear all,', ['A class has been moved to a new time. The usual reminder will come before the new time.'], moveDetails(m));
+}
+
+/** To whoever asked, when the move is declined. */
+export function rescheduleDeclined(requester: string, m: Move) {
+  return layout(`Dear ${esc(firstName(requester))},`, ['Your request to move this class could not be approved, so the class stays at its current time.'], moveDetails(m));
+}
