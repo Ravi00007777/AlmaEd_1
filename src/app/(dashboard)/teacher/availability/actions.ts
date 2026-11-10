@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { toMin, YMD } from '@/lib/availability';
+import { logActivity } from '@/lib/activity';
 
 // A teacher's own free hours: one weekday, a start and an end time (IST).
 export async function addAvailability(formData: FormData) {
@@ -33,6 +34,7 @@ export async function addLeave(formData: FormData) {
   if (!YMD.test(from) || !YMD.test(to) || to < from || Date.parse(to) - Date.parse(from) > 366 * 864e5) return;
   const note = String(formData.get('note') ?? '').trim().slice(0, 200) || null;
   await prisma.teacherLeave.create({ data: { teacherId: session.user.id, from, to, note } });
+  await logActivity('leave', `Added leave ${from === to ? from : `${from} to ${to}`}${note ? `: ${note}` : ''}`);
   revalidatePath('/teacher/availability');
 }
 

@@ -271,3 +271,19 @@ export function rescheduleApproved(m: Move) {
 export function rescheduleDeclined(requester: string, m: Move) {
   return layout(`Dear ${esc(firstName(requester))},`, ['Your request to move this class could not be approved, so the class stays at its current time.'], moveDetails(m));
 }
+
+/** The extra reminders (a day, an hour, 10 minutes before), to the students or, with `teacher`, the teacher. */
+export function classAlert(when: string, students: string[], r: Reminder, teacher?: string) {
+  const what = r.topic?.startsWith('Test:') ? 'test' : 'class';
+  const withWho = teacher && students.length ? ` with ${names(students)}` : '';
+  const who = names(students);
+  const day = when === 'tomorrow' ? `tomorrow, ${istDate(r.at)},` : 'today';
+  return {
+    subject: `Reminder: your ${what}${withWho} is ${when}, at ${istTime(r.at)} (IST)`,
+    html: layout(
+      teacher ? `Dear ${esc(firstName(teacher))},` : who ? `Dear ${esc(who)},` : 'Dear Student,',
+      [`This is a reminder that your ${what}${esc(withWho)} is ${day} at <strong>${istTime(r.at)} (IST)</strong>.`, meetButton(r.link)],
+      [],
+    ),
+  };
+}

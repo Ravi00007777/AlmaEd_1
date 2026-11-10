@@ -97,6 +97,7 @@ model User {
   leaves            TeacherLeave[]
   quizzesCreated    Quiz[]
   quizAttempts      QuizAttempt[]
+  activity          ActivityLog[]
 
   @@index([role])
 }
@@ -187,6 +188,7 @@ model Class {
   attendance  Attendance[]
   rescheduleRequests RescheduleRequest[]
   note        ClassNote?
+  alertsSent  ClassAlertSent[]
 
   @@unique([slotId, scheduledAt])
   @@index([batchId, scheduledAt])
@@ -812,4 +814,29 @@ model QuizAttempt {
 
   @@unique([quizId, studentId])
   @@map("quiz_attempts")
+}
+
+// An extra reminder (lib/class-alerts.ts) sent for a class at a time; a moved class gets them again.
+model ClassAlertSent {
+  classId String
+  class   Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  kind    String // 1d, 1h, 10m
+  at      DateTime // the class time it was for
+  sentAt  DateTime @default(now())
+
+  @@id([classId, kind, at])
+  @@map("class_alerts_sent")
+}
+
+// Who changed what (lib/activity.ts): kind is class, payment, reschedule, payout, holiday or leave.
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  kind      String
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("activity_log")
 }

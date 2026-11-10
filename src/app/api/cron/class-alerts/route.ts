@@ -1,0 +1,39 @@
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { sendEmails } from '@/lib/notify';
+import { batchEmails } from '@/lib/batch-emails';
+import { classAlert } from '@/lib/email-templates';
+import { alertDue } from '@/lib/class-alerts';
+
+// The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
+// minutes (cron-job.org) with the CRON_SECRET bearer, like /api/cron/class-reminders. Email only:
+// the WhatsApp relay and its reminders are separate and untouched.
+export async function GET(request: Request) {
+  if (!process.env.CRON_SECRET || request.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const now = new Date();
+  const classes = await prisma.class.findMany({
+    where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + 24 * 3600e3) }, batch: { archivedAt: null } },
+    include: { batch: { include: { teacher: true, students: { include: { student: true } } } } },
+  });
+
+  const sent: string[] = [];
+  for (const cls of classes) {
+    const due = alertDue((cls.scheduledAt.getTime() - now.getTime()) / 60e3);
+    if (!due) continue;
+    // Claimed first, so two runs can't both send it.
+    const claimed = await prisma.classAlertSent.createMany({ data: [{ classId: cls.id, kind: due.kind, at: cls.scheduledAt }], skipDuplicates: true });
+    if (claimed.count !== 1) continue;
+
+    const r = { at: cls.scheduledAt, topic: cls.topic, link: cls.meetLink ?? cls.batch.meetLink };
+    const names = cls.batch.students.map((s) => s.student).filter((s) => s.isActive).map((s) => s.name);
+    const to = batchEmails(cls.batch);
+    const t = classAlert(due.label, names, r, cls.batch.teacher.name);
+    const f = classAlert(due.label, names, r);
+    await sendEmails(to.teacher.map((email) => ({ email })), t.subject, t.html);
+    await sendEmails(to.family.map((email) => ({ email })), f.subject, f.html);
+    sent.push(`${cls.id}:${due.kind}`);
+  }
+  return NextResponse.json({ sent });
+}
