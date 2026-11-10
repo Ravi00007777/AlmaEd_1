@@ -25,7 +25,7 @@ export const startOfTodayIst = () => {
 };
 
 // The calendar's week: Monday 00:00 IST of the week holding `ymd` ("2026-11-12"), else this week.
-export const istWeekStart = (ymd?: string, now = new Date()) => {
+export const istWeekStart = (ymd?: string, now = new Date()): Date => {
   const IST_MS = 330 * 60 * 1000;
   const day = 24 * 3600e3;
   const base = ymd && /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? new Date(`${ymd}T00:00:00+05:30`) : new Date(Math.floor((now.getTime() + IST_MS) / day) * day - IST_MS);
