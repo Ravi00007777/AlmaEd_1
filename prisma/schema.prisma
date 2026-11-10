@@ -93,6 +93,7 @@ model User {
   progressReports   ProgressReport[]
   availability      TeacherAvailability[]
   rescheduleRequests RescheduleRequest[]
+  leaves            TeacherLeave[]
 
   @@index([role])
 }
@@ -735,4 +736,28 @@ model RescheduleRequest {
 
   @@index([status, createdAt])
   @@map("reschedule_requests")
+}
+
+// Days a teacher can't teach, "YYYY-MM-DD" in IST, from..to inclusive.
+model TeacherLeave {
+  id        String   @id @default(cuid())
+  teacherId String
+  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  from      String
+  to        String
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([to])
+  @@map("teacher_leaves")
+}
+
+// Days nobody teaches, "YYYY-MM-DD" in IST.
+model Holiday {
+  id        String   @id @default(cuid())
+  date      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+
+  @@map("holidays")
 }
