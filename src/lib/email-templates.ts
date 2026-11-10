@@ -167,6 +167,28 @@ export function paymentRequest(student: string, amount: string, note: string | n
   };
 }
 
+/** To a student's family: the month's progress report, admin's text (paragraphs) and the numbers. */
+export function progressReport(
+  student: string,
+  month: string,
+  text: string,
+  f: { marked: number; attended: number; topics: string[]; puzzlesSolved: number; roomsDone: number },
+) {
+  return {
+    subject: `${firstName(student)}'s progress report: ${month}`,
+    html: layout(
+      'Dear Parent,',
+      text.split(/\n\s*\n/).map((para) => esc(para.trim()).replace(/\n/g, '<br>')).filter(Boolean),
+      [
+        ...(f.marked ? ([['Classes attended', `${f.attended} of ${f.marked}`]] as [string, string][]) : []),
+        ...(f.topics.length ? ([['Topics', esc(f.topics.join(', '))]] as [string, string][]) : []),
+        ['Game rounds solved', String(f.puzzlesSolved)],
+        ["Almo's Big Day rooms", `${f.roomsDone} of 9`],
+      ],
+    ),
+  };
+}
+
 type Demo = { at: Date; topic: string | null; link: string };
 
 const demoDetails = (d: Demo): [string, string][] => [
