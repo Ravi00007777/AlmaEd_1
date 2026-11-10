@@ -19,6 +19,7 @@ import {
   VideoIcon,
   MenuIcon,
   ChartIcon,
+  MailIcon,
   XIcon,
   type IconComponent,
 } from '@/components/ui/icons';
@@ -41,6 +42,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { href: '/admin', label: 'Overview', icon: HomeIcon },
     { href: '/admin/calendar', label: 'Calendar', icon: CalendarIcon },
     { href: '/admin/metrics', label: 'Metrics', icon: ChartIcon },
+    { href: '/admin/reports', label: 'Reports', icon: MailIcon },
     { href: '/admin/teachers', label: 'Teachers', icon: UsersIcon },
     { href: '/admin/students', label: 'Students', icon: GraduationCapIcon },
     { href: '/admin/batches', label: 'Batches', icon: BookOpenIcon },

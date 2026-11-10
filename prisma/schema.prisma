@@ -88,6 +88,7 @@ model User {
   classesTaken      Class[]          @relation("ClassesTaken")
   classFeedback     ClassFeedback[]
   attendance        Attendance[]
+  progressReports   ProgressReport[]
 
   @@index([role])
 }
@@ -209,6 +210,19 @@ model Attendance {
 
   @@unique([classId, studentId])
   @@index([studentId])
+}
+
+// A monthly progress report as admin emailed it to the family (admin → Reports); kept so admin sees
+// who has had theirs. month is "2026-10" (IST). prisma/sql/2026-11-08-progress-reports.sql.
+model ProgressReport {
+  id        String   @id @default(cuid())
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  month     String
+  body      String
+  sentAt    DateTime @default(now())
+
+  @@unique([studentId, month])
 }
 
 // A batch's repeating weekly class, e.g. every Tuesday at 17:30 IST. Classes for the next few
