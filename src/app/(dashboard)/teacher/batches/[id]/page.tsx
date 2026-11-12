@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { BatchDiscussion } from '@/components/batch-discussion';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { addCalendarUrl } from '@/lib/google-calendar';
@@ -170,6 +171,7 @@ export default async function TeacherBatchPage({
           )}
         </CardContent>
       </Card>
+      <BatchDiscussion batchId={batch.id} userId={session!.user.id} isTeacher={true} />
     </div>
   );
 }
