@@ -6,7 +6,7 @@ import { ProfilePictureForm } from '@/components/profile-picture-form';
 import { AltEmailsEditor } from '@/components/alt-emails-editor';
 
 // Shared by /teacher/profile and /student/profile.
-export async function ProfilePage({ children }: { children?: React.ReactNode } = {}) {
+export async function ProfilePage({ children }: { children?: React.ReactNode }) {
   const session = await auth();
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: session!.user.id },
