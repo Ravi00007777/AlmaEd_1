@@ -5,6 +5,7 @@ import type { Question } from '@/lib/quiz';
 import { createQuiz, deleteQuiz } from '@/lib/quiz-actions';
 import { PageHeader } from '@/components/ui/page-header';
 import { AiQuizDraft } from '@/components/ai-quiz-draft';
+import { teacherRestrictions } from '@/lib/teacher-restrictions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
@@ -15,13 +16,14 @@ const EXAMPLE = 'Q: What is 1/2 + 1/4?\n- 1/4\n* 3/4\n- 2/6\n\nQ: Which is bigge
 export default async function TeacherQuizzesPage({ searchParams }: { searchParams: { msg?: string } }) {
   const session = await auth();
   const teacherId = session!.user.id;
-  const [batches, quizzes] = await Promise.all([
+  const [batches, quizzes, { quizzes: locked }] = await Promise.all([
     prisma.batch.findMany({ where: { teacherId, archivedAt: null }, select: { id: true, name: true, students: { select: { student: { select: { id: true, name: true } } } } }, orderBy: { name: 'asc' } }),
     prisma.quiz.findMany({
       where: { batch: { teacherId, archivedAt: null } },
       include: { batch: { select: { name: true, students: { select: { student: { select: { id: true, name: true } } } } } }, attempts: { select: { studentId: true, score: true, total: true } } },
       orderBy: { createdAt: 'desc' },
     }),
+    teacherRestrictions(),
   ]);
 
   return (
@@ -37,7 +39,9 @@ export default async function TeacherQuizzesPage({ searchParams }: { searchParam
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {batches.length === 0 ? (
+          {locked ? (
+            <p className="text-sm text-ink-muted">Quizzes are switched off by admin.</p>
+          ) : batches.length === 0 ? (
             <p className="text-sm text-ink-muted">You have no batches yet.</p>
           ) : (
             <form action={createQuiz} className="flex flex-col gap-3 text-sm">
@@ -92,7 +96,7 @@ export default async function TeacherQuizzesPage({ searchParams }: { searchParam
                     {avg !== null && ` · average ${avg}%`}
                   </CardDescription>
                 </div>
-                {q.attempts.length === 0 && (
+                {!locked && q.attempts.length === 0 && (
                   <form action={deleteQuiz}>
                     <input type="hidden" name="id" value={q.id} />
                     <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
