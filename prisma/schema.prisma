@@ -310,6 +310,7 @@ model Payment {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   reminders    PaymentReminder[]
+  discount     PaymentDiscount?
 
   @@index([studentId])
   @@index([teacherId])
@@ -1118,4 +1119,16 @@ model ClassLocation {
   address String
 
   @@map("class_locations")
+}
+
+// A discount on a fee request (lib/discount.ts): the amount before it and how it was given ("10%"
+// or "₹500"). Payment.amount is what's due after the discount.
+model PaymentDiscount {
+  paymentId String  @id
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  original  Decimal @db.Decimal(10, 2)
+  label     String
+  reason    String?
+
+  @@map("payment_discounts")
 }

@@ -11,7 +11,7 @@ const date = (d: Date) => d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkat
 export async function PaymentReceipt({ id, studentId }: { id: string; studentId?: string }) {
   const p = await prisma.payment.findFirst({
     where: { id, status: 'PAID', ...(studentId && { studentId }) },
-    select: { id: true, amount: true, note: true, updatedAt: true, createdAt: true, parentReference: true, student: { select: { name: true, email: true } }, teacher: { select: { name: true } } },
+    select: { id: true, amount: true, note: true, discount: true, updatedAt: true, createdAt: true, parentReference: true, student: { select: { name: true, email: true } }, teacher: { select: { name: true } } },
   });
   if (!p) notFound();
   const details = await getReceiptDetails();
@@ -23,6 +23,7 @@ export async function PaymentReceipt({ id, studentId }: { id: string; studentId?
     ['Email', p.student.email],
     ['Teacher', p.teacher.name],
     ['For', p.note ?? 'Tuition fee'],
+    ...(p.discount ? ([['Fee', formatRupees(Number(p.discount.original))], ['Discount', `${p.discount.label}${p.discount.reason ? ` (${p.discount.reason})` : ''}`]] as [string, string][]) : []),
     ...(p.parentReference ? ([['UPI reference', p.parentReference]] as [string, string][]) : []),
   ];
 

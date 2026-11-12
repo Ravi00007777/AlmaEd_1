@@ -22,7 +22,7 @@ export default async function PaymentsPage() {
   const [payments, allStudents, allTeachers, upiId] = await Promise.all([
     prisma.payment.findMany({
       orderBy: { createdAt: 'desc' },
-      include: { student: { select: { name: true, email: true, altEmails: true, parentPhone: true } }, teacher: true },
+      include: { student: { select: { name: true, email: true, altEmails: true, parentPhone: true } }, teacher: true, discount: true },
     }),
     prisma.user.findMany({ where: { role: 'STUDENT' }, orderBy: { name: 'asc' } }),
     prisma.user.findMany({ where: { role: 'TEACHER' }, orderBy: { name: 'asc' } }),
@@ -119,6 +119,7 @@ export default async function PaymentsPage() {
                     <TableCell>{payment.teacher.name}</TableCell>
                     <TableCell className="text-right tabular-nums text-ink">
                       {formatRupees(Number(payment.amount))}
+                      {payment.discount && <span className="block text-xs text-ink-subtle">{payment.discount.label} off {formatRupees(Number(payment.discount.original))}</span>}
                     </TableCell>
                     <TableCell>
                       {payment.status === 'PENDING' && payment.parentPaidAt ? (
