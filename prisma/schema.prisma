@@ -99,6 +99,8 @@ model User {
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
+  details           StudentDetails?
+  batchPosts        BatchPost[]
   onboardingDone    OnboardingDone[]
   agreements        AgreementAcceptance[]
 
@@ -144,6 +146,7 @@ model Batch {
   resources     Resource[]
   doubtMessages DoubtMessage[]
   quizzes       Quiz[]
+  posts         BatchPost[]
 
   @@index([teacherId])
 }
@@ -900,6 +903,39 @@ model DemoRequest {
 
   @@index([status, createdAt])
   @@map("demo_requests")
+}
+
+// Extra details a student (or parent) fills in on their profile; admin sees them on Students.
+// Its own table so the User table is untouched.
+model StudentDetails {
+  studentId  String   @id
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  school     String?
+  grade      String?
+  board      String?
+  parentName String?
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("student_details")
+}
+
+// Batch discussion board (components/batch-discussion.tsx): a post, or a reply (parentId) to one.
+// In the app only; nothing goes through the WhatsApp relay.
+model BatchPost {
+  id        String      @id @default(cuid())
+  batchId   String
+  batch     Batch       @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    BatchPost?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   BatchPost[] @relation("Replies")
+  body      String
+  pinned    Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  @@index([batchId, createdAt])
+  @@map("batch_posts")
 }
 
 // Welcome checklist (components/onboarding-card.tsx): admin's steps for STUDENT or TEACHER, shown on
