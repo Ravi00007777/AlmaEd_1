@@ -99,6 +99,7 @@ model User {
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
+  classBookings     ClassBooking[]
   weeklyDigests     WeeklyDigest[]
   coTeaching        BatchCoTeacher[]
   homework          HomeworkSubmission[]
@@ -151,6 +152,7 @@ model Batch {
   resources     Resource[]
   doubtMessages DoubtMessage[]
   quizzes       Quiz[]
+  bookings      ClassBooking[]
   coTeachers    BatchCoTeacher[]
   posts         BatchPost[]
 
@@ -1087,4 +1089,22 @@ model RevisionCards {
   createdAt DateTime @default(now())
 
   @@map("revision_cards")
+}
+
+// A student asks for an extra class in their 1:1 batch at one of their teacher's free times
+// (lib/extra-class-actions.ts); the batch's teacher or admin approves, which adds a one-off class.
+// status: PENDING, APPROVED or DECLINED.
+model ClassBooking {
+  id        String   @id @default(cuid())
+  batchId   String
+  batch     Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  at        DateTime
+  note      String?
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+
+  @@index([status, at])
+  @@map("class_bookings")
 }

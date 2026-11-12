@@ -17,6 +17,7 @@ import { ClassNotesCard } from '@/components/class-notes-card';
 import { LeaderboardCard } from '@/components/leaderboard-card';
 import { RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 import { CancelClassCard } from '@/components/cancel-class-card';
+import { ExtraClassCard } from '@/components/extra-class';
 import { StudentDetailsNudge } from '@/components/student-details-card';
 import { OnboardingCard } from '@/components/onboarding-card';
 import { AgreementCard } from '@/components/agreement-card';
@@ -148,6 +149,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
             classes={memberships.flatMap(({ batch }) => batch.classes.map((c) => ({ id: c.id, scheduledAt: c.scheduledAt, batchName: batch.name })))}
           />
           <CancelClassCard studentId={studentId} />
+          <ExtraClassCard studentId={studentId} />
         </div>
       )}
       {toRate && (

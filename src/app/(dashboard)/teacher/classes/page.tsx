@@ -11,6 +11,7 @@ import { ObsSetup } from './obs-setup';
 import { AttendanceForm } from '@/components/attendance-form';
 import { ClassNoteForm } from '@/components/class-note-form';
 import { MissingNotesCard } from '@/components/missing-notes-card';
+import { ExtraClassApprovals } from '@/components/extra-class';
 import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 
 const WEEK_MS = 7 * 24 * 3600e3;
@@ -67,6 +68,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
           <RescheduleApprovals where={{ batchTeacherId: teacherId, studentsOnly: true }} empty="No requests waiting." />
         </CardContent>
       </Card>
+      <ExtraClassApprovals teacherId={teacherId} />
       <RescheduleRequestCard userId={teacherId} classes={classes.map((c) => ({ id: c.id, scheduledAt: c.scheduledAt, batchName: c.batch.name }))} />
 
       <Card>
