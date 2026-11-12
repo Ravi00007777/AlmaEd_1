@@ -312,5 +312,17 @@ export function lowCredits(student: string, left: number, link: string) {
   return {
     subject: `${student} has ${left} class${left === 1 ? '' : 'es'} left`,
     html: layout('Dear Team,', [`${esc(student)}'s prepaid pack is nearly used up. Add a new pack once the family renews: <a href="${esc(link)}">${esc(link)}</a>`], [['Classes left', String(left)]]),
+/** To the teacher and admins: a student cancelled an upcoming class. */
+export function classCancelledByStudent(student: string, batch: string, at: Date, reason: string | null) {
+  return {
+    subject: `Class cancelled by ${student}: ${batch}, ${istTime(at)} (IST)`,
+    html: layout(
+      'Dear Team,',
+      [`${esc(student)} has cancelled this class.${reason ? ` Reason: “${esc(reason)}”` : ''} No reminder will go out for it.`],
+      [
+        ['Batch', esc(batch)],
+        ['Was at', `<strong>${istDate(at)}, ${istTime(at)} (IST)</strong>`],
+      ],
+    ),
   };
 }

@@ -16,6 +16,7 @@ import { BookOpenIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { ClassNotesCard } from '@/components/class-notes-card';
 import { LeaderboardCard } from '@/components/leaderboard-card';
 import { RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
+import { CancelClassCard } from '@/components/cancel-class-card';
 import { StudentDetailsNudge } from '@/components/student-details-card';
 import { OnboardingCard } from '@/components/onboarding-card';
 import { AgreementCard } from '@/components/agreement-card';
@@ -146,6 +147,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
             userId={studentId}
             classes={memberships.flatMap(({ batch }) => batch.classes.map((c) => ({ id: c.id, scheduledAt: c.scheduledAt, batchName: batch.name })))}
           />
+          <CancelClassCard studentId={studentId} />
         </div>
       )}
       {toRate && (
