@@ -150,7 +150,7 @@ export function teacherWelcome(teacher: string, students: string[], batch: strin
 }
 
 /** To a student's family when admin asks for a payment: amount, what for, and how to pay by UPI. */
-export function paymentRequest(student: string, amount: string, note: string | null, upiId: string | null, feesUrl: string) {
+export function paymentRequest(student: string, amount: string, note: string | null, upiId: string | null, feesUrl: string, discount?: { original: string; label: string; reason: string | null } | null) {
   return {
     subject: `Payment due for ${firstName(student)}: ${amount}`,
     html: layout(
@@ -162,7 +162,12 @@ export function paymentRequest(student: string, amount: string, note: string | n
           : 'Our payment details are on your Fees page. After paying, tap “I’ve paid” there, so we can confirm it.',
         `<a href="${esc(feesUrl)}" style="display:inline-block;background:#9e2259;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:6px">Open Fees page</a>`,
       ],
-      [['Amount', esc(amount)], ...(note ? ([['For', esc(note)]] as [string, string][]) : []), ...(upiId ? ([['UPI ID', esc(upiId)]] as [string, string][]) : [])],
+      [
+        ...(discount ? ([['Fee', esc(discount.original)], ['Discount', `${esc(discount.label)}${discount.reason ? ` (${esc(discount.reason)})` : ''}`]] as [string, string][]) : []),
+        ['Amount', esc(amount)],
+        ...(note ? ([['For', esc(note)]] as [string, string][]) : []),
+        ...(upiId ? ([['UPI ID', esc(upiId)]] as [string, string][]) : []),
+      ],
     ),
   };
 }
