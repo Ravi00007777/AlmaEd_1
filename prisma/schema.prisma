@@ -99,6 +99,7 @@ model User {
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
+  homework          HomeworkSubmission[]
   emailOptout       EmailOptout?
   creditPacks       CreditPack[]
   details           StudentDetails?
@@ -278,6 +279,7 @@ model Resource {
   // Set by the WhatsApp relay once the file is posted to the students' groups.
   waMessageId String?     @unique
   createdAt  DateTime     @default(now())
+  submissions HomeworkSubmission[]
 
   @@index([batchId, createdAt])
 }
@@ -1023,4 +1025,24 @@ model PaymentReminder {
 
   @@index([paymentId])
   @@map("payment_reminders")
+}
+
+// A student's answer to an ASSIGNMENT resource (text and/or a file), and the teacher's marks.
+// The student can resubmit until it's marked.
+model HomeworkSubmission {
+  id          String    @id @default(cuid())
+  resourceId  String
+  resource    Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  answer      String?
+  fileUrl     String?
+  submittedAt DateTime  @default(now())
+  marks       Int?
+  maxMarks    Int?
+  comment     String?
+  markedAt    DateTime?
+
+  @@unique([resourceId, studentId])
+  @@map("homework_submissions")
 }

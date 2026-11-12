@@ -5,6 +5,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { addCalendarUrl } from '@/lib/google-calendar';
 import { ResourcesTable } from '@/components/resources-table';
+import { TeacherHomeworkCard } from '@/components/homework-card';
 import { attachResourceDueDates } from '@/lib/resource-due-dates';
 import { getDoubtThread, getDoubtCounts } from '@/lib/doubts';
 import { DoubtChat } from '@/components/doubt-chat';
@@ -141,6 +142,7 @@ export default async function TeacherBatchPage({
           <ResourcesTable resources={resources} />
         </CardContent>
       </Card>
+      <TeacherHomeworkCard batchId={batch.id} />
 
       <Card>
         <CardHeader>
