@@ -299,6 +299,7 @@ model Payment {
   parentReference String?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
+  reminders    PaymentReminder[]
 
   @@index([studentId])
   @@index([teacherId])
@@ -1001,4 +1002,15 @@ model CreditPack {
 
   @@index([studentId, createdAt])
   @@map("credit_packs")
+}
+
+// A reminder email for an unpaid fee request (lib/fee-reminders.ts), sent by the class-alerts cron.
+model PaymentReminder {
+  id        String   @id @default(cuid())
+  paymentId String
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  sentAt    DateTime @default(now())
+
+  @@index([paymentId])
+  @@map("payment_reminders")
 }

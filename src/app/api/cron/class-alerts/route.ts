@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { batchEmails } from '@/lib/batch-emails';
-import { classAlert, lowCredits } from '@/lib/email-templates';
+import { classAlert, lowCredits, paymentRequest } from '@/lib/email-templates';
+import { feeReminderDue, MAX_REMINDERS } from '@/lib/fee-reminders';
+import { formatRupees, getUpiId } from '@/lib/upi';
 import { creditBalances, LOW_CREDITS } from '@/lib/credits';
 import { alertDue } from '@/lib/class-alerts';
 
@@ -50,6 +52,26 @@ export async function GET(request: Request) {
       const m = lowCredits(names.get(id)!, Math.max(b.left, 0), `${(process.env.NEXTAUTH_URL || '').replace(/\/$/, '')}/admin/credits`);
       await sendEmails(admins, m.subject, m.html);
       sent.push(`${id}:credits`);
+    }
+  }
+
+  // Unpaid fee requests the parent hasn't marked paid: a reminder every few days, a few at most.
+  const unpaid = await prisma.payment.findMany({
+    where: { status: 'PENDING', parentPaidAt: null },
+    include: { reminders: { select: { sentAt: true } }, student: { select: { name: true, email: true, altEmails: true, isActive: true } } },
+  });
+  const due = unpaid.filter((p) => p.student.isActive && feeReminderDue(p.createdAt, p.reminders.map((r) => r.sentAt), now));
+  if (due.length) {
+    const upiId = await getUpiId();
+    const feesUrl = `${(process.env.NEXTAUTH_URL || '').replace(/\/$/, '')}/student/payments`;
+    for (const p of due) {
+      // Claimed first: a reminder row only if the count is still below the cap (two runs can't both send).
+      const n = await prisma.paymentReminder.count({ where: { paymentId: p.id } });
+      if (n !== p.reminders.length || n >= MAX_REMINDERS) continue;
+      await prisma.paymentReminder.create({ data: { paymentId: p.id } });
+      const m = paymentRequest(p.student.name, formatRupees(Number(p.amount)), p.note, upiId, feesUrl);
+      await sendEmails([p.student], `Reminder: ${m.subject}`, m.html);
+      sent.push(`${p.id}:fee`);
     }
   }
   return NextResponse.json({ sent });
