@@ -65,6 +65,8 @@ export default async function HomePage() {
               ['#why-almaed', 'Why AlmaEd'],
               ['#parents', 'For parents'],
               ['#contact', 'Contact'],
+              ['/courses', 'Courses'],
+              ['/book', 'Book a demo'],
             ].map(([href, label]) => (
               <a
                 key={href}
