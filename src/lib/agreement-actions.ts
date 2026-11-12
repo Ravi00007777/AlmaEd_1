@@ -30,3 +30,13 @@ export async function acceptAgreement(formData: FormData) {
   });
   revalidatePath('/student');
 }
+
+/** Admin: the cancellation policy at the foot of the families' extra class reminders (empty removes it). */
+export async function saveCancellationPolicy(formData: FormData) {
+  if ((await auth())?.user.role !== 'ADMIN') return;
+  const value = String(formData.get('policy') ?? '').trim().slice(0, 600);
+  const key = 'email.cancellationPolicy';
+  if (value) await prisma.appSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
+  else await prisma.appSetting.deleteMany({ where: { key } });
+  revalidatePath('/admin/agreement');
+}
