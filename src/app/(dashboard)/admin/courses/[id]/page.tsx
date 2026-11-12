@@ -1,0 +1,92 @@
+import { notFound } from 'next/navigation';
+import { prisma } from '@/lib/prisma';
+import { addLesson, deleteCourse, removeLesson, updateCourse } from '@/lib/course-actions';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, Input, SubmitButton } from '@/components/form';
+import { buttonVariants } from '@/components/ui/button';
+import { ConfirmAction } from '@/components/confirm-action';
+
+const area = 'min-h-20 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm font-normal text-ink focus:border-primary-500 focus:outline-none';
+
+export default async function AdminCoursePage({ params }: { params: { id: string } }) {
+  const course = await prisma.course.findUnique({
+    where: { id: params.id },
+    include: { lessons: { orderBy: { position: 'asc' }, include: { _count: { select: { progress: true } } } } },
+  });
+  if (!course) notFound();
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <PageHeader title={course.title} description="Course details, then its lessons in order." />
+      <Card>
+        <CardContent className="pt-5">
+          <form action={updateCourse} className="flex flex-col gap-3">
+            <input type="hidden" name="id" value={course.id} />
+            <Field label="Title">
+              <Input name="title" required maxLength={120} defaultValue={course.title} />
+            </Field>
+            <Field label="Description">
+              <textarea name="description" maxLength={2000} defaultValue={course.description ?? ''} className={area} />
+            </Field>
+            <Field label="Price in rupees (optional; shown on the public page only if set)">
+              <Input name="price" type="number" min={1} defaultValue={course.price ?? ''} className="w-40" />
+            </Field>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="published" defaultChecked={course.published} /> Published (students and the public Courses page can see it)
+            </label>
+            <div>
+              <SubmitButton>Save</SubmitButton>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Lessons</CardTitle>
+          <CardDescription>Paste a YouTube link (unlisted is fine). The number after each lesson is how many students finished it.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {course.lessons.length > 0 && (
+            <ol className="flex flex-col divide-y divide-line text-sm">
+              {course.lessons.map((l, i) => (
+                <li key={l.id} className="flex items-center justify-between gap-3 py-2">
+                  <span>
+                    <span className="tabular-nums text-ink-subtle">{i + 1}.</span> <span className="font-medium text-ink">{l.title}</span>{' '}
+                    <span className="text-xs text-ink-subtle">· {l._count.progress} done</span>
+                  </span>
+                  <form action={removeLesson}>
+                    <input type="hidden" name="id" value={l.id} />
+                    <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                      Remove
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ol>
+          )}
+          <form action={addLesson} className="flex flex-col gap-3 border-t border-line pt-4">
+            <input type="hidden" name="courseId" value={course.id} />
+            <Field label="Lesson title">
+              <Input name="title" required maxLength={120} />
+            </Field>
+            <Field label="YouTube link">
+              <Input name="video" required placeholder="https://youtu.be/…" />
+            </Field>
+            <Field label="Notes (optional)">
+              <textarea name="notes" maxLength={2000} className={area} />
+            </Field>
+            <div>
+              <SubmitButton>Add lesson</SubmitButton>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <div>
+        <ConfirmAction action={deleteCourse} fields={{ id: course.id }} label="Delete course" question="Delete this course, its lessons and students’ progress?" confirmLabel="Delete" />
+      </div>
+    </div>
+  );
+}

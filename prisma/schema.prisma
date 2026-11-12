@@ -98,6 +98,7 @@ model User {
   quizzesCreated    Quiz[]
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
+  courseProgress    CourseProgress[]
 
   @@index([role])
 }
@@ -839,6 +840,47 @@ model ActivityLog {
 
   @@index([createdAt])
   @@map("activity_log")
+}
+
+// Self-paced courses (lib/course-actions.ts): admin's YouTube lessons in order. price (rupees) is
+// shown on the public /courses page only when admin sets it.
+model Course {
+  id          String         @id @default(cuid())
+  title       String
+  description String?
+  price       Int?
+  published   Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  lessons     CourseLesson[]
+
+  @@map("courses")
+}
+
+model CourseLesson {
+  id        String           @id @default(cuid())
+  courseId  String
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  position  Int
+  title     String
+  videoId   String // YouTube
+  notes     String?
+  createdAt DateTime         @default(now())
+  progress  CourseProgress[]
+
+  @@index([courseId, position])
+  @@map("course_lessons")
+}
+
+// A student ticked a lesson as done.
+model CourseProgress {
+  lessonId  String
+  lesson    CourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  doneAt    DateTime     @default(now())
+
+  @@id([lessonId, studentId])
+  @@map("course_progress")
 }
 
 // A demo asked for on the public /book page (lib/demo-request-actions.ts). Not a DemoClass: admin

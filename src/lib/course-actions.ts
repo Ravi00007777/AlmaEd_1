@@ -1,0 +1,85 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import { youtubeId } from '@/lib/course';
+
+const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').trim().slice(0, max);
+
+async function isAdmin() {
+  return (await auth())?.user.role === 'ADMIN';
+}
+
+function refresh(id: string) {
+  revalidatePath('/admin/courses');
+  revalidatePath(`/admin/courses/${id}`);
+  revalidatePath('/student/courses');
+  revalidatePath('/courses');
+}
+
+export async function createCourse(formData: FormData) {
+  if (!(await isAdmin())) return;
+  const title = text(formData, 'title', 120);
+  if (!title) return;
+  const c = await prisma.course.create({ data: { title } });
+  redirect(`/admin/courses/${c.id}`);
+}
+
+export async function updateCourse(formData: FormData) {
+  if (!(await isAdmin())) return;
+  const id = text(formData, 'id', 40);
+  const title = text(formData, 'title', 120);
+  const price = Number(text(formData, 'price', 9));
+  if (!title) return;
+  await prisma.course.update({
+    where: { id },
+    data: {
+      title,
+      description: text(formData, 'description', 2000) || null,
+      price: Number.isInteger(price) && price > 0 ? price : null,
+      published: formData.get('published') === 'on',
+    },
+  });
+  refresh(id);
+}
+
+export async function deleteCourse(formData: FormData) {
+  if (!(await isAdmin())) return;
+  await prisma.course.delete({ where: { id: text(formData, 'id', 40) } });
+  revalidatePath('/admin/courses');
+  redirect('/admin/courses');
+}
+
+export async function addLesson(formData: FormData) {
+  if (!(await isAdmin())) return;
+  const courseId = text(formData, 'courseId', 40);
+  const title = text(formData, 'title', 120);
+  const videoId = youtubeId(text(formData, 'video', 300));
+  if (!title || !videoId) return;
+  const last = await prisma.courseLesson.findFirst({ where: { courseId }, orderBy: { position: 'desc' }, select: { position: true } });
+  await prisma.courseLesson.create({ data: { courseId, title, videoId, notes: text(formData, 'notes', 2000) || null, position: (last?.position ?? 0) + 1 } });
+  refresh(courseId);
+}
+
+export async function removeLesson(formData: FormData) {
+  if (!(await isAdmin())) return;
+  const l = await prisma.courseLesson.delete({ where: { id: text(formData, 'id', 40) } });
+  refresh(l.courseId);
+}
+
+/** Student: tick a lesson done, or untick it. */
+export async function toggleLessonDone(formData: FormData) {
+  const session = await auth();
+  if (session?.user.role !== 'STUDENT') return;
+  const studentId = session.user.id;
+  const lessonId = text(formData, 'lessonId', 40);
+  const lesson = await prisma.courseLesson.findFirst({ where: { id: lessonId, course: { published: true } }, select: { courseId: true } });
+  if (!lesson) return;
+  const key = { lessonId_studentId: { lessonId, studentId } };
+  if (await prisma.courseProgress.findUnique({ where: key })) await prisma.courseProgress.delete({ where: key });
+  else await prisma.courseProgress.create({ data: { lessonId, studentId } });
+  revalidatePath(`/student/courses/${lesson.courseId}`);
+  revalidatePath('/student/courses');
+}
