@@ -1,6 +1,7 @@
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RescheduleApprovals, RescheduleNotice } from '@/components/reschedule';
+import { ExtraClassApprovals } from '@/components/extra-class';
 
 // Every pending request to move a class. Teachers also approve their students' requests from their
 // Classes page; a teacher's own request needs admin.
@@ -18,6 +19,7 @@ export default function AdminReschedulesPage({ searchParams }: { searchParams: {
           <RescheduleApprovals where={{}} empty="No requests waiting." />
         </CardContent>
       </Card>
+      <ExtraClassApprovals />
     </div>
   );
 }

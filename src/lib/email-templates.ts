@@ -357,3 +357,33 @@ export function weeklyDigest(
     ),
   };
 }
+
+/** To the batch's teacher and admins: a student asked for an extra class. */
+export function extraClassRequested(student: string, batch: string, at: Date, note: string | null, link: string) {
+  return {
+    subject: `Extra class requested: ${batch}, ${istTime(at)} (IST)`,
+    html: layout(
+      'Dear Team,',
+      [`${esc(student)} has asked for an extra class.${note ? ` Note: “${esc(note)}”` : ''}`, `Approve or decline it here: <a href="${esc(link)}">${esc(link)}</a>`],
+      [
+        ['Batch', esc(batch)],
+        ['When', `<strong>${istDate(at)}, ${istTime(at)} (IST)</strong>`],
+      ],
+    ),
+  };
+}
+
+/** To the student: their extra class was approved (it's on their schedule) or declined. */
+export function extraClassDecided(student: string, batch: string, at: Date, approved: boolean) {
+  return {
+    subject: `Extra class ${approved ? 'confirmed' : 'not possible'}: ${batch}`,
+    html: layout(
+      `Dear ${esc(firstName(student))},`,
+      [approved ? 'Your extra class is confirmed. The usual reminder will come before it.' : 'Sorry, your teacher can’t take an extra class at that time. Please pick another time.'],
+      [
+        ['Batch', esc(batch)],
+        ['When', `<strong>${istDate(at)}, ${istTime(at)} (IST)</strong>`],
+      ],
+    ),
+  };
+}
