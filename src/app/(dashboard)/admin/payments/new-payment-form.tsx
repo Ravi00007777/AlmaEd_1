@@ -53,6 +53,9 @@ export function NewPaymentForm({ students, teachers }: { students: Person[]; tea
       <Field label="Discount reason">
         <Input name="discountReason" maxLength={120} placeholder="e.g. sibling" className="w-32" />
       </Field>
+      <Field label="Due by (optional)">
+        <Input name="dueDate" type="date" />
+      </Field>
       <Field label="Note (optional)">
         <Input name="note" className="w-40" />
       </Field>

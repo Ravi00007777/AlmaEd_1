@@ -11,6 +11,7 @@ import { parseEmails } from '@/lib/batch-emails';
 import { logActivity } from '@/lib/activity';
 import { saveReceiptDetails } from '@/lib/receipt-details';
 import { applyDiscount } from '@/lib/discount';
+import { formatIstDay } from '@/lib/ist';
 
 async function requireAdmin() {
   const session = await auth();
@@ -42,6 +43,9 @@ export async function createPayment(_: unknown, formData: FormData) {
   const discount = applyDiscount(parsed.data.amount, String(formData.get('discount') ?? ''));
   if (discount && 'error' in discount) return { error: discount.error };
   const reason = String(formData.get('discountReason') ?? '').trim().slice(0, 120) || null;
+  // Optional due date, a yyyy-mm-dd from the date box, kept as that day's IST midnight.
+  const dueDate = String(formData.get('dueDate') ?? '');
+  const dueAt = /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? new Date(`${dueDate}T00:00:00+05:30`) : null;
 
   const payment = await prisma.payment.create({
     data: {
@@ -49,6 +53,7 @@ export async function createPayment(_: unknown, formData: FormData) {
       amount: discount ? discount.due : parsed.data.amount,
       recordedById: session.user.id,
       ...(discount && { discount: { create: { original: parsed.data.amount, label: discount.label, reason } } }),
+      ...(dueAt && { dueDate: { create: { dueAt } } }),
     },
     include: { student: { select: { email: true, altEmails: true } } },
   });
@@ -62,11 +67,11 @@ export async function createPayment(_: unknown, formData: FormData) {
 
 /** The payment email: amount, what for, the UPI ID, and a link to the family's Fees page. Returns addresses not sent. */
 async function emailPaymentRequest(paymentId: string, to: string[]) {
-  const payment = await prisma.payment.findUnique({ where: { id: paymentId }, include: { student: { select: { name: true } }, discount: true } });
+  const payment = await prisma.payment.findUnique({ where: { id: paymentId }, include: { student: { select: { name: true } }, discount: true, dueDate: true } });
   if (!payment) return to;
   const feesUrl = `${(process.env.NEXTAUTH_URL || '').replace(/\/$/, '')}/student/payments`;
   const d = payment.discount;
-  const mail = paymentRequest(payment.student.name, formatRupees(Number(payment.amount)), payment.note, await getUpiId(), feesUrl, d && { original: formatRupees(Number(d.original)), label: d.label, reason: d.reason });
+  const mail = paymentRequest(payment.student.name, formatRupees(Number(payment.amount)), payment.note, await getUpiId(), feesUrl, d && { original: formatRupees(Number(d.original)), label: d.label, reason: d.reason }, payment.dueDate && formatIstDay(payment.dueDate.dueAt));
   return sendEmails(to.map((email) => ({ email })), mail.subject, mail.html);
 }
 
