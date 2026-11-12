@@ -10,6 +10,7 @@ import { StartClass } from './start-class';
 import { ObsSetup } from './obs-setup';
 import { AttendanceForm } from '@/components/attendance-form';
 import { ClassNoteForm } from '@/components/class-note-form';
+import { MissingNotesCard } from '@/components/missing-notes-card';
 import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 
 const WEEK_MS = 7 * 24 * 3600e3;
@@ -56,6 +57,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
     <div className="flex flex-col gap-6">
       <PageHeader title="Classes" description="Start each class here: Meet opens and the class is recorded from OBS. Times are in IST." />
       <RescheduleNotice message={searchParams.reschedule} />
+      <MissingNotesCard teacherId={teacherId} />
       <Card>
         <CardHeader>
           <CardTitle>Students’ requests to move a class</CardTitle>
