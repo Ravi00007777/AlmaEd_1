@@ -10,13 +10,17 @@ import { BatchesTable, findBatchesWithNextClass } from './batches/batches-table'
 import { BookOpenIcon, CalendarIcon, PlusIcon } from '@/components/ui/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { calendarConfigured, connectedEmail } from '@/lib/google-calendar';
+import { formatRupees } from '@/lib/upi';
 
 export default async function AdminHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
-  const [allTeacherIds, allStudentIds, batchCount, pendingPayments] = await Promise.all([
+  // Fees asked for and not yet received; overdue once a week old.
+  const OVERDUE_DAYS = 7;
+  const [allTeacherIds, allStudentIds, batchCount, due, overdue] = await Promise.all([
     prisma.user.findMany({ where: { role: 'TEACHER' }, select: { id: true } }),
     prisma.user.findMany({ where: { role: 'STUDENT' }, select: { id: true } }),
     prisma.batch.count({ where: { archivedAt: null } }),
-    prisma.payment.count({ where: { status: 'PENDING' } }),
+    prisma.payment.aggregate({ where: { status: 'PENDING' }, _count: true, _sum: { amount: true } }),
+    prisma.payment.aggregate({ where: { status: 'PENDING', createdAt: { lt: new Date(Date.now() - OVERDUE_DAYS * 864e5) } }, _count: true, _sum: { amount: true } }),
   ]);
 
   const calendarEmail = await connectedEmail();
@@ -34,7 +38,8 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
     { label: 'Teachers', value: teacherCount, href: '/admin/teachers' },
     { label: 'Students', value: studentCount, href: '/admin/students' },
     { label: 'Batches', value: batchCount, href: '/admin/batches' },
-    { label: 'Pending payments', value: pendingPayments, href: '/admin/payments' },
+    { label: 'Fees due', value: `${formatRupees(Number(due._sum.amount ?? 0))} · ${due._count}`, href: '/admin/payments' },
+    { label: `Overdue ${OVERDUE_DAYS}+ days`, value: `${formatRupees(Number(overdue._sum.amount ?? 0))} · ${overdue._count}`, href: '/admin/payments' },
   ];
 
   // Soonest next class first; batches with nothing scheduled go last.
@@ -61,9 +66,9 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
       />
 
       {/* gap-px over a line-coloured card draws the dividers between the cells */}
-      <Card className="grid grid-cols-2 gap-px overflow-hidden bg-line lg:grid-cols-4">
+      <Card className="grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-3 lg:grid-cols-5">
         {stats.map((stat) => (
-          <Link key={stat.href} href={stat.href} className="group bg-surface px-5 py-4 transition-colors hover:bg-surface-muted">
+          <Link key={stat.label} href={stat.href} className="group bg-surface px-5 py-4 transition-colors hover:bg-surface-muted last:col-span-2 lg:last:col-span-1">
             <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">{stat.label}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-ink group-hover:text-primary-600">{stat.value}</p>
           </Link>
