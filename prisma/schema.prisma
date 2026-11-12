@@ -99,6 +99,7 @@ model User {
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
+  details           StudentDetails?
 
   @@index([role])
 }
@@ -898,4 +899,18 @@ model DemoRequest {
 
   @@index([status, createdAt])
   @@map("demo_requests")
+}
+
+// Extra details a student (or parent) fills in on their profile; admin sees them on Students.
+// Its own table so the User table is untouched.
+model StudentDetails {
+  studentId  String   @id
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  school     String?
+  grade      String?
+  board      String?
+  parentName String?
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("student_details")
 }
