@@ -2,7 +2,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { formatIst } from '@/lib/ist';
 
-export const ACTIVITY_KINDS = ['class', 'payment', 'reschedule', 'payout', 'holiday', 'leave'] as const;
+export const ACTIVITY_KINDS = ['class', 'payment', 'reschedule', 'payout', 'holiday', 'leave', 'agreement'] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
 // Admin → Activity: who changed what. Best-effort: a failed log line never fails the action.

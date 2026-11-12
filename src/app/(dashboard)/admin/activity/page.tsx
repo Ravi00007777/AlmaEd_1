@@ -13,6 +13,7 @@ const LABEL: Record<(typeof ACTIVITY_KINDS)[number], string> = {
   payout: 'Payouts',
   holiday: 'Holidays',
   leave: 'Leave',
+  agreement: 'Agreement',
 };
 
 // The latest 200 changes, newest first, optionally of one kind.
