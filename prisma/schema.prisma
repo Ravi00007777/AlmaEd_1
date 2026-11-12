@@ -201,6 +201,7 @@ model Class {
   rescheduleRequests RescheduleRequest[]
   note        ClassNote?
   alertsSent  ClassAlertSent[]
+  revision    RevisionCards?
 
   @@unique([slotId, scheduledAt])
   @@index([batchId, scheduledAt])
@@ -1074,4 +1075,16 @@ model WeeklyDigest {
 
   @@id([studentId, week])
   @@map("weekly_digests")
+}
+
+// AI revision cards (lib/revision-cards.ts) made by the class-alerts cron from a class's notes;
+// fromText is the "covered" text they were made from, so edited notes get new cards.
+model RevisionCards {
+  classId   String   @id
+  class     Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  cards     Json // [{ q, a }]
+  fromText  String
+  createdAt DateTime @default(now())
+
+  @@map("revision_cards")
 }
