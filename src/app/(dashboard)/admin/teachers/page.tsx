@@ -109,7 +109,7 @@ export default async function TeachersPage() {
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>What teachers can change</CardTitle>
-          <CardDescription>Tick to keep it with admin. Applies to every teacher.</CardDescription>
+          <CardDescription>Applies to every teacher.</CardDescription>
         </CardHeader>
         <CardContent>
           <form action={saveTeacherRestrictions} className="flex flex-col gap-3 text-sm text-ink">
@@ -125,6 +125,13 @@ export default async function TeachersPage() {
               <span>
                 Teachers can’t post or delete quizzes
                 <span className="block text-xs text-ink-subtle">Quizzes already posted stay for students.</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" name="credits" defaultChecked={locked.credits} className="mt-0.5" />
+              <span>
+                Teachers can add class credits
+                <span className="block text-xs text-ink-subtle">For their own students, from their home page. It shows in Activity, and on Class credits.</span>
               </span>
             </label>
             <div>
