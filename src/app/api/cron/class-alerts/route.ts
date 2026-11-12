@@ -19,6 +19,12 @@ export async function GET(request: Request) {
     include: { batch: { include: { teacher: true, students: { include: { student: true } } } } },
   });
 
+  // People who turned these extra reminders off on their profile. ponytail: matched by address, so
+  // emails admin typed on a batch page for someone else still get them.
+  const optedOut = new Set(
+    (await prisma.emailOptout.findMany({ select: { user: { select: { email: true, altEmails: true } } } })).flatMap((o) => [o.user.email, ...o.user.altEmails].map((e) => e.toLowerCase())),
+  );
+  const keep = (list: string[]) => list.filter((e) => !optedOut.has(e.toLowerCase()));
   const sent: string[] = [];
   for (const cls of classes) {
     const due = alertDue((cls.scheduledAt.getTime() - now.getTime()) / 60e3);
@@ -32,8 +38,8 @@ export async function GET(request: Request) {
     const to = batchEmails(cls.batch);
     const t = classAlert(due.label, names, r, cls.batch.teacher.name);
     const f = classAlert(due.label, names, r);
-    await sendEmails(to.teacher.map((email) => ({ email })), t.subject, t.html);
-    await sendEmails(to.family.map((email) => ({ email })), f.subject, f.html);
+    await sendEmails(keep(to.teacher).map((email) => ({ email })), t.subject, t.html);
+    await sendEmails(keep(to.family).map((email) => ({ email })), f.subject, f.html);
     sent.push(`${cls.id}:${due.kind}`);
   }
 
