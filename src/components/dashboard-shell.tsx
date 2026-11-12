@@ -18,6 +18,8 @@ import {
   CalendarIcon,
   VideoIcon,
   MenuIcon,
+  MoonIcon,
+  SunIcon,
   ChartIcon,
   MailIcon,
   SearchIcon,
@@ -127,6 +129,7 @@ export function DashboardShell({
   role,
   aiGeneral = false,
   trialEndsAt = null,
+  dark = false,
   children,
 }: {
   name: string;
@@ -135,6 +138,7 @@ export function DashboardShell({
   aiGeneral?: boolean;
   /** A free-trial account: only the AI classes, and the days left on top. */
   trialEndsAt?: string | null;
+  dark?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -166,12 +170,20 @@ export function DashboardShell({
       document.body.style.overflow = '';
     };
   }, [mobileOpen]);
+  // Dark mode (a cookie, so the server renders it with no flash). The AI class pages keep their
+  // own bright colours, so they stay light.
+  const [isDark, setDark] = useState(dark);
+  const darkHere = isDark && !pathname.startsWith('/student/ai-');
+  const toggleDark = () => {
+    document.cookie = `theme=${isDark ? 'light' : 'dark'}; path=/; max-age=31536000; samesite=lax`;
+    setDark(!isDark);
+  };
   const trial = role === 'STUDENT' && !!trialEndsAt;
   const left = trial ? trialDaysLeft(trialEndsAt!) : 0;
   const items = trial ? [{ href: TRIAL_HOME, label: 'AI classes', icon: VideoIcon }] : extra ? [...navByRole[role].slice(0, at), extra, ...navByRole[role].slice(at)] : navByRole[role];
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-screen bg-canvas" data-theme={darkHere ? 'dark' : undefined}>
       <aside className="fixed inset-y-0 left-0 hidden w-60 print:!hidden flex-col border-r border-line bg-surface px-3 py-5 md:flex">
         <Link href="/" className="mb-6 px-3">
           <Logo className="text-base" />
@@ -231,6 +243,15 @@ export function DashboardShell({
               <p className="text-sm font-medium text-ink">{name}</p>
               <p className="text-xs text-ink-subtle">{roleLabel[role]}</p>
             </div>
+            <button
+              type="button"
+              onClick={toggleDark}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Light mode' : 'Dark mode'}
+              className="rounded-md p-2 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+            >
+              {isDark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
+            </button>
             <span className="mx-1 hidden h-6 w-px bg-line sm:block" />
             <SignOutButton />
           </div>
