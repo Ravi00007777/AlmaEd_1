@@ -6,6 +6,7 @@ import { ClassRow } from '@/components/class-row';
 import { NextClassCard } from '@/components/next-class-card';
 import { prisma } from '@/lib/prisma';
 import { PageHeader } from '@/components/ui/page-header';
+import { teachesBatch } from '@/lib/co-teacher';
 import { OnboardingCard } from '@/components/onboarding-card';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -16,7 +17,7 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
   const teacherId = session!.user.id;
 
   const batches = await prisma.batch.findMany({
-    where: { teacherId, archivedAt: null },
+    where: { ...teachesBatch(teacherId), archivedAt: null },
     include: {
       students: true,
       classes: {

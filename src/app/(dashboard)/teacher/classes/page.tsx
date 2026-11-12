@@ -39,7 +39,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
     // Classes of the last 7 days that have started, theirs or taken by them, to mark attendance.
     prisma.class.findMany({
       where: {
-        OR: [{ batch: { teacherId } }, { takenById: teacherId }],
+        OR: [{ batch: { teacherId } }, { takenById: teacherId }, { batch: { coTeachers: { some: { teacherId } } } }],
         batch: { archivedAt: null },
         status: { in: ['SCHEDULED', 'COMPLETED'] },
         scheduledAt: { gte: new Date(now.getTime() - WEEK_MS), lte: now },
