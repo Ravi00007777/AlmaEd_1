@@ -111,7 +111,7 @@ export function teacherReminder(teacher: string, students: string[], r: Reminder
 }
 
 /** Sent to the student's family when a new batch is set up. */
-export function studentWelcome(student: string, batch: string, scheduleNote: string | null, link: string) {
+export function studentWelcome(student: string, batch: string, scheduleNote: string | null, link: string, note?: string | null) {
   const name = esc(firstName(student));
   return {
     subject: `Welcome to AlmaED: ${firstName(student)}'s classes`,
@@ -120,6 +120,7 @@ export function studentWelcome(student: string, batch: string, scheduleNote: str
       [
         `Thank you for choosing AlmaED. We are delighted to welcome ${name} and look forward to working together.`,
         `${name}’s classes will be held online on Google Meet. You will receive a reminder by email about 30 minutes before every class, with the link to join.`,
+        ...(note ? [esc(note)] : []),
       ],
       [
         ['Batch', esc(batch)],

@@ -81,6 +81,7 @@ export async function createBatch(_: unknown, formData: FormData) {
     select: { name: true, email: true, altEmails: true, role: true },
   });
   const students = recipients.filter((r) => r.role === 'STUDENT');
+  const note = (await prisma.appSetting.findUnique({ where: { key: 'email.welcomeNote' } }))?.value;
 
   // A welcome in the team's own words, one per reader. Teachers and students are told different
   // WhatsApp numbers: each side only ever sees its own.
@@ -88,7 +89,7 @@ export async function createBatch(_: unknown, formData: FormData) {
     const mail =
       person.role === 'TEACHER'
         ? teacherWelcome(person.name, students.map((s) => s.name), name, scheduleNote ?? null, meetLink)
-        : studentWelcome(person.name, name, scheduleNote ?? null, meetLink);
+        : studentWelcome(person.name, name, scheduleNote ?? null, meetLink, note);
     await sendEmails([person], mail.subject, mail.html + whatsappInstructions(person.role === 'TEACHER' ? 'TEACHER' : 'STUDENT'));
   }
 

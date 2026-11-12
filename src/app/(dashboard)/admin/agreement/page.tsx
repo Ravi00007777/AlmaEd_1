@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
-import { saveAgreement, saveCancellationPolicy } from '@/lib/agreement-actions';
+import { saveAgreement, saveEmailNote } from '@/lib/agreement-actions';
 import { formatIst } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,10 +10,11 @@ import { Badge } from '@/components/ui/badge';
 // The student agreement: admin writes it, students agree on their dashboard. Saving a change asks
 // everyone to agree again.
 export default async function AdminAgreementPage() {
-  const [latest, all, policy] = await Promise.all([
+  const [latest, all, policy, welcome] = await Promise.all([
     prisma.agreement.findFirst({ orderBy: { createdAt: 'desc' }, include: { acceptances: true } }),
     prisma.user.findMany({ where: { role: 'STUDENT', trialEndsAt: null }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     prisma.appSetting.findUnique({ where: { key: 'email.cancellationPolicy' } }),
+    prisma.appSetting.findUnique({ where: { key: 'email.welcomeNote' } }),
   ]);
   const inactive = await getInactiveUserIds(all.map((s) => s.id));
   const students = all.filter((s) => !inactive.has(s.id));
@@ -46,12 +47,34 @@ export default async function AdminAgreementPage() {
           <CardDescription>A short note at the foot of the families’ reminders a day, an hour and 10 minutes before each class. Leave empty to leave it off.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={saveCancellationPolicy} className="flex flex-col gap-3">
+          <form action={saveEmailNote} className="flex flex-col gap-3">
+            <input type="hidden" name="key" value="email.cancellationPolicy" />
             <textarea
-              name="policy"
+              name="value"
               maxLength={600}
               defaultValue={policy?.value ?? ''}
               placeholder="e.g. Please cancel at least 12 hours before the class from your dashboard."
+              className="min-h-20 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-primary-500 focus:outline-none"
+            />
+            <div>
+              <SubmitButton>Save</SubmitButton>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Note in the welcome email</CardTitle>
+          <CardDescription>Added to the email families get when a new batch is set up for their child. Leave empty to leave it off.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={saveEmailNote} className="flex flex-col gap-3">
+            <input type="hidden" name="key" value="email.welcomeNote" />
+            <textarea
+              name="value"
+              maxLength={600}
+              defaultValue={welcome?.value ?? ''}
+              placeholder="e.g. Please keep a notebook and a pencil ready for every class."
               className="min-h-20 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-primary-500 focus:outline-none"
             />
             <div>
