@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/components/ui/cn';
 import { Avatar } from '@/components/ui/avatar';
 import { Logo } from '@/components/ui/logo';
@@ -20,6 +20,7 @@ import {
   MenuIcon,
   ChartIcon,
   MailIcon,
+  SearchIcon,
   XIcon,
   type IconComponent,
 } from '@/components/ui/icons';
@@ -40,6 +41,7 @@ const aiGeneralNav: Record<Role, NavItem | null> = {
 const navByRole: Record<Role, NavItem[]> = {
   ADMIN: [
     { href: '/admin', label: 'Overview', icon: HomeIcon },
+    { href: '/admin/search', label: 'Search (⌘K)', icon: SearchIcon },
     { href: '/admin/calendar', label: 'Calendar', icon: CalendarIcon },
     { href: '/admin/reschedules', label: 'Reschedules', icon: CalendarIcon },
     { href: '/admin/metrics', label: 'Metrics', icon: ChartIcon },
@@ -133,7 +135,20 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // ⌘K / Ctrl+K opens admin search.
+  useEffect(() => {
+    if (role !== 'ADMIN') return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        router.push('/admin/search');
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [role, router]);
   const extra = aiGeneral ? aiGeneralNav[role] : null;
   // A student's goes next to AI classes; admin's at the end.
   const at = role === 'STUDENT' ? 2 : navByRole[role].length;
