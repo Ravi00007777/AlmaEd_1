@@ -333,3 +333,27 @@ export function classCancelledByStudent(student: string, batch: string, at: Date
     ),
   };
 }
+
+/** Sunday evening, to a family: the child's week in classes and what's next. */
+export function weeklyDigest(
+  student: string,
+  w: { classes: number; attended: number; marked: number; covered: string[]; homework: string[]; marks: string[]; upcoming: Date[] },
+) {
+  const name = firstName(student);
+  const list = (items: string[]) => items.map((i) => `• ${esc(i).replace(/\n/g, ' ')}`).join('<br>');
+  const day = (d: Date) => `${d.toLocaleDateString('en-IN', { ...IST, weekday: 'short', day: 'numeric', month: 'short' })}, ${istTime(d)}`;
+  return {
+    subject: `${name}'s week at AlmaED`,
+    html: layout(
+      'Dear Parent,',
+      [
+        w.classes ? `Here is ${esc(name)}'s week: ${w.classes} class${w.classes === 1 ? '' : 'es'}${w.marked ? `, attended ${w.attended} of ${w.marked}` : ''}.` : `${esc(name)} had no classes this week.`,
+        ...(w.covered.length ? [`<strong>What was covered</strong><br>${list(w.covered)}`] : []),
+        ...(w.homework.length ? [`<strong>Homework</strong><br>${list(w.homework)}`] : []),
+        ...(w.marks.length ? [`<strong>Marks</strong><br>${list(w.marks)}`] : []),
+        w.upcoming.length ? `<strong>Coming up</strong><br>${w.upcoming.map((d) => `• ${day(d)} (IST)`).join('<br>')}` : 'No classes are scheduled for the coming week yet.',
+      ],
+      [],
+    ),
+  };
+}
