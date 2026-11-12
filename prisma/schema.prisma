@@ -99,6 +99,7 @@ model User {
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
+  emailOptout       EmailOptout?
   creditPacks       CreditPack[]
   details           StudentDetails?
   batchPosts        BatchPost[]
@@ -1002,6 +1003,15 @@ model CreditPack {
 
   @@index([studentId, createdAt])
   @@map("credit_packs")
+}
+
+// Turned off the extra class reminder emails (api/cron/class-alerts); the usual 30-minute one still goes.
+model EmailOptout {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("email_optouts")
 }
 
 // A reminder email for an unpaid fee request (lib/fee-reminders.ts), sent by the class-alerts cron.

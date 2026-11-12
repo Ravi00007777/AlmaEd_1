@@ -31,3 +31,13 @@ export async function uploadProfilePicture(formData: FormData): Promise<{ error?
   revalidatePath('/', 'layout');
   return {};
 }
+
+/** Student or teacher: turn the extra class reminder emails (1 day, 1 hour, 10 min) off or on. */
+export async function setExtraReminders(formData: FormData) {
+  const session = await auth();
+  if (!session) return;
+  const userId = session.user.id;
+  if (formData.get('on') === 'yes') await prisma.emailOptout.deleteMany({ where: { userId } });
+  else await prisma.emailOptout.upsert({ where: { userId }, create: { userId }, update: {} });
+  revalidatePath(`/${session.user.role.toLowerCase()}/profile`);
+}
