@@ -9,6 +9,7 @@ import { creditBalances, LOW_CREDITS } from '@/lib/credits';
 import { alertDue } from '@/lib/class-alerts';
 import { sendWeeklyDigests } from '@/lib/weekly-digest';
 import { makeRevisionCards } from '@/lib/revision-cards';
+import { formatIstDay } from '@/lib/ist';
 
 // The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
 // minutes (cron-job.org) with the CRON_SECRET bearer, like /api/cron/class-reminders. Email only:
@@ -66,9 +67,9 @@ export async function GET(request: Request) {
   // Unpaid fee requests the parent hasn't marked paid: a reminder every few days, a few at most.
   const unpaid = await prisma.payment.findMany({
     where: { status: 'PENDING', parentPaidAt: null },
-    include: { reminders: { select: { sentAt: true } }, student: { select: { name: true, email: true, altEmails: true, isActive: true } } },
+    include: { reminders: { select: { sentAt: true } }, dueDate: true, student: { select: { name: true, email: true, altEmails: true, isActive: true } } },
   });
-  const due = unpaid.filter((p) => p.student.isActive && feeReminderDue(p.createdAt, p.reminders.map((r) => r.sentAt), now));
+  const due = unpaid.filter((p) => p.student.isActive && feeReminderDue(p.createdAt, p.reminders.map((r) => r.sentAt), now, p.dueDate?.dueAt));
   if (due.length) {
     const upiId = await getUpiId();
     const feesUrl = `${(process.env.NEXTAUTH_URL || '').replace(/\/$/, '')}/student/payments`;
@@ -77,7 +78,7 @@ export async function GET(request: Request) {
       const n = await prisma.paymentReminder.count({ where: { paymentId: p.id } });
       if (n !== p.reminders.length || n >= MAX_REMINDERS) continue;
       await prisma.paymentReminder.create({ data: { paymentId: p.id } });
-      const m = paymentRequest(p.student.name, formatRupees(Number(p.amount)), p.note, upiId, feesUrl);
+      const m = paymentRequest(p.student.name, formatRupees(Number(p.amount)), p.note, upiId, feesUrl, null, p.dueDate && formatIstDay(p.dueDate.dueAt));
       await sendEmails([p.student], `Reminder: ${m.subject}`, m.html);
       sent.push(`${p.id}:fee`);
     }

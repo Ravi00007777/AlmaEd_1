@@ -22,7 +22,7 @@ export default async function PaymentsPage() {
   const [payments, allStudents, allTeachers, upiId] = await Promise.all([
     prisma.payment.findMany({
       orderBy: { createdAt: 'desc' },
-      include: { student: { select: { name: true, email: true, altEmails: true, parentPhone: true } }, teacher: true, discount: true },
+      include: { student: { select: { name: true, email: true, altEmails: true, parentPhone: true } }, teacher: true, discount: true, dueDate: true },
     }),
     prisma.user.findMany({ where: { role: 'STUDENT' }, orderBy: { name: 'asc' } }),
     prisma.user.findMany({ where: { role: 'TEACHER' }, orderBy: { name: 'asc' } }),
@@ -135,7 +135,10 @@ export default async function PaymentsPage() {
                         <PaymentStatusBadge status={payment.status} />
                       )}
                     </TableCell>
-                    <TableCell>{payment.note ?? '—'}</TableCell>
+                    <TableCell>
+                      {payment.note ?? '—'}
+                      {payment.dueDate && <span className="block whitespace-nowrap text-xs text-ink-subtle">Due {formatIstDay(payment.dueDate.dueAt)}</span>}
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-col items-start gap-2">
                         {payment.status === 'PAID' && (

@@ -18,7 +18,7 @@ import { creditBalances, LOW_CREDITS } from '@/lib/credits';
 export default async function StudentPaymentsPage() {
   const session = await auth();
   const [payments, upiId, credits] = await Promise.all([
-    prisma.payment.findMany({ where: { studentId: session!.user.id }, include: { discount: true }, orderBy: { createdAt: 'desc' } }),
+    prisma.payment.findMany({ where: { studentId: session!.user.id }, include: { discount: true, dueDate: true }, orderBy: { createdAt: 'desc' } }),
     getUpiId(),
     creditBalances([session!.user.id]).then((m) => m.get(session!.user.id)),
   ]);
@@ -66,6 +66,7 @@ export default async function StudentPaymentsPage() {
                       <p className="mt-0.5 text-sm text-ink-subtle">
                         {p.note ? `${p.note} · ` : ''}Requested {formatIstDay(p.createdAt)}
                       </p>
+                      {p.dueDate && <p className="text-sm font-medium text-ink">Due by {formatIstDay(p.dueDate.dueAt)}</p>}
                     </div>
                     {p.parentPaidAt ? <Badge variant="info">Checking</Badge> : <Badge variant="warning">Pending</Badge>}
                   </div>

@@ -311,6 +311,7 @@ model Payment {
   updatedAt    DateTime      @updatedAt
   reminders    PaymentReminder[]
   discount     PaymentDiscount?
+  dueDate      PaymentDueDate?
 
   @@index([studentId])
   @@index([teacherId])
@@ -1132,4 +1133,13 @@ model PaymentDiscount {
   reason    String?
 
   @@map("payment_discounts")
+}
+
+// When a fee request is due (the day, as IST midnight). Fee reminders start the day after it.
+model PaymentDueDate {
+  paymentId String   @id
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  dueAt     DateTime
+
+  @@map("payment_due_dates")
 }
