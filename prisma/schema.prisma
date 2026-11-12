@@ -99,6 +99,7 @@ model User {
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
+  batchPosts        BatchPost[]
 
   @@index([role])
 }
@@ -142,6 +143,7 @@ model Batch {
   resources     Resource[]
   doubtMessages DoubtMessage[]
   quizzes       Quiz[]
+  posts         BatchPost[]
 
   @@index([teacherId])
 }
@@ -898,4 +900,23 @@ model DemoRequest {
 
   @@index([status, createdAt])
   @@map("demo_requests")
+}
+
+// Batch discussion board (components/batch-discussion.tsx): a post, or a reply (parentId) to one.
+// In the app only; nothing goes through the WhatsApp relay.
+model BatchPost {
+  id        String      @id @default(cuid())
+  batchId   String
+  batch     Batch       @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    BatchPost?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   BatchPost[] @relation("Replies")
+  body      String
+  pinned    Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  @@index([batchId, createdAt])
+  @@map("batch_posts")
 }
