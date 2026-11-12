@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { batchEmails } from '@/lib/batch-emails';
-import { classAlert } from '@/lib/email-templates';
+import { classAlert, lowCredits } from '@/lib/email-templates';
+import { creditBalances, LOW_CREDITS } from '@/lib/credits';
 import { alertDue } from '@/lib/class-alerts';
 
 // The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
@@ -34,6 +35,20 @@ export async function GET(request: Request) {
     await sendEmails(to.teacher.map((email) => ({ email })), t.subject, t.html);
     await sendEmails(to.family.map((email) => ({ email })), f.subject, f.html);
     sent.push(`${cls.id}:${due.kind}`);
+  }
+
+  // Admin hears once per pack when a student's prepaid classes are nearly used up.
+  const low = [...(await creditBalances())].filter(([, b]) => b.left <= LOW_CREDITS && !b.latest.lowAlertedAt);
+  if (low.length) {
+    const admins = await prisma.user.findMany({ where: { role: 'ADMIN', isActive: true }, select: { email: true, altEmails: true } });
+    const names = new Map((await prisma.user.findMany({ where: { id: { in: low.map(([id]) => id) }, isActive: true }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
+    for (const [id, b] of low) {
+      const claimed = await prisma.creditPack.updateMany({ where: { id: b.latest.id, lowAlertedAt: null }, data: { lowAlertedAt: now } });
+      if (claimed.count !== 1 || !names.has(id)) continue;
+      const m = lowCredits(names.get(id)!, Math.max(b.left, 0), `${(process.env.NEXTAUTH_URL || '').replace(/\/$/, '')}/admin/credits`);
+      await sendEmails(admins, m.subject, m.html);
+      sent.push(`${id}:credits`);
+    }
   }
   return NextResponse.json({ sent });
 }

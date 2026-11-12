@@ -99,6 +99,7 @@ model User {
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
+  creditPacks       CreditPack[]
   batchPosts        BatchPost[]
   onboardingDone    OnboardingDone[]
   agreements        AgreementAcceptance[]
@@ -969,4 +970,20 @@ model AgreementAcceptance {
 
   @@id([agreementId, userId])
   @@map("agreement_acceptances")
+}
+
+// A prepaid pack of classes admin adds to a student (lib/credits.ts). Every class of the student's
+// batches that ends after their first pack uses one. lowAlertedAt: admin was emailed the balance
+// is low (on the newest pack, so a new pack alerts again).
+model CreditPack {
+  id           String    @id @default(cuid())
+  studentId    String
+  student      User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classes      Int
+  note         String?
+  lowAlertedAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([studentId, createdAt])
+  @@map("credit_packs")
 }
