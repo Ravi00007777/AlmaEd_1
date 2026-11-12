@@ -6,6 +6,7 @@ import { Field, Input, SubmitButton, ErrorText } from '@/components/form';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { ChevronLeftIcon } from '@/components/ui/icons';
+import { ImportStudentsForm } from './import-form';
 
 export default function NewStudentPage() {
   const [state, formAction] = useFormState(createStudent, undefined);
@@ -51,6 +52,17 @@ export default function NewStudentPage() {
             <ErrorText>{state?.error}</ErrorText>
             <SubmitButton>Create student account</SubmitButton>
           </form>
+        </CardContent>
+      </Card>
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Or add many from a CSV</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <p className="text-xs text-ink-subtle">
+            Columns: name, email, phone, parent phone, tag (a header row is fine; only name and email are needed). Same rules as above; accounts have no password, so students sign in with Google or admin sends a reset link. No batch is assigned.
+          </p>
+          <ImportStudentsForm />
         </CardContent>
       </Card>
     </div>
