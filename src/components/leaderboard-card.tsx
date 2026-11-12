@@ -32,7 +32,7 @@ export async function LeaderboardCard({ studentId, batchIds }: { studentId: stri
           </div>
           <p className="text-xs text-ink-subtle">
             {lvl.next ? `${lvl.next.from - mine} points to ${lvl.next.name}. ` : 'Top level reached. '}
-            Attend a class +{POINTS.classesAttended}, rate a class +{POINTS.classesRated}, solve a game round +{POINTS.puzzlesSolved}, ask a doubt +{POINTS.doubtsAsked}.
+            Attend a class +{POINTS.classesAttended}, submit homework +{POINTS.homeworkSubmitted}, take a quiz +{POINTS.quizzesTaken}, rate a class +{POINTS.classesRated}, solve a game round +{POINTS.puzzlesSolved}, ask a doubt +{POINTS.doubtsAsked}, post in a discussion +{POINTS.postsWritten}.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

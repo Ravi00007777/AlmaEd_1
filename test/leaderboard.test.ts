@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { level, points, rank } from '../src/lib/leaderboard';
 
-test('points: attending counts 5, the rest 1, a Big Day room 2', () => {
-  assert.equal(points({ classesAttended: 2, classesRated: 3, puzzlesSolved: 4, doubtsAsked: 1, bigDayRooms: 1 }), 20);
+test('points: attending 5, homework 3, a quiz or a Big Day room 2, the rest 1', () => {
+  const none = { quizzesTaken: 0, homeworkSubmitted: 0, postsWritten: 0 };
+  assert.equal(points({ classesAttended: 2, classesRated: 3, puzzlesSolved: 4, doubtsAsked: 1, bigDayRooms: 1, ...none }), 20);
+  assert.equal(points({ classesAttended: 0, classesRated: 0, puzzlesSolved: 0, doubtsAsked: 0, bigDayRooms: 0, quizzesTaken: 2, homeworkSubmitted: 1, postsWritten: 3 }), 10);
 });
 
 test('level: thresholds and the next level', () => {
