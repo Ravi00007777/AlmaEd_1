@@ -31,11 +31,16 @@ export async function acceptAgreement(formData: FormData) {
   revalidatePath('/student');
 }
 
-/** Admin: the cancellation policy at the foot of the families' extra class reminders (empty removes it). */
-export async function saveCancellationPolicy(formData: FormData) {
+// Admin's notes in families' emails: the cancellation policy at the foot of class reminders, and a
+// note in the welcome email.
+const EMAIL_NOTES = ['email.cancellationPolicy', 'email.welcomeNote'];
+
+/** Admin: save one of the EMAIL_NOTES (empty removes it). */
+export async function saveEmailNote(formData: FormData) {
   if ((await auth())?.user.role !== 'ADMIN') return;
-  const value = String(formData.get('policy') ?? '').trim().slice(0, 600);
-  const key = 'email.cancellationPolicy';
+  const key = String(formData.get('key') ?? '');
+  if (!EMAIL_NOTES.includes(key)) return;
+  const value = String(formData.get('value') ?? '').trim().slice(0, 600);
   if (value) await prisma.appSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
   else await prisma.appSetting.deleteMany({ where: { key } });
   revalidatePath('/admin/agreement');
