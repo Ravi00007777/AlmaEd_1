@@ -100,6 +100,7 @@ model User {
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
   details           StudentDetails?
+  onboardingDone    OnboardingDone[]
   agreements        AgreementAcceptance[]
 
   @@index([role])
@@ -914,6 +915,31 @@ model StudentDetails {
   updatedAt  DateTime @default(now()) @updatedAt
 
   @@map("student_details")
+}
+
+// Welcome checklist (components/onboarding-card.tsx): admin's steps for STUDENT or TEACHER, shown on
+// their dashboard until each is ticked.
+model OnboardingStep {
+  id        String           @id @default(cuid())
+  role      String // STUDENT or TEACHER
+  text      String
+  position  Int
+  createdAt DateTime         @default(now())
+  done      OnboardingDone[]
+
+  @@index([role, position])
+  @@map("onboarding_steps")
+}
+
+model OnboardingDone {
+  stepId String
+  step   OnboardingStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  userId String
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doneAt DateTime       @default(now())
+
+  @@id([stepId, userId])
+  @@map("onboarding_done")
 }
 
 // The student agreement (fees, attendance, refunds) admin writes; each save is a new version and
