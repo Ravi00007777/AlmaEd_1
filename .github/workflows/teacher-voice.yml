@@ -31,8 +31,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-        timeout-minutes: 5
+      # GitHub's runners sometimes can't reach Ubuntu's mirrors for a few minutes: short network
+      # timeouts and three tries, instead of one attempt that hangs until the step times out.
+      - name: Install ffmpeg
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 update -qq && sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 install -y -qq ffmpeg && exit 0
+            echo "ffmpeg install failed (try $i), retrying in 30 s"; sleep 30
+          done
+          exit 1
+        timeout-minutes: 12
       - run: npm ci
       - run: npx tsx scripts/teacher-voices.ts | tee "$RUNNER_TEMP/voice.log"
         shell: bash
