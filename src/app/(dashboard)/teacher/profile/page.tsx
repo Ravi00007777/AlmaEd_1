@@ -1,3 +1,5 @@
 import { ProfilePage } from '@/components/profile-page';
 
-export default ProfilePage;
+export default function TeacherProfilePage() {
+  return <ProfilePage />;
+}
