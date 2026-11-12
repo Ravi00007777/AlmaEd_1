@@ -1,7 +1,9 @@
 # Vercel Hobby only allows daily crons, so GitHub triggers these every 30 minutes. Private repos get
 # 2,000 free Actions minutes a month and each job counts as at least a minute: one job every 30
 # minutes is about 1,440 minutes, inside the free amount (every 15 minutes would be about 2,880).
-# The WhatsApp relay also calls class-reminders every 5 minutes; this is the backup.
+# The WhatsApp relay also calls class-reminders every 5 minutes; this is the backup. class-alerts
+# (extra reminders, fee reminders, credits, revision cards, the Sunday digest) should also be called
+# every 5 minutes by cron-job.org; this covers its daily and weekly parts if that job is missing.
 # Repo secrets: APP_URL (e.g. https://almaed.vercel.app) and CRON_SECRET (same
 # value as in Vercel). GitHub may start a scheduled run a few minutes late.
 name: cron
@@ -26,6 +28,13 @@ jobs:
         run: >
           curl --fail-with-body -sS -H "Authorization: Bearer $CRON_SECRET"
           "$APP_URL/api/cron/check-recordings"
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      - if: always()
+        run: >
+          curl --fail-with-body -sS -H "Authorization: Bearer $CRON_SECRET"
+          "$APP_URL/api/cron/class-alerts"
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
