@@ -10,6 +10,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Badge, PaymentStatusBadge } from '@/components/ui/badge';
 import { formatRupees, getUpiId } from '@/lib/upi';
 import { UpiIdForm } from './upi-id-form';
+import { setReceiptDetails } from './actions';
+import { getReceiptDetails } from '@/lib/receipt-details';
+import { Field, Input, SubmitButton } from '@/components/form';
 import { SendLinkForm } from './send-link-form';
 import { buttonVariants } from '@/components/ui/button';
 import { CreditCardIcon } from '@/components/ui/icons';
@@ -25,6 +28,7 @@ export default async function PaymentsPage() {
     prisma.user.findMany({ where: { role: 'TEACHER' }, orderBy: { name: 'asc' } }),
     getUpiId(),
   ]);
+  const receipt = await getReceiptDetails();
 
   // Payment history keeps showing removed users normally (untouched) —
   // only the "record a new payment" dropdowns exclude them.
@@ -43,6 +47,30 @@ export default async function PaymentsPage() {
           </CardHeader>
           <CardContent>
             <UpiIdForm upiId={upiId} />
+          </CardContent>
+        </Card>
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>On every fee receipt</CardTitle>
+            <CardDescription>Printed on the receipts parents open from their Fees page. Leave a box empty to leave it off.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form action={setReceiptDetails} className="grid gap-3 sm:grid-cols-2">
+              <Field label="Address">
+                <Input name="address" maxLength={300} defaultValue={receipt.address} />
+              </Field>
+              <Field label="GSTIN (15 characters, if registered)">
+                <Input name="gstin" maxLength={15} defaultValue={receipt.gstin} />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Footer note (e.g. refund terms)">
+                  <Input name="footer" maxLength={500} defaultValue={receipt.footer} />
+                </Field>
+              </div>
+              <div>
+                <SubmitButton>Save</SubmitButton>
+              </div>
+            </form>
           </CardContent>
         </Card>
         <Card>
