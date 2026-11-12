@@ -8,6 +8,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { GraduationCapIcon } from '@/components/ui/icons';
 import { formatIst } from '@/lib/ist';
 import { lastMonth, monthLabel, reportDraft } from '@/lib/monthly-report';
+import { AiReportButton } from '@/components/ai-report-button';
 import { reportFacts } from '@/lib/monthly-report-data';
 import { sendReport } from './actions';
 
@@ -76,6 +77,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: { mo
                   <input type="hidden" name="studentId" value={s.id} />
                   <input type="hidden" name="month" value={month} />
                   <textarea
+                    id={`report-${s.id}`}
                     name="body"
                     rows={6}
                     required
@@ -88,6 +90,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: { mo
                     <button type="submit" className={buttonVariants({ size: 'sm', variant: report ? 'secondary' : 'primary' })}>
                       {report ? 'Send again' : 'Email to family'}
                     </button>
+                    <AiReportButton studentId={s.id} month={month} boxId={`report-${s.id}`} />
                     <span className="text-xs text-ink-subtle">To {[s.email, ...s.altEmails].join(', ')}</span>
                   </div>
                 </form>
