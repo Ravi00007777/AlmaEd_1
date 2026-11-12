@@ -273,7 +273,7 @@ export function rescheduleDeclined(requester: string, m: Move) {
 }
 
 /** The extra reminders (a day, an hour, 10 minutes before), to the students or, with `teacher`, the teacher. */
-export function classAlert(when: string, students: string[], r: Reminder, teacher?: string) {
+export function classAlert(when: string, students: string[], r: Reminder, teacher?: string, policy?: string | null) {
   const what = r.topic?.startsWith('Test:') ? 'test' : 'class';
   const withWho = teacher && students.length ? ` with ${names(students)}` : '';
   const who = names(students);
@@ -282,7 +282,11 @@ export function classAlert(when: string, students: string[], r: Reminder, teache
     subject: `Reminder: your ${what}${withWho} is ${when}, at ${istTime(r.at)} (IST)`,
     html: layout(
       teacher ? `Dear ${esc(firstName(teacher))},` : who ? `Dear ${esc(who)},` : 'Dear Student,',
-      [`This is a reminder that your ${what}${esc(withWho)} is ${day} at <strong>${istTime(r.at)} (IST)</strong>.`, meetButton(r.link)],
+      [
+        `This is a reminder that your ${what}${esc(withWho)} is ${day} at <strong>${istTime(r.at)} (IST)</strong>.`,
+        meetButton(r.link),
+        ...(policy ? [`<span style="color:#6b7280;font-size:13px">${esc(policy).replace(/\n/g, '<br>')}</span>`] : []),
+      ],
       [],
     ),
   };

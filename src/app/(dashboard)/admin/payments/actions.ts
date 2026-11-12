@@ -9,6 +9,7 @@ import { paymentRequest } from '@/lib/email-templates';
 import { UPI_ID, formatRupees, getUpiId, saveUpiId } from '@/lib/upi';
 import { parseEmails } from '@/lib/batch-emails';
 import { logActivity } from '@/lib/activity';
+import { saveReceiptDetails } from '@/lib/receipt-details';
 
 async function requireAdmin() {
   const session = await auth();
@@ -104,4 +105,17 @@ export async function setUpiId(_: unknown, formData: FormData) {
   revalidatePath('/admin/payments');
   revalidatePath('/student/payments');
   return { error: undefined, saved: true };
+}
+
+/** Admin: address, GSTIN and footer note printed on every fee receipt. */
+export async function setReceiptDetails(formData: FormData) {
+  await requireAdmin();
+  const field = (k: string, max: number) => String(formData.get(k) ?? '').trim().slice(0, max);
+  const gstin = field('gstin', 15).toUpperCase();
+  await saveReceiptDetails({
+    address: field('address', 300),
+    gstin: /^[0-9A-Z]{15}$/.test(gstin) ? gstin : '',
+    footer: field('footer', 500),
+  });
+  revalidatePath('/admin/payments');
 }
