@@ -11,6 +11,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { CalendarIcon, VideoIcon } from '@/components/ui/icons';
 import { ConfirmAction } from '@/components/confirm-action';
 import { cancelDemo } from './actions';
+import { closeDemoRequest } from '@/lib/demo-request-actions';
 import { ScheduleDemoForm } from './schedule-demo-form';
 import { DemoTeacherForm } from './demo-teacher-form';
 
@@ -18,7 +19,7 @@ import { DemoTeacherForm } from './demo-teacher-form';
 // apart from batches and real teachers. Confirmation when booked, reminder 30 minutes before.
 export default async function DemosPage() {
   const today = startOfTodayIst();
-  const [teachers, allStudents, upcoming, past] = await Promise.all([
+  const [teachers, allStudents, upcoming, past, requests] = await Promise.all([
     prisma.demoTeacher.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { demos: true } } } }),
     prisma.user.findMany({ where: { role: 'STUDENT' }, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
     prisma.demoClass.findMany({ where: { scheduledAt: { gte: today }, status: 'SCHEDULED' }, orderBy: { scheduledAt: 'asc' }, include: DEMO_INCLUDE }),
@@ -28,6 +29,7 @@ export default async function DemosPage() {
       take: 20,
       include: DEMO_INCLUDE,
     }),
+    prisma.demoRequest.findMany({ where: { status: 'NEW' }, orderBy: { createdAt: 'asc' } }),
   ]);
   const inactive = await getInactiveUserIds(allStudents.map((s) => s.id));
   const students = allStudents.filter((s) => !inactive.has(s.id));
@@ -35,6 +37,39 @@ export default async function DemosPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Demo classes" description="One-off demo classes, kept apart from batches and your real teachers." />
+
+      {requests.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Requests from the website <span className="font-normal text-ink-subtle">({requests.length})</span>
+            </CardTitle>
+            <CardDescription>Asked for on the public /book page. Book the demo below, then mark the request done.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y divide-line text-sm">
+              {requests.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <span>
+                    <span className="font-medium text-ink">{r.studentName}</span>{r.grade && <span className="text-ink-muted"> · {r.grade}</span>}{' '}
+                    <span className="text-ink-muted">
+                      · {r.phone}
+                      {r.email && ` · ${r.email}`} · {r.slot ? `${formatIstDayLabel(r.slot)}, ${formatIstTime(r.slot)}` : 'Call them'}
+                    </span>
+                    {r.note && <span className="block text-xs text-ink-subtle">{r.note}</span>}
+                  </span>
+                  <form action={closeDemoRequest}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                      Mark done
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
