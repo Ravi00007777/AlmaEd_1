@@ -30,10 +30,15 @@ export default async function StudentsPage() {
         title="Students"
         description="Added by admin only. Assign them to a batch from the batch page."
         action={
-          <Link href="/admin/students/new" className={buttonVariants({ size: 'sm' })}>
-            <PlusIcon className="h-4 w-4" />
-            Add student
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <a href="/admin/students/export" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+              Download CSV
+            </a>
+            <Link href="/admin/students/new" className={buttonVariants({ size: 'sm' })}>
+              <PlusIcon className="h-4 w-4" />
+              Add student
+            </Link>
+          </div>
         }
       />
       <Card>
