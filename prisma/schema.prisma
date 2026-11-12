@@ -100,6 +100,7 @@ model User {
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
   batchPosts        BatchPost[]
+  agreements        AgreementAcceptance[]
 
   @@index([role])
 }
@@ -919,4 +920,27 @@ model BatchPost {
 
   @@index([batchId, createdAt])
   @@map("batch_posts")
+}
+
+// The student agreement (fees, attendance, refunds) admin writes; each save is a new version and
+// students agree to the latest one on their dashboard (components/agreement-card.tsx).
+model Agreement {
+  id          String                @id @default(cuid())
+  body        String
+  createdAt   DateTime              @default(now())
+  acceptances AgreementAcceptance[]
+
+  @@index([createdAt])
+  @@map("agreements")
+}
+
+model AgreementAcceptance {
+  agreementId String
+  agreement   Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  acceptedAt  DateTime  @default(now())
+
+  @@id([agreementId, userId])
+  @@map("agreement_acceptances")
 }
