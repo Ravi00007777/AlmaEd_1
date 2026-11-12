@@ -99,6 +99,7 @@ model User {
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
+  onboardingDone    OnboardingDone[]
 
   @@index([role])
 }
@@ -898,4 +899,29 @@ model DemoRequest {
 
   @@index([status, createdAt])
   @@map("demo_requests")
+}
+
+// Welcome checklist (components/onboarding-card.tsx): admin's steps for STUDENT or TEACHER, shown on
+// their dashboard until each is ticked.
+model OnboardingStep {
+  id        String           @id @default(cuid())
+  role      String // STUDENT or TEACHER
+  text      String
+  position  Int
+  createdAt DateTime         @default(now())
+  done      OnboardingDone[]
+
+  @@index([role, position])
+  @@map("onboarding_steps")
+}
+
+model OnboardingDone {
+  stepId String
+  step   OnboardingStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  userId String
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doneAt DateTime       @default(now())
+
+  @@id([stepId, userId])
+  @@map("onboarding_done")
 }

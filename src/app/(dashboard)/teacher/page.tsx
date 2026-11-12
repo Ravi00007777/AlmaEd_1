@@ -6,6 +6,7 @@ import { ClassRow } from '@/components/class-row';
 import { NextClassCard } from '@/components/next-class-card';
 import { prisma } from '@/lib/prisma';
 import { PageHeader } from '@/components/ui/page-header';
+import { OnboardingCard } from '@/components/onboarding-card';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BookOpenIcon, ChevronRightIcon, UsersIcon } from '@/components/ui/icons';
@@ -34,6 +35,7 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
   return (
     <div>
       <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
+      <OnboardingCard userId={teacherId} role="TEACHER" />
       {batches.length === 0 ? (
         <Card>
           <div className="p-5">
