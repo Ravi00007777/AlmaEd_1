@@ -63,7 +63,7 @@ export default async function BatchDetailPage({
       coTeachers: { include: { teacher: { select: { id: true, name: true } } } },
       students: { include: { student: true } },
       // From today (IST) to the end of the course, earliest first: past classes are done with.
-      classes: { where: { scheduledAt: { gte: startOfTodayIst() }, status: { not: 'REMOVED' } }, orderBy: { scheduledAt: 'asc' } },
+      classes: { where: { scheduledAt: { gte: startOfTodayIst() }, status: { not: 'REMOVED' } }, orderBy: { scheduledAt: 'asc' }, include: { location: true } },
       weeklySlots: { orderBy: [{ weekday: 'asc' }, { time: 'asc' }] },
       resources: { orderBy: { createdAt: 'desc' }, take: 20 },
     },
@@ -441,9 +441,9 @@ export default async function BatchDetailPage({
                   {/* Admin can move any class, and set or fix its topic and Meet link, by hand. */}
                   {/* Keyed by the link shown, so the boxes refill after "Save for all classes" changes it. */}
                   <form
-                    key={cls.meetLink ?? batch.meetLink}
+                    key={`${cls.meetLink ?? batch.meetLink}|${cls.location?.address ?? ''}`}
                     action={updateClassTopic}
-                    className="grid gap-2 sm:grid-cols-[11rem_1fr_1fr_auto] sm:items-center"
+                    className="grid gap-2 sm:grid-cols-[11rem_1fr_1fr_1fr_auto] sm:items-center"
                   >
                     <input type="hidden" name="classId" value={cls.id} />
                     <input
@@ -469,6 +469,14 @@ export default async function BatchDetailPage({
                       defaultValue={cls.meetLink ?? batch.meetLink}
                       placeholder="Meet link (blank = batch link)"
                       aria-label="Class Meet link"
+                      className="h-8 rounded border border-line px-2 text-xs text-ink focus:border-primary-500 focus:outline-none placeholder:text-ink-subtle"
+                    />
+                    <input
+                      name="address"
+                      defaultValue={cls.location?.address ?? ''}
+                      placeholder="In person at (blank = online)"
+                      aria-label="In-person address"
+                      maxLength={200}
                       className="h-8 rounded border border-line px-2 text-xs text-ink focus:border-primary-500 focus:outline-none placeholder:text-ink-subtle"
                     />
                     <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>

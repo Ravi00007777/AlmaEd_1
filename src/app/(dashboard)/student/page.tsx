@@ -36,6 +36,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
             where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } },
             orderBy: { scheduledAt: 'asc' },
             take: 3,
+            include: { location: true },
           },
         },
       },
@@ -132,7 +133,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
                 ) : (
                   <ul className="-mb-2 flex flex-col divide-y divide-line border-t border-line">
                     {batch.classes.map((cls) => (
-                      <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} />
+                      <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} />
                     ))}
                   </ul>
                 )}
