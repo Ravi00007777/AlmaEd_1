@@ -840,3 +840,20 @@ model ActivityLog {
   @@index([createdAt])
   @@map("activity_log")
 }
+
+// A demo asked for on the public /book page (lib/demo-request-actions.ts). Not a DemoClass: admin
+// books that from it, so nothing reaches the relay until then. status is NEW or DONE.
+model DemoRequest {
+  id          String    @id @default(cuid())
+  studentName String
+  phone       String
+  email       String?
+  grade       String?
+  note        String?
+  slot        DateTime?
+  status      String    @default("NEW")
+  createdAt   DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@map("demo_requests")
+}

@@ -287,3 +287,22 @@ export function classAlert(when: string, students: string[], r: Reminder, teache
     ),
   };
 }
+
+/** To admins: someone asked for a demo on the public /book page. */
+export function demoRequested(r: { studentName: string; phone: string; email: string | null; grade: string | null; note: string | null; slot: Date | null }, link: string) {
+  return {
+    subject: `Demo request: ${r.studentName}`,
+    html: layout(
+      'Dear Team,',
+      [`A demo class was requested on the website. Book it from the Demo classes page: <a href="${esc(link)}">${esc(link)}</a>`],
+      [
+        ['Student', esc(r.studentName)],
+        ['Phone', esc(r.phone)],
+        ...(r.email ? [['Email', esc(r.email)] as [string, string]] : []),
+        ...(r.grade ? [['Class', esc(r.grade)] as [string, string]] : []),
+        ['Time', r.slot ? `<strong>${istDate(r.slot)}, ${istTime(r.slot)} (IST)</strong>` : 'Asked us to call'],
+        ...(r.note ? [['Note', esc(r.note)] as [string, string]] : []),
+      ],
+    ),
+  };
+}
