@@ -22,6 +22,8 @@ function layout(greeting: string, lines: string[], details: [string, string][]) 
     .join('');
   return (
     `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f2937;max-width:560px">` +
+    // The wordmark as text, not an image: it shows in every inbox, even with images blocked.
+    `<p style="margin:0 0 20px;padding-bottom:12px;border-bottom:3px solid #9e2259;font-size:24px;font-weight:800;letter-spacing:-0.5px">Alma<span style="color:#9e2259">ED</span></p>` +
     p(greeting) +
     lines.map(p).join('') +
     (table ? `<table style="border-collapse:collapse;margin:0 0 16px;font-size:15px">${table}</table>` : '') +
