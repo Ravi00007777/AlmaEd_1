@@ -41,12 +41,9 @@ export async function GET(request: Request) {
     const names = cls.batch.students.map((s) => s.student).filter((s) => s.isActive).map((s) => s.name);
     const to = batchEmails(cls.batch);
     const t = classAlert(due.label, names, r, cls.batch.teacher.name);
-    const f = classAlert(due.label, names, r);
+    const f = classAlert(due.label, names, r, undefined, policy);
     await sendEmails(keep(to.teacher).map((email) => ({ email })), t.subject, t.html);
     await sendEmails(keep(to.family).map((email) => ({ email })), f.subject, f.html);
-    const f = classAlert(due.label, names, r, undefined, policy);
-    await sendEmails(to.teacher.map((email) => ({ email })), t.subject, t.html);
-    await sendEmails(to.family.map((email) => ({ email })), f.subject, f.html);
     sent.push(`${cls.id}:${due.kind}`);
   }
 
