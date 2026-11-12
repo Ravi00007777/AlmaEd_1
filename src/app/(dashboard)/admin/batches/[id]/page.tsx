@@ -51,7 +51,7 @@ export default async function BatchDetailPage({
   searchParams,
 }: {
   params: { id: string };
-  searchParams: { student?: string };
+  searchParams: { student?: string; clash?: string };
 }) {
   // Keeps the next few weeks of weekly classes in place whenever admin looks at the batch.
   await topUpWeeklyClasses(params.id);
@@ -137,6 +137,7 @@ export default async function BatchDetailPage({
         <ChevronLeftIcon className="h-4 w-4" />
         Batches
       </Link>
+      {searchParams.clash && <p className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-ink">{searchParams.clash.slice(0, 300)}</p>}
       <Card>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

@@ -14,6 +14,7 @@ import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-
 import { isDriveLink } from '@/lib/drive-link';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { moveClass } from '@/lib/class-move';
+import { clashProblem } from '@/lib/class-clash';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
 import { parseSchedule, sheetCsvUrl } from '@/lib/schedule-sheet';
 import { classLabel, logActivity } from '@/lib/activity';
@@ -318,8 +319,10 @@ export async function addClass(_: unknown, formData: FormData) {
 
   const { batchId, meetLink, topic } = parsed.data;
   const scheduledAt = new Date(`${parsed.data.scheduledAt}:00+05:30`);
-  const batch = await prisma.batch.findUnique({ where: { id: batchId }, select: { meetLink: true } });
+  const batch = await prisma.batch.findUnique({ where: { id: batchId }, select: { meetLink: true, teacherId: true } });
   if (!batch) return { error: 'Batch not found.' };
+  const clash = await clashProblem(batch.teacherId, null, scheduledAt);
+  if (clash) return { error: clash };
 
   // No email now: the reminder 30 minutes before the class is the only message anyone gets.
   await prisma.class.create({ data: { batchId, scheduledAt, topic: topic || null } });
@@ -347,13 +350,16 @@ export async function updateClassTopic(formData: FormData) {
 
   const cls = await prisma.class.findUnique({
     where: { id: classId },
-    select: { batchId: true, scheduledAt: true, slotId: true, batch: { select: { meetLink: true } } },
+    select: { batchId: true, scheduledAt: true, slotId: true, takenById: true, batch: { select: { meetLink: true, teacherId: true } } },
   });
   if (!cls) return;
   // The box shows the batch's link when the class has none of its own: saved unchanged, the class
   // keeps following the batch's link (so "Save for all classes" still reaches it).
   const data = { topic: topic || null, meetLink: link && link !== cls.batch.meetLink ? link : null };
   const moved = movedTo && movedTo.getTime() !== cls.scheduledAt.getTime() ? movedTo : null;
+
+  const clash = moved && (await clashProblem(cls.takenById ?? cls.batch.teacherId, classId, moved));
+  if (clash) redirect(`/admin/batches/${cls.batchId}?clash=${encodeURIComponent(`Class not moved: ${clash}`)}`);
 
   if (!moved) await prisma.class.update({ where: { id: classId }, data });
   else {
