@@ -11,14 +11,16 @@ import { CopyButton } from '@/components/copy-button';
 import { formatIstDay } from '@/lib/ist';
 import { formatRupees, getUpiId, upiPayLink } from '@/lib/upi';
 import { markIPaid } from './actions';
+import { creditBalances, LOW_CREDITS } from '@/lib/credits';
 
 // The parent's view of what AlmaEd has asked them to pay: pay by UPI, tap "I've paid", and
 // admin marks it received (green). Teachers never see payments.
 export default async function StudentPaymentsPage() {
   const session = await auth();
-  const [payments, upiId] = await Promise.all([
+  const [payments, upiId, credits] = await Promise.all([
     prisma.payment.findMany({ where: { studentId: session!.user.id }, orderBy: { createdAt: 'desc' } }),
     getUpiId(),
+    creditBalances([session!.user.id]).then((m) => m.get(session!.user.id)),
   ]);
   const due = payments.filter((p) => p.status === 'PENDING');
   const received = payments.filter((p) => p.status === 'PAID');
@@ -26,6 +28,17 @@ export default async function StudentPaymentsPage() {
   return (
     <div className="max-w-2xl">
       <PageHeader title="Fees" description="Pay by UPI, then tap “I’ve paid”. We confirm once the money arrives." />
+      {credits && (
+        <Card className="mb-4">
+          <CardContent className="flex items-center justify-between gap-3 pt-5 text-sm">
+            <span className="text-ink">
+              Classes left in your pack: <span className="font-semibold tabular-nums">{Math.max(credits.left, 0)}</span>
+              <span className="text-ink-subtle"> · {credits.used} of {credits.bought} used</span>
+            </span>
+            {credits.left <= LOW_CREDITS && <Badge variant="warning">Time to renew</Badge>}
+          </CardContent>
+        </Card>
+      )}
 
       {payments.length === 0 ? (
         <Card>
