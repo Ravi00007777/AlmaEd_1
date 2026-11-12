@@ -16,6 +16,7 @@ import { BookOpenIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { ClassNotesCard } from '@/components/class-notes-card';
 import { LeaderboardCard } from '@/components/leaderboard-card';
 import { RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
+import { OnboardingCard } from '@/components/onboarding-card';
 import { AgreementCard } from '@/components/agreement-card';
 
 export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; reschedule?: string } }) {
@@ -78,6 +79,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
   return (
     <div>
       <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
+      <OnboardingCard userId={studentId} role="STUDENT" />
       <AgreementCard userId={studentId} />
       {searchParams.reschedule && (
         <div className="mb-4">
