@@ -100,6 +100,7 @@ model User {
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
   creditPacks       CreditPack[]
+  details           StudentDetails?
   batchPosts        BatchPost[]
   onboardingDone    OnboardingDone[]
   agreements        AgreementAcceptance[]
@@ -903,6 +904,20 @@ model DemoRequest {
 
   @@index([status, createdAt])
   @@map("demo_requests")
+}
+
+// Extra details a student (or parent) fills in on their profile; admin sees them on Students.
+// Its own table so the User table is untouched.
+model StudentDetails {
+  studentId  String   @id
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  school     String?
+  grade      String?
+  board      String?
+  parentName String?
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("student_details")
 }
 
 // Batch discussion board (components/batch-discussion.tsx): a post, or a reply (parentId) to one.

@@ -7,38 +7,12 @@ import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { moveClass } from '@/lib/class-move';
 import { rescheduleProblem } from '@/lib/reschedule';
-import { dayBlocked } from '@/lib/availability';
-import { formatIst, istYmd } from '@/lib/ist';
+import { clashesFor, blockedDay } from '@/lib/class-clash';
+import { formatIst } from '@/lib/ist';
 import { rescheduleApproved, rescheduleDeclined, rescheduleRequested } from '@/lib/email-templates';
 import { logActivity } from '@/lib/activity';
 
-const HOUR = 3600e3;
 const base = () => (process.env.NEXTAUTH_URL || '').replace(/\/$/, '');
-
-// The teacher's other classes around `to` (any batch of theirs, or ones they take).
-const clashesFor = async (teacherId: string, classId: string, to: Date) =>
-  (
-    await prisma.class.findMany({
-      where: {
-        id: { not: classId },
-        status: 'SCHEDULED',
-        scheduledAt: { gt: new Date(to.getTime() - HOUR), lt: new Date(to.getTime() + HOUR) },
-        OR: [{ takenById: teacherId }, { takenById: null, batch: { teacherId } }],
-      },
-      select: { scheduledAt: true },
-    })
-  ).map((c) => c.scheduledAt);
-
-// A holiday or the teacher's leave on the new day.
-const blockedDay = async (teacherId: string, to: Date) => {
-  const ymd = istYmd(to);
-  const [holidays, leaves] = await Promise.all([
-    prisma.holiday.findMany({ where: { date: ymd } }),
-    prisma.teacherLeave.findMany({ where: { teacherId, from: { lte: ymd }, to: { gte: ymd } } }),
-  ]);
-  const why = dayBlocked(ymd, teacherId, holidays, leaves);
-  return why && `That day is blocked (${why}).`;
-};
 
 const back = (path: string, msg: string) => redirect(`${path}?reschedule=${encodeURIComponent(msg)}`);
 

@@ -18,7 +18,7 @@ export default async function StudentsPage() {
   const allStudents = await prisma.user.findMany({
     where: { role: 'STUDENT' },
     orderBy: { createdAt: 'desc' },
-    include: { _count: { select: { batchMemberships: { where: { batch: { archivedAt: null } } } } } },
+    include: { details: true, _count: { select: { batchMemberships: { where: { batch: { archivedAt: null } } } } } },
   });
 
   const inactiveIds = await getInactiveUserIds(allStudents.map((s) => s.id));
@@ -63,7 +63,14 @@ export default async function StudentsPage() {
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar name={student.name} image={student.image} />
-                        <span className="font-medium text-ink">{student.name}</span>
+                        <span>
+                          <span className="block font-medium text-ink">{student.name}</span>
+                          {student.details && (
+                            <span className="text-xs text-ink-subtle">
+                              {[student.details.grade, student.details.board, student.details.school, student.details.parentName && `Parent: ${student.details.parentName}`].filter(Boolean).join(' · ')}
+                            </span>
+                          )}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell>
