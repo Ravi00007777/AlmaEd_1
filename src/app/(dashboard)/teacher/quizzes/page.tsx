@@ -4,6 +4,7 @@ import { formatIstDay } from '@/lib/ist';
 import type { Question } from '@/lib/quiz';
 import { createQuiz, deleteQuiz } from '@/lib/quiz-actions';
 import { PageHeader } from '@/components/ui/page-header';
+import { AiQuizDraft } from '@/components/ai-quiz-draft';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
@@ -40,6 +41,7 @@ export default async function TeacherQuizzesPage({ searchParams }: { searchParam
             <p className="text-sm text-ink-muted">You have no batches yet.</p>
           ) : (
             <form action={createQuiz} className="flex flex-col gap-3 text-sm">
+              <AiQuizDraft />
               <div className="flex flex-wrap gap-3">
                 <label className="flex flex-col gap-1">
                   Batch
@@ -59,6 +61,7 @@ export default async function TeacherQuizzesPage({ searchParams }: { searchParam
               <label className="flex flex-col gap-1">
                 Questions
                 <textarea
+                  id="quiz-questions"
                   name="questions"
                   required
                   rows={10}
