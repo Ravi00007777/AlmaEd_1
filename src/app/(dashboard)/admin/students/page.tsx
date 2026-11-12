@@ -7,7 +7,9 @@ import { ResetPasswordButton } from '@/components/reset-password-button';
 import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { ParentPhoneForm } from './parent-phone-form';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SubmitButton } from '@/components/form';
+import { linkSiblings, unlinkSibling } from '@/lib/family-actions';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Avatar } from '@/components/ui/avatar';
@@ -23,6 +25,12 @@ export default async function StudentsPage() {
 
   const inactiveIds = await getInactiveUserIds(allStudents.map((s) => s.id));
   const students = allStudents.filter((s) => !inactiveIds.has(s.id));
+  // Families: siblings linked so each child's login shows the others (student Family page).
+  const name = new Map(allStudents.map((s) => [s.id, s.name]));
+  const families = Object.values(
+    Object.groupBy(await prisma.familyMember.findMany({ orderBy: { createdAt: 'asc' } }), (m) => m.familyId),
+  ).map((ms) => ms!.filter((m) => name.has(m.studentId)));
+  const sorted = [...students].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div>
@@ -105,6 +113,45 @@ export default async function StudentsPage() {
             </Table>
           )}
         </div>
+      </Card>
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Families</CardTitle>
+          <CardDescription>Link brothers and sisters: each child’s login then shows the others’ classes and fees on a Family page.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4 text-sm">
+          <form action={linkSiblings} className="flex flex-wrap items-end gap-3">
+            {(['a', 'b'] as const).map((k) => (
+              <label key={k} className="flex flex-col gap-1">
+                {k === 'a' ? 'Student' : 'Sibling'}
+                <Select name={k} required defaultValue="">
+                  <option value="" disabled>
+                    Select
+                  </option>
+                  {sorted.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            ))}
+            <SubmitButton>Link</SubmitButton>
+          </form>
+          {families.filter((f) => f.length > 0).map((f) => (
+            <div key={f[0].familyId} className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+              {f.map((m) => (
+                <form key={m.studentId} action={unlinkSibling} className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1">
+                  <input type="hidden" name="studentId" value={m.studentId} />
+                  <span className="text-ink">{name.get(m.studentId)}</span>
+                  <button type="submit" aria-label={`Unlink ${name.get(m.studentId)}`} className="text-ink-subtle hover:text-danger">
+                    ×
+                  </button>
+                </form>
+              ))}
+            </div>
+          ))}
+        </CardContent>
       </Card>
     </div>
   );
