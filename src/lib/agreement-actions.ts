@@ -1,0 +1,32 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import { logActivity } from '@/lib/activity';
+
+/** Admin: saves the agreement as a new version; everyone is asked to agree again. */
+export async function saveAgreement(formData: FormData) {
+  if ((await auth())?.user.role !== 'ADMIN') return;
+  const body = String(formData.get('body') ?? '').trim().slice(0, 10000);
+  if (!body) return;
+  const latest = await prisma.agreement.findFirst({ orderBy: { createdAt: 'desc' } });
+  if (latest?.body === body) return;
+  await prisma.agreement.create({ data: { body } });
+  await logActivity('agreement', 'Updated the student agreement');
+  revalidatePath('/admin/agreement');
+}
+
+/** Student (or parent on the student login): agrees to the latest version. */
+export async function acceptAgreement(formData: FormData) {
+  const session = await auth();
+  if (session?.user.role !== 'STUDENT') return;
+  const latest = await prisma.agreement.findFirst({ orderBy: { createdAt: 'desc' }, select: { id: true } });
+  if (!latest || latest.id !== formData.get('agreementId')) return;
+  await prisma.agreementAcceptance.upsert({
+    where: { agreementId_userId: { agreementId: latest.id, userId: session.user.id } },
+    create: { agreementId: latest.id, userId: session.user.id },
+    update: {},
+  });
+  revalidatePath('/student');
+}
