@@ -7,6 +7,7 @@ import { feeReminderDue, MAX_REMINDERS } from '@/lib/fee-reminders';
 import { formatRupees, getUpiId } from '@/lib/upi';
 import { creditBalances, LOW_CREDITS } from '@/lib/credits';
 import { alertDue } from '@/lib/class-alerts';
+import { makeRevisionCards } from '@/lib/revision-cards';
 
 // The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
 // minutes (cron-job.org) with the CRON_SECRET bearer, like /api/cron/class-reminders. Email only:
@@ -80,5 +81,7 @@ export async function GET(request: Request) {
       sent.push(`${p.id}:fee`);
     }
   }
+  // AI revision cards from teachers' new class notes, a few per run.
+  sent.push(...(await makeRevisionCards()));
   return NextResponse.json({ sent });
 }
