@@ -5,6 +5,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { addCalendarUrl } from '@/lib/google-calendar';
 import { ResourcesTable } from '@/components/resources-table';
+import { StudentHomeworkCard } from '@/components/homework-card';
 import { attachResourceDueDates } from '@/lib/resource-due-dates';
 import { getDoubtThread } from '@/lib/doubts';
 import { DoubtChat } from '@/components/doubt-chat';
@@ -138,6 +139,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
           <ResourcesTable resources={resources} />
         </CardContent>
       </Card>
+      <StudentHomeworkCard batchId={batch.id} studentId={studentId} />
 
       <Card>
         <CardHeader>
