@@ -306,3 +306,18 @@ export function demoRequested(r: { studentName: string; phone: string; email: st
     ),
   };
 }
+
+/** To the teacher and admins: a student cancelled an upcoming class. */
+export function classCancelledByStudent(student: string, batch: string, at: Date, reason: string | null) {
+  return {
+    subject: `Class cancelled by ${student}: ${batch}, ${istTime(at)} (IST)`,
+    html: layout(
+      'Dear Team,',
+      [`${esc(student)} has cancelled this class.${reason ? ` Reason: “${esc(reason)}”` : ''} No reminder will go out for it.`],
+      [
+        ['Batch', esc(batch)],
+        ['Was at', `<strong>${istDate(at)}, ${istTime(at)} (IST)</strong>`],
+      ],
+    ),
+  };
+}
