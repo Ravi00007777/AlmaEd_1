@@ -99,6 +99,7 @@ model User {
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
+  weeklyDigests     WeeklyDigest[]
   coTeaching        BatchCoTeacher[]
   homework          HomeworkSubmission[]
   emailOptout       EmailOptout?
@@ -1061,4 +1062,16 @@ model HomeworkSubmission {
 
   @@unique([resourceId, studentId])
   @@map("homework_submissions")
+}
+
+// The Sunday "your child's week" email (lib/weekly-digest.ts), once per student per week
+// (week = the Monday it started, "2026-11-09").
+model WeeklyDigest {
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  week      String
+  sentAt    DateTime @default(now())
+
+  @@id([studentId, week])
+  @@map("weekly_digests")
 }
