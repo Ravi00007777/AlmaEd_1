@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { isCoTeacher } from '@/lib/co-teacher';
 
 /**
  * Saves a started class's attendance: every student of the batch, ticked = present. Admin, the
@@ -18,7 +19,7 @@ export async function saveAttendance(formData: FormData) {
     select: { id: true, batchId: true, scheduledAt: true, takenById: true, batch: { select: { teacherId: true, students: { select: { studentId: true } } } } },
   });
   if (!cls || cls.scheduledAt > new Date()) return;
-  if (role === 'TEACHER' && cls.batch.teacherId !== userId && cls.takenById !== userId) return;
+  if (role === 'TEACHER' && cls.batch.teacherId !== userId && cls.takenById !== userId && !(await isCoTeacher(cls.batchId, userId))) return;
 
   const present = new Set(formData.getAll('present').map(String));
   await prisma.$transaction(

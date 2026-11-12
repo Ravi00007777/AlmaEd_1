@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { containsContactInfo, containsPaymentTalk } from '@/lib/contact-filter';
+import { isCoTeacher } from '@/lib/co-teacher';
 
 export type PostResult = { error?: string; ok?: boolean } | undefined;
 
@@ -14,7 +15,7 @@ async function member(batchId: string) {
   const { id, role } = session.user;
   if (role === 'ADMIN') return session.user;
   const batch = await prisma.batch.findFirst({
-    where: { id: batchId, archivedAt: null, OR: [{ teacherId: id }, { students: { some: { studentId: id } } }] },
+    where: { id: batchId, archivedAt: null, OR: [{ teacherId: id }, { coTeachers: { some: { teacherId: id } } }, { students: { some: { studentId: id } } }] },
     select: { teacherId: true },
   });
   return batch ? session.user : null;
@@ -44,7 +45,7 @@ export async function addBatchPost(_: PostResult, formData: FormData): Promise<P
 export async function togglePin(formData: FormData) {
   const post = await prisma.batchPost.findUnique({ where: { id: String(formData.get('id') ?? '') }, include: { batch: { select: { teacherId: true } } } });
   const user = post && (await member(post.batchId));
-  if (!post || !user || (user.role !== 'ADMIN' && user.id !== post.batch.teacherId)) return;
+  if (!post || !user || (user.role !== 'ADMIN' && user.id !== post.batch.teacherId && !(await isCoTeacher(post.batchId, user.id)))) return;
   await prisma.batchPost.update({ where: { id: post.id }, data: { pinned: !post.pinned } });
   paths(post.batchId);
 }
@@ -53,7 +54,7 @@ export async function togglePin(formData: FormData) {
 export async function deleteBatchPost(formData: FormData) {
   const post = await prisma.batchPost.findUnique({ where: { id: String(formData.get('id') ?? '') }, include: { batch: { select: { teacherId: true } } } });
   const user = post && (await member(post.batchId));
-  if (!post || !user || (user.role !== 'ADMIN' && user.id !== post.authorId && user.id !== post.batch.teacherId)) return;
+  if (!post || !user || (user.role !== 'ADMIN' && user.id !== post.authorId && user.id !== post.batch.teacherId && !(await isCoTeacher(post.batchId, user.id)))) return;
   await prisma.batchPost.delete({ where: { id: post.id } });
   paths(post.batchId);
 }

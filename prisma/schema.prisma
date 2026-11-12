@@ -99,6 +99,7 @@ model User {
   quizAttempts      QuizAttempt[]
   activity          ActivityLog[]
   courseProgress    CourseProgress[]
+  coTeaching        BatchCoTeacher[]
   emailOptout       EmailOptout?
   creditPacks       CreditPack[]
   details           StudentDetails?
@@ -148,6 +149,7 @@ model Batch {
   resources     Resource[]
   doubtMessages DoubtMessage[]
   quizzes       Quiz[]
+  coTeachers    BatchCoTeacher[]
   posts         BatchPost[]
 
   @@index([teacherId])
@@ -1023,4 +1025,18 @@ model PaymentReminder {
 
   @@index([paymentId])
   @@map("payment_reminders")
+}
+
+// A second teacher on a batch (lib/co-teacher.ts): sees it, takes attendance, writes class notes and
+// posts in its discussion. Doubts, uploads, quizzes and payouts stay with the batch's own teacher.
+model BatchCoTeacher {
+  batchId   String
+  batch     Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  teacherId String
+  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([batchId, teacherId])
+  @@index([teacherId])
+  @@map("batch_co_teachers")
 }

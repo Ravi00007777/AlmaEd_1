@@ -14,7 +14,7 @@ import { BatchEmailsForm } from './batch-emails-form';
 import { batchEmails } from '@/lib/batch-emails';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
-import { cancelClass, markClassEnded, removeClass, setClassTaker, removeWeeklySlot, setAutoRecord, setWaReminders, updateClassTopic } from '../actions';
+import { addCoTeacher, cancelClass, markClassEnded, removeClass, removeCoTeacher, setClassTaker, removeWeeklySlot, setAutoRecord, setWaReminders, updateClassTopic } from '../actions';
 import { classEnded } from '@/lib/class-status';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
@@ -60,6 +60,7 @@ export default async function BatchDetailPage({
     where: { id: params.id },
     include: {
       teacher: true,
+      coTeachers: { include: { teacher: { select: { id: true, name: true } } } },
       students: { include: { student: true } },
       // From today (IST) to the end of the course, earliest first: past classes are done with.
       classes: { where: { scheduledAt: { gte: startOfTodayIst() }, status: { not: 'REMOVED' } }, orderBy: { scheduledAt: 'asc' } },
@@ -147,6 +148,36 @@ export default async function BatchDetailPage({
                 with {batch.teacher.name}
                 {batch.scheduleNote && ` · ${batch.scheduleNote}`}
               </p>
+              {/* Co-teachers see the batch, take attendance, write class notes and post in its discussion. */}
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-ink-subtle">Co-teachers:</span>
+                {batch.coTeachers.length === 0 && <span className="text-ink-subtle">none</span>}
+                {batch.coTeachers.map((c) => (
+                  <form key={c.teacherId} action={removeCoTeacher} className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5">
+                    <input type="hidden" name="batchId" value={batch.id} />
+                    <input type="hidden" name="teacherId" value={c.teacherId} />
+                    <span className="text-ink">{c.teacher.name}</span>
+                    <button type="submit" aria-label={`Remove ${c.teacher.name}`} className="text-ink-subtle hover:text-danger">
+                      ×
+                    </button>
+                  </form>
+                ))}
+                <form action={addCoTeacher} className="inline-flex items-center gap-1">
+                  <input type="hidden" name="batchId" value={batch.id} />
+                  <select name="teacherId" required className="h-7 rounded-md border border-line-strong bg-surface px-2 text-xs text-ink">
+                    {teachers
+                      .filter((t) => t.id !== batch.teacherId && !batch.coTeachers.some((c) => c.teacherId === t.id))
+                      .map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                  </select>
+                  <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                    Add
+                  </button>
+                </form>
+              </div>
             </div>
             <a href={batch.meetLink} target="_blank" rel="noreferrer" className={buttonVariants({ className: 'flex-none' })}>
               <VideoIcon className="h-4 w-4" />

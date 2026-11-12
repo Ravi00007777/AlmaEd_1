@@ -32,16 +32,19 @@ export default async function TeacherBatchPage({
       students: { include: { student: true } },
       classes: { where: { scheduledAt: { gte: startOfTodayIst() }, status: { not: 'REMOVED' } }, orderBy: { scheduledAt: 'asc' } },
       resources: { orderBy: { createdAt: 'desc' }, take: 20 },
+      coTeachers: { select: { teacherId: true } },
     },
   });
 
-  if (!batch || batch.archivedAt || batch.teacherId !== session?.user.id) notFound();
+  // Its own teacher, or a co-teacher (no doubts: those are private between the student and their teacher).
+  const co = batch?.coTeachers.some((c) => c.teacherId === session?.user.id) ?? false;
+  if (!batch || batch.archivedAt || (batch.teacherId !== session?.user.id && !co)) notFound();
 
   const resources = await attachResourceDueDates(batch.resources);
 
   const selectedStudentId = searchParams.student ?? batch.students[0]?.student.id;
-  const doubtCounts = await getDoubtCounts(batch.id);
-  const doubtMessages = selectedStudentId ? await getDoubtThread(batch.id, selectedStudentId) : [];
+  const doubtCounts = co ? {} : await getDoubtCounts(batch.id);
+  const doubtMessages = !co && selectedStudentId ? await getDoubtThread(batch.id, selectedStudentId) : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -142,6 +145,7 @@ export default async function TeacherBatchPage({
         </CardContent>
       </Card>
 
+      {!co && (
       <Card>
         <CardHeader>
           <CardTitle>Doubts</CardTitle>
@@ -171,6 +175,7 @@ export default async function TeacherBatchPage({
           )}
         </CardContent>
       </Card>
+      )}
       <BatchDiscussion batchId={batch.id} userId={session!.user.id} isTeacher={true} />
     </div>
   );

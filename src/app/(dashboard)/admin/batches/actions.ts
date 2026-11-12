@@ -590,3 +590,28 @@ export async function setAutoRecord(formData: FormData) {
   await prisma.batch.update({ where: { id: batchId }, data: { autoRecordAt: on ? new Date() : null } });
   revalidatePath(`/admin/batches/${batchId}`);
 }
+
+/** Admin: add a co-teacher to a batch (lib/co-teacher.ts). */
+export async function addCoTeacher(formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const teacherId = String(formData.get('teacherId') ?? '');
+  const [batch, teacher] = await Promise.all([
+    prisma.batch.findUnique({ where: { id: batchId }, select: { name: true, teacherId: true } }),
+    prisma.user.findFirst({ where: { id: teacherId, role: 'TEACHER' }, select: { name: true } }),
+  ]);
+  if (!batch || !teacher || batch.teacherId === teacherId) return;
+  await prisma.batchCoTeacher.upsert({ where: { batchId_teacherId: { batchId, teacherId } }, create: { batchId, teacherId }, update: {} });
+  await logActivity('class', `Added ${teacher.name} as co-teacher of ${batch.name}`);
+  revalidatePath(`/admin/batches/${batchId}`);
+}
+
+/** Admin: remove a co-teacher from a batch. */
+export async function removeCoTeacher(formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const teacherId = String(formData.get('teacherId') ?? '');
+  const { count } = await prisma.batchCoTeacher.deleteMany({ where: { batchId, teacherId } });
+  if (count) await logActivity('class', `Removed a co-teacher from ${(await prisma.batch.findUnique({ where: { id: batchId }, select: { name: true } }))?.name}`);
+  revalidatePath(`/admin/batches/${batchId}`);
+}
