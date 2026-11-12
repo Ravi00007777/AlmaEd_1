@@ -32,6 +32,9 @@ export default async function AdminCoursePage({ params }: { params: { id: string
             <Field label="Price in rupees (optional; shown on the public page only if set)">
               <Input name="price" type="number" min={1} defaultValue={course.price ?? ''} className="w-40" />
             </Field>
+            <Field label="Bundle (optional; courses with the same name are grouped on the public Courses page)">
+              <Input name="bundle" maxLength={80} defaultValue={course.bundle ?? ''} placeholder="e.g. Class 6 Maths" />
+            </Field>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="published" defaultChecked={course.published} /> Published (students and the public Courses page can see it)
             </label>
