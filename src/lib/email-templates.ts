@@ -31,7 +31,7 @@ function layout(greeting: string, lines: string[], details: [string, string][]) 
   );
 }
 
-type Reminder = { at: Date; topic: string | null; link: string };
+type Reminder = { at: Date; topic: string | null; link: string; place?: string | null };
 
 // "in 28 minutes": how long until the class when the reminder goes out (about 30, see the cron route).
 const startsIn = (at: Date, now: Date) => {
@@ -289,7 +289,7 @@ export function classAlert(when: string, students: string[], r: Reminder, teache
       teacher ? `Dear ${esc(firstName(teacher))},` : who ? `Dear ${esc(who)},` : 'Dear Student,',
       [
         `This is a reminder that your ${what}${esc(withWho)} is ${day} at <strong>${istTime(r.at)} (IST)</strong>.`,
-        meetButton(r.link),
+        r.place ? `It is in person, at <strong>${esc(r.place)}</strong>.` : meetButton(r.link),
         ...(policy ? [`<span style="color:#6b7280;font-size:13px">${esc(policy).replace(/\n/g, '<br>')}</span>`] : []),
       ],
       [],

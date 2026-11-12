@@ -203,6 +203,7 @@ model Class {
   rescheduleRequests RescheduleRequest[]
   note        ClassNote?
   alertsSent  ClassAlertSent[]
+  location    ClassLocation?
   revision    RevisionCards?
 
   @@unique([slotId, scheduledAt])
@@ -1108,6 +1109,16 @@ model ClassBooking {
 
   @@index([status, at])
   @@map("class_bookings")
+}
+
+// An in-person class (admin batch page): its address replaces the Meet link on the site and in the
+// extra reminder emails. The relay's WhatsApp reminder doesn't know it: admin turns those off for the batch.
+model ClassLocation {
+  classId String @id
+  class   Class  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  address String
+
+  @@map("class_locations")
 }
 
 // A discount on a fee request (lib/discount.ts): the amount before it and how it was given ("10%"

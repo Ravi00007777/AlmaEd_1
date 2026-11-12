@@ -368,6 +368,15 @@ export async function updateClassTopic(formData: FormData) {
     await logActivity('class', `Moved ${was} to ${formatIst(moved)}`);
   }
 
+  // In person: the address replaces the Meet link on the site (blank = online). A moved weekly
+  // class is a new class, so the address goes on whichever class is now at that time.
+  const address = String(formData.get('address') ?? '').trim().slice(0, 200);
+  const target = moved ? await prisma.class.findFirst({ where: { batchId: cls.batchId, scheduledAt: moved, status: 'SCHEDULED' }, select: { id: true } }) : { id: classId };
+  if (target) {
+    if (address) await prisma.classLocation.upsert({ where: { classId: target.id }, create: { classId: target.id, address }, update: { address } });
+    else await prisma.classLocation.deleteMany({ where: { classId: target.id } });
+  }
+
   // No email about the move: the reminder 30 minutes before the new time is the only message.
   revalidatePath(`/admin/batches/${cls.batchId}`);
 }

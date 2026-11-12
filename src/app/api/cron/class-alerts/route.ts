@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   const now = new Date();
   const classes = await prisma.class.findMany({
     where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + 24 * 3600e3) }, batch: { archivedAt: null } },
-    include: { batch: { include: { teacher: true, students: { include: { student: true } } } } },
+    include: { location: true, batch: { include: { teacher: true, students: { include: { student: true } } } } },
   });
 
   // People who turned these extra reminders off on their profile. ponytail: matched by address, so
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
     const claimed = await prisma.classAlertSent.createMany({ data: [{ classId: cls.id, kind: due.kind, at: cls.scheduledAt }], skipDuplicates: true });
     if (claimed.count !== 1) continue;
 
-    const r = { at: cls.scheduledAt, topic: cls.topic, link: cls.meetLink ?? cls.batch.meetLink };
+    const r = { at: cls.scheduledAt, topic: cls.topic, link: cls.meetLink ?? cls.batch.meetLink, place: cls.location?.address };
     const names = cls.batch.students.map((s) => s.student).filter((s) => s.isActive).map((s) => s.name);
     const to = batchEmails(cls.batch);
     const t = classAlert(due.label, names, r, cls.batch.teacher.name);

@@ -7,7 +7,8 @@ import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 type ClassLike = { scheduledAt: Date; topic: string | null; status: string; meetLink: string | null };
 
 // One class in a list, for teacher and student pages: day, time, topic, status, and Join.
-export function ClassRow({ cls, batchMeetLink, showStatus = false }: { cls: ClassLike; batchMeetLink: string; showStatus?: boolean }) {
+// `place`: an in-person class's address, shown instead of Join.
+export function ClassRow({ cls, batchMeetLink, place, showStatus = false }: { cls: ClassLike; batchMeetLink: string; place?: string | null; showStatus?: boolean }) {
   const day = formatIstDayLabel(cls.scheduledAt);
   const today = day === 'Today';
   // Joinable while scheduled, from upcoming until 2 hours after the start.
@@ -24,7 +25,8 @@ export function ClassRow({ cls, batchMeetLink, showStatus = false }: { cls: Clas
         </span>
       )}
       {showStatus && <ClassStatusBadge status={cls.status} scheduledAt={cls.scheduledAt} />}
-      {joinable && (
+      {place && <span className="ml-auto text-xs font-medium text-ink">In person: {place}</span>}
+      {joinable && !place && (
         <a
           href={cls.meetLink ?? batchMeetLink}
           target="_blank"

@@ -31,7 +31,7 @@ export default async function TeacherBatchPage({
     where: { id: params.id },
     include: {
       students: { include: { student: true } },
-      classes: { where: { scheduledAt: { gte: startOfTodayIst() }, status: { not: 'REMOVED' } }, orderBy: { scheduledAt: 'asc' } },
+      classes: { where: { scheduledAt: { gte: startOfTodayIst() }, status: { not: 'REMOVED' } }, orderBy: { scheduledAt: 'asc' }, include: { location: true } },
       resources: { orderBy: { createdAt: 'desc' }, take: 20 },
       coTeachers: { select: { teacherId: true } },
     },
@@ -91,7 +91,7 @@ export default async function TeacherBatchPage({
             ) : (
               <ul className="flex flex-col divide-y divide-line">
                 {batch.classes.map((cls) => (
-                  <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} showStatus />
+                  <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} showStatus />
                 ))}
               </ul>
             )}
