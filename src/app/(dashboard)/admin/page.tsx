@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { PageHeader } from '@/components/ui/page-header';
+import { MissingNotesCard } from '@/components/missing-notes-card';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -68,6 +69,8 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
           </Link>
         ))}
       </Card>
+
+      <MissingNotesCard />
 
       {/* Classes go out as Google Calendar invites from this account (see lib/google-calendar.ts). */}
       <Card className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
