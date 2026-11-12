@@ -11,6 +11,7 @@ import { clashesFor, blockedDay } from '@/lib/class-clash';
 import { formatIst } from '@/lib/ist';
 import { rescheduleApproved, rescheduleDeclined, rescheduleRequested } from '@/lib/email-templates';
 import { logActivity } from '@/lib/activity';
+import { teacherRestrictions } from '@/lib/teacher-restrictions';
 
 const base = () => (process.env.NEXTAUTH_URL || '').replace(/\/$/, '');
 
@@ -26,6 +27,7 @@ export async function requestReschedule(formData: FormData) {
   const when = String(formData.get('newAt') ?? '');
   const to = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when) ? new Date(`${when}:00+05:30`) : new Date(NaN);
   const reason = String(formData.get('reason') ?? '').trim().slice(0, 300) || null;
+  if (role === 'TEACHER' && (await teacherRestrictions()).scheduling) return back(path, 'Class times are changed by admin. Please ask them.');
 
   const cls = await prisma.class.findUnique({
     where: { id: String(formData.get('classId') ?? '') },
@@ -66,6 +68,7 @@ export async function decideReschedule(formData: FormData) {
   const userId = session!.user.id;
   const path = role === 'ADMIN' ? '/admin/reschedules' : '/teacher/classes';
   const approve = formData.get('decision') === 'approve';
+  if (role === 'TEACHER' && (await teacherRestrictions()).scheduling) return back(path, 'Class times are changed by admin. Please ask them.');
 
   const req = await prisma.rescheduleRequest.findUnique({
     where: { id: String(formData.get('id') ?? '') },

@@ -6,12 +6,14 @@ import { ConfirmAction } from '@/components/confirm-action';
 import { ResetPasswordButton } from '@/components/reset-password-button';
 import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Avatar } from '@/components/ui/avatar';
 import { buttonVariants } from '@/components/ui/button';
 import { PlusIcon, UsersIcon } from '@/components/ui/icons';
+import { SubmitButton } from '@/components/form';
+import { saveTeacherRestrictions, teacherRestrictions } from '@/lib/teacher-restrictions';
 
 export default async function TeachersPage() {
   const allTeachers = await prisma.user.findMany({
@@ -22,6 +24,7 @@ export default async function TeachersPage() {
 
   const inactiveIds = await getInactiveUserIds(allTeachers.map((t) => t.id));
   const teachers = allTeachers.filter((t) => !inactiveIds.has(t.id));
+  const locked = await teacherRestrictions();
 
   // Students' star ratings of the last 90 days, each counted for whoever taught the class (as marked, else the batch's teacher).
   const ratings = new Map<string, { sum: number; n: number }>();
@@ -102,6 +105,33 @@ export default async function TeachersPage() {
             </Table>
           )}
         </div>
+      </Card>
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>What teachers can change</CardTitle>
+          <CardDescription>Tick to keep it with admin. Applies to every teacher.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={saveTeacherRestrictions} className="flex flex-col gap-3 text-sm text-ink">
+            <label className="flex items-start gap-2">
+              <input type="checkbox" name="scheduling" defaultChecked={locked.scheduling} className="mt-0.5" />
+              <span>
+                Only admin changes class times
+                <span className="block text-xs text-ink-subtle">Teachers can’t ask to move a class, or approve students’ move and extra class requests. Those come to you.</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" name="quizzes" defaultChecked={locked.quizzes} className="mt-0.5" />
+              <span>
+                Teachers can’t post or delete quizzes
+                <span className="block text-xs text-ink-subtle">Quizzes already posted stay for students.</span>
+              </span>
+            </label>
+            <div>
+              <SubmitButton>Save</SubmitButton>
+            </div>
+          </form>
+        </CardContent>
       </Card>
     </div>
   );

@@ -9,6 +9,7 @@ import { clashProblem } from '@/lib/class-clash';
 import { teacherSlots } from '@/lib/teacher-slots';
 import { logActivity } from '@/lib/activity';
 import { extraClassDecided, extraClassRequested } from '@/lib/email-templates';
+import { teacherRestrictions } from '@/lib/teacher-restrictions';
 
 const base = () => (process.env.NEXTAUTH_URL || '').replace(/\/$/, '');
 const back = (path: string, msg: string) => redirect(`${path}?reschedule=${encodeURIComponent(msg)}`);
@@ -46,6 +47,7 @@ export async function decideExtraClass(formData: FormData) {
   const role = session?.user.role;
   if (role !== 'ADMIN' && role !== 'TEACHER') return;
   const path = role === 'ADMIN' ? '/admin/reschedules' : '/teacher/classes';
+  if (role === 'TEACHER' && (await teacherRestrictions()).scheduling) return back(path, 'Class times are changed by admin. Please ask them.');
   const b = await prisma.classBooking.findUnique({
     where: { id: String(formData.get('id') ?? '') },
     select: { id: true, at: true, status: true, batchId: true, batch: { select: { name: true, teacherId: true } }, student: { select: { name: true, email: true, altEmails: true } } },
