@@ -39,6 +39,7 @@ export async function updateCourse(formData: FormData) {
       title,
       description: text(formData, 'description', 2000) || null,
       price: Number.isInteger(price) && price > 0 ? price : null,
+      bundle: text(formData, 'bundle', 80) || null,
       published: formData.get('published') === 'on',
     },
   });

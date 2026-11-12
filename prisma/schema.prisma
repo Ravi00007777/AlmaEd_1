@@ -867,6 +867,7 @@ model Course {
   title       String
   description String?
   price       Int?
+  bundle      String? // courses with the same bundle name are shown together on /courses
   published   Boolean        @default(false)
   createdAt   DateTime       @default(now())
   lessons     CourseLesson[]
