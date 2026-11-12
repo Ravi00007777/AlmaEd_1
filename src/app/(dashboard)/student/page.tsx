@@ -21,6 +21,7 @@ import { ExtraClassCard } from '@/components/extra-class';
 import { StudentDetailsNudge } from '@/components/student-details-card';
 import { OnboardingCard } from '@/components/onboarding-card';
 import { AgreementCard } from '@/components/agreement-card';
+import { siblingIds } from '@/lib/family';
 
 export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; reschedule?: string } }) {
   const session = await auth();
@@ -75,6 +76,9 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
     return marked.length ? `Attended ${marked.filter((a) => a.present).length} of ${marked.length} classes` : null;
   };
 
+  // Brothers and sisters at AlmaEd, linked by admin: their classes and fees are on the Family page.
+  const siblings = await prisma.user.findMany({ where: { id: { in: await siblingIds(studentId) }, isActive: true }, select: { name: true }, orderBy: { name: 'asc' } });
+
   // The soonest class across all batches, shown on top so joining is one tap.
   const next = memberships
     .flatMap(({ batch }) => batch.classes.slice(0, 1).map((cls) => ({ cls, batch })))
@@ -86,6 +90,17 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
       <StudentDetailsNudge studentId={studentId} />
       <OnboardingCard userId={studentId} role="STUDENT" />
       <AgreementCard userId={studentId} />
+      {siblings.length > 0 && (
+        <Link href="/student/family" className="mb-4 flex items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-3 text-sm transition-colors hover:border-primary-500">
+          <span className="text-ink">
+            {siblings.map((s) => s.name.split(' ')[0]).join(', ')}’s classes and fees
+          </span>
+          <span className="flex flex-none items-center gap-1 font-medium text-primary-600">
+            Family
+            <ChevronRightIcon className="h-4 w-4" />
+          </span>
+        </Link>
+      )}
       {searchParams.reschedule && (
         <div className="mb-4">
           <RescheduleNotice message={searchParams.reschedule} />

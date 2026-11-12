@@ -1143,3 +1143,14 @@ model PaymentDueDate {
 
   @@map("payment_due_dates")
 }
+
+// Siblings: students with the same familyId (lib/family.ts). Each child keeps their own login; each
+// one's Family page shows the others' classes and fees, for parents with more than one child.
+model FamilyMember {
+  studentId String   @id
+  familyId  String
+  createdAt DateTime @default(now())
+
+  @@index([familyId])
+  @@map("family_members")
+}
