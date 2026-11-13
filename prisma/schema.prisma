@@ -948,6 +948,7 @@ model BatchPost {
   body      String
   pinned    Boolean     @default(false)
   createdAt DateTime    @default(now())
+  poll      PostPoll?
 
   @@index([batchId, createdAt])
   @@map("batch_posts")
@@ -1209,4 +1210,25 @@ model StudentNote {
   updatedAt DateTime @updatedAt
 
   @@map("student_notes")
+}
+
+// A poll on a batch discussion post (the post's body is the question). One vote per person.
+model PostPoll {
+  postId  String     @id
+  post    BatchPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  options Json // string[], 2 to 4
+  votes   PollVote[]
+
+  @@map("post_polls")
+}
+
+model PollVote {
+  postId    String
+  poll      PostPoll @relation(fields: [postId], references: [postId], onDelete: Cascade)
+  userId    String
+  option    Int
+  createdAt DateTime @default(now())
+
+  @@id([postId, userId])
+  @@map("poll_votes")
 }
