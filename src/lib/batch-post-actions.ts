@@ -58,3 +58,29 @@ export async function deleteBatchPost(formData: FormData) {
   await prisma.batchPost.delete({ where: { id: post.id } });
   paths(post.batchId);
 }
+
+/** The batch's teacher or admin: post a poll (a question and 2–4 options, one per line). */
+export async function addPoll(_: PostResult, formData: FormData): Promise<PostResult> {
+  const batchId = String(formData.get('batchId') ?? '');
+  const body = String(formData.get('question') ?? '').trim().slice(0, 300);
+  const options = String(formData.get('options') ?? '').split('\n').map((o) => o.trim().slice(0, 100)).filter(Boolean);
+  const user = await member(batchId);
+  if (!user || user.role === 'STUDENT') return { error: 'Not authorized.' };
+  if (!body) return { error: 'Write the question.' };
+  if (options.length < 2 || options.length > 4) return { error: 'Give 2 to 4 options, one per line.' };
+  if (containsContactInfo(`${body} ${options.join(' ')}`)) return { error: 'Please keep contact details (email, phone) off the platform.' };
+  await prisma.batchPost.create({ data: { batchId, body, authorId: user.id, poll: { create: { options } } } });
+  paths(batchId);
+  return { ok: true };
+}
+
+/** A member of the batch votes once. */
+export async function votePoll(formData: FormData) {
+  const postId = String(formData.get('postId') ?? '');
+  const option = Number(formData.get('option'));
+  const poll = await prisma.postPoll.findUnique({ where: { postId }, include: { post: { select: { batchId: true } } } });
+  const user = poll && (await member(poll.post.batchId));
+  if (!poll || !user || !Number.isInteger(option) || option < 0 || option >= (poll.options as string[]).length) return;
+  await prisma.pollVote.createMany({ data: [{ postId, userId: user.id, option }], skipDuplicates: true });
+  paths(poll.post.batchId);
+}
