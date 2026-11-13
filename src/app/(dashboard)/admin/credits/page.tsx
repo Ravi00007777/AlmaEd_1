@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { CreditHistory } from '@/components/credit-history';
 
 // Prepaid class packs: admin adds them; each class that ends uses one. Admin is emailed at
 // LOW_CREDITS left (from the class-alerts cron).
@@ -74,6 +75,7 @@ export default async function AdminCreditsPage() {
                     <TableCell className="text-xs text-ink-muted">
                       {r.latest.classes} on {formatIstDay(r.latest.createdAt)}
                       {r.latest.note && ` · ${r.latest.note}`}
+                      <CreditHistory studentId={r.id} />
                     </TableCell>
                   </TableRow>
                 ))}

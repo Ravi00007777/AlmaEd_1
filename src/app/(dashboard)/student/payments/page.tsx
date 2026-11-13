@@ -12,6 +12,7 @@ import { formatIstDay } from '@/lib/ist';
 import { formatRupees, getUpiId, upiPayLink } from '@/lib/upi';
 import { markIPaid } from './actions';
 import { creditBalances, LOW_CREDITS } from '@/lib/credits';
+import { CreditHistory } from '@/components/credit-history';
 
 // The parent's view of what AlmaEd has asked them to pay: pay by UPI, tap "I've paid", and
 // admin marks it received (green). Teachers never see payments.
@@ -36,6 +37,9 @@ export default async function StudentPaymentsPage() {
               <span className="text-ink-subtle"> · {credits.used} of {credits.bought} used</span>
             </span>
             {credits.left <= LOW_CREDITS && <Badge variant="warning">Time to renew</Badge>}
+          </CardContent>
+          <CardContent className="pt-0">
+            <CreditHistory studentId={session!.user.id} />
           </CardContent>
         </Card>
       )}
