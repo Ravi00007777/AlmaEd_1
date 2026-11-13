@@ -332,6 +332,21 @@ export function lowCredits(student: string, left: number, link: string) {
   };
 }
 
+/** The morning after, to a teacher: yesterday's classes still without class notes. */
+export function notesMissing(teacher: string, classes: { batch: string; at: Date }[], link: string) {
+  const n = classes.length;
+  return {
+    subject: `Class notes needed for ${n} class${n === 1 ? '' : 'es'} from yesterday`,
+    html: layout(
+      `Dear ${esc(firstName(teacher))},`,
+      [
+        `${n === 1 ? 'This class has' : 'These classes have'} no class notes yet. Please add the topic covered and any homework on your <a href="${esc(link)}">Classes page</a>. Students get AI revision questions from them, and they go into the monthly report.`,
+      ],
+      classes.map((c) => [esc(c.batch), `${istDate(c.at)}, ${istTime(c.at)} (IST)`]),
+    ),
+  };
+}
+
 /** To the teacher and admins: a student cancelled an upcoming class. */
 export function classCancelledByStudent(student: string, batch: string, at: Date, reason: string | null) {
   return {
