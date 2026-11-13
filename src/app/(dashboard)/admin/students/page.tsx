@@ -7,6 +7,8 @@ import { ResetPasswordButton } from '@/components/reset-password-button';
 import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { ParentPhoneForm } from './parent-phone-form';
 import { saveStudentNote } from '@/lib/student-note-actions';
+import { pointWeights, savePointWeights } from '@/lib/leaderboard-points';
+import { ACTIVITY_LABELS } from '@/lib/leaderboard';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SubmitButton } from '@/components/form';
@@ -34,6 +36,7 @@ export default async function StudentsPage() {
     Object.groupBy(await prisma.familyMember.findMany({ orderBy: { createdAt: 'asc' } }), (m) => m.familyId),
   ).map((ms) => ms!.filter((m) => name.has(m.studentId)));
   const sorted = [...students].sort((a, b) => a.name.localeCompare(b.name));
+  const weights = await pointWeights();
 
   return (
     <div>
@@ -133,6 +136,30 @@ export default async function StudentsPage() {
             </Table>
           )}
         </div>
+      </Card>
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Leaderboard points</CardTitle>
+          <CardDescription>What each activity is worth on students’ leaderboard. 0 leaves it out; levels go by the total.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={savePointWeights} className="flex flex-wrap items-end gap-3 text-sm">
+            {(Object.keys(ACTIVITY_LABELS) as (keyof typeof ACTIVITY_LABELS)[]).map((k) => (
+              <label key={k} className="flex flex-col gap-1">
+                {ACTIVITY_LABELS[k]}
+                <input
+                  name={k}
+                  type="number"
+                  min={0}
+                  max={50}
+                  defaultValue={weights[k]}
+                  className="h-9 w-24 rounded-md border border-line-strong bg-surface px-2 text-ink focus:border-primary-500 focus:outline-none"
+                />
+              </label>
+            ))}
+            <SubmitButton>Save</SubmitButton>
+          </form>
+        </CardContent>
       </Card>
       <Card className="mt-6">
         <CardHeader>

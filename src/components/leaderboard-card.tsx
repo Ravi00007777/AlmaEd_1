@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { progressFor } from '@/lib/leaderboard-data';
-import { level, points, POINTS, rank } from '@/lib/leaderboard';
+import { ACTIVITY_LABELS, level, points, rank } from '@/lib/leaderboard';
+import { pointWeights } from '@/lib/leaderboard-points';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/components/ui/cn';
 
@@ -15,7 +16,8 @@ export async function LeaderboardCard({ studentId, batchIds }: { studentId: stri
     select: { batchId: true, batch: { select: { name: true } }, student: { select: { id: true, name: true } } },
   });
   const progress = await progressFor([...new Set([studentId, ...members.map((m) => m.student.id)])]);
-  const pts = (id: string) => points(progress.get(id)!);
+  const w = await pointWeights();
+  const pts = (id: string) => points(progress.get(id)!, w);
   const mine = pts(studentId);
   const lvl = level(mine);
   const toNext = lvl.next ? Math.round(((mine - lvl.from) / (lvl.next.from - lvl.from)) * 100) : 100;
@@ -32,7 +34,11 @@ export async function LeaderboardCard({ studentId, batchIds }: { studentId: stri
           </div>
           <p className="text-xs text-ink-subtle">
             {lvl.next ? `${lvl.next.from - mine} points to ${lvl.next.name}. ` : 'Top level reached. '}
-            Attend a class +{POINTS.classesAttended}, submit homework +{POINTS.homeworkSubmitted}, take a quiz +{POINTS.quizzesTaken}, rate a class +{POINTS.classesRated}, solve a game round +{POINTS.puzzlesSolved}, ask a doubt +{POINTS.doubtsAsked}, post in a discussion +{POINTS.postsWritten}.
+            {(Object.keys(ACTIVITY_LABELS) as (keyof typeof ACTIVITY_LABELS)[])
+              .filter((k) => w[k] > 0)
+              .map((k) => `${ACTIVITY_LABELS[k]} +${w[k]}`)
+              .join(', ')}
+            .
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
