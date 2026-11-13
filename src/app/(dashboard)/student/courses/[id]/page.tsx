@@ -23,6 +23,12 @@ export default async function StudentCoursePage({ params, searchParams }: { para
   return (
     <div className="flex max-w-4xl flex-col gap-4">
       <PageHeader title={course.title} description={course.description ?? undefined} />
+      {lessons.length > 0 && lessons.every((l) => l.done) && (
+        <Link href={`/certificate/${course.id}`} className="flex items-center justify-between gap-3 rounded-md border border-success-line bg-success-soft px-4 py-3 text-sm text-success">
+          <span>You finished every lesson. Your certificate is ready.</span>
+          <span className="font-medium">View certificate →</span>
+        </Link>
+      )}
       {current ? (
         <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
           <Card>
