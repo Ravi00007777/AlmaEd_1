@@ -74,7 +74,9 @@ export default async function TeachersPage() {
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar name={teacher.name} image={teacher.image} />
-                        <span className="font-medium text-ink">{teacher.name}</span>
+                        <Link href={`/admin/teachers/${teacher.id}`} className="font-medium text-ink hover:text-primary-600">
+                          {teacher.name}
+                        </Link>
                       </div>
                     </TableCell>
                     <TableCell>

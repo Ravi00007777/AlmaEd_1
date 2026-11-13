@@ -1,0 +1,91 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { prisma } from '@/lib/prisma';
+import { financeByMonth, istMonth, lastMonths } from '@/lib/finance';
+import { classesByTeacher, monthRange } from '@/lib/payouts';
+import { formatRupees } from '@/lib/upi';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card, CardContent } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
+const MONTHS = 6;
+
+// Admin → Teachers → one teacher: classes taken and payouts month by month (IST), with the same rules
+// as Teacher payouts (a class counts once it has ended, for whoever took it).
+export default async function AdminTeacherPage({ params }: { params: { id: string } }) {
+  const teacher = await prisma.user.findFirst({ where: { id: params.id, role: 'TEACHER' }, select: { id: true, name: true, email: true } });
+  if (!teacher) notFound();
+  const months = lastMonths(MONTHS);
+  const since = monthRange(months[0]).start;
+  const [classes, payouts, rate, batches, feedback] = await Promise.all([
+    prisma.class.findMany({
+      where: { scheduledAt: { gte: since }, OR: [{ takenById: teacher.id }, { takenById: null, batch: { teacherId: teacher.id } }] },
+      select: { status: true, scheduledAt: true, takenById: true, batch: { select: { teacherId: true } } },
+    }),
+    prisma.teacherPayout.findMany({ where: { teacherId: teacher.id, month: { in: months } }, select: { teacherId: true, month: true, amount: true } }),
+    prisma.teacherPayRate.findUnique({ where: { teacherId: teacher.id } }),
+    prisma.batch.count({ where: { teacherId: teacher.id, archivedAt: null } }),
+    prisma.classFeedback.findMany({
+      where: { createdAt: { gte: since }, class: { OR: [{ takenById: teacher.id }, { takenById: null, batch: { teacherId: teacher.id } }] } },
+      select: { stars: true },
+    }),
+  ]);
+  const money = financeByMonth(months, [], payouts, classes, new Map(rate ? [[teacher.id, rate.perClass]] : []));
+  const rows = months
+    .map((ym, i) => ({ ...money[i], taken: classesByTeacher(classes.filter((c) => istMonth(c.scheduledAt) === ym)).get(teacher.id) ?? 0 }))
+    .reverse();
+  const label = (ym: string) => monthRange(ym).start.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', month: 'long', year: 'numeric' });
+  const stars = feedback.length ? (feedback.reduce((n, f) => n + f.stars, 0) / feedback.length).toFixed(1) : null;
+  const tiles = [
+    { label: 'Active batches', value: String(batches) },
+    { label: `Classes, ${MONTHS} months`, value: String(rows.reduce((n, r) => n + r.taken, 0)) },
+    { label: 'Rate per class', value: rate ? formatRupees(rate.perClass) : 'Not set' },
+    { label: 'Rating', value: stars ? `${stars} ★ (${feedback.length})` : 'No ratings' },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Link href="/admin/teachers" className="text-sm font-medium text-ink-subtle hover:text-ink">
+        ← Teachers
+      </Link>
+      <PageHeader title={teacher.name} description={teacher.email} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((t) => (
+          <Card key={t.label}>
+            <CardContent className="pt-4">
+              <p className="text-xs text-ink-subtle">{t.label}</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-ink">{t.value}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <Card>
+        <CardContent className="overflow-x-auto pt-4">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Month</TableHead>
+                <TableHead className="text-right">Classes taken</TableHead>
+                <TableHead className="text-right">Paid</TableHead>
+                <TableHead className="text-right">Due</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.ym}>
+                  <TableCell>{label(r.ym)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{r.taken}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatRupees(r.paidOut)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatRupees(r.due)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <p className="mt-3 text-xs text-ink-subtle">
+            Paid is what you marked on <Link href="/admin/payouts" className="text-primary-600 hover:underline">Teacher payouts</Link>; due is classes taken × rate for months not yet marked paid.
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
