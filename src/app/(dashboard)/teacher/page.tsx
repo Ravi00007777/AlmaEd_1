@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import { PageHeader } from '@/components/ui/page-header';
 import { teachesBatch } from '@/lib/co-teacher';
 import { OnboardingCard } from '@/components/onboarding-card';
+import { AgreementCard } from '@/components/agreement-card';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { addCreditPack } from '@/lib/credit-actions';
@@ -46,6 +47,7 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
     <div>
       <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
       <OnboardingCard userId={teacherId} role="TEACHER" />
+      <AgreementCard userId={teacherId} audience="TEACHER" />
       {batches.length === 0 ? (
         <Card>
           <div className="p-5">

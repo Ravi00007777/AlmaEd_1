@@ -984,6 +984,7 @@ model OnboardingDone {
 model Agreement {
   id          String                @id @default(cuid())
   body        String
+  audience    String                @default("STUDENT") // STUDENT or TEACHER
   createdAt   DateTime              @default(now())
   acceptances AgreementAcceptance[]
 
