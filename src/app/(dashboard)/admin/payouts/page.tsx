@@ -28,12 +28,14 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
     prisma.teacherPayRate.findMany(),
     prisma.class.findMany({
       where: { scheduledAt: { gte: start, lt: end } },
-      select: { status: true, scheduledAt: true, takenById: true, batch: { select: { teacherId: true } } },
+      select: { status: true, scheduledAt: true, takenById: true, batch: { select: { teacherId: true } }, _count: { select: { attendance: true } } },
     }),
     prisma.teacherPayout.findMany({ where: { month: ym } }),
   ]);
   const rateOf = new Map(rates.map((r) => [r.teacherId, r.perClass]));
   const counts = classesByTeacher(classes);
+  // Ended classes nobody marked attendance for: check they really happened before paying.
+  const unmarked = classesByTeacher(classes.filter((c) => c._count.attendance === 0));
   const paidOf = new Map(payouts.map((p) => [p.teacherId, p]));
   const rows = teachers.filter((t) => t.isActive || counts.has(t.id) || paidOf.has(t.id));
   const monthLabel = start.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', month: 'long', year: 'numeric' });
@@ -48,7 +50,7 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
           <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle>{monthLabel}</CardTitle>
-            <CardDescription>Total {formatRupees(total)}. A class counts once it has ended; one taken for someone else counts for the one who took it.</CardDescription>
+            <CardDescription>Total {formatRupees(total)}. A class counts once it has ended; one taken for someone else counts for the one who took it. “No attendance” classes may not have happened: cancel them on the batch page if so.</CardDescription>
           </div>
           <div className="flex gap-2">
             <Link href={`?month=${shift(ym, -1)}`} aria-label="Previous month" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
@@ -79,7 +81,10 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
                 return (
                   <TableRow key={t.id}>
                     <TableCell className="font-medium">{t.name}</TableCell>
-                    <TableCell className="tabular-nums">{paid ? paid.classes : count}</TableCell>
+                    <TableCell className="tabular-nums">
+                      {paid ? paid.classes : count}
+                      {!paid && unmarked.get(t.id) ? <span className="block text-xs text-warning">{unmarked.get(t.id)} no attendance</span> : null}
+                    </TableCell>
                     <TableCell>
                       <form action={setPayRate} className="flex items-center gap-2">
                         <input type="hidden" name="teacherId" value={t.id} />
