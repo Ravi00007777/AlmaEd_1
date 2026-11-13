@@ -12,7 +12,34 @@ export const POINTS: Record<keyof Activity, number> = {
   homeworkSubmitted: 3,
   postsWritten: 1,
 };
-export const points = (p: Activity) => (Object.keys(POINTS) as (keyof Activity)[]).reduce((sum, k) => sum + p[k] * POINTS[k], 0);
+export type Weights = Record<keyof Activity, number>;
+export const points = (p: Activity, w: Weights = POINTS) => (Object.keys(POINTS) as (keyof Activity)[]).reduce((sum, k) => sum + p[k] * w[k], 0);
+
+// What each activity is called on the admin's points form and the student's leaderboard card.
+export const ACTIVITY_LABELS: Record<keyof Activity, string> = {
+  classesAttended: 'Attend a class',
+  homeworkSubmitted: 'Submit homework',
+  quizzesTaken: 'Take a quiz',
+  bigDayRooms: 'Finish a Big Day room',
+  classesRated: 'Rate a class',
+  puzzlesSolved: 'Solve a game round',
+  doubtsAsked: 'Ask a doubt',
+  postsWritten: 'Post in a discussion',
+};
+
+/** Admin's saved points (JSON) over the defaults; anything missing or not 0–50 keeps its default. */
+export function parseWeights(json: string | null | undefined): Weights {
+  let saved: Record<string, unknown> = {};
+  try {
+    saved = json ? JSON.parse(json) : {};
+  } catch {}
+  return Object.fromEntries(
+    (Object.keys(POINTS) as (keyof Activity)[]).map((k) => {
+      const v = saved[k];
+      return [k, Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 50 ? v : POINTS[k]];
+    }),
+  ) as Weights;
+}
 
 export const LEVELS = [
   { name: 'Starter', from: 0 },
