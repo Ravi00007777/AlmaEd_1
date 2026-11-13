@@ -6,6 +6,7 @@ import { createQuiz, deleteQuiz } from '@/lib/quiz-actions';
 import { PageHeader } from '@/components/ui/page-header';
 import { AiQuizDraft } from '@/components/ai-quiz-draft';
 import { teacherRestrictions } from '@/lib/teacher-restrictions';
+import { OmrTeacher } from '@/components/omr-teacher';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
@@ -80,6 +81,8 @@ export default async function TeacherQuizzesPage({ searchParams }: { searchParam
           )}
         </CardContent>
       </Card>
+
+      <OmrTeacher batches={batches} locked={locked} />
 
       {quizzes.map((q) => {
         const questions = q.questions as unknown as Question[];

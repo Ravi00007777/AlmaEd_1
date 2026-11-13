@@ -1154,3 +1154,38 @@ model FamilyMember {
   @@index([familyId])
   @@map("family_members")
 }
+
+// OMR tests (lib/omr.ts): a question paper link, the answer key, a time limit and marks. Students
+// fill a bubble sheet once; startedAt is when they opened it, so the timer survives a reload.
+model OmrTest {
+  id          String       @id @default(cuid())
+  batchId     String
+  title       String
+  paperUrl    String
+  key         Json // KeyItem[]
+  minutes     Int
+  plus        Int
+  minus       Int
+  createdById String
+  createdAt   DateTime     @default(now())
+  attempts    OmrAttempt[]
+
+  @@index([batchId])
+  @@map("omr_tests")
+}
+
+model OmrAttempt {
+  id          String    @id @default(cuid())
+  testId      String
+  test        OmrTest   @relation(fields: [testId], references: [id], onDelete: Cascade)
+  studentId   String
+  answers     Json? // string[] once submitted
+  score       Int?
+  total       Int?
+  late        Boolean   @default(false)
+  startedAt   DateTime  @default(now())
+  submittedAt DateTime?
+
+  @@unique([testId, studentId])
+  @@map("omr_attempts")
+}
