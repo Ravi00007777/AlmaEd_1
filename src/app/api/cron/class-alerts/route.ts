@@ -9,6 +9,7 @@ import { creditBalances, LOW_CREDITS } from '@/lib/credits';
 import { alertDue } from '@/lib/class-alerts';
 import { sendWeeklyDigests } from '@/lib/weekly-digest';
 import { makeRevisionCards } from '@/lib/revision-cards';
+import { makeReportDrafts } from '@/lib/report-drafts';
 import { formatIstDay } from '@/lib/ist';
 
 // The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
@@ -87,5 +88,7 @@ export async function GET(request: Request) {
   sent.push(...(await sendWeeklyDigests(now)));
   // AI revision cards from teachers' new class notes, a few per run.
   sent.push(...(await makeRevisionCards()));
+  // First week of the month: AI drafts of last month's progress reports, a few per run.
+  sent.push(...(await makeReportDrafts(now)));
   return NextResponse.json({ sent });
 }
