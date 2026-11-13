@@ -6,6 +6,7 @@ import { ConfirmAction } from '@/components/confirm-action';
 import { ResetPasswordButton } from '@/components/reset-password-button';
 import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { ParentPhoneForm } from './parent-phone-form';
+import { saveStudentNote } from '@/lib/student-note-actions';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SubmitButton } from '@/components/form';
@@ -25,6 +26,8 @@ export default async function StudentsPage() {
 
   const inactiveIds = await getInactiveUserIds(allStudents.map((s) => s.id));
   const students = allStudents.filter((s) => !inactiveIds.has(s.id));
+  // Admin's private notes, never shown to students or teachers.
+  const notes = new Map((await prisma.studentNote.findMany()).map((n) => [n.studentId, n.body]));
   // Families: siblings linked so each child's login shows the others (student Family page).
   const name = new Map(allStudents.map((s) => [s.id, s.name]));
   const families = Object.values(
@@ -83,6 +86,23 @@ export default async function StudentsPage() {
                               {[student.details.grade, student.details.board, student.details.school, student.details.parentName && `Parent: ${student.details.parentName}`].filter(Boolean).join(' · ')}
                             </span>
                           )}
+                          <details className="mt-1 max-w-xs">
+                            <summary className="cursor-pointer truncate text-xs text-primary-600">{notes.get(student.id) ?? 'Add private note'}</summary>
+                            <form action={saveStudentNote} className="mt-2 flex flex-col gap-2">
+                              <input type="hidden" name="studentId" value={student.id} />
+                              <textarea
+                                name="body"
+                                maxLength={2000}
+                                defaultValue={notes.get(student.id) ?? ''}
+                                placeholder="Only admins see this."
+                                aria-label={`Private note on ${student.name}`}
+                                className="min-h-20 rounded-md border border-line-strong bg-surface px-2 py-1.5 text-xs text-ink focus:border-primary-500 focus:outline-none"
+                              />
+                              <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'self-start' })}>
+                                Save note
+                              </button>
+                            </form>
+                          </details>
                         </span>
                       </div>
                     </TableCell>

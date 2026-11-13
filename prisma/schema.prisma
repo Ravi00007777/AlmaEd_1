@@ -1189,3 +1189,12 @@ model OmrAttempt {
   @@unique([testId, studentId])
   @@map("omr_attempts")
 }
+
+// Admin's private note on a student (Admin → Students). Students and teachers never see it.
+model StudentNote {
+  studentId String   @id
+  body      String
+  updatedAt DateTime @updatedAt
+
+  @@map("student_notes")
+}
