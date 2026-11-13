@@ -24,17 +24,20 @@ export default async function ReportsPage({ searchParams }: { searchParams: { mo
     select: { id: true, name: true, email: true, altEmails: true, batchMemberships: { where: { batch: { archivedAt: null } }, select: { batch: { select: { name: true } } } } },
     orderBy: { name: 'asc' },
   });
-  const [facts, sent] = await Promise.all([
+  const [facts, sent, drafts] = await Promise.all([
     reportFacts(students.map((s) => s.id), month),
     prisma.progressReport.findMany({ where: { month, studentId: { in: students.map((s) => s.id) } } }),
+    prisma.reportDraft.findMany({ where: { month } }),
   ]);
   const sentFor = new Map(sent.map((r) => [r.studentId, r]));
+  // AI drafts the cron makes in the first week of a month for last month.
+  const draftFor = new Map(drafts.map((d) => [d.studentId, d.body]));
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Progress reports"
-        description={`${monthLabel(month)} (IST). Check each draft, edit it, and email it to the family (the student's email and extra emails).`}
+        description={`${monthLabel(month)} (IST). In the first week of each month AI drafts last month's reports for you. Check each draft, edit it, and email it to the family (the student's email and extra emails).`}
       />
       <form className="flex items-center gap-2">
         <input
@@ -66,7 +69,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: { mo
                     {s.name} <span className="text-sm font-normal text-ink-subtle">· {s.batchMemberships.map((m) => m.batch.name).join(', ')}</span>
                   </p>
                   <span className={`text-xs ${report ? 'text-success' : 'text-ink-subtle'}`}>
-                    {report ? `Sent ${formatIst(report.sentAt)} ✓` : 'Not sent'}
+                    {report ? `Sent ${formatIst(report.sentAt)} ✓` : draftFor.has(s.id) ? 'AI draft ready · not sent' : 'Not sent'}
                   </span>
                 </div>
                 <p className="text-xs text-ink-muted">
@@ -82,7 +85,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: { mo
                     rows={6}
                     required
                     maxLength={5000}
-                    defaultValue={report?.body ?? reportDraft(s.name.trim().split(/\s+/)[0] ?? s.name, month, f)}
+                    defaultValue={report?.body ?? draftFor.get(s.id) ?? reportDraft(s.name.trim().split(/\s+/)[0] ?? s.name, month, f)}
                     aria-label={`Report for ${s.name}`}
                     className="rounded border border-line p-2 text-sm text-ink focus:border-primary-500 focus:outline-none"
                   />

@@ -1155,6 +1155,18 @@ model FamilyMember {
   @@map("family_members")
 }
 
+// AI drafts of last month's progress reports, made by the class-alerts cron in the first days of a
+// month (lib/report-drafts.ts). Admin edits and sends them on Admin → Reports.
+model ReportDraft {
+  studentId String
+  month     String // "2026-10", IST
+  body      String
+  createdAt DateTime @default(now())
+
+  @@id([studentId, month])
+  @@map("report_drafts")
+}
+
 // Admin's private note on a student (Admin → Students). Students and teachers never see it.
 model StudentNote {
   studentId String   @id
