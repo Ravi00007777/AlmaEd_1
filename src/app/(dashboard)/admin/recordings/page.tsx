@@ -14,6 +14,7 @@ import { ClassPlayer, RecordingChip } from '@/components/class-player';
 import { ObsSetup } from '../../teacher/classes/obs-setup';
 import { ExternalLinkIcon, VideoIcon } from '@/components/ui/icons';
 import { formatIst } from '@/lib/ist';
+import { classEnded } from '@/lib/class-status';
 
 const STATUSES = ['CREATED', 'LIVE', 'RECORDED', 'MISSING', 'PRIVACY_WARNING'] as const;
 type Search = { status?: string; from?: string; to?: string; teacher?: string; youtube?: string; msg?: string };
@@ -36,7 +37,7 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
   // The cheapest call (1 quota unit) tells whether the saved connection still works.
   const tokenWorks = channel ? await yt().channelTitle().then(() => true, () => false) : false;
 
-  const [recordings, teachers, streams] = await Promise.all([
+  const [recordings, teachers, streams, unrecordedRaw] = await Promise.all([
     prisma.classRecording.findMany({
       where,
       include: {
@@ -48,7 +49,20 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
     }),
     prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     prisma.teacherStream.findMany({ select: { teacherId: true } }),
+    // Online classes of the last 7 days never started with "Start class and recording".
+    prisma.class.findMany({
+      where: {
+        scheduledAt: { gte: new Date(Date.now() - 7 * 864e5), lte: new Date() },
+        status: { in: ['SCHEDULED', 'COMPLETED'] },
+        recording: null,
+        location: null,
+        batch: { archivedAt: null },
+      },
+      select: { id: true, status: true, scheduledAt: true, batch: { select: { name: true, teacher: { select: { name: true } } } }, takenBy: { select: { name: true } } },
+      orderBy: { scheduledAt: 'desc' },
+    }),
   ]);
+  const unrecorded = unrecordedRaw.filter((c) => classEnded(c));
   const streamIds = new Set(streams.map((s) => s.teacherId));
 
   return (
@@ -240,6 +254,31 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
                       />
                     )}
                   </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            Not recorded <span className="font-normal text-ink-subtle">(last 7 days: {unrecorded.length})</span>
+          </CardTitle>
+          <CardDescription>Online classes that ended without the teacher pressing “Start class and recording”.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {unrecorded.length === 0 ? (
+            <p className="text-sm text-ink-subtle">Every online class of the last 7 days was started with recording.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line text-sm">
+              {unrecorded.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+                  <span className="font-medium text-ink">{c.batch.name}</span>
+                  <span className="text-ink-subtle">
+                    {(c.takenBy ?? c.batch.teacher).name} · {formatIst(c.scheduledAt)}
+                  </span>
                 </li>
               ))}
             </ul>
