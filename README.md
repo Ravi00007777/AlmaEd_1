@@ -159,17 +159,68 @@ relay reads.
 | Analytics | Teachers and students for a date range: classes, attendance. |
 | Metrics | Growth, engagement, learning and fees, week by week (`src/lib/metrics.ts`). |
 
-### 8. Checking that it all works
+### 8. Is the website working? (daily check, about 5 minutes)
 
-- Site up: open https://alma-ed-1.vercel.app.
-- Jobs ran: GitHub → Actions → `cron` shows a green run every 30 minutes.
-- Reminders sent: each `Class` row has `reminderSentAt` (30-minute email) and `lastCallSentAt`
-  (2-minute email).
-- Relay alive: on the Mac, `curl localhost:8080/health` returns `{"ok":true}`. Keep the Mac plugged
-  in with the lid open, or the 2-minute emails stop.
-- Tests: `test/*.test.ts` hold the pure logic checks (pay, credits, OMR marking, finance, calendar
-  sync plan and more). New changes are checked on the Vercel preview of each pull request before
-  merging.
+Anyone with access to Vercel, GitHub and Supabase can run this. Each step says what "good" looks like.
+
+**1. The site opens.** Open https://alma-ed-1.vercel.app and https://alma-ed-1.vercel.app/login.
+Good: both load. Then log in with a test admin, teacher and student account and open each home
+page. Good: no error page, today's classes are listed.
+
+**2. The latest code is live.** Vercel → project `alma-ed-1` → Deployments. Good: the top
+Production deployment is **Ready** and its commit is the latest one on GitHub `main`. A red
+**Error** means the last merge didn't go live; the site keeps running the previous version.
+
+**3. The scheduled jobs ran.** GitHub → the repo → Actions → workflow `cron`. Good: a green run in
+the last 30–40 minutes. A red run: open it; `401` means the `CRON_SECRET` repo secret doesn't
+match Vercel's.
+
+**4. Reminder emails went out.** Supabase → project → SQL Editor, run:
+
+```sql
+-- Classes of the last 24 hours: when each reminder was sent (IST). Empty columns = not sent.
+select b.name as batch,
+       c."scheduledAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as class_time,
+       c."reminderSentAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as email_30_min,
+       c."lastCallSentAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as email_2_min
+from "Class" c join "Batch" b on b.id = c."batchId"
+where c.status = 'SCHEDULED' and c."scheduledAt" between now() - interval '24 hours' and now()
+order by c."scheduledAt";
+```
+
+Good: every row has `email_30_min` about 30 minutes before `class_time`, and `email_2_min` about 2
+minutes before. Only `email_2_min` empty → the WhatsApp relay's Mac was asleep or offline (step 5).
+Both empty → the jobs aren't running (step 3) or email isn't connected (step 6).
+
+**5. The WhatsApp relay is alive.** On the Mac that runs it: `curl localhost:8080/health`.
+Good: `{"ok":true}`. The Mac must stay plugged in, with the lid open and
+System Settings → Battery → Options → "Prevent automatic sleeping on power adapter" on; if it
+sleeps, the 2-minute emails and WhatsApp messages stop. Its log is
+`~/Library/Logs/almaed/app.log`.
+
+**6. No errors in the logs.** Vercel → `alma-ed-1` → Logs, filter Level = Error, last 24 hours.
+Good: nothing, or only one-off timeouts. Email problems show up as `Email to … failed` or `[email] not
+sent`; if every email fails, press **Reconnect** (Google) on the admin Overview page.
+
+**7. Admin pages that show problems.** Logged in as admin:
+- **Recordings**: YouTube shows *Connected*; the *Not recorded* list shows classes teachers didn't
+  record.
+- **Payouts**: teachers with "no attendance" classes to check.
+- **Payments**: requests waiting on "Parent says paid".
+
+**If something is wrong**
+
+| What you see | Likely cause | Fix |
+| --- | --- | --- |
+| Site doesn't load | Vercel outage or failed deploy | Vercel → Deployments; promote the last Ready one |
+| No 30-minute emails | Jobs not running, or Google email disconnected | Step 3, then step 6 |
+| No 2-minute emails | Relay's Mac asleep or offline | Step 5 |
+| No 1-hour / 10-minute emails, no morning notes email | `class-alerts` only runs every 30 min from GitHub | Add the cron-job.org job: `/api/cron/class-alerts`, every 5 minutes, `Authorization: Bearer <CRON_SECRET>`, 30 s timeout |
+| AI revision questions or drafts missing | Gemini free quota used up, or no class notes written | Wait a day; check teachers write notes |
+| A page errors after a merge | New table's SQL not run in Supabase | Run the matching file in `prisma/sql/` |
+
+**For code changes:** `test/*.test.ts` hold the logic checks (pay, credits, OMR marking, finance,
+calendar sync and more). Every pull request gets a Vercel preview build; merge only when it passes.
 
 ## Class recordings (YouTube Live)
 
