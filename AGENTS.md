@@ -62,6 +62,7 @@ The config is split in two: `src/lib/auth.config.ts` (no providers, Edge-safe) a
 
 ## Where to look for more context
 
+- `README.md` → "How each feature works" — plain-language map of every feature (page, files, tables, jobs). Update it when you add or change a feature.
 - `HANDOFF.md` — current state of the project, what's in progress, what's not started.
 - `LESSONS.md` — pitfalls hit before, so they aren't hit again.
 - `CONTRIBUTING.md` — environment setup, branch/commit conventions.
