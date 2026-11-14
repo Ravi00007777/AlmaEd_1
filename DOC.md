@@ -1,0 +1,190 @@
+# How AlmaED works: admin, teacher and student
+
+This explains the website from each person's side: what they see, what they do every day, and
+what happens on its own. Menu names are written exactly as they appear on the left of the screen
+(or under the menu button on a phone). For the technical side (files, tables, jobs) see
+`README.md`.
+
+Website: https://alma-ed-1.vercel.app. All times are India time (IST).
+
+## Who is who
+
+| Person | How they get an account | What they mainly do |
+| --- | --- | --- |
+| **Admin** (AlmaED team) | Created once when the site was set up | Sets up teachers, students and batches, handles fees and teacher pay, keeps an eye on everything. |
+| **Teacher** | Admin adds them (Teachers page). There is no public teacher sign-up. | Teaches classes on Google Meet, marks attendance, writes class notes, sets quizzes and homework. |
+| **Student and parent** | Admin adds them (Students page). They share **one** login. | Joins classes, does homework and quizzes, pays fees, rates classes. |
+| **Visitor** | No account | Books a free demo class at `/book`, browses courses at `/courses`, or takes a 7-day free trial of the AI classes at `/register`. |
+
+A **batch** is the centre of everything: one teacher, one or more students, one Google Meet link,
+and a weekly timetable. Classes are created from the batch's weekly times a few weeks ahead.
+
+## How a normal week flows
+
+1. **Admin** creates a batch (teacher + students + weekly times). Welcome emails go to the family
+   and the teacher, and the classes appear in everyone's calendar.
+2. **Before each class**, reminder emails go out by themselves (a day, an hour, 30 minutes,
+   10 minutes and 2 minutes before), plus WhatsApp reminders on batches that have them.
+3. **The teacher** starts the class from the site with **Start class and recording**, teaches on
+   Meet and streams it from OBS so it is recorded.
+4. **After the class**, the teacher marks attendance and writes class notes. AI turns the notes into
+   revision questions for the student. The student rates the class.
+5. **Every Sunday evening** the family gets an email about the child's week.
+6. **Each month**, admin sends progress reports, requests fees, and pays teachers for the classes
+   they took.
+
+---
+
+## Admin side
+
+Admin sees everything and is the only one who handles money.
+
+### Setting up (once, or when someone joins)
+
+| Task | Where | What happens |
+| --- | --- | --- |
+| Add a teacher | **Teachers** | Creates their login. **Teachers → What teachers can change** sets whether they can move class times, use quizzes, or add class credits. |
+| Add a student | **Students** → Add (or import a CSV) | Creates the family's login. |
+| Link brothers and sisters | **Students → Families** | Each child's login then shows a **Family** page with the other children's classes and fees. |
+| Create a batch | **Batches** → New | Pick the teacher, students, Meet link and weekly times. Classes are created for the next few weeks. Welcome emails go out. |
+| Change a batch | **Batches** → open one | Add a co-teacher, give a class an in-person address, move or cancel a class, mark who actually taught a class, turn WhatsApp reminders on or off. |
+| Agreements | **Agreements** | Write the student agreement and the teacher agreement. Everyone clicks "I agree" on their home page; changing it asks them again. Also holds the cancellation policy shown in reminder emails and a note for the welcome email. |
+| Welcome steps | **Welcome steps** | A short checklist new students and teachers tick off on their first visit. |
+| Holidays | **Availability** | Holidays block classes on those days. Also shows which teachers are free at a given time. |
+| UPI and receipts | **Payments** (top cards) | Your UPI ID (shown to parents), and the address, GSTIN and footer printed on receipts. |
+| Teacher pay rates | **Teacher payouts** | Each teacher's pay per class, in rupees. |
+| YouTube for recordings | **Recordings** → Connect | Connect the AlmaED YouTube channel once. |
+| Google Calendar and email | **Overview** → Connect Google Calendar | Connect the AlmaED Google account once; all site emails are then sent from it. |
+
+### Every day or week
+
+| Task | Where | What happens |
+| --- | --- | --- |
+| See what's coming | **Overview**, **Calendar** | Upcoming classes by batch; a week view of all classes. Press ⌘K (Ctrl K) anywhere to find a student, teacher or batch. |
+| Approve requests | **Reschedules** | Requests to move a class and students' requests for an extra class. |
+| Demo requests | **Demo classes** | Requests from the public `/book` page arrive here (you're emailed too). Book the demo, then mark the request done. |
+| Ask for fees | **Payments → Request a payment** | Amount, optional discount ("10%" or "500"), optional due date. The parent is emailed with the UPI ID and reminded every 3 days, at most 3 times. |
+| Confirm a fee | **Payments** | When the parent taps "I've paid", the row says *Parent says paid*. Check your UPI app, then press **Mark received**. The parent can then open a receipt. |
+| Prepaid classes | **Class credits** | Add a pack (for example 12 classes). Each finished class uses one; you're emailed when only a few are left. |
+| Check recordings | **Recordings** | Every recorded class and its status, plus a **Not recorded** list of last week's online classes nobody recorded. |
+| Who did what | **Activity** | Every class move, cancellation, payment and payout, with who made it. |
+
+### Every month
+
+| Task | Where | What happens |
+| --- | --- | --- |
+| Progress reports | **Reports** | One per student, built from attendance, quizzes and class notes. AI drafts are made automatically in the first week; or press **Draft with AI**. Edit, then send to the family. |
+| Pay teachers | **Teacher payouts** | Classes each teacher took this month × their rate. Classes marked "no attendance" are flagged: cancel any that didn't happen. Pay outside the site, then press **Mark paid**. |
+| See the numbers | **Finance**, **Metrics**, **Analytics** | Fees collected and payouts by month; weekly growth and engagement; teachers and students over a date range. **Teachers → a teacher** shows one teacher's classes and pay by month. |
+| Leaderboard points | **Students → Leaderboard points** | How many points each activity is worth. |
+
+### Courses and AI classes
+
+- **Courses**: build recorded courses from YouTube videos and publish them. They show on the public
+  `/courses` page and on students' **Courses** page.
+- **AI general classes**: manage who has a seat in the self-paced AI classes.
+
+---
+
+## Teacher side
+
+A teacher sees only their own batches and students, never fees or other teachers' pay.
+
+### First time
+
+1. Tick the **welcome steps** and agree to the **teacher agreement** on the home page (**My batches**).
+2. **Classes → My OBS setup**: copy the stream settings into OBS (one time). **Test my setup**
+   checks it works.
+3. **Availability**: set your weekly free hours. **Profile**: your details and email choices.
+4. Optional: connect your own Google Calendar from the home page.
+
+### For every class
+
+| When | What to do | Where |
+| --- | --- | --- |
+| A day / an hour / 10 min before | You get reminder emails with the Meet link (the 1-hour and 10-minute ones remind you to record). | Email |
+| At class time | Press **Start class and recording**: Meet opens and the recording is set up. Press *Start Streaming* in OBS. | **Classes → Today and this week** |
+| Right after | Tick who came and press **Save attendance**. Fill in **Topic covered**, **Homework** and a **Note for the family**. | **Classes → Attendance** |
+| Next morning | If you forgot the notes, an email lists yesterday's classes still missing them. | Email |
+
+Why the notes matter: families see them, students get AI revision questions from them, and they go
+into the monthly report.
+
+### Other things a teacher does
+
+| Task | Where |
+| --- | --- |
+| Share assignments; mark homework (marks out of a total, and a comment) | **My batches** → open a batch |
+| Answer students' private doubts (a photo of their work can be checked by AI first) | Batch page → **Doubts** |
+| Post updates to the whole batch, pin them, ask a poll | Batch page → discussion at the bottom |
+| Make a quiz (type it or **Draft with AI**) or an OMR test (link the paper, type the answer key) and post it to a batch | **Quizzes** |
+| Approve or decline students' requests to move a class or add an extra class | **Classes** (top) |
+| Add leave days | **Availability** |
+| Add class credits for your students (only if admin allowed it) | **My batches → Class credits** |
+| See classes taught and pay per month | **Earnings** |
+| Watch your recorded classes | **Classes → Recordings** |
+
+---
+
+## Student and parent side
+
+The student and parent share one login. Everything below works on a phone.
+
+### First time
+
+1. Tick the **welcome steps**, agree to the **agreement**, and fill in school, class and board
+   when asked, all on the home page (**My classes**).
+2. Optional: **Add to Google Calendar** or **Download calendar** on a batch page, or connect your
+   Google Calendar from the home page.
+
+### Every class
+
+| When | What happens / what to do |
+| --- | --- |
+| Before class | Reminder emails with the Meet link (a day, an hour, 30, 10 and 2 minutes before). The extra ones can be turned off on **Profile**; the 30-minute one always comes. |
+| Joining | The **Next class** card at the top of **My classes** has a one-tap **Join class** button. |
+| After class | The teacher's notes appear on the home page, with AI revision questions ("Revise: 4 quick questions"). A "How was your class?" card asks for a star rating. |
+
+### Other things a student or parent does
+
+| Task | Where |
+| --- | --- |
+| Ask to move a class, cancel a one-to-one class (at least 12 hours ahead), or ask for an extra class | **My classes** |
+| See assignments, submit homework (text or a photo), see marks | **My classes** → open a batch |
+| Ask the teacher a private doubt | Batch page → **Doubts** |
+| Read batch updates and vote in polls | Batch page → discussion |
+| Watch recordings of earlier classes | Batch page → **Recordings** |
+| Take quizzes and OMR tests | **Quizzes** |
+| Pay fees: open a request, pay by UPI, tap **I've paid** (add the UPI reference if you have it), open the receipt once admin confirms | **Fees** |
+| See prepaid classes left and the credit history | **Fees** |
+| See brothers' and sisters' classes and fees (if admin linked them) | **Family** link on the home page |
+| Badges, points, level and leaderboard | Home page |
+| Recorded courses (and a certificate when every lesson is done) | **Courses** |
+| AI classes with an AI teacher (Class 5 Fractions, "Almo's Big Day") | **AI classes** |
+
+### Emails a family gets
+
+- Welcome email when the batch starts.
+- Class reminders (see above).
+- Fee requests and up to 3 reminders until paid.
+- Every Sunday evening: the child's week (classes, attendance, what's next).
+- Monthly progress report, when admin sends it.
+
+---
+
+## What runs by itself (nobody has to press anything)
+
+| What | When |
+| --- | --- |
+| Class reminder emails | 1 day, 1 hour, 30 minutes, 10 minutes and 2 minutes before each class |
+| WhatsApp reminders | Before classes, on batches that have them turned on |
+| Calendar updates | When classes are added, moved or cancelled |
+| Fee reminders | Every 3 days, at most 3 times, until the parent says they paid |
+| Low class-credit alert to admin | When a prepaid pack is nearly used up |
+| AI revision questions | Shortly after a teacher writes class notes |
+| Missing-notes email to teachers | Each morning, for yesterday's classes without notes |
+| Weekly family email | Sunday evening |
+| Monthly AI report drafts | First week of each month |
+| Recording check | Every 30 minutes: classes nobody streamed are marked Missing |
+
+To check that all of this is actually working, follow **README.md → "Is the website working?"**.
