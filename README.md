@@ -2,6 +2,8 @@
 
 Connects teachers (college students) with learners (school students, whose account is shared with their parent) for online classes, assignments, and tests. See `ARCHITECTURE.md` for the full design — this covers only what's built.
 
+**How the site works for admin, teachers and students: see [`DOC.md`](DOC.md).**
+
 **New here? Start with [How each feature works](#how-each-feature-works)** below: every feature, who uses it, where it is on the site, and which files, tables and scheduled jobs make it work.
 
 ## Stack
