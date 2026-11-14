@@ -11,6 +11,7 @@ import { sendWeeklyDigests } from '@/lib/weekly-digest';
 import { makeRevisionCards } from '@/lib/revision-cards';
 import { makeReportDrafts } from '@/lib/report-drafts';
 import { nudgeMissingNotes } from '@/lib/notes-nudge';
+import { analyseTranscripts } from '@/lib/meet-notes';
 import { formatIstDay } from '@/lib/ist';
 
 // The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
@@ -91,6 +92,8 @@ export async function GET(request: Request) {
   sent.push(...(await nudgeMissingNotes(now)));
   // AI revision cards from teachers' new class notes, a few per run.
   sent.push(...(await makeRevisionCards()));
+  // AI analysis of classes the Meet notes extension sent captions for, one per run.
+  sent.push(...(await analyseTranscripts(now)));
   // First week of the month: AI drafts of last month's progress reports, a few per run.
   sent.push(...(await makeReportDrafts(now)));
   return NextResponse.json({ sent });

@@ -122,6 +122,7 @@ into the monthly report.
 | Add leave days | **Availability** |
 | Add class credits for your students (only if admin allowed it) | **My batches → Class credits** |
 | See classes taught and pay per month | **Earnings** |
+| Get an AI summary of each class: install the AlmaED Meet notes extension once (steps and token on the page); captions are saved during class and a summary appears under the class about 30 minutes later | **Classes → Meet notes** |
 | Watch your recorded classes | **Classes → Recordings** |
 
 ---
