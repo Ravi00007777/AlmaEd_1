@@ -2,6 +2,8 @@
 
 Connects teachers (college students) with learners (school students, whose account is shared with their parent) for online classes, assignments, and tests. See `ARCHITECTURE.md` for the full design — this covers only what's built.
 
+**New here? Start with [`docs/FEATURES.md`](docs/FEATURES.md)**: every feature, who uses it, where it is on the site, and which files, tables and scheduled jobs make it work.
+
 ## Stack
 
 - **Framework**: Next.js 14 (App Router) + TypeScript
@@ -16,12 +18,14 @@ Connects teachers (college students) with learners (school students, whose accou
 ```bash
 npm install
 cp .env.example .env.local   # fill in real values, see below
-npm run db:push               # sync Prisma schema to your Supabase DB
+npm run db:push               # sync Prisma schema to a LOCAL/dev DB only
 npm run db:seed                 # creates the first admin account
 npm run dev
 ```
 
 App runs at `http://localhost:3000`.
+
+Never run `db:push` against production. Production schema changes are additive SQL files in `prisma/sql/`, run once in Supabase (see `docs/FEATURES.md` → "Database changes").
 
 ### Environment variables
 
