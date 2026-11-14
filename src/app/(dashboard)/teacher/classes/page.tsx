@@ -13,6 +13,7 @@ import { ClassNoteForm } from '@/components/class-note-form';
 import { MissingNotesCard } from '@/components/missing-notes-card';
 import { ExtraClassApprovals } from '@/components/extra-class';
 import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
+import { meetNotesToken, type Analysis } from '@/lib/meet-notes';
 
 const WEEK_MS = 7 * 24 * 3600e3;
 
@@ -53,6 +54,12 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
       orderBy: { scheduledAt: 'desc' },
     }),
   ]);
+  // AI summaries of these classes, from the Meet notes extension's captions.
+  const [transcripts, me] = await Promise.all([
+    prisma.classTranscript.findMany({ where: { classId: { in: toMark.map((c) => c.id) } }, select: { classId: true, analysis: true, analysedAt: true } }),
+    prisma.user.findUnique({ where: { id: teacherId }, select: { passwordHash: true } }),
+  ]);
+  const summaryOf = new Map(transcripts.map((t) => [t.classId, t]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -130,6 +137,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
                   </span>
                   <AttendanceForm classId={cls.id} students={cls.batch.students.map((m) => m.student)} marks={cls.attendance} />
                   <ClassNoteForm classId={cls.id} note={cls.note} />
+                  {summaryOf.has(cls.id) && <ClassSummary t={summaryOf.get(cls.id)!} />}
                 </li>
               ))}
             </ul>
@@ -145,6 +153,28 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
           </CardHeader>
           <CardContent>
             <ObsSetup />
+          </CardContent>
+        </Card>
+
+        <Card className="self-start">
+          <CardHeader>
+            <CardTitle>Meet notes (AI class summary)</CardTitle>
+            <CardDescription>A Chrome extension saves Meet’s live captions during your class; after class, AI writes a short summary here, under the class.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 text-sm">
+            <ol className="list-decimal space-y-1 pl-5 text-ink-muted">
+              <li>
+                <a href="/almaed-meet-notes.zip" download className="font-medium text-primary-600">Download the extension</a> and unzip it.
+              </li>
+              <li>In Chrome open <span className="font-mono">chrome://extensions</span>, turn on Developer mode, press Load unpacked and pick the unzipped folder.</li>
+              <li>Click the extension’s icon, paste your token below and press Save.</li>
+              <li>Start each class from this page as usual. Captions turn on by themselves; keep them on until the class ends.</li>
+            </ol>
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-ink-subtle">Your token (keep it private; changing your password turns it off)</span>
+              <input readOnly value={meetNotesToken(teacherId, me?.passwordHash ?? null)} className="h-9 rounded border border-line bg-canvas px-2 font-mono text-xs text-ink" />
+            </label>
+            <p className="text-xs text-ink-subtle">Families must agree to classes being analysed by AI. Student names never leave your computer: speakers are saved as Teacher and Student.</p>
           </CardContent>
         </Card>
 
@@ -178,5 +208,28 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
         </Card>
       </div>
     </div>
+  );
+}
+
+function ClassSummary({ t }: { t: { analysis: unknown; analysedAt: Date | null } }) {
+  const a = t.analysis as Analysis | null;
+  if (!a) return <p className="text-xs text-ink-subtle">{t.analysedAt ? 'Not enough captions to summarise this class.' : 'Captions saved. The AI summary appears here about 30 minutes after class.'}</p>;
+  return (
+    <details className="rounded-md border border-line bg-canvas px-3 py-2">
+      <summary className="cursor-pointer text-sm font-medium text-primary-600">AI class summary</summary>
+      <div className="mt-2 flex flex-col gap-2 text-sm text-ink">
+        <p>{a.summary}</p>
+        {a.topics.length > 0 && <p><span className="text-ink-subtle">Topics: </span>{a.topics.join(', ')}</p>}
+        {a.studentQuestions.length > 0 && (
+          <div>
+            <span className="text-ink-subtle">Student asked:</span>
+            <ul className="list-disc pl-5">{a.studentQuestions.map((q, i) => <li key={i}>{q}</li>)}</ul>
+          </div>
+        )}
+        <p><span className="text-ink-subtle">Homework: </span>{a.homework}</p>
+        <p><span className="text-ink-subtle">Student: </span>{a.engagement}</p>
+        <p className="text-xs text-ink-subtle">You spoke {a.teacherShare}% of the words. Made by AI from Meet’s captions; check before using it in notes.</p>
+      </div>
+    </details>
   );
 }

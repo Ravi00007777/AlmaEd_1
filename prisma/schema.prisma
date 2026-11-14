@@ -1233,3 +1233,17 @@ model PollVote {
   @@id([postId, userId])
   @@map("poll_votes")
 }
+
+// What Meet's live captions caught in a class (AlmaED Meet notes extension in the teacher's
+// Chrome), and the AI analysis of it. Matched to the class by id only (no relation on Class).
+// prisma/sql/2026-11-14-class-transcripts.sql.
+model ClassTranscript {
+  classId    String    @id
+  teacherId  String
+  lines      Json // [{ s: "Teacher" | "Student" | "Student 2", t: "what was said" }]
+  analysis   Json?
+  analysedAt DateTime?
+  updatedAt  DateTime  @default(now()) @updatedAt
+
+  @@map("class_transcripts")
+}
