@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Privacy Policy · AlmaEd' };
 // Describes what the platform actually stores and why. Keep it in step with the code.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="30 September 2026">
+    <LegalPage title="Privacy Policy" updated="15 November 2026">
       <p>
         AlmaEd is a one-on-one coaching service. This page explains what information we keep about students, parents
         and teachers, why, and who it is shared with.
@@ -33,6 +33,15 @@ export default function PrivacyPage() {
         class emails from that account. We do not read anyone&rsquo;s calendar or mailbox, and data from Google APIs is used
         only to deliver these class notifications. Students and teachers who sign in with Google share only their name,
         email address and profile picture with us.
+      </p>
+
+      <h2>AlmaED Meet notes (Chrome extension)</h2>
+      <p>
+        Teachers can install the AlmaED Meet notes extension. During an AlmaED class on Google Meet it reads Meet&rsquo;s
+        live captions in the teacher&rsquo;s browser and sends the words to AlmaED, so a short AI summary of the class can
+        be shown to the teacher. Speakers are saved only as &ldquo;Teacher&rdquo; or &ldquo;Student&rdquo;, never by name,
+        and phone numbers and email addresses are removed. It does nothing on other websites or in Meet calls that are not
+        an AlmaED class. The captions are sent to Google (Gemini) to write the summary, and kept with the class.
       </p>
 
       <h2>Who we share it with</h2>

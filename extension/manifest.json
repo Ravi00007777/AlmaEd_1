@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "AlmaED Meet notes",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Saves Google Meet's live captions during an AlmaED class so AlmaED can write a short AI summary of it.",
   "permissions": ["storage"],
   "host_permissions": ["https://alma-ed-1.vercel.app/*"],
   "background": { "service_worker": "background.js" },
   "content_scripts": [{ "matches": ["https://meet.google.com/*"], "js": ["content.js"] }],
-  "action": { "default_title": "AlmaED Meet notes", "default_popup": "popup.html" }
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
+  "action": { "default_title": "AlmaED Meet notes", "default_popup": "popup.html", "default_icon": { "16": "icon16.png", "48": "icon48.png" } }
 }
