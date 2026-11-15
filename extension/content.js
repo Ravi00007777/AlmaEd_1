@@ -45,7 +45,8 @@ function start() {
     const blocks = findBlocks();
     if (!blocks) {
       // Turn captions on once, when the call's controls are there.
-      const btn = [...document.querySelectorAll('button[aria-label]')].find((b) => /turn on captions/i.test(b.getAttribute('aria-label')));
+      // Older Meet: "Turn on captions". Now: "Captions and translation", a toggle with aria-pressed.
+      const btn = [...document.querySelectorAll('button[aria-label]')].find((b) => /^(turn on captions|captions and translation)$/i.test(b.getAttribute('aria-label')) && b.getAttribute('aria-pressed') !== 'true');
       if (btn && !triedCaptions) { triedCaptions = true; btn.click(); }
       if (btn) status = 'turn on captions (CC) to save notes';
       return;
