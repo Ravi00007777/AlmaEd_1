@@ -1,5 +1,5 @@
-// In a Google Meet call: turns on live captions, keeps what they say, and sends it to AlmaED about
-// once a minute (the whole list each time). Speakers are saved as Teacher (Meet's "You") and
+// In a Google Meet call: turns on live captions, keeps what they say, and sends it to AlmaED every
+// 30 seconds (the whole list each time). Speakers are saved as Teacher (Meet's "You") and
 // Student, Student 2…, so nobody's name leaves this computer.
 // ponytail: Meet's captions have no API, so this reads the page. If Google changes the caption
 // layout, captions stop being found and the badge says so; adjust findBlocks() then.
@@ -78,9 +78,12 @@ function start() {
   badge.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;font:12px Arial,sans-serif;background:#9e2259;color:#fff;padding:3px 8px;border-radius:4px;opacity:.85;pointer-events:none';
   setInterval(() => {
     read();
-    badge.textContent = `AlmaED notes: ${status}`;
+    badge.textContent = `AlmaED notes: ${status} (${lines.length} heard)`;
     if (!badge.isConnected) document.body.append(badge);
   }, 1000);
-  setInterval(send, 60e3);
+  // First save soon, so a teacher sees straight away whether AlmaED found the class.
+  setTimeout(send, 10e3);
+  setInterval(send, 30e3);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && send());
+  addEventListener('pagehide', send);
 }
