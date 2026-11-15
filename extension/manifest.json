@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AlmaED Meet notes",
-  "version": "1.1",
+  "version": "1.2",
   "description": "Saves Google Meet's live captions during an AlmaED class so AlmaED can write a short AI summary of it.",
   "permissions": ["storage"],
   "host_permissions": ["https://alma-ed-1.vercel.app/*"],
