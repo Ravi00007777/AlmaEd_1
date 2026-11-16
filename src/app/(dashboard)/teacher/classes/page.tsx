@@ -162,6 +162,10 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
             <CardDescription>A Chrome extension saves Meet’s live captions during your class; after class, AI writes a short summary here, under the class.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 text-sm">
+            <p className="text-ink">
+              Easiest: in Meet, click <strong>Take notes</strong> (Gemini) when the class starts. Google emails you AI notes of the class
+              afterwards. Or use the extension:
+            </p>
             <ol className="list-decimal space-y-1 pl-5 text-ink-muted">
               <li>
                 <a href="/almaed-meet-notes.zip" download className="font-medium text-primary-600">Download the extension</a> and unzip it.

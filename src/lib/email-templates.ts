@@ -296,7 +296,7 @@ export function classAlert(when: string, students: string[], r: Reminder, teache
         r.place ? `It is in person, at <strong>${esc(r.place)}</strong>.` : meetButton(r.link),
         // Teachers' online classes: start from the site so OBS records it to YouTube.
         ...(teacher && !r.place
-          ? [`Please start it from your <a href="${esc((process.env.NEXTAUTH_URL || '').replace(/\/$/, ''))}/teacher/classes">Classes page</a> with <strong>Start class and recording</strong>, and stream from OBS, so the class is recorded for your students.`]
+          ? [`Please start it from your <a href="${esc((process.env.NEXTAUTH_URL || '').replace(/\/$/, ''))}/teacher/classes">Classes page</a> with <strong>Start class and recording</strong>, and stream from OBS, so the class is recorded for your students.`, `In Meet, click <strong>Take notes</strong> (Gemini) when the class starts: Google emails you AI notes of the class afterwards.`]
           : []),
         ...(policy ? [`<span style="color:#6b7280;font-size:13px">${esc(policy).replace(/\n/g, '<br>')}</span>`] : []),
       ],
