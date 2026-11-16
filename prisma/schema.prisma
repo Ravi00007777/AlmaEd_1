@@ -1247,3 +1247,15 @@ model ClassTranscript {
 
   @@map("class_transcripts")
 }
+
+// Admin → Leads: what admin did about a demo request or free-trial sign-up (id "demo:…" / "trial:…").
+// No relations, so no other table changes. prisma/sql/2026-11-16-lead-followups.sql.
+model LeadFollowUp {
+  id         String   @id
+  status     String   @default("NEW") // NEW, CONTACTED, JOINED, NOT_INTERESTED
+  followUpOn String? // YYYY-MM-DD, IST
+  note       String?
+  updatedAt  DateTime @updatedAt
+
+  @@map("lead_followups")
+}
