@@ -14,6 +14,7 @@ import { MissingNotesCard } from '@/components/missing-notes-card';
 import { ExtraClassApprovals } from '@/components/extra-class';
 import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 import { meetNotesToken, type Analysis } from '@/lib/meet-notes';
+import { PasteMeetNotes } from '@/components/paste-meet-notes';
 
 const WEEK_MS = 7 * 24 * 3600e3;
 
@@ -137,7 +138,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
                   </span>
                   <AttendanceForm classId={cls.id} students={cls.batch.students.map((m) => m.student)} marks={cls.attendance} />
                   <ClassNoteForm classId={cls.id} note={cls.note} />
-                  {summaryOf.has(cls.id) && <ClassSummary t={summaryOf.get(cls.id)!} />}
+                  {summaryOf.has(cls.id) ? <ClassSummary t={summaryOf.get(cls.id)!} /> : <PasteMeetNotes classId={cls.id} />}
                 </li>
               ))}
             </ul>
@@ -217,10 +218,10 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
 
 function ClassSummary({ t }: { t: { analysis: unknown; analysedAt: Date | null } }) {
   const a = t.analysis as Analysis | null;
-  if (!a) return <p className="text-xs text-ink-subtle">{t.analysedAt ? 'Not enough captions to summarise this class.' : 'Captions saved. The AI summary appears here about 30 minutes after class.'}</p>;
+  if (!a) return <p className="text-xs text-ink-subtle">{t.analysedAt ? 'Not enough captions to summarise this class.' : 'Saved. The AI report appears here within the hour.'}</p>;
   return (
     <details className="rounded-md border border-line bg-canvas px-3 py-2">
-      <summary className="cursor-pointer text-sm font-medium text-primary-600">AI class summary</summary>
+      <summary className="cursor-pointer text-sm font-medium text-primary-600">AI class report</summary>
       <div className="mt-2 flex flex-col gap-2 text-sm text-ink">
         <p>{a.summary}</p>
         {a.topics.length > 0 && <p><span className="text-ink-subtle">Topics: </span>{a.topics.join(', ')}</p>}
@@ -232,7 +233,21 @@ function ClassSummary({ t }: { t: { analysis: unknown; analysedAt: Date | null }
         )}
         <p><span className="text-ink-subtle">Homework: </span>{a.homework}</p>
         <p><span className="text-ink-subtle">Student: </span>{a.engagement}</p>
-        <p className="text-xs text-ink-subtle">You spoke {a.teacherShare}% of the words. Made by AI from Meet’s captions; check before using it in notes.</p>
+        {a.strengths?.length > 0 && (
+          <div>
+            <span className="text-ink-subtle">What went well:</span>
+            <ul className="list-disc pl-5">{a.strengths.map((x, i) => <li key={i}>{x}</li>)}</ul>
+          </div>
+        )}
+        {a.improve?.length > 0 && (
+          <div>
+            <span className="text-ink-subtle">To try next class:</span>
+            <ul className="list-disc pl-5">{a.improve.map((x, i) => <li key={i}>{x}</li>)}</ul>
+          </div>
+        )}
+        <p className="text-xs text-ink-subtle">
+          {a.teacherShare != null && `You spoke ${a.teacherShare}% of the words. `}Made by AI from the class’s captions or Gemini notes; check before using it in notes.
+        </p>
       </div>
     </details>
   );

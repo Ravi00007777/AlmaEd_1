@@ -431,3 +431,45 @@ export function announcement(subject: string, message: string) {
     ),
   };
 }
+
+type ClassReport = { summary: string; topics: string[]; homework: string; engagement: string; strengths: string[]; improve: string[]; teacherShare: number | null };
+const bullets = (items: string[]) => `<ul style="margin:0;padding-left:20px">${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;
+
+/** To the teacher, after a class is analysed (lib/meet-notes.ts): what was taught and how to teach it better. */
+export function classReportTeacher(teacher: string, batch: string, at: Date, a: ClassReport, link: string) {
+  return {
+    subject: `Class report: ${batch}, ${istDate(at)}`,
+    html: layout(
+      `Dear ${esc(firstName(teacher))},`,
+      [
+        `Here is the AI report of your class on ${istDate(at)} at ${istTime(at)} (IST).`,
+        esc(a.summary),
+        ...(a.strengths.length ? [`<strong>What went well</strong>${bullets(a.strengths)}`] : []),
+        ...(a.improve.length ? [`<strong>To try next class</strong>${bullets(a.improve)}`] : []),
+        `The full report is on your <a href="${esc(link)}">Classes page</a>. It is made by AI, so use what helps.`,
+      ],
+      [
+        ['Batch', esc(batch)],
+        ['Topics', esc(a.topics.join(', ') || '—')],
+        ['Homework', esc(a.homework)],
+        ['Student', esc(a.engagement)],
+        ...(a.teacherShare !== null ? ([['You spoke', `${a.teacherShare}% of the words`]] as [string, string][]) : []),
+      ],
+    ),
+  };
+}
+
+/** To admins each morning (lib/class-reports.ts): yesterday's analysed classes. */
+export function classReportsAdmin(rows: { batch: string; teacher: string; at: Date; summary: string; engagement: string }[], link: string) {
+  return {
+    subject: `Class reports: ${rows.length} class${rows.length === 1 ? '' : 'es'} from yesterday`,
+    html: layout(
+      'Hello,',
+      [
+        ...rows.map((r) => `<strong>${esc(r.batch)}</strong> · ${esc(r.teacher)} · ${istTime(r.at)}<br>${esc(r.summary)}<br><span style="color:#6b7280">${esc(r.engagement)}</span>`),
+        `Every report, with the teachers' improvement tips, is on <a href="${esc(link)}">Class reports</a>.`,
+      ],
+      [],
+    ),
+  };
+}

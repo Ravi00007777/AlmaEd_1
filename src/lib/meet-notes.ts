@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { askJson } from '@/lib/ai-json';
+import { sendEmails } from '@/lib/notify';
+import { classReportTeacher } from '@/lib/email-templates';
 
 // Meet notes: the AlmaED Chrome extension (extension/ in this repo) saves Meet's live captions in the
 // teacher's browser and posts them here; Gemini then writes a short analysis of the class. Speakers
@@ -13,7 +15,9 @@ export type Analysis = {
   studentQuestions: string[];
   homework: string;
   engagement: string;
-  teacherShare: number; // % of words spoken by the teacher, worked out in code
+  strengths: string[]; // for the teacher: what went well
+  improve: string[]; // for the teacher: what to do better next class
+  teacherShare: number | null; // % of words spoken by the teacher, worked out in code (null for pasted notes)
 };
 
 const secret = () => process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET || '';
@@ -55,7 +59,7 @@ export async function classForMeet(teacherId: string, meetCode: string, at: Date
 }
 
 // Contact details never get stored, even if someone reads a number out in class.
-const scrub = (t: string) => t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[removed]').replace(/\d[\d\-\s().]{5,}\d/g, (m) => (m.replace(/\D/g, '').length >= 7 ? '[removed]' : m));
+export const scrub = (t: string) => t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[removed]').replace(/\d[\d\-\s().]{5,}\d/g, (m) => (m.replace(/\D/g, '').length >= 7 ? '[removed]' : m));
 
 /** Cleans what the extension sent: known speaker labels only, capped sizes. */
 export function cleanLines(raw: unknown): Line[] {
@@ -81,8 +85,10 @@ const SCHEMA = {
     studentQuestions: { type: 'array', items: { type: 'string' } },
     homework: { type: 'string' },
     engagement: { type: 'string' },
+    strengths: { type: 'array', items: { type: 'string' } },
+    improve: { type: 'array', items: { type: 'string' } },
   },
-  required: ['summary', 'topics', 'studentQuestions', 'homework', 'engagement'],
+  required: ['summary', 'topics', 'studentQuestions', 'homework', 'engagement', 'strengths', 'improve'],
 };
 const QUIET_MS = 20 * 60e3; // no new captions for 20 minutes: the class is over
 const PER_RUN = 1; // one AI call a run keeps the cron inside its 30 s
@@ -95,20 +101,40 @@ export async function analyseTranscripts(now = new Date()) {
     take: PER_RUN,
   });
   const done: string[] = [];
-  for (const tr of todo) {
-    const lines = tr.lines as Line[];
-    const text = lines.map((l) => `${l.s}: ${l.t}`).join('\n').slice(-40000);
-    const r = await askJson<Omit<Analysis, 'teacherShare'>>(
-      'You review an online tuition class for Indian school students from its live captions (speakers are Teacher and Student; captions may have errors and mixed Hindi-English). Be brief, factual and kind. Plain text, no LaTeX.',
-      `Captions:\n${text}\n\nGive: summary (2-3 sentences of what was taught), topics (up to 6), studentQuestions (questions the student asked, up to 6), homework (what was set, or "None mentioned"), engagement (one sentence on how much the student took part).`,
-      SCHEMA,
-    );
-    // A failed call is retried next run; an empty transcript is closed off with nothing to show.
-    if (!r && lines.length) continue;
-    const analysis: Analysis | null = r ? { ...r, teacherShare: teacherShare(lines) } : null;
-    await prisma.classTranscript.update({ where: { classId: tr.classId }, data: { analysis: analysis ?? undefined, analysedAt: now } });
-    done.push(`${tr.classId}:analysis`);
-  }
+  // A failed call is retried next run.
+  for (const tr of todo) if (await analyse(tr.classId, tr.teacherId, tr.lines as Line[], now)) done.push(`${tr.classId}:analysis`);
   return done;
 }
 
+/**
+ * Asks Gemini for the class summary and the teacher's improvement tips, saves them, and emails the
+ * teacher once per class. Lines are Meet captions (Teacher / Student) or one "Notes" line with
+ * notes the teacher pasted (Gemini's Take notes). False when the AI didn't answer.
+ */
+export async function analyse(classId: string, teacherId: string, lines: Line[], now = new Date()) {
+  const notes = lines.some((l) => l.s === 'Notes');
+  const text = lines.map((l) => (notes ? l.t : `${l.s}: ${l.t}`)).join('\n').slice(-40000);
+  const r = text
+    ? await askJson<Omit<Analysis, 'teacherShare'>>(
+        `You review a one-to-one online tuition class for an Indian school student from ${notes ? 'the meeting notes Google Meet wrote' : 'its live captions (speakers are Teacher and Student; captions may have errors and mixed Hindi-English)'}. Be brief, factual and kind. Plain text, no LaTeX.`,
+        `${notes ? 'Meeting notes' : 'Captions'}:\n${text}\n\nGive: summary (2-3 sentences of what was taught), topics (up to 6), studentQuestions (questions the student asked, up to 6), homework (what was set, or "None mentioned"), engagement (one sentence on how much the student took part), strengths (up to 3 things the teacher did well), improve (2-4 specific, practical things the teacher can do better next class, e.g. check understanding more often, let the student explain, slow down, give an example, set homework; only what this class shows).`,
+        SCHEMA,
+      )
+    : null;
+  if (!r && text) return false;
+  const analysis: Analysis | null = r ? { ...r, teacherShare: notes ? null : teacherShare(lines) } : null;
+  await prisma.classTranscript.update({ where: { classId }, data: { analysis: analysis ?? undefined, analysedAt: now } });
+  if (analysis) await emailTeacher(classId, teacherId, analysis);
+  return true;
+}
+
+// The teacher's class report, once per class (class_alerts_sent, kind "report").
+async function emailTeacher(classId: string, teacherId: string, a: Analysis) {
+  const cls = await prisma.class.findUnique({ where: { id: classId }, select: { scheduledAt: true, batch: { select: { name: true } } } });
+  const teacher = await prisma.user.findUnique({ where: { id: teacherId }, select: { name: true, email: true, altEmails: true } });
+  if (!cls || !teacher) return;
+  const claimed = await prisma.classAlertSent.createMany({ data: [{ classId, kind: 'report', at: cls.scheduledAt }], skipDuplicates: true });
+  if (claimed.count !== 1) return;
+  const m = classReportTeacher(teacher.name, cls.batch.name, cls.scheduledAt, a, `${(process.env.NEXTAUTH_URL || '').replace(/\/$/, '')}/teacher/classes`);
+  await sendEmails([teacher], m.subject, m.html);
+}
