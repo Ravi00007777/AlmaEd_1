@@ -118,6 +118,7 @@ into the monthly report.
 | Answer students' private doubts (a photo of their work can be checked by AI first) | Batch page → **Doubts** |
 | Post updates to the whole batch, pin them, ask a poll | Batch page → discussion at the bottom |
 | Make a quiz (type it or **Draft with AI**) or an OMR test (link the paper, type the answer key) and post it to a batch | **Quizzes** |
+| Reuse old questions: open **Question bank**, search, tick and add them to the new quiz. Each quiz shows the questions most students got wrong | **Quizzes** |
 | Approve or decline students' requests to move a class or add an extra class | **Classes** (top) |
 | Add leave days | **Availability** |
 | Add class credits for your students (only if admin allowed it) | **My batches → Class credits** |
