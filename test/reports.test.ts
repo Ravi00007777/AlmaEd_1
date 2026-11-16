@@ -10,6 +10,10 @@ const cls = (o: Partial<Parameters<typeof teacherRows>[0][0]>) => ({
   batch: { teacherId: 't1' },
   attendance: [],
   feedback: [],
+  note: null,
+  location: null,
+  recording: null,
+  health: null,
   ...o,
 });
 
@@ -23,8 +27,20 @@ test('teacherRows: ended classes, credited to who took it, rating and attendance
     ],
     now,
   );
-  assert.deepEqual(rows.get('t1'), { classes: 1, hours: 1, rating: 4.5, ratings: 2, attendance: 50 });
-  assert.deepEqual(rows.get('t2'), { classes: 1, hours: 1, rating: null, ratings: 0, attendance: null });
+  assert.deepEqual(rows.get('t1'), { classes: 1, hours: 1, rating: 4.5, ratings: 2, attendance: 50, notes: 0, recorded: 0, health: null });
+  assert.deepEqual(rows.get('t2'), { classes: 1, hours: 1, rating: null, ratings: 0, attendance: null, notes: 0, recorded: 0, health: null });
+});
+
+test('teacherRows: notes written, recorded online classes, average class health', () => {
+  const rows = teacherRows(
+    [
+      cls({ note: {}, recording: { status: 'RECORDED' }, health: 80 }),
+      cls({ recording: { status: 'MISSING' }, health: 71 }),
+      cls({ location: {}, note: {} }), // in person: not counted for recording
+    ],
+    now,
+  );
+  assert.deepEqual(rows.get('t1'), { classes: 3, hours: 3, rating: null, ratings: 0, attendance: null, notes: 67, recorded: 50, health: 76 });
 });
 
 test('studentRows: attendance % of marked classes, ratings given', () => {

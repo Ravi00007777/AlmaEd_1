@@ -3,12 +3,15 @@ import { prisma } from '@/lib/prisma';
 import { askJson } from '@/lib/ai-json';
 import { sendEmails } from '@/lib/notify';
 import { classReportTeacher } from '@/lib/email-templates';
+import { band, emailCriticalClass, emailFamilySummary } from '@/lib/class-reports';
 
 // Meet notes: the AlmaED Chrome extension (extension/ in this repo) saves Meet's live captions in the
 // teacher's browser and posts them here; Gemini then writes a short analysis of the class. Speakers
 // are labelled Teacher / Student / Student 2 in the browser, so no names leave the teacher's laptop.
 
 export type Line = { s: string; t: string };
+// Class health: what admin should look at, with the words from the class that show it.
+export type Flag = { level: 'critical' | 'review' | 'monitor'; what: string; quote: string };
 export type Analysis = {
   summary: string;
   topics: string[];
@@ -18,6 +21,8 @@ export type Analysis = {
   strengths: string[]; // for the teacher: what went well
   improve: string[]; // for the teacher: what to do better next class
   teacherShare: number | null; // % of words spoken by the teacher, worked out in code (null for pasted notes)
+  score?: number; // class health out of 100 (reports made before it have none)
+  flags?: Flag[]; // for admin only: never shown or emailed to the teacher
 };
 
 const secret = () => process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET || '';
@@ -87,8 +92,17 @@ const SCHEMA = {
     engagement: { type: 'string' },
     strengths: { type: 'array', items: { type: 'string' } },
     improve: { type: 'array', items: { type: 'string' } },
+    score: { type: 'integer' },
+    flags: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { level: { type: 'string', enum: ['critical', 'review', 'monitor'] }, what: { type: 'string' }, quote: { type: 'string' } },
+        required: ['level', 'what', 'quote'],
+      },
+    },
   },
-  required: ['summary', 'topics', 'studentQuestions', 'homework', 'engagement', 'strengths', 'improve'],
+  required: ['summary', 'topics', 'studentQuestions', 'homework', 'engagement', 'strengths', 'improve', 'score', 'flags'],
 };
 const QUIET_MS = 20 * 60e3; // no new captions for 20 minutes: the class is over
 const PER_RUN = 1; // one AI call a run keeps the cron inside its 30 s
@@ -117,14 +131,20 @@ export async function analyse(classId: string, teacherId: string, lines: Line[],
   const r = text
     ? await askJson<Omit<Analysis, 'teacherShare'>>(
         `You review a one-to-one online tuition class for an Indian school student from ${notes ? 'the meeting notes Google Meet wrote' : 'its live captions (speakers are Teacher and Student; captions may have errors and mixed Hindi-English)'}. Be brief, factual and kind. Plain text, no LaTeX.`,
-        `${notes ? 'Meeting notes' : 'Captions'}:\n${text}\n\nGive: summary (2-3 sentences of what was taught), topics (up to 6), studentQuestions (questions the student asked, up to 6), homework (what was set, or "None mentioned"), engagement (one sentence on how much the student took part), strengths (up to 3 things the teacher did well), improve (2-4 specific, practical things the teacher can do better next class, e.g. check understanding more often, let the student explain, slow down, give an example, set homework; only what this class shows).`,
+        `${notes ? 'Meeting notes' : 'Captions'}:\n${text}\n\nGive: summary (2-3 sentences of what was taught), topics (up to 6), studentQuestions (questions the student asked, up to 6), homework (what was set, or "None mentioned"), engagement (one sentence on how much the student took part), strengths (up to 3 things the teacher did well), improve (2-4 specific, practical things the teacher can do better next class, e.g. check understanding more often, let the student explain, slow down, give an example, set homework; only what this class shows), score (class health 0-100: rapport, the student getting real turns to speak, clear explanation with examples and practice, checking understanding, a clear aim and good pacing; 85+ is a good class), flags (only problems the ${notes ? 'notes' : 'captions'} clearly show, each with level, what in a few words, and quote: the exact words, or "" if none. critical: harsh or unkind words to the child, anything unsafe, or the teacher or family moving classes or payments off AlmaED (private classes, paying the teacher directly). review: the student hardly spoke, no check of understanding, the teacher seemed unprepared or the class ended very early. monitor: smaller things worth watching. An empty list if the class was fine).`,
         SCHEMA,
       )
     : null;
   if (!r && text) return false;
-  const analysis: Analysis | null = r ? { ...r, teacherShare: notes ? null : teacherShare(lines) } : null;
+  const analysis: Analysis | null = r
+    ? { ...r, score: Math.max(0, Math.min(100, Math.round(r.score ?? 0))), flags: (r.flags ?? []).slice(0, 6), teacherShare: notes ? null : teacherShare(lines) }
+    : null;
   await prisma.classTranscript.update({ where: { classId }, data: { analysis: analysis ?? undefined, analysedAt: now } });
-  if (analysis) await emailTeacher(classId, teacherId, analysis);
+  if (analysis) {
+    await emailTeacher(classId, teacherId, analysis);
+    if (band(analysis) === 'Critical') await emailCriticalClass(classId, analysis);
+    await emailFamilySummary(classId, analysis);
+  }
   return true;
 }
 

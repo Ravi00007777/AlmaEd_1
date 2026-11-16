@@ -12,7 +12,7 @@ import { makeRevisionCards } from '@/lib/revision-cards';
 import { makeReportDrafts } from '@/lib/report-drafts';
 import { nudgeMissingNotes } from '@/lib/notes-nudge';
 import { analyseTranscripts } from '@/lib/meet-notes';
-import { emailAdminClassReports } from '@/lib/class-reports';
+import { alertLateClasses, emailAdminClassReports } from '@/lib/class-reports';
 import { formatIstDay } from '@/lib/ist';
 
 // The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
@@ -87,6 +87,8 @@ export async function GET(request: Request) {
       sent.push(`${p.id}:fee`);
     }
   }
+  // Admins hear when an online class is 5+ minutes past its time and nobody started it.
+  sent.push(...(await alertLateClasses(now)));
   // Sunday evening: each family's weekly email, a batch of students per run.
   sent.push(...(await sendWeeklyDigests(now)));
   // Mornings: teachers hear about yesterday's classes still missing class notes.

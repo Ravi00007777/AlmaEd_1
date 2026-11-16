@@ -10,25 +10,45 @@ type RClass = {
   batch: { teacherId: string };
   attendance: { studentId: string; present: boolean }[];
   feedback: { studentId: string; stars: number }[];
+  note: unknown | null; // class notes written
+  location: unknown | null; // in person: never recorded
+  recording: { status: string } | null;
+  health: number | null; // AI class health score (class reports)
 };
 
 const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : null);
 
 export function teacherRows(classes: RClass[], now = new Date()) {
-  const rows = new Map<string, { classes: number; stars: number[]; present: number; marked: number }>();
+  const rows = new Map<string, { classes: number; stars: number[]; present: number; marked: number; notes: number; online: number; recorded: number; health: number[] }>();
   for (const c of classes) {
     if (!classEnded(c, now)) continue;
     const id = c.takenById ?? c.batch.teacherId;
-    const r = rows.get(id) ?? { classes: 0, stars: [], present: 0, marked: 0 };
+    const r = rows.get(id) ?? { classes: 0, stars: [], present: 0, marked: 0, notes: 0, online: 0, recorded: 0, health: [] };
     r.classes++;
+    if (c.note) r.notes++;
+    if (!c.location) r.online++;
+    if (!c.location && c.recording?.status === 'RECORDED') r.recorded++;
+    if (c.health != null) r.health.push(c.health);
     r.stars.push(...c.feedback.map((f) => f.stars));
     r.present += c.attendance.filter((a) => a.present).length;
     r.marked += c.attendance.length;
     rows.set(id, r);
   }
   return new Map(
-    [...rows].map(([id, r]) => [id, { classes: r.classes, hours: (r.classes * CLASS_MINUTES) / 60, rating: avg(r.stars), ratings: r.stars.length, attendance: pct(r.present, r.marked) }]),
+    [...rows].map(([id, r]) => [
+      id,
+      {
+        classes: r.classes,
+        hours: (r.classes * CLASS_MINUTES) / 60,
+        rating: avg(r.stars),
+        ratings: r.stars.length,
+        attendance: pct(r.present, r.marked),
+        notes: pct(r.notes, r.classes),
+        recorded: pct(r.recorded, r.online),
+        health: r.health.length ? Math.round(avg(r.health)!) : null,
+      },
+    ]),
   );
 }
 

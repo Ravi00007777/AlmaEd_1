@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanLines, teacherShare } from '../src/lib/meet-notes';
+import { band } from '../src/lib/class-reports';
 
 test('cleanLines: keeps known speakers, drops names and contact details', () => {
   const lines = cleanLines([
@@ -19,4 +20,15 @@ test('cleanLines: keeps known speakers, drops names and contact details', () => 
 test('teacherShare: % of words by the teacher', () => {
   assert.equal(teacherShare([{ s: 'Teacher', t: 'one two three' }, { s: 'Student', t: 'four' }]), 75);
   assert.equal(teacherShare([]), 0);
+});
+
+test('band: critical flag first, then score and flags', () => {
+  const f = (level: 'critical' | 'review' | 'monitor') => ({ level, what: 'x', quote: '' });
+  assert.equal(band({}), null); // reports made before scores
+  assert.equal(band({ score: 95, flags: [f('critical')] }), 'Critical');
+  assert.equal(band({ score: 90, flags: [f('review')] }), 'Review');
+  assert.equal(band({ score: 55, flags: [] }), 'Review');
+  assert.equal(band({ score: 75, flags: [] }), 'Monitor');
+  assert.equal(band({ score: 90, flags: [f('monitor')] }), 'Monitor');
+  assert.equal(band({ score: 90, flags: [] }), 'Healthy');
 });
