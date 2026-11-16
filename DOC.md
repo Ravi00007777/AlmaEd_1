@@ -68,6 +68,7 @@ Admin sees everything and is the only one who handles money.
 | Ask for fees | **Payments → Request a payment** | Amount, optional discount ("10%" or "500"), optional due date. The parent is emailed with the UPI ID and reminded every 3 days, at most 3 times. |
 | Confirm a fee | **Payments** | When the parent taps "I've paid", the row says *Parent says paid*. Check your UPI app, then press **Mark received**. The parent can then open a receipt. |
 | Prepaid classes | **Class credits** | Add a pack (for example 12 classes). Each finished class uses one; you're emailed when only a few are left. |
+| Read class reports | **Class reports** | An AI report of each class that has Meet notes or pasted Gemini notes: what was taught, the student's questions and part, and what the teacher can improve. Yesterday's come by email each morning. |
 | Check recordings | **Recordings** | Every recorded class and its status, plus a **Not recorded** list of last week's online classes nobody recorded. |
 | Who did what | **Activity** | Every class move, cancellation, payment and payout, with who made it. |
 
@@ -126,6 +127,7 @@ into the monthly report.
 | Add class credits for your students (only if admin allowed it) | **My batches → Class credits** |
 | See classes taught and pay per month | **Earnings** |
 | Get AI notes of each class: in Meet click **Take notes** (Gemini) at the start and Google emails the notes after class. Or install the AlmaED Meet notes extension once (steps and token on the page); captions are saved during class and a summary appears under the class about 30 minutes later | **Classes → Meet notes** |
+| Get a class report with tips to teach better: under the class, **Paste Gemini notes** (from the notes Google emails you) and press **Make class report**; it's also emailed to you. Classes with the Meet notes extension get it by themselves | **Classes → Attendance** |
 | Watch your recorded classes | **Classes → Recordings** |
 
 ---
