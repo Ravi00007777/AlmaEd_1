@@ -68,7 +68,8 @@ Admin sees everything and is the only one who handles money.
 | Ask for fees | **Payments → Request a payment** | Amount, optional discount ("10%" or "500"), optional due date. The parent is emailed with the UPI ID and reminded every 3 days, at most 3 times. |
 | Confirm a fee | **Payments** | When the parent taps "I've paid", the row says *Parent says paid*. Check your UPI app, then press **Mark received**. The parent can then open a receipt. |
 | Prepaid classes | **Class credits** | Add a pack (for example 12 classes). Each finished class uses one; you're emailed when only a few are left. |
-| Read class reports | **Class reports** | An AI report of each class that has Meet notes or pasted Gemini notes: what was taught, the student's questions and part, and what the teacher can improve. Yesterday's come by email each morning. |
+| Read class reports | **Class reports** | An AI report of each class that has Meet notes or pasted Gemini notes: what was taught, the student's questions and part, and what the teacher can improve. Each class gets a health score out of 100 and a label (Critical, Review, Monitor, Healthy), worst first, with any problems and the words from the class that show them. Yesterday's come by email each morning; a Critical class is emailed straight away. A switch at the bottom emails families a short summary of each class (turn on only once families agree). |
+| Late classes | Email | If an online class is 5 minutes past its time and the teacher hasn't pressed **Start class and recording**, you're emailed so you can call them. |
 | Check recordings | **Recordings** | Every recorded class and its status, plus a **Not recorded** list of last week's online classes nobody recorded. |
 | Who did what | **Activity** | Every class move, cancellation, payment and payout, with who made it. |
 
@@ -78,7 +79,7 @@ Admin sees everything and is the only one who handles money.
 | --- | --- | --- |
 | Progress reports | **Reports** | One per student, built from attendance, quizzes and class notes. AI drafts are made automatically in the first week; or press **Draft with AI**. Edit, then send to the family. |
 | Pay teachers | **Teacher payouts** | Classes each teacher took this month × their rate. Classes marked "no attendance" are flagged: cancel any that didn't happen. Pay outside the site, then press **Mark paid**. |
-| See the numbers | **Finance**, **Metrics**, **Analytics** | Fees collected and payouts by month; weekly growth and engagement; teachers and students over a date range. **Teachers → a teacher** shows one teacher's classes and pay by month. |
+| See the numbers | **Finance**, **Metrics**, **Analytics** | Fees collected and payouts by month; weekly growth and engagement; teachers and students over a date range (for each teacher: rating, attendance, how often they write notes, how many online classes were recorded, and average class health). **Teachers → a teacher** shows one teacher's classes and pay by month. |
 | Leaderboard points | **Students → Leaderboard points** | How many points each activity is worth. |
 
 ### Courses and AI classes
@@ -175,6 +176,7 @@ The student and parent share one login. Everything below works on a phone.
 - Fee requests and up to 3 reminders until paid.
 - Every Sunday evening: the child's week (classes, attendance, what's next).
 - Monthly progress report, when admin sends it.
+- A short AI summary after each class, if admin has turned it on.
 
 ---
 
@@ -192,5 +194,6 @@ The student and parent share one login. Everything below works on a phone.
 | Weekly family email | Sunday evening |
 | Monthly AI report drafts | First week of each month |
 | Recording check | Every 30 minutes: classes nobody streamed are marked Missing |
+| Late-class email to admin | 5 minutes after an online class should have started, if nobody pressed Start class |
 
 To check that all of this is actually working, follow **README.md → "Is the website working?"**.

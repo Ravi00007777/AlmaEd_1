@@ -460,16 +460,67 @@ export function classReportTeacher(teacher: string, batch: string, at: Date, a: 
 }
 
 /** To admins each morning (lib/class-reports.ts): yesterday's analysed classes. */
-export function classReportsAdmin(rows: { batch: string; teacher: string; at: Date; summary: string; engagement: string }[], link: string) {
+export function classReportsAdmin(rows: { batch: string; teacher: string; at: Date; summary: string; engagement: string; band?: string | null }[], link: string) {
   return {
     subject: `Class reports: ${rows.length} class${rows.length === 1 ? '' : 'es'} from yesterday`,
     html: layout(
       'Hello,',
       [
-        ...rows.map((r) => `<strong>${esc(r.batch)}</strong> · ${esc(r.teacher)} · ${istTime(r.at)}<br>${esc(r.summary)}<br><span style="color:#6b7280">${esc(r.engagement)}</span>`),
+        ...rows.map((r) => `<strong>${esc(r.batch)}</strong> · ${esc(r.teacher)} · ${istTime(r.at)}${r.band ? ` · ${esc(r.band)}` : ''}<br>${esc(r.summary)}<br><span style="color:#6b7280">${esc(r.engagement)}</span>`),
         `Every report, with the teachers' improvement tips, is on <a href="${esc(link)}">Class reports</a>.`,
       ],
       [],
+    ),
+  };
+}
+
+/** To admins as soon as a class report has a critical flag (lib/class-reports.ts). */
+export function classCritical(batch: string, teacher: string, at: Date, flags: { level: string; what: string; quote: string }[], link: string) {
+  return {
+    subject: `Please check: ${batch}, ${istDate(at)}`,
+    html: layout(
+      'Hello,',
+      [
+        `The AI class report flagged something to look at today. It is made by AI, so please check before acting.`,
+        bullets(flags.map((f) => `${f.level}: ${f.what}${f.quote ? ` ("${f.quote}")` : ''}`)),
+        `The full report is on <a href="${esc(link)}">Class reports</a>.`,
+      ],
+      [
+        ['Batch', esc(batch)],
+        ['Teacher', esc(teacher)],
+        ['Class', `${istDate(at)}, ${istTime(at)} (IST)`],
+      ],
+    ),
+  };
+}
+
+/** To admins: online classes past their time that the teacher hasn't started on the site. */
+export function lateClasses(rows: { batch: string; teacher: string; at: Date }[], link: string) {
+  return {
+    subject: rows.length === 1 ? `Class not started yet: ${rows[0].batch}` : `${rows.length} classes not started yet`,
+    html: layout(
+      'Hello,',
+      [
+        `${rows.length === 1 ? 'This class is' : 'These classes are'} past ${rows.length === 1 ? 'its' : 'their'} start time and the teacher hasn't pressed <strong>Start class and recording</strong>. You may want to call the teacher.`,
+        `All classes are on the <a href="${esc(link)}">Calendar</a>.`,
+      ],
+      rows.map((r) => [esc(r.batch), `${esc(r.teacher)} · ${istTime(r.at)} (IST)`]),
+    ),
+  };
+}
+
+/** To the family after the class report (when admin has turned it on): what was taught. No teacher tips. */
+export function classSummaryFamily(students: string[], at: Date, a: { summary: string; topics: string[]; homework: string; engagement: string }) {
+  return {
+    subject: `Class summary: ${istDate(at)}`,
+    html: layout(
+      'Dear Parent,',
+      [`Here is a short summary of ${students.length ? `${esc(names(students))}'s` : 'your child’s'} class on ${istDate(at)} at ${istTime(at)} (IST).`, esc(a.summary), 'This summary is written by AI from the class notes.'],
+      [
+        ['Topics', esc(a.topics.join(', ') || '—')],
+        ['Homework', esc(a.homework)],
+        ['In class', esc(a.engagement)],
+      ],
     ),
   };
 }
