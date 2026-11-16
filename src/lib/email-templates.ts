@@ -415,3 +415,19 @@ export function extraClassDecided(student: string, batch: string, at: Date, appr
     ),
   };
 }
+
+// Admin → Email: a message admin writes to a batch's families, every family, or every teacher.
+// Blank lines start a new paragraph.
+export function announcement(subject: string, message: string) {
+  return {
+    subject,
+    html: layout(
+      'Hello,',
+      message
+        .split(/\n\s*\n/)
+        .map((para) => esc(para.trim()).replace(/\n/g, '<br>'))
+        .filter(Boolean),
+      [],
+    ),
+  };
+}
