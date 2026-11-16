@@ -41,3 +41,10 @@ export function parseQuiz(text: string): { questions: Question[] } | { error: st
 
 // Right answers out of the questions; a missing or out-of-range answer is wrong.
 export const score = (questions: Question[], answers: number[]) => questions.filter((q, i) => answers[i] === q.answer).length;
+
+/** A question back as quiz text (the format parseQuiz reads), to reuse it in a new quiz. */
+export const questionText = (q: Question) => [`Q: ${q.prompt}`, ...q.options.map((o, i) => `${i === q.answer ? '*' : '-'} ${o}`)].join('\n');
+
+/** For each question, the % of attempts that got it right (null when nobody has attempted). */
+export const rightShare = (questions: Question[], attempts: { answers: number[] }[]) =>
+  questions.map((q, i) => (attempts.length ? Math.round((100 * attempts.filter((a) => a.answers[i] === q.answer).length) / attempts.length) : null));

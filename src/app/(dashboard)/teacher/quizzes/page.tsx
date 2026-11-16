@@ -1,10 +1,11 @@
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { formatIstDay } from '@/lib/ist';
-import type { Question } from '@/lib/quiz';
+import { questionText, rightShare, type Question } from '@/lib/quiz';
 import { createQuiz, deleteQuiz } from '@/lib/quiz-actions';
 import { PageHeader } from '@/components/ui/page-header';
 import { AiQuizDraft } from '@/components/ai-quiz-draft';
+import { QuestionBank } from '@/components/question-bank';
 import { teacherRestrictions } from '@/lib/teacher-restrictions';
 import { OmrTeacher } from '@/components/omr-teacher';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,15 +18,19 @@ const EXAMPLE = 'Q: What is 1/2 + 1/4?\n- 1/4\n* 3/4\n- 2/6\n\nQ: Which is bigge
 export default async function TeacherQuizzesPage({ searchParams }: { searchParams: { msg?: string } }) {
   const session = await auth();
   const teacherId = session!.user.id;
-  const [batches, quizzes, { quizzes: locked }] = await Promise.all([
+  const [batches, quizzes, { quizzes: locked }, past] = await Promise.all([
     prisma.batch.findMany({ where: { teacherId, archivedAt: null }, select: { id: true, name: true, students: { select: { student: { select: { id: true, name: true } } } } }, orderBy: { name: 'asc' } }),
     prisma.quiz.findMany({
       where: { batch: { teacherId, archivedAt: null } },
-      include: { batch: { select: { name: true, students: { select: { student: { select: { id: true, name: true } } } } } }, attempts: { select: { studentId: true, score: true, total: true } } },
+      include: { batch: { select: { name: true, students: { select: { student: { select: { id: true, name: true } } } } } }, attempts: { select: { studentId: true, score: true, total: true, answers: true } } },
       orderBy: { createdAt: 'desc' },
     }),
     teacherRestrictions(),
+    // Question bank: every question from the teacher's quizzes, archived batches too.
+    prisma.quiz.findMany({ where: { createdById: teacherId }, select: { title: true, questions: true }, orderBy: { createdAt: 'desc' } }),
   ]);
+  const bank = new Map<string, { text: string; prompt: string; from: string }>();
+  for (const q of past) for (const x of q.questions as unknown as Question[]) bank.set(questionText(x), { text: questionText(x), prompt: x.prompt, from: q.title });
 
   return (
     <div className="flex flex-col gap-6">
@@ -47,6 +52,7 @@ export default async function TeacherQuizzesPage({ searchParams }: { searchParam
           ) : (
             <form action={createQuiz} className="flex flex-col gap-3 text-sm">
               <AiQuizDraft />
+              <QuestionBank questions={[...bank.values()]} />
               <div className="flex flex-wrap gap-3">
                 <label className="flex flex-col gap-1">
                   Batch
@@ -87,6 +93,12 @@ export default async function TeacherQuizzesPage({ searchParams }: { searchParam
       {quizzes.map((q) => {
         const questions = q.questions as unknown as Question[];
         const done = new Map(q.attempts.map((a) => [a.studentId, a]));
+        // The questions most students got wrong, hardest first.
+        const hard = rightShare(questions, q.attempts)
+          .map((pct, i) => ({ pct: pct ?? 100, i }))
+          .filter((x) => x.pct < 100)
+          .sort((a, b) => a.pct - b.pct)
+          .slice(0, 3);
         const avg = q.attempts.length ? Math.round((q.attempts.reduce((s, a) => s + a.score / a.total, 0) / q.attempts.length) * 100) : null;
         return (
           <Card key={q.id}>
@@ -120,6 +132,18 @@ export default async function TeacherQuizzesPage({ searchParams }: { searchParam
                   );
                 })}
               </ul>
+              {hard.length > 0 && (
+                <div className="mt-3 text-sm">
+                  <p className="font-medium text-ink">Most got wrong</p>
+                  <ul className="mt-1 flex flex-col gap-0.5 text-ink-muted">
+                    {hard.map((h) => (
+                      <li key={h.i}>
+                        <span className="tabular-nums text-warning">{h.pct}% right</span> · Q{h.i + 1}. {questions[h.i]!.prompt}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </CardContent>
           </Card>
         );
