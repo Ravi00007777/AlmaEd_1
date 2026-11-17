@@ -10,6 +10,7 @@ import { cn } from '@/components/ui/cn';
 import { ChatBubbleIcon } from '@/components/ui/icons';
 import type { DoubtMessageRow } from '@/lib/doubts';
 import { checkDoubtPhoto, sendCheckToStudent } from '@/lib/work-check-actions';
+import { draftDoubtReply } from '@/lib/doubt-draft-action';
 import { CheckedPhoto } from '@/components/work-check';
 import { PHOTO_CHECK_DAYS } from '@/lib/work-check';
 import { Button } from '@/components/ui/button';
@@ -107,6 +108,20 @@ export function DoubtChat({
   const router = useRouter();
   const bottomRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // The teacher's "Draft reply with AI": fills the message box to read and edit before sending.
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState<string>();
+  const draft = async () => {
+    setDrafting(true);
+    setDraftError(undefined);
+    const r = await draftDoubtReply(batchId, studentId);
+    setDrafting(false);
+    if (r.text && inputRef.current) {
+      inputRef.current.value = r.text;
+      inputRef.current.focus();
+    } else setDraftError(r.error);
+  };
 
   useEffect(() => {
     if (state && !state.error) {
@@ -180,6 +195,7 @@ export function DoubtChat({
           <input type="hidden" name="batchId" value={batchId} />
           <input type="hidden" name="studentId" value={studentId} />
           <input
+            ref={inputRef}
             name="body"
             placeholder="Type a message…"
             className="h-9 min-w-[200px] flex-1 rounded-md border border-line-strong bg-surface px-3 text-sm transition-[border-color,box-shadow] duration-150 placeholder:text-ink-subtle hover:border-ink-subtle/60 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25"
@@ -192,7 +208,13 @@ export function DoubtChat({
               className="max-w-[10rem] text-xs text-ink-muted file:mr-2 file:h-9 file:rounded-md file:border-0 file:bg-surface-muted file:px-3 file:text-xs file:font-medium file:text-ink hover:file:bg-line"
             />
           )}
+          {viewer === 'teacher' && messages.some((m) => m.senderId === studentId) && (
+            <Button type="button" variant="secondary" size="sm" disabled={drafting} onClick={draft}>
+              {drafting ? 'Drafting…' : 'Draft reply with AI'}
+            </Button>
+          )}
           <SendButton />
+          {draftError && <p className="w-full text-xs text-danger">{draftError}</p>}
           {!allowAttachments && (
             <p className="w-full text-xs text-ink-subtle">
               To share a PDF or photo, upload it to Google Drive (&ldquo;Anyone with the link&rdquo;) and paste the link.
