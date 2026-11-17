@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { dayBlocked } from '@/lib/availability';
 import { istYmd } from '@/lib/ist';
+import { googleBusy } from '@/lib/google-busy';
+import { CLASS_MINUTES } from '@/lib/class-status';
 
 const HOUR = 3600e3;
 
@@ -18,7 +20,8 @@ export const clashesFor = async (teacherId: string, classId: string | null, to: 
     })
   ).map((c) => c.scheduledAt);
 
-// A holiday or the teacher's leave on the new day.
+// A holiday or the teacher's leave on the new day, or the teacher busy then in their own Google
+// Calendar (when they connected it).
 export const blockedDay = async (teacherId: string, to: Date) => {
   const ymd = istYmd(to);
   const [holidays, leaves] = await Promise.all([
@@ -26,7 +29,9 @@ export const blockedDay = async (teacherId: string, to: Date) => {
     prisma.teacherLeave.findMany({ where: { teacherId, from: { lte: ymd }, to: { gte: ymd } } }),
   ]);
   const why = dayBlocked(ymd, teacherId, holidays, leaves);
-  return why && `That day is blocked (${why}).`;
+  if (why) return `That day is blocked (${why}).`;
+  const busy = await googleBusy(teacherId, to, new Date(to.getTime() + CLASS_MINUTES * 60e3));
+  return busy.length ? 'The teacher is busy at that time in their Google Calendar.' : null;
 };
 
 /** Why a class can't be put at `to` for this teacher, or null. */

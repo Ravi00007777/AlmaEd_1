@@ -125,6 +125,7 @@ into the monthly report.
 | Make a quiz (type it or **Draft with AI**) or an OMR test (link the paper, type the answer key) and post it to a batch | **Quizzes** |
 | Reuse old questions: open **Question bank**, search, tick and add them to the new quiz. Each quiz shows the questions most students got wrong | **Quizzes** |
 | Accept or decline students' requests to move a class or add an extra class. When you ask to move a one-to-one class, the student accepts it and it moves (unless admin approves that student's moves) | **Classes** (top) |
+| Sync with Google Calendar: your classes go into an "AlmaED classes" calendar, and times you're busy in Google show on your AlmaED calendar, so no class is moved onto them. Only busy or free is seen, never your event details | **Calendar** (or home page) |
 | Add leave days | **Availability** |
 | Add class credits for your students (only if admin allowed it) | **My batches → Class credits** |
 | See classes taught and pay per month | **Earnings** |

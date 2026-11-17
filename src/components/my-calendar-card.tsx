@@ -15,6 +15,7 @@ const notes: Record<string, string> = {
 // next 30 days goes into an "AlmaED classes" calendar there, kept up to date (lib/google-calendar.ts).
 export async function MyCalendarCard({ userId, result }: { userId: string; result?: string }) {
   if (!personalCalendarConfigured()) return null;
+  const teacher = (await prisma.user.findUnique({ where: { id: userId }, select: { role: true } }))?.role === 'TEACHER';
   // A connection from the first version (no calendar) counts as not connected: connecting again replaces it.
   const connection = await prisma.googleConnection.findFirst({ where: { userId, calendarId: { not: null } }, select: { email: true } });
   return (
@@ -25,8 +26,10 @@ export async function MyCalendarCard({ userId, result }: { userId: string; resul
           <p className="text-sm font-medium text-ink">Google Calendar</p>
           <p className="mt-0.5 text-[13px] text-ink-subtle">
             {connection
-              ? `Connected as ${connection.email}. Your classes for the next 30 days are in the "AlmaED classes" calendar and stay up to date.`
-              : 'Connect your Google Calendar once, and every class is added to an "AlmaED classes" calendar, with changes kept up to date. AlmaED can only see that calendar, not the rest of yours.'}
+              ? `Connected as ${connection.email}. Your classes for the next 30 days are in the "AlmaED classes" calendar and stay up to date.${teacher ? ' Times you are busy in Google Calendar show on your AlmaED Calendar, and classes can’t be moved onto them (connected before 17 Nov 2026? Disconnect and sync again to allow busy times).' : ''}`
+              : teacher
+                ? 'Sync with Google Calendar: every class is added to an "AlmaED classes" calendar there, and the times you are busy in Google show here so no class is moved onto them. AlmaED sees only busy or free, never your event details.'
+                : 'Connect your Google Calendar once, and every class is added to an "AlmaED classes" calendar, with changes kept up to date. AlmaED can only see that calendar, not the rest of yours.'}
           </p>
           {result && notes[result] && <p className="mt-1 text-sm font-medium text-ink">{notes[result]}</p>}
         </div>
@@ -39,7 +42,7 @@ export async function MyCalendarCard({ userId, result }: { userId: string; resul
         </form>
       ) : (
         <a href="/api/google-calendar/connect?for=me" className={buttonVariants({ size: 'sm' })}>
-          Connect my Google Calendar
+          {teacher ? 'Sync with Google Calendar' : 'Connect my Google Calendar'}
         </a>
       )}
     </Card>

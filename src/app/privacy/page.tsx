@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Privacy Policy · AlmaEd' };
 // Describes what the platform actually stores and why. Keep it in step with the code.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="15 November 2026">
+    <LegalPage title="Privacy Policy" updated="17 November 2026">
       <p>
         AlmaEd is a one-on-one coaching service. This page explains what information we keep about students, parents
         and teachers, why, and who it is shared with.
@@ -29,10 +29,13 @@ export default function PrivacyPage() {
 
       <h2>Google account data</h2>
       <p>
-        AlmaEd connects only its own Google account. It uses Google Calendar to send class invitations and Gmail to send
-        class emails from that account. We do not read anyone&rsquo;s calendar or mailbox, and data from Google APIs is used
-        only to deliver these class notifications. Students and teachers who sign in with Google share only their name,
-        email address and profile picture with us.
+        AlmaEd uses its own Google account for the batch calendars and to send class emails from Gmail. A teacher or
+        student can also connect their own Google Calendar: AlmaEd then makes an &ldquo;AlmaED classes&rdquo; calendar in
+        it and can manage only that calendar. A teacher who connects also lets AlmaEd see when they are busy or free in
+        their main calendar (never the titles or details of their events), so classes are not moved onto those times;
+        this is checked when needed and not stored. Anyone can disconnect from their dashboard. We do not read anyone&rsquo;s
+        mailbox, and data from Google APIs is used only for scheduling classes and class notifications. Students and
+        teachers who sign in with Google share only their name, email address and profile picture with us.
       </p>
 
       <h2>AlmaED Meet notes (Chrome extension)</h2>
