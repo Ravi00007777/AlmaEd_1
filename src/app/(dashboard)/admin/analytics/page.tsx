@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { istYmd } from '@/lib/ist';
 import { YMD } from '@/lib/availability';
 import { studentRows, teacherRows, toCsv } from '@/lib/reports';
+import { classesForStats } from '@/lib/teacher-stats';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -20,32 +21,10 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
   const start = new Date(`${from}T00:00:00+05:30`);
   const end = new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 864e5);
 
-  const [raw, users] = await Promise.all([
-    prisma.class.findMany({
-      where: { scheduledAt: { gte: start, lt: end }, status: { in: ['SCHEDULED', 'COMPLETED'] } },
-      select: {
-        status: true,
-        scheduledAt: true,
-        takenById: true,
-        batch: { select: { teacherId: true } },
-        attendance: { select: { studentId: true, present: true } },
-        feedback: { select: { studentId: true, stars: true } },
-        id: true,
-        note: { select: { classId: true } },
-        location: { select: { classId: true } },
-        recording: { select: { status: true } },
-      },
-    }),
+  const [classes, users] = await Promise.all([
+    classesForStats(start, end),
     prisma.user.findMany({ where: { role: { in: ['TEACHER', 'STUDENT'] } }, select: { id: true, name: true, role: true, isActive: true }, orderBy: { name: 'asc' } }),
   ]);
-  // Class health from the AI class reports (Admin → Class reports).
-  const scores = new Map(
-    (await prisma.classTranscript.findMany({ where: { classId: { in: raw.map((c) => c.id) }, analysedAt: { not: null } }, select: { classId: true, analysis: true } })).map((t) => [
-      t.classId,
-      (t.analysis as { score?: number } | null)?.score ?? null,
-    ]),
-  );
-  const classes = raw.map((c) => ({ ...c, health: scores.get(c.id) ?? null }));
   const teachers = teacherRows(classes);
   const students = studentRows(classes);
   const teacherList = users.filter((u) => u.role === 'TEACHER' && (u.isActive || teachers.has(u.id)));

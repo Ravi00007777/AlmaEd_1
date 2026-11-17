@@ -63,7 +63,7 @@ Live site: https://alma-ed-1.vercel.app. All times are IST.
 | Job | Called by | What it does |
 | --- | --- | --- |
 | `/api/cron/class-reminders` | WhatsApp relay every minute (and GitHub every 30 min as backup) | The 30-minute "class soon" email to teacher and family, the 2-minute "starting now" email, demo-class reminders, and Google Calendar sync. Relay-owned: leave it alone. |
-| `/api/cron/class-alerts` | cron-job.org every 5 min (to be set up), GitHub every 30 min as backup | Everything else that is automatic: 1-day / 1-hour / 10-minute class emails, low class-credit alerts to admin, fee reminders, Sunday weekly family email, AI revision questions, monthly AI report drafts, and the morning missing-notes email to teachers. |
+| `/api/cron/class-alerts` | cron-job.org every 5 min (to be set up), GitHub every 30 min as backup | Everything else that is automatic: 1-day / 1-hour / 10-minute class emails, low class-credit alerts to admin, fee reminders, Sunday weekly family email, AI revision questions, monthly AI report drafts (which now include the month's AI class reports), each teacher's monthly email (`src/lib/teacher-monthly.ts`, claimed in `app_settings` keys `teacherMonthly:<month>:<teacherId>`), and the morning missing-notes email to teachers. |
 | `/api/cron/check-recordings` | GitHub every 30 min | Marks classes nobody streamed as Missing and flags recordings YouTube made Public. |
 
 All three need the `Authorization: Bearer <CRON_SECRET>` header. GitHub's schedule is in

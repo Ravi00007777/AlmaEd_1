@@ -77,7 +77,7 @@ Admin sees everything and is the only one who handles money.
 
 | Task | Where | What happens |
 | --- | --- | --- |
-| Progress reports | **Reports** | One per student, built from attendance, quizzes and class notes. AI drafts are made automatically in the first week; or press **Draft with AI**. Edit, then send to the family. |
+| Progress reports | **Reports** | One per student, built from attendance, quizzes, class notes and the month's AI class reports (from Gemini notes or the Meet notes extension). AI drafts are made automatically in the first week; or press **Draft with AI**. Edit, then send to the family. |
 | Pay teachers | **Teacher payouts** | Classes each teacher took this month × their rate. Classes marked "no attendance" are flagged: cancel any that didn't happen. Pay outside the site, then press **Mark paid**. |
 | See the numbers | **Finance**, **Metrics**, **Analytics** | Fees collected and payouts by month; weekly growth and engagement; teachers and students over a date range (for each teacher: rating, attendance, how often they write notes, how many online classes were recorded, and average class health). **Teachers → a teacher** shows one teacher's classes and pay by month. |
 | Leaderboard points | **Students → Leaderboard points** | How many points each activity is worth. |
@@ -110,6 +110,7 @@ A teacher sees only their own batches and students, never fees or other teachers
 | At class time | Press **Start class and recording**: Meet opens and the recording is set up. Press *Start Streaming* in OBS. | **Classes → Today and this week** |
 | Right after | Tick who came and press **Save attendance**. Fill in **Topic covered**, **Homework** and a **Note for the family**. | **Classes → Attendance** |
 | Next morning | If you forgot the notes, an email lists yesterday's classes still missing them. | Email |
+| First week of the month | An email with your last month: classes, attendance, notes written, recordings, rating, class health, and what went well and what to work on from your class reports. | Email |
 
 Why the notes matter: families see them, students get AI revision questions from them, and they go
 into the monthly report.
@@ -193,6 +194,7 @@ The student and parent share one login. Everything below works on a phone.
 | Missing-notes email to teachers | Each morning, for yesterday's classes without notes |
 | Weekly family email | Sunday evening |
 | Monthly AI report drafts | First week of each month |
+| Teachers' monthly email | First week of each month, after 8 am |
 | Recording check | Every 30 minutes: classes nobody streamed are marked Missing |
 | Late-class email to admin | 5 minutes after an online class should have started, if nobody pressed Start class |
 
