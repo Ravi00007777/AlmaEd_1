@@ -1,8 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
-import { adminOnlyStudents } from '@/lib/reschedule-rules';
-import { setAdminOnly } from '@/lib/reschedule-actions';
-import { Select, SubmitButton } from '@/components/form';
+import { adminOnlyStudents, scheduleRules } from '@/lib/reschedule-rules';
+import { saveScheduleRules, setAdminOnly } from '@/lib/reschedule-actions';
+import { Input, Select, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,10 +12,11 @@ import { ExtraClassApprovals } from '@/components/extra-class';
 // Every pending request to move a class. When the teacher and student agree (the other side
 // accepts), the class moves without admin; a group batch, or a student admin marked below, needs admin.
 export default async function AdminReschedulesPage({ searchParams }: { searchParams: { reschedule?: string } }) {
-  const [session, adminOnly, students] = await Promise.all([
+  const [session, adminOnly, students, rules] = await Promise.all([
     auth(),
     adminOnlyStudents(),
     prisma.user.findMany({ where: { role: 'STUDENT', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    scheduleRules(),
   ]);
   const marked = students.filter((s) => adminOnly.has(s.id));
   return (
@@ -35,6 +36,43 @@ export default async function AdminReschedulesPage({ searchParams }: { searchPar
         </CardContent>
       </Card>
       <ExtraClassApprovals />
+      <Card>
+        <CardHeader>
+          <CardTitle>Rules for moving and cancelling</CardTitle>
+          <CardDescription>For requests from students and teachers. You can always move or cancel any class yourself.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={saveScheduleRules} className="flex flex-col gap-4 text-sm">
+            <div className="flex flex-wrap gap-4">
+              <label className="flex flex-col gap-1">
+                Notice to move or cancel (hours)
+                <Input name="noticeHours" type="number" min={0} max={72} required defaultValue={rules.noticeHours} className="w-28" />
+              </label>
+              <label className="flex flex-col gap-1">
+                Move up to (days ahead)
+                <Input name="daysAhead" type="number" min={7} max={365} required defaultValue={rules.daysAhead} className="w-28" />
+              </label>
+            </div>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" name="studentCancel" defaultChecked={rules.studentCancel} className="mt-1" />
+              <span>
+                Students can cancel their own one-to-one classes
+                <span className="block text-xs text-ink-subtle">Off: only you cancel classes.</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" name="lateCancelCharge" defaultChecked={rules.lateCancelCharge} className="mt-1" />
+              <span>
+                Allow late cancellation, using one class credit
+                <span className="block text-xs text-ink-subtle">Inside the notice, a student can still cancel; one credit comes off their prepaid pack.</span>
+              </span>
+            </label>
+            <div>
+              <SubmitButton>Save rules</SubmitButton>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Students whose moves you approve</CardTitle>

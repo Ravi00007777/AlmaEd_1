@@ -61,7 +61,7 @@ Admin sees everything and is the only one who handles money.
 | Task | Where | What happens |
 | --- | --- | --- |
 | See what's coming | **Overview**, **Calendar** | Upcoming classes by batch; a week view of all classes. Press ⌘K (Ctrl K) anywhere to find a student, teacher or batch. |
-| Approve requests | **Reschedules** | Requests to move a class and students' requests for an extra class. In a one-to-one batch, when the teacher and student agree (one asks, the other accepts) the class moves by itself; group batches need you. **Students whose moves you approve** sends every request for a chosen student to you instead. |
+| Approve requests | **Reschedules** | Requests to move a class and students' requests for an extra class. In a one-to-one batch, when the teacher and student agree (one asks, the other accepts) the class moves by itself; group batches need you. **Students whose moves you approve** sends every request for a chosen student to you instead. **Rules for moving and cancelling** set how many hours' notice is needed, how far ahead a class can move, whether students may cancel their own classes, and whether a late cancellation is allowed using one class credit. |
 | Follow up leads | **Leads** | Everyone who asked for a demo or took the free trial. Set New / Contacted / Joined / Not interested, a follow-up date and a note; **Follow up today** lists who to call. Download as CSV. |
 | Demo requests | **Demo classes** | Requests from the public `/book` page arrive here (you're emailed too). Book the demo, then mark the request done. |
 | Email everyone | **Email** | Write one message and send it to one batch's families, every family, or every teacher (for example a holiday notice). |
