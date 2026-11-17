@@ -32,3 +32,13 @@ test('canDecide: the other side approves, admin always, admin-only students go t
   assert.equal(canDecide({ role: 'TEACHER', id: 't1' }, fromStudent, { ...rules, noScheduling: true }), false);
   assert.equal(canDecide({ role: 'ADMIN', id: 'a' }, fromStudent, { adminOnly: new Set(['s1']), noScheduling: true }), true);
 });
+
+test('rescheduleProblem: admin rules change the notice and how far ahead', () => {
+  const now = new Date('2026-11-17T00:00:00Z');
+  const from = new Date('2026-11-17T05:00:00Z'); // 5 hours away
+  const to = new Date('2026-11-18T05:00:00Z');
+  assert.match(rescheduleProblem({ now, from, to, clashes: [] })!, /at least 12 hours/);
+  assert.equal(rescheduleProblem({ now, from, to, clashes: [], rules: { noticeHours: 2, daysAhead: 60 } }), null);
+  const far = new Date('2026-12-30T05:00:00Z');
+  assert.match(rescheduleProblem({ now, from, to: far, clashes: [], rules: { noticeHours: 2, daysAhead: 30 } })!, /next 30 days/);
+});

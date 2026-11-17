@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { moveClass } from '@/lib/class-move';
 import { canDecide, rescheduleProblem } from '@/lib/reschedule';
-import { ADMIN_ONLY_PREFIX, adminOnlyStudents } from '@/lib/reschedule-rules';
+import { ADMIN_ONLY_PREFIX, adminOnlyStudents, clampLateAlert, clampRules, SCHEDULE_KEYS, scheduleRules } from '@/lib/reschedule-rules';
 import { clashesFor, blockedDay } from '@/lib/class-clash';
 import { formatIst } from '@/lib/ist';
 import { rescheduleApproved, rescheduleDeclined, rescheduleRequested } from '@/lib/email-templates';
@@ -52,7 +52,8 @@ export async function requestReschedule(formData: FormData) {
   if (!cls || !allowed || cls.status !== 'SCHEDULED') return back(path, 'That class can’t be moved.');
   if (cls.rescheduleRequests.length) return back(path, 'This class already has a request waiting for approval.');
   const problem =
-    rescheduleProblem({ now: new Date(), from: cls.scheduledAt, to, clashes: await clashesFor(cls.batch.teacherId, cls.id, to) }) ?? (await blockedDay(cls.batch.teacherId, to));
+    rescheduleProblem({ now: new Date(), from: cls.scheduledAt, to, clashes: await clashesFor(cls.batch.teacherId, cls.id, to), rules: await scheduleRules() }) ??
+    (await blockedDay(cls.batch.teacherId, to));
   if (problem) return back(path, problem);
 
   await prisma.rescheduleRequest.create({ data: { classId: cls.id, requestedById: userId, newAt: to, reason } });
@@ -158,5 +159,24 @@ export async function setAdminOnly(formData: FormData) {
   const key = `${ADMIN_ONLY_PREFIX}${studentId}`;
   if (formData.get('on') === '1') await prisma.appSetting.upsert({ where: { key }, create: { key, value: '1' }, update: {} });
   else await prisma.appSetting.deleteMany({ where: { key } });
+  revalidatePath('/admin/reschedules');
+}
+
+/** Admin: Reschedules → Rules. */
+export async function saveScheduleRules(formData: FormData) {
+  if ((await auth())?.user.role !== 'ADMIN') return;
+  const { noticeHours, daysAhead } = clampRules(Number(formData.get('noticeHours')), Number(formData.get('daysAhead')));
+  const values: Record<string, string | null> = {
+    [SCHEDULE_KEYS.noticeHours]: String(noticeHours),
+    [SCHEDULE_KEYS.daysAhead]: String(daysAhead),
+    [SCHEDULE_KEYS.noStudentCancel]: formData.get('studentCancel') ? null : '1',
+    [SCHEDULE_KEYS.lateCancelCharge]: formData.get('lateCancelCharge') ? '1' : null,
+    [SCHEDULE_KEYS.lateAlertMinutes]: String(clampLateAlert(Number(formData.get('lateAlertMinutes')))),
+  };
+  for (const [key, value] of Object.entries(values)) {
+    if (value === null) await prisma.appSetting.deleteMany({ where: { key } });
+    else await prisma.appSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
+  }
+  await logActivity('reschedule', `Changed the class change rules: ${noticeHours} hours notice, ${daysAhead} days ahead`);
   revalidatePath('/admin/reschedules');
 }
