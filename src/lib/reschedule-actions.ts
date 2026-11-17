@@ -6,7 +6,8 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { moveClass } from '@/lib/class-move';
-import { rescheduleProblem } from '@/lib/reschedule';
+import { canDecide, rescheduleProblem } from '@/lib/reschedule';
+import { ADMIN_ONLY_PREFIX, adminOnlyStudents } from '@/lib/reschedule-rules';
 import { clashesFor, blockedDay } from '@/lib/class-clash';
 import { formatIst } from '@/lib/ist';
 import { rescheduleApproved, rescheduleDeclined, rescheduleRequested } from '@/lib/email-templates';
@@ -35,7 +36,15 @@ export async function requestReschedule(formData: FormData) {
       id: true,
       status: true,
       scheduledAt: true,
-      batch: { select: { name: true, teacherId: true, archivedAt: true, teacher: { select: { name: true, email: true, altEmails: true } }, students: { select: { studentId: true } } } },
+      batch: {
+        select: {
+          name: true,
+          teacherId: true,
+          archivedAt: true,
+          teacher: { select: { name: true, email: true, altEmails: true } },
+          students: { select: { studentId: true, student: { select: { name: true, email: true, altEmails: true } } } },
+        },
+      },
       rescheduleRequests: { where: { status: 'PENDING' }, select: { id: true } },
     },
   });
@@ -49,26 +58,31 @@ export async function requestReschedule(formData: FormData) {
   await prisma.rescheduleRequest.create({ data: { classId: cls.id, requestedById: userId, newAt: to, reason } });
   await logActivity('reschedule', `Asked to move ${cls.batch.name} from ${formatIst(cls.scheduledAt)} to ${formatIst(to)}`);
 
-  // A student's request goes to the batch's teacher, and every request to the admins.
+  // The other side of the class (when they may approve it without admin), and every request to the admins.
   const admins = await prisma.user.findMany({ where: { role: 'ADMIN', isActive: true }, select: { name: true, email: true, altEmails: true } });
   const move = { batch: cls.batch.name, from: cls.scheduledAt, to };
   const requester = session!.user.name ?? 'Someone';
-  const approvers = role === 'STUDENT' ? [{ ...cls.batch.teacher, path: '/teacher/classes' }, ...admins.map((a) => ({ ...a, path: '/admin/reschedules' }))] : admins.map((a) => ({ ...a, path: '/admin/reschedules' }));
+  const rules = { adminOnly: await adminOnlyStudents(), noScheduling: (await teacherRestrictions()).scheduling };
+  const req = { requestedByRole: role, teacherId: cls.batch.teacherId, studentIds: cls.batch.students.map((s) => s.studentId) };
+  const other =
+    role === 'STUDENT'
+      ? canDecide({ role: 'TEACHER', id: cls.batch.teacherId }, req, rules) && [{ ...cls.batch.teacher, path: '/teacher/classes' }]
+      : canDecide({ role: 'STUDENT', id: req.studentIds[0] ?? '' }, req, rules) && [{ ...cls.batch.students[0].student, path: '/student' }];
+  const approvers = [...(other || []), ...admins.map((a) => ({ ...a, path: '/admin/reschedules' }))];
   await Promise.all(approvers.map((a) => sendEmails([a], `Request to move a class: ${cls.batch.name}`, rescheduleRequested(a.name, requester, move, reason, `${base()}${a.path}`))));
 
   revalidatePath(path);
-  back(path, 'Request sent. You’ll get an email once it’s approved.');
+  back(path, other ? `Request sent to the ${role === 'STUDENT' ? 'teacher' : 'student'}. The class moves once they accept.` : 'Request sent to admin. You’ll get an email once it’s approved.');
 }
 
 /** Admin, or the batch's teacher for a student's request, approves or declines. */
 export async function decideReschedule(formData: FormData) {
   const session = await auth();
   const role = session?.user.role;
-  if (role !== 'ADMIN' && role !== 'TEACHER') return;
+  if (role !== 'ADMIN' && role !== 'TEACHER' && role !== 'STUDENT') return;
   const userId = session!.user.id;
-  const path = role === 'ADMIN' ? '/admin/reschedules' : '/teacher/classes';
+  const path = role === 'ADMIN' ? '/admin/reschedules' : role === 'TEACHER' ? '/teacher/classes' : '/student';
   const approve = formData.get('decision') === 'approve';
-  if (role === 'TEACHER' && (await teacherRestrictions()).scheduling) return back(path, 'Class times are changed by admin. Please ask them.');
 
   const req = await prisma.rescheduleRequest.findUnique({
     where: { id: String(formData.get('id') ?? '') },
@@ -89,7 +103,7 @@ export async function decideReschedule(formData: FormData) {
               name: true,
               teacherId: true,
               teacher: { select: { email: true, altEmails: true } },
-              students: { select: { student: { select: { email: true, altEmails: true } } } },
+              students: { select: { studentId: true, student: { select: { email: true, altEmails: true } } } },
             },
           },
         },
@@ -97,7 +111,9 @@ export async function decideReschedule(formData: FormData) {
     },
   });
   if (!req || req.status !== 'PENDING') return back(path, 'That request was already handled.');
-  if (role === 'TEACHER' && (req.class.batch.teacherId !== userId || req.requestedBy.role !== 'STUDENT')) return;
+  const rules = { adminOnly: await adminOnlyStudents(), noScheduling: (await teacherRestrictions()).scheduling };
+  const parties = { requestedByRole: req.requestedBy.role, teacherId: req.class.batch.teacherId, studentIds: req.class.batch.students.map((s) => s.studentId) };
+  if (!canDecide({ role, id: userId }, parties, rules)) return back(path, 'Admin approves this move. They have been told.');
   const move = { batch: req.class.batch.name, from: req.class.scheduledAt, to: req.newAt };
 
   if (approve) {
@@ -129,6 +145,18 @@ export async function decideReschedule(formData: FormData) {
   }
 
   revalidatePath(path);
+  revalidatePath('/admin/reschedules');
   revalidatePath(`/admin/batches/${req.class.batchId}`);
   back(path, approve ? 'Approved: the class has moved and everyone was emailed.' : 'Declined: the requester was emailed.');
+}
+
+/** Admin: turn "admin approves this student's class moves" on or off. */
+export async function setAdminOnly(formData: FormData) {
+  if ((await auth())?.user.role !== 'ADMIN') return;
+  const studentId = String(formData.get('studentId') ?? '');
+  if (!studentId) return;
+  const key = `${ADMIN_ONLY_PREFIX}${studentId}`;
+  if (formData.get('on') === '1') await prisma.appSetting.upsert({ where: { key }, create: { key, value: '1' }, update: {} });
+  else await prisma.appSetting.deleteMany({ where: { key } });
+  revalidatePath('/admin/reschedules');
 }

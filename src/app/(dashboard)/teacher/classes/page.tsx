@@ -70,10 +70,10 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
       <Card>
         <CardHeader>
           <CardTitle>Students’ requests to move a class</CardTitle>
-          <CardDescription>Approving moves the class and emails the batch.</CardDescription>
+          <CardDescription>Accepting moves the class and emails the batch. If you ask to move a one-to-one class, the student accepts it the same way.</CardDescription>
         </CardHeader>
         <CardContent>
-          <RescheduleApprovals where={{ batchTeacherId: teacherId, studentsOnly: true }} empty="No requests waiting." />
+          <RescheduleApprovals where={{ batchTeacherId: teacherId, requestedByRole: 'STUDENT' }} viewer={{ role: 'TEACHER', id: teacherId }} empty="No requests waiting." />
         </CardContent>
       </Card>
       <ExtraClassApprovals teacherId={teacherId} />

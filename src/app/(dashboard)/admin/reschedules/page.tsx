@@ -1,14 +1,29 @@
+import { prisma } from '@/lib/prisma';
+import { auth } from '@/lib/auth';
+import { adminOnlyStudents } from '@/lib/reschedule-rules';
+import { setAdminOnly } from '@/lib/reschedule-actions';
+import { Select, SubmitButton } from '@/components/form';
+import { buttonVariants } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RescheduleApprovals, RescheduleNotice } from '@/components/reschedule';
 import { ExtraClassApprovals } from '@/components/extra-class';
 
-// Every pending request to move a class. Teachers also approve their students' requests from their
-// Classes page; a teacher's own request needs admin.
-export default function AdminReschedulesPage({ searchParams }: { searchParams: { reschedule?: string } }) {
+// Every pending request to move a class. When the teacher and student agree (the other side
+// accepts), the class moves without admin; a group batch, or a student admin marked below, needs admin.
+export default async function AdminReschedulesPage({ searchParams }: { searchParams: { reschedule?: string } }) {
+  const [session, adminOnly, students] = await Promise.all([
+    auth(),
+    adminOnlyStudents(),
+    prisma.user.findMany({ where: { role: 'STUDENT', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+  ]);
+  const marked = students.filter((s) => adminOnly.has(s.id));
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Reschedule requests" description="Students and teachers ask to move a class; approving moves it and emails the batch. Times in IST." />
+      <PageHeader
+        title="Reschedule requests"
+        description="Students and teachers ask to move a class. In a one-to-one batch, once the other side accepts, the class moves by itself; group batches and the students below need you. Times in IST."
+      />
       <RescheduleNotice message={searchParams.reschedule} />
       <Card>
         <CardHeader>
@@ -16,10 +31,49 @@ export default function AdminReschedulesPage({ searchParams }: { searchParams: {
           <CardDescription>The new time is checked again on approval, against the teacher’s other classes.</CardDescription>
         </CardHeader>
         <CardContent>
-          <RescheduleApprovals where={{}} empty="No requests waiting." />
+          <RescheduleApprovals where={{}} viewer={{ role: 'ADMIN', id: session!.user.id }} empty="No requests waiting." />
         </CardContent>
       </Card>
       <ExtraClassApprovals />
+      <Card>
+        <CardHeader>
+          <CardTitle>Students whose moves you approve</CardTitle>
+          <CardDescription>For these students, the teacher and student can&rsquo;t move a class between themselves: every request comes to you.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4 text-sm">
+          {marked.length > 0 && (
+            <ul className="flex flex-col divide-y divide-line">
+              {marked.map((s) => (
+                <li key={s.id} className="flex items-center justify-between py-2">
+                  <span className="text-ink">{s.name}</span>
+                  <form action={setAdminOnly}>
+                    <input type="hidden" name="studentId" value={s.id} />
+                    <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                      Remove
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form action={setAdminOnly} className="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="on" value="1" />
+            <Select name="studentId" required defaultValue="">
+              <option value="" disabled>
+                Pick a student
+              </option>
+              {students
+                .filter((s) => !adminOnly.has(s.id))
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+            </Select>
+            <SubmitButton>Add</SubmitButton>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }
