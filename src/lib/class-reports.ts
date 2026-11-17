@@ -4,6 +4,7 @@ import { classCritical, classReportsAdmin, classSummaryFamily, lateClasses } fro
 import { batchEmails } from '@/lib/batch-emails';
 import { startOfTodayIst } from '@/lib/ist';
 import type { Analysis } from '@/lib/meet-notes';
+import { scheduleRules } from '@/lib/reschedule-rules';
 
 const site = () => (process.env.NEXTAUTH_URL || '').replace(/\/$/, '');
 const admins = () => prisma.user.findMany({ where: { role: 'ADMIN', isActive: true }, select: { email: true, altEmails: true } });
@@ -51,12 +52,17 @@ export async function emailFamilySummary(classId: string, a: Analysis) {
   await sendEmails(batchEmails(cls.batch).family.map((email) => ({ email })), m.subject, m.html);
 }
 
-/** Online classes 5 to 30 minutes past their time that nobody started with "Start class and recording": one email to admins. */
+/**
+ * Online classes past their time by admin's late-alert minutes (Admin → Reschedules → Rules, 5 by
+ * default, up to 30 past) that nobody started with "Start class and recording": one email to admins.
+ */
 export async function alertLateClasses(now = new Date()) {
+  const { lateAlertMinutes } = await scheduleRules();
+  if (!lateAlertMinutes) return [];
   const late = await prisma.class.findMany({
     where: {
       status: 'SCHEDULED',
-      scheduledAt: { gte: new Date(now.getTime() - 30 * 60e3), lte: new Date(now.getTime() - 5 * 60e3) },
+      scheduledAt: { gte: new Date(now.getTime() - 30 * 60e3), lte: new Date(now.getTime() - lateAlertMinutes * 60e3) },
       recording: null,
       location: null,
       batch: { archivedAt: null },

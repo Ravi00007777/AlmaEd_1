@@ -13,8 +13,18 @@ export async function adminOnlyStudents() {
 // teachers must give to move a class and students to cancel one, how far ahead a class can move,
 // whether students may cancel their own one-to-one classes, and whether a late cancellation is
 // allowed at the cost of a class credit. AppSettings, there only while changed from the default.
-export const SCHEDULE_KEYS = { noticeHours: 'schedule.noticeHours', daysAhead: 'schedule.daysAhead', noStudentCancel: 'schedule.noStudentCancel', lateCancelCharge: 'schedule.lateCancelCharge' } as const;
-export type ScheduleRules = { noticeHours: number; daysAhead: number; studentCancel: boolean; lateCancelCharge: boolean };
+export const SCHEDULE_KEYS = {
+  noticeHours: 'schedule.noticeHours',
+  daysAhead: 'schedule.daysAhead',
+  noStudentCancel: 'schedule.noStudentCancel',
+  lateCancelCharge: 'schedule.lateCancelCharge',
+  lateAlertMinutes: 'schedule.lateAlertMinutes',
+} as const;
+export type ScheduleRules = { noticeHours: number; daysAhead: number; studentCancel: boolean; lateCancelCharge: boolean; lateAlertMinutes: number };
+// Minutes after the start time before admin is told a class hasn't been started (like Wise's
+// "Session not started notification"); 0 turns the alert off.
+export const LATE_ALERT_MINUTES = 5;
+export const clampLateAlert = (m: number) => (Number.isFinite(m) ? Math.min(25, Math.max(0, Math.round(m))) : LATE_ALERT_MINUTES);
 
 /** Clamped so a typo can't make moving impossible or unlimited. */
 export const clampRules = (noticeHours: number, daysAhead: number) => ({
@@ -29,5 +39,6 @@ export async function scheduleRules(): Promise<ScheduleRules> {
     ...clampRules(n(SCHEDULE_KEYS.noticeHours, MIN_NOTICE_HOURS), n(SCHEDULE_KEYS.daysAhead, MAX_DAYS_AHEAD)),
     studentCancel: !rows.has(SCHEDULE_KEYS.noStudentCancel),
     lateCancelCharge: rows.has(SCHEDULE_KEYS.lateCancelCharge),
+    lateAlertMinutes: clampLateAlert(n(SCHEDULE_KEYS.lateAlertMinutes, LATE_ALERT_MINUTES)),
   };
 }

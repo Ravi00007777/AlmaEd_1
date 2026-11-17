@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { moveClass } from '@/lib/class-move';
 import { canDecide, rescheduleProblem } from '@/lib/reschedule';
-import { ADMIN_ONLY_PREFIX, adminOnlyStudents, clampRules, SCHEDULE_KEYS, scheduleRules } from '@/lib/reschedule-rules';
+import { ADMIN_ONLY_PREFIX, adminOnlyStudents, clampLateAlert, clampRules, SCHEDULE_KEYS, scheduleRules } from '@/lib/reschedule-rules';
 import { clashesFor, blockedDay } from '@/lib/class-clash';
 import { formatIst } from '@/lib/ist';
 import { rescheduleApproved, rescheduleDeclined, rescheduleRequested } from '@/lib/email-templates';
@@ -171,6 +171,7 @@ export async function saveScheduleRules(formData: FormData) {
     [SCHEDULE_KEYS.daysAhead]: String(daysAhead),
     [SCHEDULE_KEYS.noStudentCancel]: formData.get('studentCancel') ? null : '1',
     [SCHEDULE_KEYS.lateCancelCharge]: formData.get('lateCancelCharge') ? '1' : null,
+    [SCHEDULE_KEYS.lateAlertMinutes]: String(clampLateAlert(Number(formData.get('lateAlertMinutes')))),
   };
   for (const [key, value] of Object.entries(values)) {
     if (value === null) await prisma.appSetting.deleteMany({ where: { key } });

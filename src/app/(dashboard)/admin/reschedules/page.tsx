@@ -52,6 +52,10 @@ export default async function AdminReschedulesPage({ searchParams }: { searchPar
                 Move up to (days ahead)
                 <Input name="daysAhead" type="number" min={7} max={365} required defaultValue={rules.daysAhead} className="w-28" />
               </label>
+              <label className="flex flex-col gap-1">
+                Tell me a class hasn&rsquo;t started after (minutes, 0 = off)
+                <Input name="lateAlertMinutes" type="number" min={0} max={25} required defaultValue={rules.lateAlertMinutes} className="w-28" />
+              </label>
             </div>
             <label className="flex items-start gap-2">
               <input type="checkbox" name="studentCancel" defaultChecked={rules.studentCancel} className="mt-1" />
