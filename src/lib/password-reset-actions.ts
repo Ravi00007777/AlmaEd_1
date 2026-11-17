@@ -26,7 +26,12 @@ export async function requestPasswordReset(_: unknown, formData: FormData) {
     where: { email },
     select: { id: true, name: true, email: true, passwordHash: true },
   });
+  // One email per account every 15 minutes, so the form can't flood someone's inbox. The answer stays the same.
+  const key = `pwreset:${user?.id}`;
+  const last = user && (await prisma.appSetting.findUnique({ where: { key } }));
+  if (user && last && Date.now() - new Date(last.value).getTime() < 15 * 60e3) return { message: SENT };
   if (user && (await isUserActive(user.id))) {
+    await prisma.appSetting.upsert({ where: { key }, create: { key, value: new Date().toISOString() }, update: { value: new Date().toISOString() } });
     const base = (process.env.NEXTAUTH_URL || '').replace(/\/$/, '');
     const link = `${base}/reset-password?token=${encodeURIComponent(createResetToken(user.id, user.passwordHash, secret()))}`;
     await sendEmails(
