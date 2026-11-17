@@ -524,3 +524,35 @@ export function classSummaryFamily(students: string[], at: Date, a: { summary: s
     ),
   };
 }
+
+/** To a teacher in the first week of the month (lib/teacher-monthly.ts): last month's numbers and tips from their class reports. */
+export function teacherMonthly(
+  teacher: string,
+  month: string,
+  r: { classes: number; attendance: number | null; notes: number | null; recorded: number | null; rating: number | null; ratings: number; health: number | null },
+  tips: { reports: number; strengths: string[]; improve: string[] },
+) {
+  const pct = (v: number | null) => (v === null ? '—' : `${v}%`);
+  return {
+    subject: `Your month at AlmaED: ${month}`,
+    html: layout(
+      `Dear ${esc(firstName(teacher))},`,
+      [
+        `Here is how your classes went in ${esc(month)}. Thank you for your teaching.`,
+        ...(tips.strengths.length ? [`<strong>What went well</strong>${bullets(tips.strengths)}`] : []),
+        ...(tips.improve.length ? [`<strong>To work on this month</strong>${bullets(tips.improve)}`] : []),
+        tips.reports
+          ? `These come from the AI reports of ${tips.reports} of your classes, so use what helps.`
+          : `In Meet, click <strong>Take notes</strong> when a class starts and paste the notes under the class on your Classes page: you then get tips like these for each class.`,
+      ],
+      [
+        ['Classes taught', String(r.classes)],
+        ['Student attendance', pct(r.attendance)],
+        ['Class notes written', pct(r.notes)],
+        ['Online classes recorded', pct(r.recorded)],
+        ['Student rating', r.rating === null ? '—' : `${r.rating} / 5 (${r.ratings} rating${r.ratings === 1 ? '' : 's'})`],
+        ['Class health', r.health === null ? '—' : `${r.health} / 100`],
+      ],
+    ),
+  };
+}
