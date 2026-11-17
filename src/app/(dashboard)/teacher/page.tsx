@@ -103,7 +103,7 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
         <Card className="mt-6">
           <CardHeader>
             <CardTitle>Class credits</CardTitle>
-            <CardDescription>Add a pack of prepaid classes for one of your students. Each class that ends uses one.</CardDescription>
+            <CardDescription>Add a pack of prepaid classes for one of your students, or a minus number to take credits off (e.g. −1 for a late cancellation). Each class that ends uses one.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <form action={addCreditPack} className="flex flex-wrap items-end gap-3 text-sm">
@@ -120,7 +120,7 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
               </label>
               <label className="flex flex-col gap-1">
                 Classes
-                <Input name="classes" type="number" min={1} max={500} required defaultValue={12} className="w-24" />
+                <Input name="classes" type="number" min={-50} max={500} required defaultValue={12} className="w-24" />
               </label>
               <label className="flex min-w-40 flex-1 flex-col gap-1">
                 Note (optional)

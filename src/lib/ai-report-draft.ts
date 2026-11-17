@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { askJson } from '@/lib/ai-json';
 import { monthLabel, monthRange } from '@/lib/monthly-report';
 import { reportFacts } from '@/lib/monthly-report-data';
+import { creditHistory } from '@/lib/credits';
 
 const SCHEMA = { type: 'object', properties: { report: { type: 'string' } }, required: ['report'] };
 
@@ -12,7 +13,7 @@ export async function aiReportText(studentId: string, month: string): Promise<{ 
   if (!student) return { error: 'Student not found.' };
   const [start, end] = monthRange(month);
   const batchIds = student.batchMemberships.map((m) => m.batchId);
-  const [facts, notes, quizzes, homework, classReports] = await Promise.all([
+  const [facts, notes, quizzes, homework, classReports, credits] = await Promise.all([
     reportFacts([studentId], month).then((m) => m.get(studentId)!),
     prisma.classNote.findMany({ where: { class: { batchId: { in: batchIds }, scheduledAt: { gte: start, lt: end } } }, select: { covered: true, homework: true }, take: 15 }),
     prisma.quizAttempt.findMany({ where: { studentId, createdAt: { gte: start, lt: end } }, select: { score: true, total: true, quiz: { select: { title: true } } } }),
@@ -21,7 +22,10 @@ export async function aiReportText(studentId: string, month: string): Promise<{ 
     prisma.class
       .findMany({ where: { batchId: { in: batchIds }, scheduledAt: { gte: start, lt: end } }, select: { id: true }, orderBy: { scheduledAt: 'asc' } })
       .then((cs) => prisma.classTranscript.findMany({ where: { classId: { in: cs.map((c) => c.id) }, analysedAt: { not: null } }, select: { analysis: true }, take: 12 })),
+    creditHistory(studentId),
   ]);
+  // Prepaid classes: credits used in the month and what's left now (only for students with a pack).
+  const usedInMonth = credits.filter((r) => r.at >= start && r.at < end && r.change < 0).reduce((n, r) => n - r.change, 0);
   // The child's first name, if Gemini's notes used it, goes out as STUDENT like everything else here.
   const first = student.name.trim().split(/\s+/)[0] ?? student.name;
   const unname = (t: string) => t.replace(new RegExp(`\\b${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), 'STUDENT');
@@ -36,6 +40,7 @@ export async function aiReportText(studentId: string, month: string): Promise<{ 
     `Live classes: ${facts.classesHeld} held; attendance marked for ${facts.marked}, attended ${facts.attended}.`,
     facts.topics.length ? `Topics: ${facts.topics.join('; ')}` : '',
     notes.length ? `Teacher's notes on what was covered:\n${notes.flatMap((n) => (n.covered ? [`- ${n.covered.slice(0, 200)}`] : [])).join('\n')}` : '',
+    credits.length ? `Prepaid classes: ${usedInMonth} credit${usedInMonth === 1 ? '' : 's'} used this month, ${Math.max(credits[0].left, 0)} left now.` : '',
     reportLines.length ? `Class summaries (AI, from the class notes):\n${reportLines.join('\n')}` : '',
     quizzes.length ? `Quizzes: ${quizzes.map((q) => `${q.quiz.title} ${q.score}/${q.total}`).join('; ')}` : '',
     homework.length ? `Homework marked: ${homework.map((h) => `${h.resource.title} ${h.marks}/${h.maxMarks}${h.comment ? ` (teacher: ${h.comment.slice(0, 120)})` : ''}`).join('; ')}` : '',
