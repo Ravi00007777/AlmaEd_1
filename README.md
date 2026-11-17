@@ -62,13 +62,15 @@ Live site: https://alma-ed-1.vercel.app. All times are IST.
 
 | Job | Called by | What it does |
 | --- | --- | --- |
-| `/api/cron/class-reminders` | WhatsApp relay every minute (and GitHub every 30 min as backup) | The 30-minute "class soon" email to teacher and family, the 2-minute "starting now" email, demo-class reminders, and Google Calendar sync. Relay-owned: leave it alone. |
-| `/api/cron/class-alerts` | cron-job.org every 5 min (to be set up), GitHub every 30 min as backup | Everything else that is automatic: 1-day / 1-hour / 10-minute class emails, low class-credit alerts to admin, fee reminders, Sunday weekly family email, AI revision questions, monthly AI report drafts (which now include the month's AI class reports), each teacher's monthly email (`src/lib/teacher-monthly.ts`, claimed in `app_settings` keys `teacherMonthly:<month>:<teacherId>`), and the morning missing-notes email to teachers. |
+| `/api/cron/class-reminders` | WhatsApp relay every minute; Supabase every 5 min, and `?only=last-call` every minute (GitHub every 30 min as a last backup) | The 30-minute "class soon" email to teacher and family, the 2-minute "starting now" email, demo-class reminders, and Google Calendar sync. Relay-owned: leave it alone. |
+| `/api/cron/class-alerts` | Supabase every 5 min (GitHub every 30 min as backup) | Everything else that is automatic: 1-day / 1-hour / 10-minute class emails, low class-credit alerts to admin, fee reminders, Sunday weekly family email, AI revision questions, monthly AI report drafts (which now include the month's AI class reports), each teacher's monthly email (`src/lib/teacher-monthly.ts`, claimed in `app_settings` keys `teacherMonthly:<month>:<teacherId>`), and the morning missing-notes email to teachers. |
 | `/api/cron/check-recordings` | GitHub every 30 min | Marks classes nobody streamed as Missing and flags recordings YouTube made Public. |
 
 All three need the `Authorization: Bearer <CRON_SECRET>` header. GitHub's schedule is in
-`.github/workflows/cron.yml`. Because the relay runs on a Mac, the 2-minute email is only sent while
-that Mac is awake and online.
+`.github/workflows/cron.yml`; Supabase's (pg_cron + pg_net, jobs named `almaed-*`) is set up by
+`prisma/sql/2026-11-17-supabase-cron.sql`, which also shows how to see its runs or stop a job. With
+Supabase calling the reminder route, the 30-minute and 2-minute emails go out even when the relay's
+Mac is asleep; the WhatsApp reminders still need the Mac.
 
 #### Database changes
 
