@@ -61,7 +61,7 @@ Admin sees everything and is the only one who handles money.
 | Task | Where | What happens |
 | --- | --- | --- |
 | See what's coming | **Overview**, **Calendar** | Upcoming classes by batch; a week view of all classes. Press ⌘K (Ctrl K) anywhere to find a student, teacher or batch. |
-| Approve requests | **Reschedules** | Requests to move a class and students' requests for an extra class. |
+| Approve requests | **Reschedules** | Requests to move a class and students' requests for an extra class. In a one-to-one batch, when the teacher and student agree (one asks, the other accepts) the class moves by itself; group batches need you. **Students whose moves you approve** sends every request for a chosen student to you instead. |
 | Follow up leads | **Leads** | Everyone who asked for a demo or took the free trial. Set New / Contacted / Joined / Not interested, a follow-up date and a note; **Follow up today** lists who to call. Download as CSV. |
 | Demo requests | **Demo classes** | Requests from the public `/book` page arrive here (you're emailed too). Book the demo, then mark the request done. |
 | Email everyone | **Email** | Write one message and send it to one batch's families, every family, or every teacher (for example a holiday notice). |
@@ -123,7 +123,7 @@ into the monthly report.
 | Post updates to the whole batch, pin them, ask a poll | Batch page → discussion at the bottom |
 | Make a quiz (type it or **Draft with AI**) or an OMR test (link the paper, type the answer key) and post it to a batch | **Quizzes** |
 | Reuse old questions: open **Question bank**, search, tick and add them to the new quiz. Each quiz shows the questions most students got wrong | **Quizzes** |
-| Approve or decline students' requests to move a class or add an extra class | **Classes** (top) |
+| Accept or decline students' requests to move a class or add an extra class. When you ask to move a one-to-one class, the student accepts it and it moves (unless admin approves that student's moves) | **Classes** (top) |
 | Add leave days | **Availability** |
 | Add class credits for your students (only if admin allowed it) | **My batches → Class credits** |
 | See classes taught and pay per month | **Earnings** |
@@ -156,7 +156,7 @@ The student and parent share one login. Everything below works on a phone.
 
 | Task | Where |
 | --- | --- |
-| Ask to move a class, cancel a one-to-one class (at least 12 hours ahead), or ask for an extra class | **My classes** |
+| Ask to move a class, cancel a one-to-one class (at least 12 hours ahead), or ask for an extra class. When the teacher asks to move a class, accept or decline it here | **My classes** |
 | See assignments, submit homework (text or a photo), see marks | **My classes** → open a batch |
 | Ask the teacher a private doubt | Batch page → **Doubts** |
 | Read batch updates and vote in polls | Batch page → discussion |

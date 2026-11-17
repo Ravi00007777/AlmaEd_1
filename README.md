@@ -86,7 +86,7 @@ relay reads.
 | In-person classes | Admin → a batch | A class can have an address instead of a Meet link (`class_locations`). |
 | Calendar | Admin → Calendar, Teacher → Calendar | Week view of all classes. Each batch also has its own Google Calendar, and anyone can connect their own Google Calendar or download a `.ics` file (`src/lib/google-calendar.ts`, `src/lib/ics.ts`). |
 | Teacher availability, leave, holidays | Teacher → Availability, Admin → Availability | Teachers mark weekly free hours and leave days; admin adds holidays. Classes can't be moved onto those days; admin can find who is free at a time (`src/lib/availability.ts`). |
-| Reschedule requests | Student / teacher ask, teacher or admin approves (Admin → Reschedules) | Checked against clashes, leave and holidays before the class moves (`src/lib/reschedule.ts`, `reschedule-actions.ts`). |
+| Reschedule requests | Student / teacher ask; the other side accepts in a one-to-one batch, else admin (Admin → Reschedules) | Checked against clashes, leave and holidays before the class moves (`src/lib/reschedule.ts`, `reschedule-actions.ts`). Who may accept is `canDecide`; admin can send a student's moves to admin only (`app_settings` keys `reschedule.adminOnly:<studentId>`, `src/lib/reschedule-rules.ts`). |
 | Extra class | Student of a 1:1 batch asks, teacher or admin approves | Picks one of the teacher's free hours and adds a one-off class (`src/lib/extra-class-actions.ts`). |
 | Student cancels | Student, 1:1 batches, at least 12 hours ahead | Cancels the class and emails teacher and admin (`src/lib/cancel-class-action.ts`). |
 | Who took the class | Admin → a batch → Classes taken | Marks a stand-in teacher when someone else taught; pay then counts for them (`Class.takenById`). |

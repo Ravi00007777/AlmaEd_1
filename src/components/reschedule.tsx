@@ -1,7 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { freeTeachers } from '@/lib/availability';
-import { istSlot, MIN_NOTICE_HOURS } from '@/lib/reschedule';
+import { canDecide, istSlot, MIN_NOTICE_HOURS } from '@/lib/reschedule';
+import { adminOnlyStudents } from '@/lib/reschedule-rules';
+import { teacherRestrictions } from '@/lib/teacher-restrictions';
 import { decideReschedule, requestReschedule } from '@/lib/reschedule-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, Select, SubmitButton } from '@/components/form';
@@ -76,27 +78,43 @@ export async function RescheduleRequestCard({ userId, classes }: { userId: strin
   );
 }
 
-/** Pending requests `where` allows, each with Approve / Decline. Flags a time outside the teacher's free hours. */
-export async function RescheduleApprovals({ where, empty }: { where: { batchTeacherId?: string; studentsOnly?: boolean }; empty?: string }) {
+/**
+ * Pending requests `where` allows, each with Approve / Decline for a `viewer` who may decide it
+ * (canDecide), else "Waiting for admin". Flags a time outside the teacher's free hours.
+ */
+export async function RescheduleApprovals({
+  where,
+  viewer,
+  empty,
+  title,
+}: {
+  where: { batchTeacherId?: string; studentId?: string; requestedByRole?: 'STUDENT' | 'TEACHER' };
+  viewer: { role: string; id: string };
+  empty?: string;
+  title?: string; // in its own card, shown only when there are requests
+}) {
   const requests = await prisma.rescheduleRequest.findMany({
     where: {
       status: 'PENDING',
-      ...(where.batchTeacherId && { class: { batch: { teacherId: where.batchTeacherId } } }),
-      ...(where.studentsOnly && { requestedBy: { role: 'STUDENT' } }),
+      class: { batch: { ...(where.batchTeacherId && { teacherId: where.batchTeacherId }), ...(where.studentId && { students: { some: { studentId: where.studentId } } }) } },
+      ...(where.requestedByRole && { requestedBy: { role: where.requestedByRole } }),
     },
     select: {
       id: true,
       newAt: true,
       reason: true,
       requestedBy: { select: { name: true, role: true } },
-      class: { select: { scheduledAt: true, batch: { select: { name: true, teacherId: true, teacher: { select: { name: true } } } } } },
+      class: { select: { scheduledAt: true, batch: { select: { name: true, teacherId: true, teacher: { select: { name: true } }, students: { select: { studentId: true } } } } } },
     },
     orderBy: { createdAt: 'asc' },
   });
   if (requests.length === 0) return empty ? <p className="text-sm text-ink-muted">{empty}</p> : null;
+  const rules = { adminOnly: await adminOnlyStudents(), noScheduling: (await teacherRestrictions()).scheduling };
+  const may = (r: (typeof requests)[number]) =>
+    canDecide(viewer, { requestedByRole: r.requestedBy.role, teacherId: r.class.batch.teacherId, studentIds: r.class.batch.students.map((s) => s.studentId) }, rules);
   const windows = await prisma.teacherAvailability.findMany({ where: { teacherId: { in: requests.map((r) => r.class.batch.teacherId) } } });
 
-  return (
+  const list = (
     <ul className="flex flex-col divide-y divide-line text-sm">
       {requests.map((r) => {
         const teacherId = r.class.batch.teacherId;
@@ -116,18 +134,32 @@ export async function RescheduleApprovals({ where, empty }: { where: { batchTeac
                 Asked by {r.requestedBy.name} ({r.requestedBy.role.toLowerCase()}){r.reason && ` · “${r.reason}”`}
               </span>
             </div>
-            <form action={decideReschedule} className="flex gap-2">
-              <input type="hidden" name="id" value={r.id} />
-              <button type="submit" name="decision" value="approve" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
-                Approve
-              </button>
-              <button type="submit" name="decision" value="decline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-                Decline
-              </button>
-            </form>
+            {may(r) ? (
+              <form action={decideReschedule} className="flex gap-2">
+                <input type="hidden" name="id" value={r.id} />
+                <button type="submit" name="decision" value="approve" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
+                  {viewer.role === 'ADMIN' ? 'Approve' : 'Accept'}
+                </button>
+                <button type="submit" name="decision" value="decline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                  Decline
+                </button>
+              </form>
+            ) : (
+              <Badge variant="neutral">Waiting for admin</Badge>
+            )}
           </li>
         );
       })}
     </ul>
+  );
+  if (!title) return list;
+  return (
+    <Card className="mb-4">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>Accepting moves the class and emails everyone.</CardDescription>
+      </CardHeader>
+      <CardContent>{list}</CardContent>
+    </Card>
   );
 }
