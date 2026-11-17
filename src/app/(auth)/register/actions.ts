@@ -33,6 +33,10 @@ export async function registerTrial(_: unknown, formData: FormData) {
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form and try again.' };
   const { name, email, password, phone } = parsed.data;
 
+  // ponytail: a site-wide cap, not per address; per-IP limits if bots ever get past it.
+  if ((await prisma.user.count({ where: { trialEndsAt: { not: null }, createdAt: { gte: new Date(Date.now() - 3600e3) } } })) >= 20) {
+    return { error: 'Too many sign-ups right now. Please try again in an hour.' };
+  }
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
     return { error: 'An account with this email already exists. Log in instead.' };
   }
