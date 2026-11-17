@@ -200,4 +200,6 @@ The student and parent share one login. Everything below works on a phone.
 | Recording check | Every 30 minutes: classes nobody streamed are marked Missing |
 | Late-class email to admin | 5 minutes after an online class should have started, if nobody pressed Start class |
 
+These run from the database's own scheduler (Supabase) every few minutes, so they keep going when the office Mac is off; only the WhatsApp messages need that Mac awake.
+
 To check that all of this is actually working, follow **README.md → "Is the website working?"**.
