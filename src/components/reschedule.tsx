@@ -1,8 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { freeTeachers } from '@/lib/availability';
-import { canDecide, istSlot, MIN_NOTICE_HOURS } from '@/lib/reschedule';
-import { adminOnlyStudents } from '@/lib/reschedule-rules';
+import { canDecide, istSlot } from '@/lib/reschedule';
+import { adminOnlyStudents, scheduleRules } from '@/lib/reschedule-rules';
 import { teacherRestrictions } from '@/lib/teacher-restrictions';
 import { decideReschedule, requestReschedule } from '@/lib/reschedule-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,6 +20,7 @@ export function RescheduleNotice({ message }: { message?: string }) {
 
 /** Ask to move one of `classes` (upcoming, theirs); below, their recent requests. */
 export async function RescheduleRequestCard({ userId, classes }: { userId: string; classes: { id: string; scheduledAt: Date; batchName: string }[] }) {
+  const { noticeHours } = await scheduleRules();
   const mine = await prisma.rescheduleRequest.findMany({
     where: { requestedById: userId },
     select: { id: true, status: true, newAt: true, class: { select: { batch: { select: { name: true } } } } },
@@ -30,7 +31,9 @@ export async function RescheduleRequestCard({ userId, classes }: { userId: strin
     <Card>
       <CardHeader>
         <CardTitle>Move a class</CardTitle>
-        <CardDescription>Ask at least {MIN_NOTICE_HOURS} hours before the class. It moves once approved, and everyone in the batch is emailed.</CardDescription>
+        <CardDescription>
+          Ask at least {noticeHours} hour{noticeHours === 1 ? '' : 's'} before the class. It moves once approved, and everyone in the batch is emailed.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {classes.length === 0 ? (
