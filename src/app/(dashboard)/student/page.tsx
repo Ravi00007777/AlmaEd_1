@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { BookOpenIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { ClassNotesCard } from '@/components/class-notes-card';
 import { LeaderboardCard } from '@/components/leaderboard-card';
+import { ProgressReportsCard } from '@/components/progress-reports-card';
 import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 import { CancelClassCard } from '@/components/cancel-class-card';
 import { ExtraClassCard } from '@/components/extra-class';
@@ -158,6 +159,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
         </div>
       )}
       {memberships.length > 0 && <ClassNotesCard batchIds={memberships.map((m) => m.batch.id)} />}
+      <ProgressReportsCard studentId={studentId} />
       {memberships.length > 0 && (
         <div className="mt-4">
           {/* The teacher's requests to move a class: renders nothing when there are none. */}

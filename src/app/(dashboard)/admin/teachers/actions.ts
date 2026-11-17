@@ -7,6 +7,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { deactivateUser } from '@/lib/user-status';
+import { parseSubjects } from '@/lib/teacher-subjects';
 
 const createTeacherSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -57,4 +58,20 @@ export async function removeTeacher(formData: FormData) {
 
   await deactivateUser(teacherId);
   revalidatePath('/admin/teachers');
+}
+
+/** Admin: the subjects a teacher teaches, replacing the old list. */
+export async function saveTeacherSubjects(formData: FormData) {
+  const session = await auth();
+  if (session?.user.role !== 'ADMIN') return;
+  const teacherId = String(formData.get('teacherId') ?? '');
+  if (!(await prisma.user.findFirst({ where: { id: teacherId, role: 'TEACHER' }, select: { id: true } }))) return;
+  const subjects = parseSubjects(String(formData.get('subjects') ?? ''));
+  await prisma.$transaction([
+    prisma.teacherSubject.deleteMany({ where: { teacherId } }),
+    prisma.teacherSubject.createMany({ data: subjects.map((subject) => ({ teacherId, subject })) }),
+  ]);
+  revalidatePath(`/admin/teachers/${teacherId}`);
+  revalidatePath('/admin/teachers');
+  revalidatePath('/admin/availability');
 }

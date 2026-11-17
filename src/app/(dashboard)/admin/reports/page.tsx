@@ -70,6 +70,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: { mo
                   </p>
                   <span className={`text-xs ${report ? 'text-success' : 'text-ink-subtle'}`}>
                     {report ? `Sent ${formatIst(report.sentAt)} ✓` : draftFor.has(s.id) ? 'AI draft ready · not sent' : 'Not sent'}
+                    {report && (
+                      <a href={`/report/${s.id}/${month}`} target="_blank" rel="noreferrer" className="ml-2 font-medium text-primary-600 hover:underline">
+                        Open / PDF
+                      </a>
+                    )}
                   </span>
                 </div>
                 <p className="text-xs text-ink-muted">

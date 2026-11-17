@@ -1270,3 +1270,37 @@ model LoginAttempt {
   @@index([email, at])
   @@map("login_attempts")
 }
+
+// Subjects a teacher teaches (Admin → Teachers → a teacher), for finding a free teacher by subject.
+// prisma/sql/2026-11-17-teacher-subjects.sql. No relation, so User is unchanged.
+model TeacherSubject {
+  teacherId String
+  subject   String
+
+  @@id([teacherId, subject])
+  @@map("teacher_subjects")
+}
+
+// Booking links (Admin → Demo classes): public booking pages, each with its own title, length and
+// host teachers (empty = any teacher). prisma/sql/2026-11-17-booking-links.sql.
+model BookingLink {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String?
+  minutes     Int      @default(30)
+  teacherIds  String[] @default([])
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@map("booking_links")
+}
+
+// Which booking link a website request came through, and the host teacher it was given to.
+model BookingLinkRequest {
+  requestId String  @id
+  linkId    String
+  teacherId String?
+
+  @@map("booking_link_requests")
+}

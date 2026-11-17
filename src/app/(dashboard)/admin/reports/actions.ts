@@ -20,7 +20,7 @@ export async function sendReport(formData: FormData) {
   if (!student) return;
 
   const facts = (await reportFacts([studentId], month)).get(studentId)!;
-  const mail = progressReport(student.name, monthLabel(month), body, facts);
+  const mail = progressReport(student.name, monthLabel(month), body, facts, `${(process.env.NEXTAUTH_URL || '').replace(/\/$/, '')}/report/${studentId}/${month}`);
   const failed = await sendEmails([student], mail.subject, mail.html);
   if (failed.length === 1 + student.altEmails.length) return; // nobody got it: leave it unsent
   await prisma.progressReport.upsert({
