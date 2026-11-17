@@ -4,7 +4,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { formatIstDay, formatIstTime, istYmd } from '@/lib/ist';
 
-export type CalendarEvent = { id: string; at: Date; title: string; detail?: string; href?: string; kind: 'class' | 'demo'; cancelled?: boolean };
+export type CalendarEvent = { id: string; at: Date; title: string; detail?: string; href?: string; kind: 'class' | 'demo' | 'busy'; cancelled?: boolean };
 
 const DAY_MS = 24 * 3600e3;
 
@@ -54,7 +54,7 @@ export function WeekCalendar({ start, events, query = {} }: { start: Date; event
                 );
                 const cls = cn(
                   'flex flex-col rounded-md border-l-2 bg-surface-muted px-2 py-1 text-xs',
-                  e.kind === 'demo' ? 'border-accent' : 'border-primary-600',
+                  e.kind === 'demo' ? 'border-accent' : e.kind === 'busy' ? 'border-line-strong' : 'border-primary-600',
                   e.cancelled && 'opacity-60',
                 );
                 return e.href ? (
