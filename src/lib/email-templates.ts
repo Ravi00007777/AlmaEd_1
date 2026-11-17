@@ -332,6 +332,21 @@ export function lowCredits(student: string, left: number, link: string) {
   };
 }
 
+/** To the family (when admin's credit rule is on): the prepaid pack is nearly used up. */
+export function lowCreditsFamily(student: string, left: number, link: string) {
+  return {
+    subject: `${firstName(student)} has ${left} class${left === 1 ? '' : 'es'} left in the pack`,
+    html: layout(
+      'Dear Parent,',
+      [
+        `${esc(firstName(student))}'s prepaid pack of classes is nearly used up. To keep the classes going without a break, please renew the pack. We will add the new classes once the fee is received.`,
+        `You can see every class used on the <a href="${esc(link)}">Fees page</a>.`,
+      ],
+      [['Classes left', String(left)]],
+    ),
+  };
+}
+
 /** The morning after, to a teacher: yesterday's classes still without class notes. */
 export function notesMissing(teacher: string, classes: { batch: string; at: Date }[], link: string) {
   const n = classes.length;
