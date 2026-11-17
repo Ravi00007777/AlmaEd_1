@@ -7,11 +7,12 @@ import { Field, Input, Select, SubmitButton, ErrorText } from '@/components/form
 const label = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-export function BookForm({ slots }: { slots: string[] }) {
+export function BookForm({ slots, link }: { slots: string[]; link?: string }) {
   const [state, action] = useFormState(requestDemo, undefined);
   if (state?.ok) return <p className="rounded-md bg-success-soft px-3 py-2 text-sm text-success">{state.ok}</p>;
   return (
     <form action={action} className="flex flex-col gap-3">
+      {link && <input type="hidden" name="link" value={link} />}
       <Field label="Student’s name">
         <Input name="studentName" required maxLength={80} />
       </Field>

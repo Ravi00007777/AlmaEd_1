@@ -5,7 +5,10 @@ import { financeByMonth, istMonth, lastMonths } from '@/lib/finance';
 import { classesByTeacher, monthRange } from '@/lib/payouts';
 import { formatRupees } from '@/lib/upi';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input, SubmitButton } from '@/components/form';
+import { saveTeacherSubjects } from '../actions';
+import { subjectsByTeacher } from '@/lib/teacher-subjects';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const MONTHS = 6;
@@ -17,7 +20,7 @@ export default async function AdminTeacherPage({ params }: { params: { id: strin
   if (!teacher) notFound();
   const months = lastMonths(MONTHS);
   const since = monthRange(months[0]).start;
-  const [classes, payouts, rate, batches, feedback] = await Promise.all([
+  const [classes, payouts, rate, batches, feedback, subjects] = await Promise.all([
     prisma.class.findMany({
       where: { scheduledAt: { gte: since }, OR: [{ takenById: teacher.id }, { takenById: null, batch: { teacherId: teacher.id } }] },
       select: { status: true, scheduledAt: true, takenById: true, batch: { select: { teacherId: true } } },
@@ -29,6 +32,7 @@ export default async function AdminTeacherPage({ params }: { params: { id: strin
       where: { createdAt: { gte: since }, class: { OR: [{ takenById: teacher.id }, { takenById: null, batch: { teacherId: teacher.id } }] } },
       select: { stars: true },
     }),
+    subjectsByTeacher().then((m) => m.get(params.id) ?? []),
   ]);
   const money = financeByMonth(months, [], payouts, classes, new Map(rate ? [[teacher.id, rate.perClass]] : []));
   const rows = months
@@ -49,6 +53,19 @@ export default async function AdminTeacherPage({ params }: { params: { id: strin
         ← Teachers
       </Link>
       <PageHeader title={teacher.name} description={teacher.email} />
+      <Card>
+        <CardHeader>
+          <CardTitle>Subjects</CardTitle>
+          <CardDescription>What this teacher teaches. Availability can then find a free teacher for a subject.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={saveTeacherSubjects} className="flex flex-wrap items-end gap-3 text-sm">
+            <input type="hidden" name="teacherId" value={teacher.id} />
+            <Input name="subjects" maxLength={400} defaultValue={subjects.join(', ')} placeholder="e.g. Maths, Physics, JEE" className="min-w-60 flex-1" />
+            <SubmitButton>Save</SubmitButton>
+          </form>
+        </CardContent>
+      </Card>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((t) => (
           <Card key={t.label}>

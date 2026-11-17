@@ -182,12 +182,16 @@ export function progressReport(
   month: string,
   text: string,
   f: { marked: number; attended: number; topics: string[]; puzzlesSolved: number; roomsDone: number },
+  link?: string,
 ) {
   return {
     subject: `${firstName(student)}'s progress report: ${month}`,
     html: layout(
       'Dear Parent,',
-      text.split(/\n\s*\n/).map((para) => esc(para.trim()).replace(/\n/g, '<br>')).filter(Boolean),
+      [
+        ...text.split(/\n\s*\n/).map((para) => esc(para.trim()).replace(/\n/g, '<br>')).filter(Boolean),
+        ...(link ? [`To keep a copy, <a href="${esc(link)}">open the report</a> after logging in and press Download PDF.`] : []),
+      ],
       [
         ...(f.marked ? ([['Classes attended', `${f.attended} of ${f.marked}`]] as [string, string][]) : []),
         ...(f.topics.length ? ([['Topics', esc(f.topics.join(', '))]] as [string, string][]) : []),
@@ -319,6 +323,26 @@ export function demoRequested(r: { studentName: string; phone: string; email: st
         ...(r.grade ? [['Class', esc(r.grade)] as [string, string]] : []),
         ['Time', r.slot ? `<strong>${istDate(r.slot)}, ${istTime(r.slot)} (IST)</strong>` : 'Asked us to call'],
         ...(r.note ? [['Note', esc(r.note)] as [string, string]] : []),
+      ],
+    ),
+  };
+}
+
+/** To a booking link's host teacher: a request came in for them. Admin confirms it and shares the class link. */
+export function consultationAssigned(teacher: string, title: string, minutes: number, student: string, grade: string | null, slot: Date | null) {
+  return {
+    subject: `New booking: ${title}`,
+    html: layout(
+      `Dear ${esc(firstName(teacher))},`,
+      [
+        `A family booked <strong>${esc(title)}</strong> on the website, and it has been given to you. The AlmaED team will confirm it with the family and send you the class link.`,
+        slot ? 'Please keep this time free.' : 'They asked us to call them first; we will tell you the time.',
+      ],
+      [
+        ['Student', esc(firstName(student))],
+        ...(grade ? [['Class', esc(grade)] as [string, string]] : []),
+        ['Time', slot ? `<strong>${istDate(slot)}, ${istTime(slot)} (IST)</strong>` : 'To be agreed'],
+        ['Length', `${minutes} minutes`],
       ],
     ),
   };

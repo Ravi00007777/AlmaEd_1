@@ -43,7 +43,7 @@ Admin sees everything and is the only one who handles money.
 
 | Task | Where | What happens |
 | --- | --- | --- |
-| Add a teacher | **Teachers** | Creates their login. **Teachers → What teachers can change** sets whether they can move class times, use quizzes, or add class credits. |
+| Add a teacher | **Teachers** | Creates their login. **Teachers → What teachers can change** sets whether they can move class times, use quizzes, or add class credits. Open a teacher to set their **Subjects**; **Availability** can then find a free teacher for a subject. |
 | Add a student | **Students** → Add (or import a CSV) | Creates the family's login. |
 | Link brothers and sisters | **Students → Families** | Each child's login then shows a **Family** page with the other children's classes and fees. |
 | Create a batch | **Batches** → New | Pick the teacher, students, Meet link and weekly times. Classes are created for the next few weeks. Welcome emails go out. |
@@ -63,7 +63,7 @@ Admin sees everything and is the only one who handles money.
 | See what's coming | **Overview**, **Calendar** | Upcoming classes by batch; a week view of all classes. Press ⌘K (Ctrl K) anywhere to find a student, teacher or batch. |
 | Approve requests | **Reschedules** | Requests to move a class and students' requests for an extra class. In a one-to-one batch, when the teacher and student agree (one asks, the other accepts) the class moves by itself; group batches need you. **Students whose moves you approve** sends every request for a chosen student to you instead. |
 | Follow up leads | **Leads** | Everyone who asked for a demo or took the free trial. Set New / Contacted / Joined / Not interested, a follow-up date and a note; **Follow up today** lists who to call. Download as CSV. |
-| Demo requests | **Demo classes** | Requests from the public `/book` page arrive here (you're emailed too). Book the demo, then mark the request done. |
+| Demo requests | **Demo classes** | Requests from the public `/book` page arrive here (you're emailed too). Book the demo, then mark the request done. **Booking links** there make extra booking pages (for example a 30-minute parent consultation) with their own teachers; each request goes to one of them in turn. |
 | Email everyone | **Email** | Write one message and send it to one batch's families, every family, or every teacher (for example a holiday notice). |
 | Ask for fees | **Payments → Request a payment** | Amount, optional discount ("10%" or "500"), optional due date. The parent is emailed with the UPI ID and reminded every 3 days, at most 3 times. |
 | Confirm a fee | **Payments** | When the parent taps "I've paid", the row says *Parent says paid*. Check your UPI app, then press **Mark received**. The parent can then open a receipt. |
@@ -77,7 +77,7 @@ Admin sees everything and is the only one who handles money.
 
 | Task | Where | What happens |
 | --- | --- | --- |
-| Progress reports | **Reports** | One per student, built from attendance, quizzes, class notes and the month's AI class reports (from Gemini notes or the Meet notes extension). AI drafts are made automatically in the first week; or press **Draft with AI**. Edit, then send to the family. |
+| Progress reports | **Reports** | One per student, built from attendance, quizzes, class notes and the month's AI class reports (from Gemini notes or the Meet notes extension). AI drafts are made automatically in the first week; or press **Draft with AI**. Edit, then send to the family. A sent report opens as a page the family can save as a PDF. |
 | Pay teachers | **Teacher payouts** | Classes each teacher took this month × their rate. Classes marked "no attendance" are flagged: cancel any that didn't happen. Pay outside the site, then press **Mark paid**. |
 | See the numbers | **Finance**, **Metrics**, **Analytics** | Fees collected and payouts by month; weekly growth and engagement; teachers and students over a date range (for each teacher: rating, attendance, how often they write notes, how many online classes were recorded, and average class health). **Teachers → a teacher** shows one teacher's classes and pay by month. |
 | Leaderboard points | **Students → Leaderboard points** | How many points each activity is worth. |
@@ -167,6 +167,7 @@ The student and parent share one login. Everything below works on a phone.
 | Pay fees: open a request, pay by UPI, tap **I've paid** (add the UPI reference if you have it), open the receipt once admin confirms | **Fees** |
 | See prepaid classes left and the credit history | **Fees** |
 | See brothers' and sisters' classes and fees (if admin linked them) | **Family** link on the home page |
+| Read past progress reports and save them as PDF | **Progress reports** on the home page |
 | Badges, points, level and leaderboard | Home page |
 | Recorded courses (and a certificate when every lesson is done) | **Courses** |
 | AI classes with an AI teacher (Class 5 Fractions, "Almo's Big Day") | **AI classes** |

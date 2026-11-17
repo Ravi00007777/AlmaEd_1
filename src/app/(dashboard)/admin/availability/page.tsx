@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { WEEKDAYS, dayBlocked, freeTeachers, toMin } from '@/lib/availability';
+import { subjectsByTeacher } from '@/lib/teacher-subjects';
 import { formatIstDayLabel, formatIstTime, istYmd } from '@/lib/ist';
 import { addHoliday, removeHoliday } from './actions';
 import { CLASS_MINUTES } from '@/lib/class-status';
@@ -10,7 +11,7 @@ import { Input, Select, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-type Search = { weekday?: string; time?: string; minutes?: string };
+type Search = { weekday?: string; time?: string; minutes?: string; subject?: string };
 
 // Who can take a class at a weekly time: free hours the teachers marked, minus their batches'
 // weekly slots. Below, every teacher's week.
@@ -21,7 +22,7 @@ export default async function AdminAvailabilityPage({ searchParams }: { searchPa
   const asked = Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 && !Number.isNaN(toMin(time));
 
   const today = istYmd(new Date());
-  const [teachers, windows, slots, holidays, leaves, upcoming] = await Promise.all([
+  const [teachers, windows, slots, holidays, leaves, upcoming, subjects] = await Promise.all([
     prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     prisma.teacherAvailability.findMany({ orderBy: [{ weekday: 'asc' }, { start: 'asc' }] }),
     prisma.weeklySlot.findMany({ where: { batch: { archivedAt: null } }, select: { weekday: true, time: true, batch: { select: { teacherId: true } } } }),
@@ -32,7 +33,12 @@ export default async function AdminAvailabilityPage({ searchParams }: { searchPa
       select: { id: true, scheduledAt: true, takenById: true, batchId: true, batch: { select: { name: true, teacherId: true } } },
       orderBy: { scheduledAt: 'asc' },
     }),
+    subjectsByTeacher(),
   ]);
+  // Teachers' subjects (Admin → Teachers → a teacher), to find a free teacher for one subject.
+  const allSubjects = [...new Set([...subjects.values()].flat())].sort();
+  const subject = allSubjects.find((x) => x === searchParams.subject) ?? '';
+  const teaches = (id: string) => !subject || (subjects.get(id) ?? []).includes(subject);
   // Upcoming classes (60 days) on a holiday or their teacher's leave, to move or cancel.
   const clashes = upcoming.flatMap((c) => {
     const why = dayBlocked(istYmd(c.scheduledAt), c.takenById ?? c.batch.teacherId, holidays, leaves);
@@ -53,7 +59,7 @@ export default async function AdminAvailabilityPage({ searchParams }: { searchPa
       <Card>
         <CardHeader>
           <CardTitle>Who is free?</CardTitle>
-          <CardDescription>Teachers whose free hours cover the class and who have no batch class at that time.</CardDescription>
+          <CardDescription>Teachers whose free hours cover the class and who have no batch class at that time, optionally for one subject.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <form className="flex flex-wrap items-end gap-3 text-sm">
@@ -75,20 +81,34 @@ export default async function AdminAvailabilityPage({ searchParams }: { searchPa
               Minutes
               <Input type="number" name="minutes" min={15} max={240} step={15} defaultValue={minutes} className="w-24" />
             </label>
+            {allSubjects.length > 0 && (
+              <label className="flex flex-col gap-1">
+                Subject
+                <Select name="subject" defaultValue={subject}>
+                  <option value="">Any</option>
+                  {allSubjects.map((x) => (
+                    <option key={x} value={x}>
+                      {x}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            )}
             <button type="submit" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
               Find
             </button>
           </form>
           {free &&
-            (free.size === 0 ? (
-              <p className="text-sm text-ink-muted">Nobody is free then.</p>
+            (teachers.filter((t) => free.has(t.id) && teaches(t.id)).length === 0 ? (
+              <p className="text-sm text-ink-muted">Nobody{subject ? ` who teaches ${subject}` : ''} is free then.</p>
             ) : (
               <ul className="flex flex-wrap gap-2 text-sm">
                 {teachers
-                  .filter((t) => free.has(t.id))
+                  .filter((t) => free.has(t.id) && teaches(t.id))
                   .map((t) => (
                     <li key={t.id} className="rounded-md border border-success-line bg-success-soft px-2.5 py-1 font-medium text-ink">
                       {t.name}
+                      {subjects.get(t.id)?.length ? <span className="font-normal text-ink-muted"> · {subjects.get(t.id)!.join(', ')}</span> : null}
                     </li>
                   ))}
               </ul>
