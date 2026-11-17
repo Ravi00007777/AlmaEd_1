@@ -53,7 +53,7 @@ Live site: https://alma-ed-1.vercel.app. All times are IST.
 | --- | --- |
 | Website | Next.js 14 (App Router) on Vercel. Pages are in `src/app`, shared logic in `src/lib`, UI pieces in `src/components`. Forms call Server Actions (`*-actions.ts`), not API routes. |
 | Database | Postgres on Supabase, through Prisma (`prisma/schema.prisma`). |
-| Logins | NextAuth with email + password (`src/lib/auth.ts`). Three roles: **Admin**, **Teacher**, **Student**. A student's login is shared with the parent; there is no separate parent account. `src/middleware.ts` keeps each role inside its own `/admin`, `/teacher` or `/student` pages. |
+| Logins | NextAuth with email + password (`src/lib/auth.ts`). Three roles: **Admin**, **Teacher**, **Student**. A student's login is shared with the parent; there is no separate parent account. `src/middleware.ts` keeps each role inside its own `/admin`, `/teacher` or `/student` pages. After 10 wrong passwords an email is locked out for 15 minutes (`src/lib/login-limit.ts`, table `login_attempts`). |
 | Email | Sent from the connected AlmaED Gmail (`src/lib/notify.ts`), Resend as a fallback. All email wording is in `src/lib/email-templates.ts`. |
 | WhatsApp relay | A separate app (`~/almaed`, the `CRM_GoWa` repo) running on the owner's Mac. It sends WhatsApp reminders and calls this site's reminder job. **Off-limits:** don't change its files, its route (`/api/cron/class-reminders`), its tables or the columns it reads. New work goes in new files and new tables. |
 | AI | Google Gemini's free tier (`src/lib/ai-json.ts`, `src/lib/ai-classes/llm.ts`). Only lesson text and numbers are sent, never names or contact details. |
@@ -63,7 +63,7 @@ Live site: https://alma-ed-1.vercel.app. All times are IST.
 | Job | Called by | What it does |
 | --- | --- | --- |
 | `/api/cron/class-reminders` | WhatsApp relay every minute (and GitHub every 30 min as backup) | The 30-minute "class soon" email to teacher and family, the 2-minute "starting now" email, demo-class reminders, and Google Calendar sync. Relay-owned: leave it alone. |
-| `/api/cron/class-alerts` | cron-job.org every 5 min (to be set up), GitHub every 30 min as backup | Everything else that is automatic: 1-day / 1-hour / 10-minute class emails, low class-credit alerts to admin, fee reminders, Sunday weekly family email, AI revision questions, monthly AI report drafts, and the morning missing-notes email to teachers. |
+| `/api/cron/class-alerts` | cron-job.org every 5 min (to be set up), GitHub every 30 min as backup | Everything else that is automatic: 1-day / 1-hour / 10-minute class emails, low class-credit alerts to admin, fee reminders, Sunday weekly family email, AI revision questions, monthly AI report drafts (which now include the month's AI class reports), each teacher's monthly email (`src/lib/teacher-monthly.ts`, claimed in `app_settings` keys `teacherMonthly:<month>:<teacherId>`), and the morning missing-notes email to teachers. |
 | `/api/cron/check-recordings` | GitHub every 30 min | Marks classes nobody streamed as Missing and flags recordings YouTube made Public. |
 
 All three need the `Authorization: Bearer <CRON_SECRET>` header. GitHub's schedule is in
@@ -86,7 +86,7 @@ relay reads.
 | In-person classes | Admin → a batch | A class can have an address instead of a Meet link (`class_locations`). |
 | Calendar | Admin → Calendar, Teacher → Calendar | Week view of all classes. Each batch also has its own Google Calendar, and anyone can connect their own Google Calendar or download a `.ics` file (`src/lib/google-calendar.ts`, `src/lib/ics.ts`). Teachers who connect also allow free/busy: their Google busy times show on Teacher → Calendar and block moving a class onto them (`src/lib/google-busy.ts`, used by `blockedDay` in `src/lib/class-clash.ts`). |
 | Teacher availability, leave, holidays | Teacher → Availability, Admin → Availability | Teachers mark weekly free hours and leave days; admin adds holidays. Classes can't be moved onto those days; admin can find who is free at a time (`src/lib/availability.ts`). |
-| Reschedule requests | Student / teacher ask, teacher or admin approves (Admin → Reschedules) | Checked against clashes, leave and holidays before the class moves (`src/lib/reschedule.ts`, `reschedule-actions.ts`). |
+| Reschedule requests | Student / teacher ask; the other side accepts in a one-to-one batch, else admin (Admin → Reschedules) | Checked against clashes, leave and holidays before the class moves (`src/lib/reschedule.ts`, `reschedule-actions.ts`). Who may accept is `canDecide`; admin can send a student's moves to admin only (`app_settings` keys `reschedule.adminOnly:<studentId>`, `src/lib/reschedule-rules.ts`). |
 | Extra class | Student of a 1:1 batch asks, teacher or admin approves | Picks one of the teacher's free hours and adds a one-off class (`src/lib/extra-class-actions.ts`). |
 | Student cancels | Student, 1:1 batches, at least 12 hours ahead | Cancels the class and emails teacher and admin (`src/lib/cancel-class-action.ts`). |
 | Who took the class | Admin → a batch → Classes taken | Marks a stand-in teacher when someone else taught; pay then counts for them (`Class.takenById`). |

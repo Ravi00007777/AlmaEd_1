@@ -13,13 +13,15 @@ import { makeReportDrafts } from '@/lib/report-drafts';
 import { nudgeMissingNotes } from '@/lib/notes-nudge';
 import { analyseTranscripts } from '@/lib/meet-notes';
 import { alertLateClasses, emailAdminClassReports } from '@/lib/class-reports';
+import { emailTeacherMonthly } from '@/lib/teacher-monthly';
 import { formatIstDay } from '@/lib/ist';
+import { cronAuthorized } from '@/lib/recording-status';
 
 // The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
 // minutes (cron-job.org) with the CRON_SECRET bearer, like /api/cron/class-reminders. Email only:
 // the WhatsApp relay and its reminders are separate and untouched.
 export async function GET(request: Request) {
-  if (!process.env.CRON_SECRET || request.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!cronAuthorized(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const now = new Date();
@@ -99,6 +101,8 @@ export async function GET(request: Request) {
   sent.push(...(await analyseTranscripts(now)));
   // Mornings: admins get yesterday's class reports in one email.
   sent.push(...(await emailAdminClassReports(now)));
+  // First week of the month: each teacher's month by email, a few per run.
+  sent.push(...(await emailTeacherMonthly(now)));
   // First week of the month: AI drafts of last month's progress reports, a few per run.
   sent.push(...(await makeReportDrafts(now)));
   return NextResponse.json({ sent });

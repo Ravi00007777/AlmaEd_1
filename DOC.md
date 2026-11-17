@@ -61,7 +61,7 @@ Admin sees everything and is the only one who handles money.
 | Task | Where | What happens |
 | --- | --- | --- |
 | See what's coming | **Overview**, **Calendar** | Upcoming classes by batch; a week view of all classes. Press ⌘K (Ctrl K) anywhere to find a student, teacher or batch. |
-| Approve requests | **Reschedules** | Requests to move a class and students' requests for an extra class. |
+| Approve requests | **Reschedules** | Requests to move a class and students' requests for an extra class. In a one-to-one batch, when the teacher and student agree (one asks, the other accepts) the class moves by itself; group batches need you. **Students whose moves you approve** sends every request for a chosen student to you instead. |
 | Follow up leads | **Leads** | Everyone who asked for a demo or took the free trial. Set New / Contacted / Joined / Not interested, a follow-up date and a note; **Follow up today** lists who to call. Download as CSV. |
 | Demo requests | **Demo classes** | Requests from the public `/book` page arrive here (you're emailed too). Book the demo, then mark the request done. |
 | Email everyone | **Email** | Write one message and send it to one batch's families, every family, or every teacher (for example a holiday notice). |
@@ -77,7 +77,7 @@ Admin sees everything and is the only one who handles money.
 
 | Task | Where | What happens |
 | --- | --- | --- |
-| Progress reports | **Reports** | One per student, built from attendance, quizzes and class notes. AI drafts are made automatically in the first week; or press **Draft with AI**. Edit, then send to the family. |
+| Progress reports | **Reports** | One per student, built from attendance, quizzes, class notes and the month's AI class reports (from Gemini notes or the Meet notes extension). AI drafts are made automatically in the first week; or press **Draft with AI**. Edit, then send to the family. |
 | Pay teachers | **Teacher payouts** | Classes each teacher took this month × their rate. Classes marked "no attendance" are flagged: cancel any that didn't happen. Pay outside the site, then press **Mark paid**. |
 | See the numbers | **Finance**, **Metrics**, **Analytics** | Fees collected and payouts by month; weekly growth and engagement; teachers and students over a date range (for each teacher: rating, attendance, how often they write notes, how many online classes were recorded, and average class health). **Teachers → a teacher** shows one teacher's classes and pay by month. |
 | Leaderboard points | **Students → Leaderboard points** | How many points each activity is worth. |
@@ -110,6 +110,7 @@ A teacher sees only their own batches and students, never fees or other teachers
 | At class time | Press **Start class and recording**: Meet opens and the recording is set up. Press *Start Streaming* in OBS. | **Classes → Today and this week** |
 | Right after | Tick who came and press **Save attendance**. Fill in **Topic covered**, **Homework** and a **Note for the family**. | **Classes → Attendance** |
 | Next morning | If you forgot the notes, an email lists yesterday's classes still missing them. | Email |
+| First week of the month | An email with your last month: classes, attendance, notes written, recordings, rating, class health, and what went well and what to work on from your class reports. | Email |
 
 Why the notes matter: families see them, students get AI revision questions from them, and they go
 into the monthly report.
@@ -123,7 +124,7 @@ into the monthly report.
 | Post updates to the whole batch, pin them, ask a poll | Batch page → discussion at the bottom |
 | Make a quiz (type it or **Draft with AI**) or an OMR test (link the paper, type the answer key) and post it to a batch | **Quizzes** |
 | Reuse old questions: open **Question bank**, search, tick and add them to the new quiz. Each quiz shows the questions most students got wrong | **Quizzes** |
-| Approve or decline students' requests to move a class or add an extra class | **Classes** (top) |
+| Accept or decline students' requests to move a class or add an extra class. When you ask to move a one-to-one class, the student accepts it and it moves (unless admin approves that student's moves) | **Classes** (top) |
 | Sync with Google Calendar: your classes go into an "AlmaED classes" calendar, and times you're busy in Google show on your AlmaED calendar, so no class is moved onto them. Only busy or free is seen, never your event details | **Calendar** (or home page) |
 | Add leave days | **Availability** |
 | Add class credits for your students (only if admin allowed it) | **My batches → Class credits** |
@@ -157,7 +158,7 @@ The student and parent share one login. Everything below works on a phone.
 
 | Task | Where |
 | --- | --- |
-| Ask to move a class, cancel a one-to-one class (at least 12 hours ahead), or ask for an extra class | **My classes** |
+| Ask to move a class, cancel a one-to-one class (at least 12 hours ahead), or ask for an extra class. When the teacher asks to move a class, accept or decline it here | **My classes** |
 | See assignments, submit homework (text or a photo), see marks | **My classes** → open a batch |
 | Ask the teacher a private doubt | Batch page → **Doubts** |
 | Read batch updates and vote in polls | Batch page → discussion |
@@ -194,6 +195,7 @@ The student and parent share one login. Everything below works on a phone.
 | Missing-notes email to teachers | Each morning, for yesterday's classes without notes |
 | Weekly family email | Sunday evening |
 | Monthly AI report drafts | First week of each month |
+| Teachers' monthly email | First week of each month, after 8 am |
 | Recording check | Every 30 minutes: classes nobody streamed are marked Missing |
 | Late-class email to admin | 5 minutes after an online class should have started, if nobody pressed Start class |
 

@@ -12,12 +12,23 @@ export async function aiReportText(studentId: string, month: string): Promise<{ 
   if (!student) return { error: 'Student not found.' };
   const [start, end] = monthRange(month);
   const batchIds = student.batchMemberships.map((m) => m.batchId);
-  const [facts, notes, quizzes, homework] = await Promise.all([
+  const [facts, notes, quizzes, homework, classReports] = await Promise.all([
     reportFacts([studentId], month).then((m) => m.get(studentId)!),
     prisma.classNote.findMany({ where: { class: { batchId: { in: batchIds }, scheduledAt: { gte: start, lt: end } } }, select: { covered: true, homework: true }, take: 15 }),
     prisma.quizAttempt.findMany({ where: { studentId, createdAt: { gte: start, lt: end } }, select: { score: true, total: true, quiz: { select: { title: true } } } }),
     prisma.homeworkSubmission.findMany({ where: { studentId, markedAt: { gte: start, lt: end } }, select: { marks: true, maxMarks: true, comment: true, resource: { select: { title: true } } } }),
+    // The AI class reports (Meet notes or Gemini notes) of the month's classes.
+    prisma.class
+      .findMany({ where: { batchId: { in: batchIds }, scheduledAt: { gte: start, lt: end } }, select: { id: true }, orderBy: { scheduledAt: 'asc' } })
+      .then((cs) => prisma.classTranscript.findMany({ where: { classId: { in: cs.map((c) => c.id) }, analysedAt: { not: null } }, select: { analysis: true }, take: 12 })),
   ]);
+  // The child's first name, if Gemini's notes used it, goes out as STUDENT like everything else here.
+  const first = student.name.trim().split(/\s+/)[0] ?? student.name;
+  const unname = (t: string) => t.replace(new RegExp(`\\b${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), 'STUDENT');
+  const reportLines = classReports.flatMap((t) => {
+    const a = t.analysis as { summary?: string; engagement?: string } | null;
+    return a?.summary ? [unname(`- ${a.summary.slice(0, 300)}${a.engagement ? ` (${a.engagement.slice(0, 150)})` : ''}`)] : [];
+  });
 
   // No names or contact details go to the AI: "STUDENT" is swapped for the first name afterwards.
   const facts_ = [
@@ -25,6 +36,7 @@ export async function aiReportText(studentId: string, month: string): Promise<{ 
     `Live classes: ${facts.classesHeld} held; attendance marked for ${facts.marked}, attended ${facts.attended}.`,
     facts.topics.length ? `Topics: ${facts.topics.join('; ')}` : '',
     notes.length ? `Teacher's notes on what was covered:\n${notes.flatMap((n) => (n.covered ? [`- ${n.covered.slice(0, 200)}`] : [])).join('\n')}` : '',
+    reportLines.length ? `Class summaries (AI, from the class notes):\n${reportLines.join('\n')}` : '',
     quizzes.length ? `Quizzes: ${quizzes.map((q) => `${q.quiz.title} ${q.score}/${q.total}`).join('; ')}` : '',
     homework.length ? `Homework marked: ${homework.map((h) => `${h.resource.title} ${h.marks}/${h.maxMarks}${h.comment ? ` (teacher: ${h.comment.slice(0, 120)})` : ''}`).join('; ')}` : '',
     `AI class practice: ${facts.puzzlesSolved} game rounds solved, ${facts.roomsDone} Big Day rooms, ${facts.doubtsAsked} doubts asked.`,
@@ -37,6 +49,5 @@ export async function aiReportText(studentId: string, month: string): Promise<{ 
     SCHEMA,
   );
   if (!r?.report?.trim()) return { error: 'The AI didn’t answer. Try again in a minute.' };
-  const first = student.name.trim().split(/\s+/)[0] ?? student.name;
   return { text: r.report.trim().replace(/\bSTUDENT\b/g, first).slice(0, 5000) };
 }

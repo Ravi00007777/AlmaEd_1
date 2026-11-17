@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { BookOpenIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { ClassNotesCard } from '@/components/class-notes-card';
 import { LeaderboardCard } from '@/components/leaderboard-card';
-import { RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
+import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 import { CancelClassCard } from '@/components/cancel-class-card';
 import { ExtraClassCard } from '@/components/extra-class';
 import { StudentDetailsNudge } from '@/components/student-details-card';
@@ -160,6 +160,8 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
       {memberships.length > 0 && <ClassNotesCard batchIds={memberships.map((m) => m.batch.id)} />}
       {memberships.length > 0 && (
         <div className="mt-4">
+          {/* The teacher's requests to move a class: renders nothing when there are none. */}
+          <RescheduleApprovals where={{ studentId, requestedByRole: 'TEACHER' }} viewer={{ role: 'STUDENT', id: studentId }} title="Your teacher asks to move a class" />
           <RescheduleRequestCard
             userId={studentId}
             classes={memberships.flatMap(({ batch }) => batch.classes.map((c) => ({ id: c.id, scheduledAt: c.scheduledAt, batchName: batch.name })))}

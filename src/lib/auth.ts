@@ -2,6 +2,7 @@ import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import Google from 'next-auth/providers/google';
 import bcrypt from 'bcryptjs';
+import { loginFailed, loginLocked, loginSucceeded } from '@/lib/login-limit';
 import { prisma } from '@/lib/prisma';
 import { authConfig } from '@/lib/auth.config';
 import { isUserActive } from '@/lib/user-status';
@@ -19,6 +20,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const password = credentials?.password;
         if (typeof email !== 'string' || typeof password !== 'string') return null;
 
+        if (await loginLocked(email)) return null;
         const user = await prisma.user.findUnique({ where: { email } });
         // No passwordHash means this account was created via Google sign-in
         // and never set a password — credentials login must reject it, not
@@ -26,7 +28,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!user || !user.passwordHash) return null;
 
         const valid = await bcrypt.compare(password, user.passwordHash);
-        if (!valid) return null;
+        if (!valid) {
+          await loginFailed(email);
+          return null;
+        }
+        await loginSucceeded(email);
 
         // Removed accounts (admin's "Remove" action) can't log back in.
         if (!(await isUserActive(user.id))) return null;
