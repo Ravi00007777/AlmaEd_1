@@ -1259,3 +1259,14 @@ model LeadFollowUp {
 
   @@map("lead_followups")
 }
+
+// Wrong passwords per email, for the login lockout (src/lib/login-limit.ts).
+// prisma/sql/2026-11-17-login-attempts.sql. No relations, so User is unchanged.
+model LoginAttempt {
+  id    String   @id @default(cuid())
+  email String
+  at    DateTime @default(now())
+
+  @@index([email, at])
+  @@map("login_attempts")
+}

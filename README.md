@@ -53,7 +53,7 @@ Live site: https://alma-ed-1.vercel.app. All times are IST.
 | --- | --- |
 | Website | Next.js 14 (App Router) on Vercel. Pages are in `src/app`, shared logic in `src/lib`, UI pieces in `src/components`. Forms call Server Actions (`*-actions.ts`), not API routes. |
 | Database | Postgres on Supabase, through Prisma (`prisma/schema.prisma`). |
-| Logins | NextAuth with email + password (`src/lib/auth.ts`). Three roles: **Admin**, **Teacher**, **Student**. A student's login is shared with the parent; there is no separate parent account. `src/middleware.ts` keeps each role inside its own `/admin`, `/teacher` or `/student` pages. |
+| Logins | NextAuth with email + password (`src/lib/auth.ts`). Three roles: **Admin**, **Teacher**, **Student**. A student's login is shared with the parent; there is no separate parent account. `src/middleware.ts` keeps each role inside its own `/admin`, `/teacher` or `/student` pages. After 10 wrong passwords an email is locked out for 15 minutes (`src/lib/login-limit.ts`, table `login_attempts`). |
 | Email | Sent from the connected AlmaED Gmail (`src/lib/notify.ts`), Resend as a fallback. All email wording is in `src/lib/email-templates.ts`. |
 | WhatsApp relay | A separate app (`~/almaed`, the `CRM_GoWa` repo) running on the owner's Mac. It sends WhatsApp reminders and calls this site's reminder job. **Off-limits:** don't change its files, its route (`/api/cron/class-reminders`), its tables or the columns it reads. New work goes in new files and new tables. |
 | AI | Google Gemini's free tier (`src/lib/ai-json.ts`, `src/lib/ai-classes/llm.ts`). Only lesson text and numbers are sent, never names or contact details. |
