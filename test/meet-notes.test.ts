@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanLines, teacherShare } from '../src/lib/meet-notes';
 import { band } from '../src/lib/class-reports';
+import { classTitle } from '../src/lib/ai-settings';
 
 test('cleanLines: keeps known speakers, drops names and contact details', () => {
   const lines = cleanLines([
@@ -31,4 +32,10 @@ test('band: critical flag first, then score and flags', () => {
   assert.equal(band({ score: 75, flags: [] }), 'Monitor');
   assert.equal(band({ score: 90, flags: [f('monitor')] }), 'Monitor');
   assert.equal(band({ score: 90, flags: [] }), 'Healthy');
+});
+
+test('classTitle: first two topics, trimmed, at most 80 characters', () => {
+  assert.equal(classTitle([' Fractions ', 'Decimals', 'Percent']), 'Fractions, Decimals');
+  assert.equal(classTitle([]), '');
+  assert.equal(classTitle(['x'.repeat(100)]).length, 80);
 });

@@ -4,6 +4,7 @@ import { askJson } from '@/lib/ai-json';
 import { sendEmails } from '@/lib/notify';
 import { classReportTeacher } from '@/lib/email-templates';
 import { band, emailCriticalClass, emailFamilySummary } from '@/lib/class-reports';
+import { afterClassReport, aiSettings } from '@/lib/ai-settings';
 
 // Meet notes: the AlmaED Chrome extension (extension/ in this repo) saves Meet's live captions in the
 // teacher's browser and posts them here; Gemini then writes a short analysis of the class. Speakers
@@ -128,9 +129,12 @@ export async function analyseTranscripts(now = new Date()) {
 export async function analyse(classId: string, teacherId: string, lines: Line[], now = new Date()) {
   const notes = lines.some((l) => l.s === 'Notes');
   const text = lines.map((l) => (notes ? l.t : `${l.s}: ${l.t}`)).join('\n').slice(-40000);
+  const settings = await aiSettings();
+  // The centre's own instructions (Admin → Class reports → AI settings), after ours.
+  const extra = settings.reportPrompt ? ` The centre also asks: ${settings.reportPrompt.slice(0, 1000)}` : '';
   const r = text
     ? await askJson<Omit<Analysis, 'teacherShare'>>(
-        `You review a one-to-one online tuition class for an Indian school student from ${notes ? 'the meeting notes Google Meet wrote' : 'its live captions (speakers are Teacher and Student; captions may have errors and mixed Hindi-English)'}. Be brief, factual and kind. Plain text, no LaTeX.`,
+        `You review a one-to-one online tuition class for an Indian school student from ${notes ? 'the meeting notes Google Meet wrote' : 'its live captions (speakers are Teacher and Student; captions may have errors and mixed Hindi-English)'}. Be brief, factual and kind. Plain text, no LaTeX.${extra}`,
         `${notes ? 'Meeting notes' : 'Captions'}:\n${text}\n\nGive: summary (2-3 sentences of what was taught), topics (up to 6), studentQuestions (questions the student asked, up to 6), homework (what was set, or "None mentioned"), engagement (one sentence on how much the student took part), strengths (up to 3 things the teacher did well), improve (2-4 specific, practical things the teacher can do better next class, e.g. check understanding more often, let the student explain, slow down, give an example, set homework; only what this class shows), score (class health 0-100: rapport, the student getting real turns to speak, clear explanation with examples and practice, checking understanding, a clear aim and good pacing; 85+ is a good class), flags (only problems the ${notes ? 'notes' : 'captions'} clearly show, each with level, what in a few words, and quote: the exact words, or "" if none. critical: harsh or unkind words to the child, anything unsafe, or the teacher or family moving classes or payments off AlmaED (private classes, paying the teacher directly). review: the student hardly spoke, no check of understanding, the teacher seemed unprepared or the class ended very early. monitor: smaller things worth watching. An empty list if the class was fine).`,
         SCHEMA,
       )
@@ -144,6 +148,7 @@ export async function analyse(classId: string, teacherId: string, lines: Line[],
     await emailTeacher(classId, teacherId, analysis);
     if (band(analysis) === 'Critical') await emailCriticalClass(classId, analysis);
     await emailFamilySummary(classId, analysis);
+    await afterClassReport(classId, teacherId, analysis, settings);
   }
   return true;
 }

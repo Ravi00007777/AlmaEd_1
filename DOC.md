@@ -68,7 +68,7 @@ Admin sees everything and is the only one who handles money.
 | Ask for fees | **Payments → Request a payment** | Amount, optional discount ("10%" or "500"), optional due date. The parent is emailed with the UPI ID and reminded every 3 days, at most 3 times. |
 | Confirm a fee | **Payments** | When the parent taps "I've paid", the row says *Parent says paid*. Check your UPI app, then press **Mark received**. The parent can then open a receipt. |
 | Prepaid classes | **Class credits** | Add a pack (for example 12 classes), or a minus number to take credits off (for example −1 for a late cancellation). Each finished class uses one. **Credit rules** decide whether a class the student was marked absent in, or an online class the teacher never started, uses a credit, and whether the family also gets a renewal email when only a few are left (you always do). |
-| Read class reports | **Class reports** | An AI report of each class that has Meet notes or pasted Gemini notes: what was taught, the student's questions and part, and what the teacher can improve. Each class gets a health score out of 100 and a label (Critical, Review, Monitor, Healthy), worst first, with any problems and the words from the class that show them. Yesterday's come by email each morning; a Critical class is emailed straight away. A switch at the bottom emails families a short summary of each class (turn on only once families agree). |
+| Read class reports | **Class reports** | An AI report of each class that has Meet notes or pasted Gemini notes: what was taught, the student's questions and part, and what the teacher can improve. Each class gets a health score out of 100 and a label (Critical, Review, Monitor, Healthy), worst first, with any problems and the words from the class that show them. Yesterday's come by email each morning; a Critical class is emailed straight away. A switch at the bottom emails families a short summary of each class (turn on only once families agree). **AI settings** there: add your own instructions for the report, name classes from their report, and share the report with the student as class notes (with revision questions) when the teacher wrote none. |
 | Late classes | Email | If an online class is 5 minutes (or the minutes you set in Reschedules → Rules) past its time and the teacher hasn't pressed **Start class and recording**, you're emailed so you can call them. |
 | Check recordings | **Recordings** | Every recorded class and its status, plus a **Not recorded** list of last week's online classes nobody recorded. |
 | Who did what | **Activity** | Every class move, cancellation, payment and payout, with who made it. |
@@ -120,7 +120,7 @@ into the monthly report.
 | Task | Where |
 | --- | --- |
 | Share assignments; mark homework (marks out of a total, and a comment) | **My batches** → open a batch |
-| Answer students' private doubts (a photo of their work can be checked by AI first) | Batch page → **Doubts** |
+| Answer students' private doubts (a photo of their work can be checked by AI first). **Draft reply with AI** writes a suggested answer into the box for you to edit and send | Batch page → **Doubts** |
 | Post updates to the whole batch, pin them, ask a poll | Batch page → discussion at the bottom |
 | Make a quiz (type it or **Draft with AI**) or an OMR test (link the paper, type the answer key) and post it to a batch | **Quizzes** |
 | Reuse old questions: open **Question bank**, search, tick and add them to the new quiz. Each quiz shows the questions most students got wrong | **Quizzes** |
