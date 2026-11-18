@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { CLASS_MINUTES } from '@/lib/class-status';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
@@ -6,17 +7,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 const DAYS = 7; // the teacher's Classes page lists the last 7 days to write notes for
 
-/** Ended classes of the last week with no class notes: all teachers' for admin, or one teacher's. */
+/** Ended classes of the last week with no class notes: all teachers', or one teacher's. */
+export const missingNotesWhere = (teacherId?: string, now = Date.now()): Prisma.ClassWhereInput => ({
+  note: null,
+  batch: { archivedAt: null },
+  scheduledAt: { gte: new Date(now - DAYS * 864e5), lte: new Date(now - CLASS_MINUTES * 60e3) },
+  status: { in: ['SCHEDULED', 'COMPLETED'] },
+  ...(teacherId ? { OR: [{ takenById: teacherId }, { takenById: null, batch: { teacherId } }] } : {}),
+});
+
+/** Those classes: all teachers' for admin, or one teacher's. */
 export async function MissingNotesCard({ teacherId }: { teacherId?: string }) {
-  const now = Date.now();
   const classes = await prisma.class.findMany({
-    where: {
-      note: null,
-      batch: { archivedAt: null },
-      scheduledAt: { gte: new Date(now - DAYS * 864e5), lte: new Date(now - CLASS_MINUTES * 60e3) },
-      status: { in: ['SCHEDULED', 'COMPLETED'] },
-      ...(teacherId ? { OR: [{ takenById: teacherId }, { takenById: null, batch: { teacherId } }] } : {}),
-    },
+    where: missingNotesWhere(teacherId),
     select: { id: true, batchId: true, scheduledAt: true, takenBy: { select: { name: true } }, batch: { select: { name: true, teacher: { select: { name: true } } } } },
     orderBy: { scheduledAt: 'desc' },
   });
