@@ -16,6 +16,11 @@ import { creditBalances } from '@/lib/credits';
 import { teacherRestrictions } from '@/lib/teacher-restrictions';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BookOpenIcon, ChevronRightIcon, UsersIcon } from '@/components/ui/icons';
+import { navItems } from '@/lib/nav';
+import { count, Workspace, type Task } from '@/components/workspace';
+import { missingNotesWhere } from '@/components/missing-notes-card';
+import { canDecide } from '@/lib/reschedule';
+import { adminOnlyStudents } from '@/lib/reschedule-rules';
 
 export default async function TeacherHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
   const session = await auth();
@@ -38,6 +43,26 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
   const students = [...new Map(batches.flatMap((b) => b.students.map((s) => [s.student.id, s.student]))).values()].sort((a, b) => a.name.localeCompare(b.name));
   const credits = (await teacherRestrictions()).credits && students.length ? await creditBalances(students.map((s) => s.id)) : null;
 
+  // What's waiting for the teacher: students' requests they may accept, extra class requests, notes to write.
+  const [moveRequests, extras, noNotes, adminOnly, restrictions] = await Promise.all([
+    prisma.rescheduleRequest.findMany({
+      where: { status: 'PENDING', requestedBy: { role: 'STUDENT' }, class: { batch: { teacherId } } },
+      select: { class: { select: { batch: { select: { students: { select: { studentId: true } } } } } } },
+    }),
+    prisma.classBooking.count({ where: { status: 'PENDING', at: { gt: new Date() }, batch: { teacherId } } }),
+    prisma.class.count({ where: missingNotesWhere(teacherId) }),
+    adminOnlyStudents(),
+    teacherRestrictions(),
+  ]);
+  const moves = moveRequests.filter((r) =>
+    canDecide({ role: 'TEACHER', id: teacherId }, { requestedByRole: 'STUDENT', teacherId, studentIds: r.class.batch.students.map((s) => s.studentId) }, { adminOnly, noScheduling: restrictions.scheduling }),
+  ).length;
+  const tasks = [
+    moves && { href: '/teacher/classes', label: count(moves, 'request') + ' to move a class', hint: 'Accept or decline' },
+    extras && { href: '/teacher/classes', label: count(extras, 'extra class request'), hint: 'Waiting for you' },
+    noNotes && { href: '/teacher/classes', label: `${count(noNotes, 'class', 'classes')} without notes`, hint: 'Add what you covered and the homework' },
+  ].filter((t): t is Task => !!t);
+
   // The soonest class across all batches, shown on top so joining is one tap.
   const next = batches
     .flatMap((batch) => batch.classes.slice(0, 1).map((cls) => ({ cls, batch })))
@@ -46,6 +71,7 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
   return (
     <div>
       <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
+      <Workspace tiles={navItems('TEACHER', ['/teacher/classes', '/teacher/calendar', '/teacher/quizzes', '/teacher/availability', '/teacher/earnings', '/teacher/profile'])} tasks={tasks} />
       <OnboardingCard userId={teacherId} role="TEACHER" />
       <AgreementCard userId={teacherId} audience="TEACHER" />
       {batches.length === 0 ? (
