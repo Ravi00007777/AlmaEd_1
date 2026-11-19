@@ -23,7 +23,7 @@ export default async function BookPage({ searchParams }: { searchParams: { link?
         </div>
       </header>
       <main className="mx-auto max-w-xl px-4 py-12 sm:px-6">
-        <h1 className="text-3xl font-bold tracking-tight">{link?.title ?? 'Book a free demo class'}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{link?.title ?? 'Book a free demo class'}</h1>
         {link?.description && <p className="mt-2 whitespace-pre-line text-sm text-ink">{link.description}</p>}
         <p className="mt-2 text-sm text-ink-muted">
           {link ? `${link.minutes} minutes. ` : ''}Pick a time that suits you. We’ll confirm it and send the class link. Times are in IST.

@@ -64,12 +64,12 @@ function NavLinks({ sections, pathname, onNavigate, group }: { sections: NavSect
                 onClick={onNavigate}
                 aria-current={on ? 'page' : undefined}
                 className={cn(
-                  'relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-150',
+                  'relative flex h-9 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-150',
                   on ? 'font-medium text-primary-700' : 'text-ink-muted hover:bg-surface/70 hover:text-ink',
                 )}
               >
                 {on && (
-                  <motion.span layoutId={`nav-active-${group}`} className="absolute inset-0 rounded-lg bg-primary-50" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />
+                  <motion.span layoutId={`nav-active-${group}`} className="absolute inset-0 rounded-md bg-primary-600/[0.07]" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />
                 )}
                 <Icon className={cn('relative h-[18px] w-[18px] flex-none', on ? 'text-primary-600' : 'text-ink-subtle')} />
                 <span className="relative">{item.label}</span>
