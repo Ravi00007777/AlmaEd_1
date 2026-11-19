@@ -1,11 +1,11 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
-import { istWeekStart } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
-import { WeekCalendar, type CalendarEvent } from '@/components/week-calendar';
+import { Calendar, type CalendarEvent } from '@/components/calendar';
+import { calendarRange, DAY, inputValue, type CalendarView } from '@/lib/calendar-layout';
 import Link from 'next/link';
 import { conflicts } from '@/lib/class-conflicts';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
@@ -16,7 +16,7 @@ import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { personalCalendarConfigured, personalEvents, type GoogleEvent } from '@/lib/google-calendar';
 import { cancelClass, updateClassTopic } from '../batches/actions';
 
-type Search = { week?: string; teacher?: string; batch?: string; calendar?: string };
+type Search = { view?: string; date?: string; week?: string; teacher?: string; batch?: string; calendar?: string };
 
 // What the Google box says after a connect or disconnect (?calendar=).
 const calendarNotes: Record<string, string> = {
@@ -27,16 +27,17 @@ const calendarNotes: Record<string, string> = {
   disconnected: 'Disconnected. The “AlmaED classes” calendar was removed from that account.',
 };
 
-// datetime-local shows IST wall-clock time, which is what admins mean.
-const istInput = (d: Date) => new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 16);
-
-// Every batch class, test and demo class of a week, filtered by teacher or batch, plus (no filter)
-// the events of the admin's connected Google calendar. A teacher's classes include the ones they
-// took for someone else. Demos have their own teachers, so they show only without a filter.
-// Clicking a class opens its details, with Join, Move and Cancel.
+// Every batch class, test and demo class of a day, week or month, filtered by teacher or batch, plus
+// (no filter) the events of the admin's connected Google calendar. A teacher's classes include the
+// ones they took for someone else. Demos have their own teachers, so they show only without a
+// filter. Clicking a class opens its details, with Join, Move and Cancel; clicking an empty time
+// adds a class there, and dragging a class moves it.
 export default async function AdminCalendarPage({ searchParams }: { searchParams: Search }) {
-  const start = istWeekStart(searchParams.week);
-  const end = new Date(start.getTime() + 7 * 24 * 3600e3);
+  const view: CalendarView = searchParams.view === 'day' || searchParams.view === 'month' ? searchParams.view : 'week';
+  // ?week= is the old links' Monday.
+  const range = calendarRange(view, searchParams.date ?? searchParams.week);
+  const start = new Date(range.start);
+  const end = new Date(range.start + range.days * DAY);
   const teacher = searchParams.teacher?.slice(0, 40) || undefined;
   const batch = searchParams.batch?.slice(0, 40) || undefined;
   const me = (await auth())!.user.id;
@@ -70,7 +71,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
           select: { id: true, scheduledAt: true, status: true, studentName: true, student: { select: { name: true } }, teacher: { select: { name: true } } },
         }),
     prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
-    prisma.batch.findMany({ where: { archivedAt: null }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    prisma.batch.findMany({ where: { archivedAt: null }, select: { id: true, name: true, meetLink: true }, orderBy: { name: 'asc' } }),
     // Next 30 days, any week shown, for the clash list.
     prisma.class.findMany({
       where: { status: 'SCHEDULED', scheduledAt: { gte: new Date(), lt: new Date(Date.now() + 30 * 864e5) }, batch: { archivedAt: null } },
@@ -144,7 +145,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
               <input type="hidden" name="address" value={address ?? ''} />
               <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
                 Move to (IST)
-                <Input name="scheduledAt" type="datetime-local" required defaultValue={istInput(c.scheduledAt)} />
+                <Input name="scheduledAt" type="datetime-local" required defaultValue={inputValue(c.scheduledAt.getTime())} />
               </label>
               <SubmitButton>Move</SubmitButton>
             </form>
@@ -189,19 +190,24 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     </div>
   );
 
+  const hour = (d: Date) => ({ start: d.getTime(), end: d.getTime() + CLASS_MINUTES * 60e3 });
   const events: CalendarEvent[] = [
     ...classes.map((c) => ({
       id: c.id,
-      at: c.scheduledAt,
+      ...hour(c.scheduledAt),
       title: c.batch.name,
       detail: [c.takenBy?.name ?? c.batch.teacher.name, c.topic].filter(Boolean).join(' · '),
       kind: c.topic?.startsWith('Test:') ? ('test' as const) : ('class' as const),
       cancelled: c.status === 'CANCELLED',
       panel: classPanel(c),
+      // A class still to come can be dragged to a new time; the rest of its edit form stays as it is.
+      ...(c.status === 'SCHEDULED' && !classEnded(c, now) && {
+        move: { classId: c.id, topic: c.topic ?? '', meetLink: c.meetLink ?? c.batch.meetLink, address: c.location?.address ?? '' },
+      }),
     })),
     ...demos.map((d) => ({
       id: d.id,
-      at: d.scheduledAt,
+      ...hour(d.scheduledAt),
       title: `Demo: ${d.student?.name ?? d.studentName ?? 'student'}`,
       detail: d.teacher.name,
       href: '/admin/demos',
@@ -211,7 +217,8 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     // The connected account's own events, only without a filter (they belong to no teacher or batch).
     ...(teacher || batch ? [] : (google ?? [])).map((e) => ({
       id: `g-${e.id}`,
-      at: e.start,
+      start: e.start.getTime(),
+      end: e.end.getTime(),
       title: e.title,
       detail: 'Google Calendar',
       kind: 'google' as const,
@@ -223,7 +230,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Calendar" description="Every class, test and demo of the week. Click a class for its details, to join, move or cancel it." />
+      <PageHeader title="Calendar" description="Every class, test and demo. Click a class for its details, an empty time to add a class, or drag a class to move it." />
       <Card>
         <CardHeader>
           <CardTitle>Google Calendar</CardTitle>
@@ -284,7 +291,8 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       <Card>
         <CardContent className="flex flex-col gap-5 pt-6">
           <form className="flex flex-wrap items-end gap-3 text-sm">
-            {searchParams.week && <input type="hidden" name="week" value={searchParams.week} />}
+            <input type="hidden" name="view" value={view} />
+            <input type="hidden" name="date" value={range.ymd} />
             <label className="flex flex-col gap-1">
               Teacher
               <Select name="teacher" defaultValue={teacher ?? ''}>
@@ -311,7 +319,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
               Filter
             </button>
           </form>
-          <WeekCalendar start={start} events={events} query={{ teacher, batch }} />
+          <Calendar view={view} ymd={range.ymd} events={events} query={{ teacher, batch }} batches={batches} />
         </CardContent>
       </Card>
     </div>
