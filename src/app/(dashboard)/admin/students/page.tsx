@@ -74,9 +74,9 @@ export default async function StudentsPage() {
                 {students.map((student) => (
                   <TableRow key={student.id}>
                     <TableCell>
-                      <Link href={`/admin/students/${student.id}`} className="flex items-center gap-3 font-medium text-ink hover:text-primary-600">
+                      <Link href={`/admin/students/${student.id}`} title={student.name} className="flex max-w-[16rem] items-center gap-3 font-medium text-ink hover:text-primary-600">
                         <Avatar name={student.name} image={student.image} />
-                        {student.name}
+                        <span className="truncate">{student.name}</span>
                       </Link>
                     </TableCell>
                     <TableCell>
