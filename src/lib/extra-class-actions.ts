@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { classesChanged } from '@/lib/classes-changed';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -62,7 +63,10 @@ export async function decideExtraClass(formData: FormData) {
   // Only a still-pending request flips, so two people deciding at once can't both act.
   const { count } = await prisma.classBooking.updateMany({ where: { id: b.id, status: 'PENDING' }, data: { status: approve ? 'APPROVED' : 'DECLINED' } });
   if (!count) return back(path, 'That request was already handled.');
-  if (approve) await prisma.class.create({ data: { batchId: b.batchId, scheduledAt: b.at, topic: 'Extra class' } });
+  if (approve) {
+    await prisma.class.create({ data: { batchId: b.batchId, scheduledAt: b.at, topic: 'Extra class' } });
+    await classesChanged(b.batchId);
+  }
   await logActivity('class', `${approve ? 'Approved' : 'Declined'} ${b.student.name}'s extra class in ${b.batch.name}`);
   const m = extraClassDecided(b.student.name, b.batch.name, b.at, approve);
   await sendEmails([b.student], m.subject, m.html);

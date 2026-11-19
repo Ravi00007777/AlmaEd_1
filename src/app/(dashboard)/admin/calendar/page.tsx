@@ -1,25 +1,45 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { auth } from '@/lib/auth';
 import { istWeekStart } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
-import { Select } from '@/components/form';
+import { Input, Select, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
 import { WeekCalendar, type CalendarEvent } from '@/components/week-calendar';
 import Link from 'next/link';
 import { conflicts } from '@/lib/class-conflicts';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ConfirmAction } from '@/components/confirm-action';
+import { ExternalLinkIcon, VideoIcon } from '@/components/ui/icons';
+import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
+import { personalCalendarConfigured, personalEvents, type GoogleEvent } from '@/lib/google-calendar';
+import { cancelClass, updateClassTopic } from '../batches/actions';
 
-type Search = { week?: string; teacher?: string; batch?: string };
+type Search = { week?: string; teacher?: string; batch?: string; calendar?: string };
 
-// Every batch class and demo class of a week, filtered by teacher or batch. A teacher's classes
-// include the ones they took for someone else. Demos have their own teachers, so they show only
-// without a filter.
+// What the Google box says after a connect or disconnect (?calendar=).
+const calendarNotes: Record<string, string> = {
+  connected: 'Connected. Classes are being copied into its “AlmaED classes” calendar.',
+  failed: 'Could not connect. Try again, and sign in with the account you typed.',
+  scope: 'Google was not allowed to add the AlmaED calendar. Connect again and tick every box.',
+  'not-configured': 'Google Calendar is not set up on the server yet (GOOGLE_CLIENT_ID/SECRET and GOOGLE_TOKEN_KEY).',
+  disconnected: 'Disconnected. The “AlmaED classes” calendar was removed from that account.',
+};
+
+// datetime-local shows IST wall-clock time, which is what admins mean.
+const istInput = (d: Date) => new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 16);
+
+// Every batch class, test and demo class of a week, filtered by teacher or batch, plus (no filter)
+// the events of the admin's connected Google calendar. A teacher's classes include the ones they
+// took for someone else. Demos have their own teachers, so they show only without a filter.
+// Clicking a class opens its details, with Join, Move and Cancel.
 export default async function AdminCalendarPage({ searchParams }: { searchParams: Search }) {
   const start = istWeekStart(searchParams.week);
   const end = new Date(start.getTime() + 7 * 24 * 3600e3);
   const teacher = searchParams.teacher?.slice(0, 40) || undefined;
   const batch = searchParams.batch?.slice(0, 40) || undefined;
+  const me = (await auth())!.user.id;
 
   const where: Prisma.ClassWhereInput = {
     scheduledAt: { gte: start, lt: end },
@@ -28,10 +48,20 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     ...(batch && { batchId: batch }),
     ...(teacher && { OR: [{ batch: { teacherId: teacher } }, { takenById: teacher }] }),
   };
-  const [classes, demos, teachers, batches, upcoming] = await Promise.all([
+  const [classes, demos, teachers, batches, upcoming, connection] = await Promise.all([
     prisma.class.findMany({
       where,
-      select: { id: true, scheduledAt: true, status: true, topic: true, batchId: true, batch: { select: { name: true, teacher: { select: { name: true } } } }, takenBy: { select: { name: true } } },
+      select: {
+        id: true,
+        scheduledAt: true,
+        status: true,
+        topic: true,
+        meetLink: true,
+        batchId: true,
+        location: { select: { address: true } },
+        takenBy: { select: { name: true } },
+        batch: { select: { name: true, meetLink: true, teacher: { select: { name: true } }, students: { select: { student: { select: { name: true, isActive: true } } } } } },
+      },
     }),
     teacher || batch
       ? []
@@ -46,8 +76,118 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       where: { status: 'SCHEDULED', scheduledAt: { gte: new Date(), lt: new Date(Date.now() + 30 * 864e5) }, batch: { archivedAt: null } },
       select: { id: true, scheduledAt: true, takenById: true, batchId: true, takenBy: { select: { name: true } }, batch: { select: { name: true, teacherId: true, teacher: { select: { name: true } } } } },
     }),
+    prisma.googleConnection.findUnique({ where: { userId: me }, select: { email: true } }),
   ]);
   const clashes = conflicts(upcoming);
+  // null: can't read them (permission not given, or Google trouble); the box says so.
+  const google: GoogleEvent[] | null = connection
+    ? await personalEvents(me, start, end).catch((err) => {
+        console.error('[google-calendar] admin events:', err);
+        return null;
+      })
+    : [];
+  const now = new Date();
+
+  const classPanel = (c: (typeof classes)[number]) => {
+    const isTest = c.topic?.startsWith('Test:') ?? false;
+    const topic = c.topic?.replace(/^Test:\s*/, '') || null;
+    const link = c.meetLink ?? c.batch.meetLink;
+    const address = c.location?.address;
+    const ended = classEnded(c, now);
+    const status = c.status === 'CANCELLED' ? 'Cancelled' : ended ? 'Ended' : 'Scheduled';
+    const students = c.batch.students.filter((s) => s.student.isActive).map((s) => s.student.name);
+    const facts = [
+      ['Teacher', c.takenBy?.name ?? c.batch.teacher.name],
+      ['Students', students.join(', ') || '—'],
+      ['Topic', topic],
+      address ? ['Where', address] : ['Meet', link],
+    ] as const;
+    return (
+      <div className="flex flex-col gap-4 text-sm">
+        <div className="pr-8">
+          <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
+            {isTest ? 'Test' : 'Class'} · {status}
+          </p>
+          <h2 className="mt-1 text-lg font-semibold text-ink">{c.batch.name}</h2>
+          <p className="text-ink-muted">
+            {formatIstDayLabel(c.scheduledAt)}, {formatIstTime(c.scheduledAt)} – {formatIstTime(new Date(c.scheduledAt.getTime() + CLASS_MINUTES * 60e3))} IST
+          </p>
+        </div>
+        <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2">
+          {facts
+            .filter(([, v]) => v)
+            .map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="text-ink-subtle">{k}</dt>
+                <dd className="break-words text-ink">{v}</dd>
+              </div>
+            ))}
+        </dl>
+        <div className="flex flex-wrap gap-2">
+          {c.status === 'SCHEDULED' && !ended && !address && (
+            <a href={link} target="_blank" rel="noreferrer" className={buttonVariants({ size: 'sm' })}>
+              <VideoIcon className="h-4 w-4" />
+              Join Meet
+            </a>
+          )}
+          <Link href={`/admin/batches/${c.batchId}`} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+            Open batch
+          </Link>
+        </div>
+        {c.status === 'SCHEDULED' && !ended && (
+          <div className="flex flex-col items-start gap-3 border-t border-line pt-4">
+            {/* The batch page's edit form, with the topic, link and address kept as they are. */}
+            <form action={updateClassTopic} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="classId" value={c.id} />
+              <input type="hidden" name="topic" value={c.topic ?? ''} />
+              <input type="hidden" name="meetLink" value={link} />
+              <input type="hidden" name="address" value={address ?? ''} />
+              <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
+                Move to (IST)
+                <Input name="scheduledAt" type="datetime-local" required defaultValue={istInput(c.scheduledAt)} />
+              </label>
+              <SubmitButton>Move</SubmitButton>
+            </form>
+            <ConfirmAction
+              action={cancelClass}
+              fields={{ classId: c.id, batchId: c.batchId }}
+              label="Cancel class"
+              question="Cancel this class? Nobody is emailed; it just gets no reminder."
+              confirmLabel="Yes, cancel"
+            />
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const googlePanel = (e: GoogleEvent) => (
+    <div className="flex flex-col gap-4 text-sm">
+      <div className="pr-8">
+        <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">Google Calendar</p>
+        <h2 className="mt-1 text-lg font-semibold text-ink">{e.title}</h2>
+        <p className="text-ink-muted">
+          {formatIstDayLabel(e.start)}, {e.allDay ? 'all day' : `${formatIstTime(e.start)} – ${formatIstTime(e.end)} IST`}
+        </p>
+      </div>
+      {e.location && <p className="break-words text-ink">{e.location}</p>}
+      {e.description && <p className="max-h-40 overflow-y-auto whitespace-pre-line text-ink-muted">{e.description}</p>}
+      <div className="flex flex-wrap gap-2">
+        {e.meet && (
+          <a href={e.meet} target="_blank" rel="noreferrer" className={buttonVariants({ size: 'sm' })}>
+            <VideoIcon className="h-4 w-4" />
+            Join Meet
+          </a>
+        )}
+        {e.link && (
+          <a href={e.link} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+            Open in Google Calendar
+            <ExternalLinkIcon className="h-3.5 w-3.5" />
+          </a>
+        )}
+      </div>
+    </div>
+  );
 
   const events: CalendarEvent[] = [
     ...classes.map((c) => ({
@@ -55,9 +195,9 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       at: c.scheduledAt,
       title: c.batch.name,
       detail: [c.takenBy?.name ?? c.batch.teacher.name, c.topic].filter(Boolean).join(' · '),
-      href: `/admin/batches/${c.batchId}`,
-      kind: 'class' as const,
+      kind: c.topic?.startsWith('Test:') ? ('test' as const) : ('class' as const),
       cancelled: c.status === 'CANCELLED',
+      panel: classPanel(c),
     })),
     ...demos.map((d) => ({
       id: d.id,
@@ -68,11 +208,57 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       kind: 'demo' as const,
       cancelled: d.status === 'CANCELLED',
     })),
+    // The connected account's own events, only without a filter (they belong to no teacher or batch).
+    ...(teacher || batch ? [] : (google ?? [])).map((e) => ({
+      id: `g-${e.id}`,
+      at: e.start,
+      title: e.title,
+      detail: 'Google Calendar',
+      kind: 'google' as const,
+      allDay: e.allDay,
+      panel: googlePanel(e),
+    })),
   ];
+  const note = calendarNotes[searchParams.calendar ?? ''];
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Calendar" description="Every class and demo of the week. Click a class to open its batch." />
+      <PageHeader title="Calendar" description="Every class, test and demo of the week. Click a class for its details, to join, move or cancel it." />
+      <Card>
+        <CardHeader>
+          <CardTitle>Google Calendar</CardTitle>
+          <CardDescription>
+            {connection
+              ? `Connected: ${connection.email}. Every class is copied into its “AlmaED classes” calendar within seconds of a change, and its own events show below.`
+              : 'Type the Google account to connect. It signs in once to allow it; then every class is copied into an “AlmaED classes” calendar there, and its own events show here beside the classes.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {note && <p className="text-sm font-medium text-ink">{note}</p>}
+          {personalCalendarConfigured() ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <form action="/api/google-calendar/connect" method="post" className="flex flex-wrap items-center gap-2">
+                <Input name="email" type="email" required placeholder="name@gmail.com" defaultValue={connection?.email} aria-label="Google account email" className="w-72" />
+                <button type="submit" className={buttonVariants()}>
+                  {connection ? 'Switch account' : 'Connect'}
+                </button>
+              </form>
+              {connection && (
+                <form action="/api/google-calendar/disconnect" method="post">
+                  <button type="submit" className={buttonVariants({ variant: 'ghost' })}>
+                    Disconnect
+                  </button>
+                </form>
+              )}
+            </div>
+          ) : (
+            !note && <p className="text-sm text-ink-subtle">{calendarNotes['not-configured']}</p>
+          )}
+          {connection && google === null && (
+            <p className="text-sm text-warning">Can’t read this account’s events. Connect again and allow AlmaEd to see your calendar events.</p>
+          )}
+        </CardContent>
+      </Card>
       {clashes.length > 0 && (
         <Card>
           <CardHeader>

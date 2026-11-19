@@ -10,6 +10,9 @@ import { seal, sealKeySet, unseal } from '@/lib/token-seal';
 // - A teacher's or student's own Google account, connected from their dashboard: AlmaEd makes an
 //   "AlmaED classes" calendar in it and writes their classes there. The scope (calendar.app.created)
 //   only reaches calendars AlmaEd made, never the rest of their calendar.
+// - An admin's calendar account, typed in on Admin → Calendar: the same kind of connection, but its
+//   "AlmaED classes" calendar gets every batch's classes, and its own events (read-only scope) show
+//   on the admin calendar beside them.
 //
 // Kept in sync by syncCalendar(), which the cron route runs every 15 minutes: it compares the
 // classes of the next few weeks with the events already sent, so every way a class changes
@@ -25,6 +28,8 @@ const SCOPES = 'openid email https://www.googleapis.com/auth/calendar https://ww
 // A teacher or student only lets AlmaEd manage the calendar it makes in their account.
 const APP_CREATED = 'https://www.googleapis.com/auth/calendar.app.created';
 export const PERSONAL_SCOPES = `openid email ${APP_CREATED}`;
+// An admin's calendar account also lets AlmaEd read its events, to show them on the admin calendar.
+export const EVENTS_READ = 'https://www.googleapis.com/auth/calendar.events.readonly';
 const TOKEN_KEY = 'googleCalendarRefreshToken';
 const EMAIL_KEY = 'googleCalendarEmail';
 const API = 'https://www.googleapis.com/calendar/v3';
@@ -39,8 +44,10 @@ export const calendarConfigured = () => Boolean(CLIENT_ID && CLIENT_SECRET);
 export const personalCalendarConfigured = () => calendarConfigured() && sealKeySet();
 export const callbackUrl = (origin: string) => `${origin}/api/google-calendar/callback`;
 
-export function authUrl(origin: string, state: string, scopes = SCOPES) {
+// loginHint: the email admin typed, so Google opens on that account.
+export function authUrl(origin: string, state: string, scopes = SCOPES, loginHint?: string) {
   const q = new URLSearchParams({
+    ...(loginHint && { login_hint: loginHint }),
     client_id: CLIENT_ID,
     redirect_uri: callbackUrl(origin),
     response_type: 'code',
@@ -228,6 +235,52 @@ async function call(access: string, method: string, path: string, body?: unknown
   return res.status === 204 ? null : ((await res.json()) as { id: string });
 }
 
+export type GoogleEvent = { id: string; title: string; start: Date; end: Date; allDay: boolean; location?: string; meet?: string; link?: string; description?: string };
+type GoogleItem = {
+  id: string;
+  status?: string;
+  summary?: string;
+  location?: string;
+  hangoutLink?: string;
+  htmlLink?: string;
+  description?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+};
+// An all-day event has a date only; it is shown from midnight IST.
+const when = (t?: { dateTime?: string; date?: string }) => new Date(t?.dateTime ?? `${t?.date}T00:00:00+05:30`);
+
+/**
+ * The events on a connected person's main Google calendar between two times (an admin's calendar
+ * account, shown beside the classes). null: not connected, or the read permission wasn't given.
+ * ponytail: main calendar only; list their other calendars too if people ask for them.
+ */
+export async function personalEvents(userId: string, from: Date, to: Date): Promise<GoogleEvent[] | null> {
+  const access = await personalToken(userId);
+  if (!access) return null;
+  const q = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '250' });
+  try {
+    const data = (await call(access, 'GET', `/calendars/primary/events?${q}`)) as unknown as { items?: GoogleItem[] } | null;
+    return (data?.items ?? [])
+      .filter((e) => e.status !== 'cancelled')
+      .map((e) => ({
+        id: e.id,
+        title: e.summary || '(No title)',
+        start: when(e.start),
+        end: when(e.end),
+        allDay: !e.start?.dateTime,
+        location: e.location,
+        meet: e.hangoutLink,
+        link: e.htmlLink,
+        // Google keeps a little HTML in descriptions; the panel shows plain text.
+        description: e.description?.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim() || undefined,
+      }));
+  } catch (err) {
+    if (err instanceof CalendarReconnectError) return null;
+    throw err;
+  }
+}
+
 const first = (n: string) => n.trim().split(/\s+/)[0] ?? n;
 const istWhen = (d: Date) =>
   `${d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })}, ` +
@@ -295,6 +348,10 @@ export async function syncCalendar({
   const connections = sealKeySet()
     ? await prisma.googleConnection.findMany({ where: { calendarId: { not: null }, ...(userId ? { userId } : {}) }, select: { userId: true, calendarId: true } })
     : [];
+  // An admin's connected calendar gets every batch's classes, not just batches they belong to.
+  const admins = connections.length
+    ? new Set((await prisma.user.findMany({ where: { role: 'ADMIN', isActive: true, id: { in: connections.map((c) => c.userId) } }, select: { id: true } })).map((u) => u.id))
+    : new Set<string>();
   if (!admin && connections.length === 0) return adminPaused ? { paused } : { skipped: 'not connected' };
 
   let calls = 0;
@@ -305,7 +362,7 @@ export async function syncCalendar({
     where: {
       archivedAt: null,
       ...(batchId ? { id: batchId } : {}),
-      ...(userId ? { OR: [{ teacherId: userId }, { students: { some: { studentId: userId } } }] } : {}),
+      ...(userId && !admins.has(userId) ? { OR: [{ teacherId: userId }, { students: { some: { studentId: userId } } }] } : {}),
     },
     select: {
       id: true,
@@ -351,7 +408,7 @@ export async function syncCalendar({
     const studentNames = students.map((s) => s.name);
     const targets: [string, string][] = [];
     if (admin && batch.googleCalendarId) targets.push([BATCH_ROW, batch.googleCalendarId]);
-    for (const person of [batch.teacher, ...students]) {
+    for (const person of [batch.teacher, ...students, ...[...admins].map((id) => ({ id, isActive: true }))]) {
       const cal = person.isActive && calendarOf.get(person.id);
       if (cal && (!userId || person.id === userId)) targets.push([person.id, cal]);
     }
