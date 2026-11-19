@@ -97,9 +97,6 @@ export function Hero() {
             <a href="#contact" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
               Talk to us
             </a>
-            <a href="#how-we-teach" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
-              See how we teach
-            </a>
           </div>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
             {['Live 1-on-1 classes', 'Weekly tests & mentoring', 'JEE · NEET · IIT · Ivy · School'].map((t) => (
