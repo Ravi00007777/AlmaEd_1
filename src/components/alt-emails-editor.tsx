@@ -6,17 +6,15 @@ import { MAX_ALT_EMAILS } from '@/lib/alt-emails';
 
 // The main email plus up to MAX_ALT_EMAILS extra ones that also get every
 // notification. Each add/remove saves straight away. Used on the Profile page
-// and in the admin Teachers/Students tables.
+// and on admin's teacher and student pages.
 export function AltEmailsEditor({
   userId,
   mainEmail,
   altEmails,
-  compact = false,
 }: {
   userId: string;
   mainEmail: string;
   altEmails: string[];
-  compact?: boolean;
 }) {
   const [emails, setEmails] = useState(altEmails);
   const [draft, setDraft] = useState('');
@@ -34,7 +32,7 @@ export function AltEmailsEditor({
   }
 
   return (
-    <div className={compact ? 'flex min-w-[15rem] flex-col items-start gap-2 text-sm' : 'flex flex-col items-start gap-3 text-sm'}>
+    <div className="flex flex-col items-start gap-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-ink">{mainEmail}</span>
         <span className="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary-700 ring-1 ring-inset ring-primary-200">Main</span>

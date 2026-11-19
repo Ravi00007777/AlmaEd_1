@@ -31,5 +31,5 @@ export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCel
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-3 py-3.5 align-middle text-ink-muted', className)} {...props} />;
+  return <td className={cn('whitespace-nowrap px-3 py-3.5 align-middle text-ink-muted', className)} {...props} />;
 }

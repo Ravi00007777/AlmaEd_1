@@ -110,44 +110,49 @@ export default async function PaymentsPage() {
                 {payments.map((payment) => (
                   <TableRow key={payment.id} className={payment.status === 'PAID' ? 'bg-success-soft/50' : undefined}>
                     <TableCell className="whitespace-nowrap">{formatIstDay(payment.createdAt)}</TableCell>
-                    <TableCell>
-                      <p className="font-medium text-ink">{payment.student.name}</p>
-                      {/* The family's contact details, as on the student's account: who the payment link goes to. */}
-                      <p className="text-xs text-ink-subtle">{[payment.student.email, ...payment.student.altEmails].join(', ')}</p>
-                      {payment.student.parentPhone && <p className="text-xs text-ink-subtle">Parent WhatsApp: {payment.student.parentPhone}</p>}
+                    {/* The family's contact details, as on the student's account (who the payment link goes to), on hover. */}
+                    <TableCell
+                      className="font-medium text-ink"
+                      title={[...[payment.student.email, ...payment.student.altEmails], payment.student.parentPhone && `Parent WhatsApp: ${payment.student.parentPhone}`].filter(Boolean).join('\n')}
+                    >
+                      {payment.student.name}
                     </TableCell>
                     <TableCell>{payment.teacher.name}</TableCell>
-                    <TableCell className="text-right tabular-nums text-ink">
+                    <TableCell
+                      className="text-right tabular-nums text-ink"
+                      title={payment.discount ? `${payment.discount.label} off ${formatRupees(Number(payment.discount.original))}` : undefined}
+                    >
                       {formatRupees(Number(payment.amount))}
-                      {payment.discount && <span className="block text-xs text-ink-subtle">{payment.discount.label} off {formatRupees(Number(payment.discount.original))}</span>}
+                      {payment.discount && <span className="text-ink-subtle">*</span>}
                     </TableCell>
                     <TableCell>
                       {payment.status === 'PENDING' && payment.parentPaidAt ? (
                         // The parent says they paid: admin checks the UPI app, then marks it received.
-                        <div className="flex flex-col items-start gap-0.5">
-                          <Badge variant="info">Parent says paid</Badge>
-                          <span className="whitespace-nowrap text-xs text-ink-subtle">
-                            {formatIstDay(payment.parentPaidAt)}
-                            {payment.parentReference && ` · Ref ${payment.parentReference}`}
-                          </span>
-                        </div>
+                        <Badge variant="info" title={`${formatIstDay(payment.parentPaidAt)}${payment.parentReference ? ` · Ref ${payment.parentReference}` : ''}`}>
+                          Parent says paid
+                        </Badge>
                       ) : (
                         <PaymentStatusBadge status={payment.status} />
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-[16rem] truncate" title={payment.note ?? undefined}>
                       {payment.note ?? '—'}
-                      {payment.dueDate && <span className="block whitespace-nowrap text-xs text-ink-subtle">Due {formatIstDay(payment.dueDate.dueAt)}</span>}
+                      {payment.dueDate && <span className="text-ink-subtle"> · Due {formatIstDay(payment.dueDate.dueAt)}</span>}
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-col items-start gap-2">
+                      <div className="flex items-start justify-end gap-2">
                         {payment.status === 'PAID' && (
                           <Link href={`/admin/payments/${payment.id}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
                             Receipt
                           </Link>
                         )}
                         {payment.status === 'PENDING' && (
-                          <SendLinkForm paymentId={payment.id} emails={[payment.student.email, ...payment.student.altEmails]} />
+                          <details>
+                            <summary className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'cursor-pointer list-none [&::-webkit-details-marker]:hidden' })}>Send link</summary>
+                            <div className="mt-2">
+                              <SendLinkForm paymentId={payment.id} emails={[payment.student.email, ...payment.student.altEmails]} />
+                            </div>
+                          </details>
                         )}
                         <form action={markPaymentStatus}>
                           <input type="hidden" name="paymentId" value={payment.id} />

@@ -53,6 +53,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: { stat
               <TableHeader>
                 <TableRow>
                   <TableHead>Person</TableHead>
+                  <TableHead>Contact</TableHead>
                   <TableHead>From</TableHead>
                   <TableHead>Status, follow-up and note</TableHead>
                 </TableRow>
@@ -60,17 +61,16 @@ export default async function LeadsPage({ searchParams }: { searchParams: { stat
               <TableBody>
                 {leads.map((l) => (
                   <TableRow key={l.id}>
-                    <TableCell className="align-top">
-                      <p className="font-medium text-ink">{l.name}</p>
-                      <p className="text-xs text-ink-subtle">{[l.phone, l.email].filter(Boolean).join(' · ')}</p>
-                      {l.detail && <p className="text-xs text-ink-muted">{l.detail}</p>}
+                    <TableCell className="font-medium text-ink" title={l.detail ?? undefined}>
+                      {l.name}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap align-top text-sm">
+                    <TableCell>{[l.phone, l.email].filter(Boolean).join(' · ') || '—'}</TableCell>
+                    <TableCell>
                       {l.source}
-                      <p className="text-xs text-ink-subtle">{formatIstDayLabel(l.createdAt)}</p>
+                      <span className="text-ink-subtle"> · {formatIstDayLabel(l.createdAt)}</span>
                     </TableCell>
-                    <TableCell className="align-top">
-                      <form action={saveLead} className="flex flex-wrap items-center gap-2 text-sm">
+                    <TableCell>
+                      <form action={saveLead} className="flex items-center gap-2 text-sm">
                         <input type="hidden" name="id" value={l.id} />
                         <select name="status" defaultValue={l.status} aria-label="Status" className="rounded-md border border-line px-2 py-1.5">
                           {Object.entries(LEAD_STATUSES).map(([k, v]) => (

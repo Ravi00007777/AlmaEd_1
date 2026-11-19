@@ -247,11 +247,11 @@ function DemoTable({ demos, past = false }: { demos: Demo[]; past?: boolean }) {
               <TableCell className="whitespace-nowrap font-medium text-ink">
                 {formatIstDayLabel(d.scheduledAt)}, {formatIstTime(d.scheduledAt)}
               </TableCell>
-              <TableCell>
-                <p className="font-medium text-ink">
-                  {people.student.name} {!d.studentId && <span className="text-xs font-normal text-ink-subtle">(new)</span>}
-                </p>
-                <p className="text-xs text-ink-subtle">{[people.student.emails[0], people.student.phone, people.student.parentPhone && `parent ${people.student.parentPhone}`].filter(Boolean).join(' · ')}</p>
+              <TableCell
+                className="font-medium text-ink"
+                title={[people.student.emails[0], people.student.phone, people.student.parentPhone && `parent ${people.student.parentPhone}`].filter(Boolean).join(' · ')}
+              >
+                {people.student.name} {!d.studentId && <span className="text-xs font-normal text-ink-subtle">(new)</span>}
               </TableCell>
               <TableCell>{people.teacher.name}</TableCell>
               <TableCell>{d.topic ?? '—'}</TableCell>
@@ -259,10 +259,9 @@ function DemoTable({ demos, past = false }: { demos: Demo[]; past?: boolean }) {
                 {d.status === 'CANCELLED' ? (
                   <Badge variant="danger">Cancelled</Badge>
                 ) : (
-                  <div className="flex flex-col gap-0.5">
-                    <span>WhatsApp booked: {d.waConfirmedAt ? '✓' : 'sending…'}</span>
-                    <span>Reminder: {d.reminderSentAt || d.waRemindedAt ? '✓ sent' : past ? '—' : 'at 30 min'}</span>
-                  </div>
+                  <span>
+                    WhatsApp booked: {d.waConfirmedAt ? '✓' : 'sending…'} · Reminder: {d.reminderSentAt || d.waRemindedAt ? '✓ sent' : past ? '—' : 'at 30 min'}
+                  </span>
                 )}
               </TableCell>
               <TableCell>
