@@ -494,6 +494,13 @@ function AddForm({ at, batches, done }: { at: number; batches: CalendarBatch[]; 
 // "Move this class?" after a drop: the batch page's edit form (updateClassTopic) with only the time changed.
 function MoveDialog({ moving, onClose }: { moving: { e: CalendarEvent; to: number } | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const router = useRouter();
+  // The dialog closes (and this form goes) as soon as Move is pressed, which loses the action's own
+  // refresh, so the calendar is refreshed here once the move is saved.
+  const move = async (form: FormData) => {
+    await updateClassTopic(form);
+    router.refresh();
+  };
   useEffect(() => {
     if (moving && !ref.current?.open) ref.current?.showModal();
   }, [moving]);
@@ -501,7 +508,7 @@ function MoveDialog({ moving, onClose }: { moving: { e: CalendarEvent; to: numbe
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current.close()} aria-label="Move this class" className={dialogClass}>
       {moving && m && (
-        <form action={updateClassTopic} onSubmit={() => ref.current?.close()} className="flex flex-col gap-4 p-5 text-sm">
+        <form action={move} onSubmit={() => ref.current?.close()} className="flex flex-col gap-4 p-5 text-sm">
           <input type="hidden" name="classId" value={m.classId} />
           <input type="hidden" name="topic" value={m.topic} />
           <input type="hidden" name="meetLink" value={m.meetLink} />
