@@ -53,7 +53,7 @@ function NavLinks({ sections, pathname, onNavigate, group }: { sections: NavSect
     <nav className="flex flex-col">
       {sections.map((section, i) => (
         <div key={section.title ?? i} className="flex flex-col gap-0.5">
-          {section.title && <p className="px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">{section.title}</p>}
+          {section.title && <p className="px-3 pb-1 pt-4 text-xs uppercase tracking-wide text-ink-subtle">{section.title}</p>}
           {section.items.map((item) => {
             const on = item.href === active;
             const Icon = item.icon;
@@ -197,7 +197,7 @@ export function DashboardShell({
               type="search"
               aria-label="Search students, teachers and batches"
               placeholder="Search students, teachers, batches"
-              className="h-9 w-full rounded-lg border border-line bg-surface-muted/60 pl-9 pr-14 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-500 focus:bg-surface focus:outline-none"
+              className="h-9 w-full rounded-lg border border-line bg-surface pl-9 pr-14 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-500 focus:bg-surface focus:outline-none"
             />
             <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line px-1.5 text-[11px] text-ink-subtle lg:block">⌘K</kbd>
           </form>
@@ -206,7 +206,7 @@ export function DashboardShell({
           {adds && (
             <Menu
               label="Add new"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-600 px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-600 px-5 text-sm font-medium text-white transition-colors hover:bg-primary-700"
               button={
                 <>
                   <PlusIcon className="h-4 w-4" />

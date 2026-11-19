@@ -5,11 +5,11 @@ import { classEnded } from '@/lib/class-status';
 export type BadgeVariant = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
 
 const variantClasses: Record<BadgeVariant, string> = {
-  success: 'bg-success-soft text-success ring-1 ring-inset ring-success-line',
-  warning: 'bg-warning-soft text-warning ring-1 ring-inset ring-warning-line',
-  danger: 'bg-danger-soft text-danger ring-1 ring-inset ring-danger-line',
-  neutral: 'bg-surface-muted text-ink-muted ring-1 ring-inset ring-line',
-  info: 'bg-info-soft text-info ring-1 ring-inset ring-info-line',
+  success: 'bg-success-soft text-success',
+  warning: 'bg-warning-soft text-warning',
+  danger: 'bg-danger-soft text-danger',
+  neutral: 'bg-surface-muted text-ink-muted',
+  info: 'bg-info-soft text-info',
 };
 
 type BadgeProps = { variant?: BadgeVariant } & HTMLAttributes<HTMLSpanElement>;
@@ -18,7 +18,7 @@ export function Badge({ variant = 'neutral', className, ...props }: BadgeProps) 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium',
         variantClasses[variant],
         className,
       )}

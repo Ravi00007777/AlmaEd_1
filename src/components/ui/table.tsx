@@ -24,12 +24,12 @@ export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowEle
 export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn('whitespace-nowrap bg-surface-muted px-3 py-2.5 text-left text-xs font-medium text-ink-muted first:rounded-l-lg last:rounded-r-lg', className)}
+      className={cn('whitespace-nowrap bg-surface-muted px-3 py-2.5 text-left text-sm font-normal text-ink first:rounded-l-lg last:rounded-r-lg', className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-3 py-3 align-middle text-ink-muted', className)} {...props} />;
+  return <td className={cn('px-3 py-3.5 align-middle text-ink-muted', className)} {...props} />;
 }
