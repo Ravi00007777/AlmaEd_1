@@ -2,14 +2,14 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { auth } from '@/lib/auth';
 import { CalendarScopeError, connect, connectPersonal, syncCalendar } from '@/lib/google-calendar';
 
-// Google sends the browser back here after access is allowed: the AlmaEd account (admin), or a
-// teacher's or student's own calendar.
+// Google sends the browser back here after access is allowed: the AlmaEd account (admin), or
+// someone's own calendar (an admin's calendar account goes back to Admin → Calendar).
 export async function GET(request: NextRequest) {
   const session = await auth();
   const url = new URL(request.url);
   if (!session) return NextResponse.redirect(new URL('/login', url.origin));
   const personal = request.cookies.get('gcal_mode')?.value === 'me';
-  const home = personal ? `/${session.user.role.toLowerCase()}` : '/admin';
+  const home = !personal ? '/admin' : session.user.role === 'ADMIN' ? '/admin/calendar' : `/${session.user.role.toLowerCase()}`;
   const back = (result: string) => NextResponse.redirect(new URL(`${home}?calendar=${result}`, url.origin));
   if (!personal && session.user.role !== 'ADMIN') return NextResponse.redirect(new URL('/login', url.origin));
 
@@ -19,7 +19,8 @@ export async function GET(request: NextRequest) {
   try {
     if (personal) {
       await connectPersonal(code, url.origin, session.user.id);
-      // Their classes go in right away rather than on the next cron run.
+      // Their classes go in right away rather than on the next cron run (an admin's: the soonest
+      // 60 events now, the rest over the next runs).
       await syncCalendar({ userId: session.user.id, budget: 60 }).catch((err) => console.error('[google-calendar] first sync:', err));
     } else {
       await connect(code, url.origin);

@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { classesChanged } from '@/lib/classes-changed';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -135,7 +136,10 @@ export async function decideReschedule(formData: FormData) {
     data: { status: approve ? 'APPROVED' : 'DECLINED', decidedById: userId, decidedAt: new Date() },
   });
   if (!count) return back(path, 'That request was already handled.');
-  if (approve) await moveClass(req.class, req.newAt);
+  if (approve) {
+    await moveClass(req.class, req.newAt);
+    await classesChanged(req.class.batchId);
+  }
   await logActivity('reschedule', `${approve ? 'Approved' : 'Declined'} ${req.requestedBy.name}'s request to move ${req.class.batch.name} from ${formatIst(req.class.scheduledAt)} to ${formatIst(req.newAt)}`);
 
   if (approve) {

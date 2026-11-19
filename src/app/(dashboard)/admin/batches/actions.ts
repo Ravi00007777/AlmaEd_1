@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
 import { parseEmails } from '@/lib/batch-emails';
 import { CalendarLimitError, CalendarReconnectError, connectedEmail, syncCalendar } from '@/lib/google-calendar';
+import { classesChanged } from '@/lib/classes-changed';
 import { studentWelcome, teacherWelcome } from '@/lib/email-templates';
 import { whatsappInstructions } from '@/lib/wa-relay';
 import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-group-link';
@@ -289,6 +290,7 @@ export async function setMeetLinkForAllClasses(_: unknown, formData: FormData) {
     );
   }
 
+  await classesChanged(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
   revalidatePath(`/teacher/batches/${batchId}`);
   revalidatePath(`/student/batches/${batchId}`);
@@ -330,6 +332,7 @@ export async function addClass(_: unknown, formData: FormData) {
   await logActivity('class', `Added a class: ${(await prisma.batch.findUnique({ where: { id: batchId }, select: { name: true } }))?.name}, ${formatIst(scheduledAt)}`);
   if (meetLink !== batch.meetLink) await prisma.batch.update({ where: { id: batchId }, data: { meetLink } });
 
+  await classesChanged(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
   return { error: undefined };
 }
@@ -379,6 +382,7 @@ export async function updateClassTopic(formData: FormData) {
   }
 
   // No email about the move: the reminder 30 minutes before the new time is the only message.
+  await classesChanged(cls.batchId);
   revalidatePath(`/admin/batches/${cls.batchId}`);
 }
 
@@ -459,6 +463,7 @@ export async function syncScheduleSheet(_: unknown, formData: FormData): Promise
     }));
   }
 
+  await classesChanged(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
   return { added, updated, skippedPast, removed, keptBecauseOfErrors, rowErrors: errors.slice(0, 10) };
 }
@@ -486,6 +491,7 @@ export async function cancelClass(formData: FormData) {
   });
   if (count) await logActivity('class', `Cancelled ${await classLabel(classId)}`);
 
+  await classesChanged(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
@@ -496,6 +502,7 @@ export async function markClassEnded(formData: FormData) {
   if (!parsed.success) return;
   const { classId, batchId } = parsed.data;
   await prisma.class.updateMany({ where: { id: classId, batchId, status: 'SCHEDULED' }, data: { status: 'COMPLETED' } });
+  await classesChanged(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
@@ -526,6 +533,7 @@ export async function removeClass(formData: FormData) {
   if (!parsed.success) return;
   const { classId, batchId } = parsed.data;
   await prisma.class.updateMany({ where: { id: classId, batchId, status: 'CANCELLED' }, data: { status: 'REMOVED' } });
+  await classesChanged(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
 }
 

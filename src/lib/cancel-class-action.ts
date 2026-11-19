@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { classesChanged } from '@/lib/classes-changed';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -26,6 +27,7 @@ export async function cancelOwnClass(formData: FormData) {
     where: { id: String(formData.get('classId') ?? '') },
     select: {
       id: true,
+      batchId: true,
       status: true,
       scheduledAt: true,
       batch: { select: { name: true, archivedAt: true, teacher: { select: { email: true, altEmails: true } }, students: { select: { studentId: true } } } },
@@ -41,6 +43,7 @@ export async function cancelOwnClass(formData: FormData) {
 
   const { count } = await prisma.class.updateMany({ where: { id: cls.id, status: 'SCHEDULED' }, data: { status: 'CANCELLED' } });
   if (!count) return back('That class was already changed.');
+  await classesChanged(cls.batchId);
   // A late cancellation uses a credit, for students on prepaid packs.
   const charged = late && (await prisma.creditPack.count({ where: { studentId } })) > 0;
   if (charged) {
