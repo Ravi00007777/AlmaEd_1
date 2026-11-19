@@ -58,6 +58,7 @@ export async function removeTeacher(formData: FormData) {
 
   await deactivateUser(teacherId);
   revalidatePath('/admin/teachers');
+  redirect('/admin/teachers');
 }
 
 /** Admin: the subjects a teacher teaches, replacing the old list. */

@@ -7,7 +7,10 @@ import { formatRupees } from '@/lib/upi';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, SubmitButton } from '@/components/form';
-import { saveTeacherSubjects } from '../actions';
+import { removeTeacher, saveTeacherSubjects } from '../actions';
+import { ConfirmAction } from '@/components/confirm-action';
+import { ResetPasswordButton } from '@/components/reset-password-button';
+import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { subjectsByTeacher } from '@/lib/teacher-subjects';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
@@ -16,7 +19,7 @@ const MONTHS = 6;
 // Admin → Teachers → one teacher: classes taken and payouts month by month (IST), with the same rules
 // as Teacher payouts (a class counts once it has ended, for whoever took it).
 export default async function AdminTeacherPage({ params }: { params: { id: string } }) {
-  const teacher = await prisma.user.findFirst({ where: { id: params.id, role: 'TEACHER' }, select: { id: true, name: true, email: true } });
+  const teacher = await prisma.user.findFirst({ where: { id: params.id, role: 'TEACHER' }, select: { id: true, name: true, email: true, altEmails: true } });
   if (!teacher) notFound();
   const months = lastMonths(MONTHS);
   const since = monthRange(months[0]).start;
@@ -52,7 +55,31 @@ export default async function AdminTeacherPage({ params }: { params: { id: strin
       <Link href="/admin/teachers" className="text-sm font-medium text-ink-subtle hover:text-ink">
         ← Teachers
       </Link>
-      <PageHeader title={teacher.name} description={teacher.email} />
+      <PageHeader
+        title={teacher.name}
+        description={teacher.email}
+        action={
+          <div className="flex flex-wrap items-start gap-2">
+            <ResetPasswordButton userId={teacher.id} name={teacher.name} />
+            <ConfirmAction
+              action={removeTeacher}
+              fields={{ teacherId: teacher.id }}
+              label="Remove"
+              question={`Remove ${teacher.name}? They can no longer log in.`}
+              confirmLabel="Yes, remove"
+            />
+          </div>
+        }
+      />
+      <Card>
+        <CardHeader>
+          <CardTitle>Emails</CardTitle>
+          <CardDescription>Extra addresses get every email the main one does.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AltEmailsEditor userId={teacher.id} mainEmail={teacher.email} altEmails={teacher.altEmails} />
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Subjects</CardTitle>

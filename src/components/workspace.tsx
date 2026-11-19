@@ -14,16 +14,16 @@ export function Workspace({ tiles, tasks }: { tiles: NavItem[]; tasks: Task[] })
           <Link
             key={href}
             href={href}
-            className="flex flex-col items-center justify-center gap-3 rounded-xl border border-line bg-surface px-3 py-6 text-center text-sm font-medium text-ink transition-colors hover:border-primary-300 hover:text-primary-700"
+            className="flex flex-col items-center justify-center gap-3 rounded-xl border border-line bg-surface px-3 py-8 text-center text-base text-ink shadow-sm transition-colors hover:border-primary-300 hover:text-primary-700"
           >
-            <Icon className="h-7 w-7 text-primary-600" />
+            <Icon className="h-8 w-8 text-primary-600" />
             {label}
           </Link>
         ))}
       </div>
-      <Card className="bg-surface-muted/60">
+      <Card className="rounded-2xl bg-surface-muted/60">
         <CardHeader>
-          <CardTitle className="text-base">Tasks for today</CardTitle>
+          <CardTitle className="text-lg">Tasks for today</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {tasks.length === 0 ? (

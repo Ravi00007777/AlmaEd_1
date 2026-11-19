@@ -83,7 +83,7 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
                     <TableCell className="font-medium">{t.name}</TableCell>
                     <TableCell className="tabular-nums">
                       {paid ? paid.classes : count}
-                      {!paid && unmarked.get(t.id) ? <span className="block text-xs text-warning">{unmarked.get(t.id)} no attendance</span> : null}
+                      {!paid && unmarked.get(t.id) ? <span className="ml-2 text-xs text-warning">{unmarked.get(t.id)} no attendance</span> : null}
                     </TableCell>
                     <TableCell>
                       <form action={setPayRate} className="flex items-center gap-2">

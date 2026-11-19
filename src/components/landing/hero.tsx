@@ -3,22 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { CheckIcon } from '@/components/ui/icons';
-import { cn } from '@/components/ui/cn';
-import { CursorTrail } from '@/components/ui/canvas';
 import { VideoCall, type VoiceClip } from './video-call';
 import { AskAlmo } from './almo-live';
 import { preloadClips } from './device-voice';
 import { LESSONS, voiceFile, type Lesson } from './lessons';
 
 const SUBJECTS = ['JEE Physics', 'NEET Biology', 'Board Maths', 'JEE Chemistry', 'Ivy League essays'];
-const SYMBOLS = [
-  { s: 'π', c: 'left-[4%] top-[18%] text-primary-200', d: '0s' },
-  { s: '√x', c: 'left-[44%] top-[8%] text-accent-bright', d: '1.2s' },
-  { s: 'Σ', c: 'left-[30%] bottom-[10%] text-primary-200', d: '2.1s' },
-  { s: '⚛', c: 'right-[3%] top-[6%] text-accent-bright', d: '0.6s' },
-  { s: '∫', c: 'right-[46%] bottom-[4%] text-primary-100', d: '1.7s' },
-  { s: '★', c: 'left-[2%] bottom-[6%] text-accent-bright', d: '2.6s' },
-];
 
 /** Types each word out, holds it, deletes it, moves to the next. */
 function useTypewriter(words: string[], hold = 1600) {
@@ -78,21 +68,14 @@ export function Hero() {
 
   return (
     <section className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary-50 via-canvas to-canvas" />
-      <CursorTrail />
-      {SYMBOLS.map((x) => (
-        <span key={x.s} aria-hidden="true" className={cn('anim-float pointer-events-none absolute hidden select-none text-4xl font-bold sm:block', x.c)} style={{ animationDelay: x.d }}>
-          {x.s}
-        </span>
-      ))}
+      <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black_50%,transparent)]" />
 
       <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-4 pb-24 pt-12 sm:px-6 lg:grid-cols-[1fr_1.05fr]">
         <div className="flex flex-col items-start gap-6">
-          <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary-700 shadow-xs ring-1 ring-primary-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+          <span className="inline-flex items-center rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700">
             Taught by IITians &amp; Ivy League students
           </span>
-          <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-ink sm:text-5xl">
+          <h1 className="text-4xl font-medium leading-[1.1] tracking-[-0.03em] text-ink sm:text-[3.5rem]">
             One mentor.
             <br />
             One student.
@@ -114,9 +97,6 @@ export function Hero() {
             <a href="#contact" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
               Talk to us
             </a>
-            <a href="#how-we-teach" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
-              See how we teach
-            </a>
           </div>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
             {['Live 1-on-1 classes', 'Weekly tests & mentoring', 'JEE · NEET · IIT · Ivy · School'].map((t) => (
@@ -129,7 +109,6 @@ export function Hero() {
         </div>
 
         <div className="relative mx-auto w-full max-w-xl">
-          <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-primary-100 via-accent-soft to-surface blur-2xl" />
           <VideoCall
             key={`${lesson.key}-${run}`}
             lesson={lesson}

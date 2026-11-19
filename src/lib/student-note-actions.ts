@@ -11,5 +11,5 @@ export async function saveStudentNote(formData: FormData) {
   const body = String(formData.get('body') ?? '').trim().slice(0, 2000);
   if (body) await prisma.studentNote.upsert({ where: { studentId }, create: { studentId, body }, update: { body } });
   else await prisma.studentNote.deleteMany({ where: { studentId } });
-  revalidatePath('/admin/students');
+  revalidatePath('/admin/students', 'layout');
 }

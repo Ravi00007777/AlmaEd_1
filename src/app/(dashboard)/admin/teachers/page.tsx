@@ -1,17 +1,13 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
-import { removeTeacher } from './actions';
-import { ConfirmAction } from '@/components/confirm-action';
-import { ResetPasswordButton } from '@/components/reset-password-button';
-import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Avatar } from '@/components/ui/avatar';
 import { buttonVariants } from '@/components/ui/button';
-import { PlusIcon, UsersIcon } from '@/components/ui/icons';
+import { ChevronRightIcon, PlusIcon, UsersIcon } from '@/components/ui/icons';
 import { SubmitButton } from '@/components/form';
 import { saveTeacherRestrictions, teacherRestrictions } from '@/lib/teacher-restrictions';
 
@@ -80,7 +76,8 @@ export default async function TeachersPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <AltEmailsEditor userId={teacher.id} mainEmail={teacher.email} altEmails={teacher.altEmails} compact />
+                      {teacher.email}
+                      {teacher.altEmails.length > 0 && <span className="text-ink-subtle"> +{teacher.altEmails.length}</span>}
                     </TableCell>
                     <TableCell>{teacher.phone ?? '—'}</TableCell>
                     <TableCell>{teacher._count.teachingBatches}</TableCell>
@@ -89,17 +86,10 @@ export default async function TeachersPage() {
                         ? `${(ratings.get(teacher.id)!.sum / ratings.get(teacher.id)!.n).toFixed(1)} ★ (${ratings.get(teacher.id)!.n})`
                         : '—'}
                     </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-start justify-end gap-2">
-                        <ResetPasswordButton userId={teacher.id} name={teacher.name} />
-                        <ConfirmAction
-                          action={removeTeacher}
-                          fields={{ teacherId: teacher.id }}
-                          label="Remove"
-                          question={`Remove ${teacher.name}? They can no longer log in.`}
-                          confirmLabel="Yes, remove"
-                        />
-                      </div>
+                    <TableCell className="text-right">
+                      <Link href={`/admin/teachers/${teacher.id}`} aria-label={`Open ${teacher.name}`} className="inline-flex text-ink-subtle hover:text-ink">
+                        <ChevronRightIcon className="h-4 w-4" />
+                      </Link>
                     </TableCell>
                   </TableRow>
                 ))}

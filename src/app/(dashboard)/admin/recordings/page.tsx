@@ -172,21 +172,23 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
                       {r.isTest ? (
                         <Badge variant="neutral">Test stream</Badge>
                       ) : (
-                        <>
-                          <p className="font-medium text-ink">{r.class?.batch.name ?? 'Class removed'}</p>
-                          {r.class?.topic && <p className="text-xs text-ink-subtle">{r.class.topic}</p>}
-                        </>
+                        <span className="block max-w-[18rem] truncate" title={r.class?.topic ?? undefined}>
+                          <span className="font-medium text-ink">{r.class?.batch.name ?? 'Class removed'}</span>
+                          {r.class?.topic && <span className="text-ink-subtle"> · {r.class.topic}</span>}
+                        </span>
                       )}
                     </TableCell>
                     <TableCell>{r.teacher.name}</TableCell>
-                    <TableCell>{r.class?.batch.students.map((s) => s.student.name).join(', ') || '—'}</TableCell>
+                    <TableCell className="max-w-[14rem] truncate" title={r.class?.batch.students.map((s) => s.student.name).join(', ')}>
+                      {r.class?.batch.students.map((s) => s.student.name).join(', ') || '—'}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap">{formatIst(r.scheduledAt)}</TableCell>
                     <TableCell>
                       <RecordingChip status={r.status} />
                     </TableCell>
                     <TableCell>
-                      <div className="flex min-w-[12rem] flex-col items-start gap-2">
-                        <div className="flex flex-wrap gap-2">
+                      <div className="flex items-start justify-end gap-2">
+                        <div className="flex gap-2">
                           {r.videoId && (
                             <a
                               href={`https://studio.youtube.com/video/${r.videoId}/edit`}

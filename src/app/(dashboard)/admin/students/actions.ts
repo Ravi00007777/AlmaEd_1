@@ -56,4 +56,5 @@ export async function removeStudent(formData: FormData) {
 
   await deactivateUser(studentId);
   revalidatePath('/admin/students');
+  redirect('/admin/students');
 }
