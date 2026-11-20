@@ -153,7 +153,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
               action={cancelClass}
               fields={{ classId: c.id, batchId: c.batchId }}
               label="Cancel class"
-              question="Cancel this class? Nobody is emailed; it just gets no reminder."
+              question="Cancel this class? The teacher and students get a cancellation, and it comes off their calendars."
               confirmLabel="Yes, cancel"
             />
           </div>

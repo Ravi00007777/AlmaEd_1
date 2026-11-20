@@ -480,7 +480,7 @@ function AddForm({ at, batches, done }: { at: number; batches: CalendarBatch[]; 
       <input type="hidden" name="topic" value={test ? `Test: ${topic}`.trim() : topic} />
       <input type="hidden" name="meetLink" value={batches.find((b) => b.id === batchId)?.meetLink ?? ''} />
       {state?.error && <ErrorText>{state.error}</ErrorText>}
-      <p className="text-xs text-ink-subtle">Added to the batch and sent to Google Calendar within seconds. Nobody is emailed; the reminder goes 30 minutes before.</p>
+      <p className="text-xs text-ink-subtle">Added to the batch and Google Calendar within seconds, and the teacher and students get a calendar invite.</p>
       <div className="flex gap-2">
         <SubmitButton>Add class</SubmitButton>
         <button type="button" onClick={done} className={buttonVariants({ variant: 'ghost' })}>
@@ -521,7 +521,7 @@ function MoveDialog({ moving, onClose }: { moving: { e: CalendarEvent; to: numbe
           <p className="text-ink-muted">
             <span className="line-through">{when(moving.e.start)}</span> → <span className="font-medium text-ink">{when(moving.to)}</span> IST
           </p>
-          <p className="text-xs text-ink-subtle">Google Calendar updates within seconds. Nobody is emailed; the reminder goes 30 minutes before the new time.</p>
+          <p className="text-xs text-ink-subtle">The teacher and students get an updated calendar invite, and Google Calendar updates within seconds.</p>
           <div className="flex gap-2">
             <SubmitButton>Move</SubmitButton>
             <button type="button" onClick={() => ref.current?.close()} className={buttonVariants({ variant: 'ghost' })}>
