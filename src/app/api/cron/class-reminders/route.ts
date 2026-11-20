@@ -6,6 +6,7 @@ import { DEMO_INCLUDE, demoPeople } from '@/lib/demo';
 import { batchEmails } from '@/lib/batch-emails';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { CalendarLimitError, CalendarReconnectError, syncCalendar } from '@/lib/google-calendar';
+import { pullAllAdmins } from '@/lib/google-pull';
 
 // Room for the Google Calendar sync's batch of API calls (up to 300 a run).
 export const maxDuration = 300;
@@ -131,5 +132,8 @@ export async function GET(request: Request) {
     err instanceof CalendarLimitError ? { paused: err.message } : err instanceof CalendarReconnectError ? { error: 'reconnect needed' } : { error: String(err instanceof Error ? err.message : err) },
   );
 
-  return NextResponse.json({ remindersSent: upcomingClasses.length, lastCallsSent, demoRemindersSent: demos.length, classesAdded, calendar });
+  // And the other way: classes admins moved or deleted in their own Google Calendar.
+  const fromGoogle = await pullAllAdmins(new URL(request.url).origin).catch((err) => String(err instanceof Error ? err.message : err));
+
+  return NextResponse.json({ remindersSent: upcomingClasses.length, lastCallsSent, demoRemindersSent: demos.length, classesAdded, calendar, fromGoogle });
 }

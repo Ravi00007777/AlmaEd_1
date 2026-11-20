@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { plan, type Have, type Want } from '../src/lib/calendar-plan';
+import { googleEdit, plan, type Have, type Want } from '../src/lib/calendar-plan';
 import { seal, unseal } from '../src/lib/token-seal';
 
 const now = new Date('2026-10-06T12:00:00Z');
@@ -55,4 +55,22 @@ test('sealed tokens round-trip and reject tampering', () => {
   bad[bad.length - 1]! ^= 1;
   assert.throws(() => unseal(bad.toString('base64'), key));
   assert.throws(() => unseal(sealed, randomBytes(32)));
+});
+
+test('an edit in Google: deleted cancels, dragged moves, AlmaEd\'s own writes and past moves do not', () => {
+  const cls = { status: 'SCHEDULED', scheduledAt: at(120), live: true };
+  const wrote = at(-60);
+  const edit = (change: Partial<{ cancelled: boolean; start: Date | null; updated: Date }>, c: typeof cls | null = cls) =>
+    googleEdit({ cancelled: false, start: at(120), updated: at(-1), ...change }, wrote, c, now);
+
+  assert.deepEqual(edit({ cancelled: true }), { kind: 'cancel' });
+  assert.deepEqual(edit({ start: at(180) }), { kind: 'move', to: at(180) });
+  assert.equal(edit({}), null); // same time: the title or such changed
+  assert.equal(edit({ start: at(180), updated: new Date(wrote.getTime() + 2000) }), null); // AlmaEd's write coming back
+  assert.deepEqual(edit({ start: at(-30) }), { kind: 'restore' }); // into the past
+  assert.deepEqual(edit({ start: null }), { kind: 'restore' }); // made all-day
+  assert.equal(edit({ cancelled: true }, { ...cls, status: 'CANCELLED' }), null);
+  assert.equal(edit({ cancelled: true }, { ...cls, live: false }), null); // batch archived
+  assert.equal(edit({ cancelled: true }, { ...cls, scheduledAt: at(-90) }), null); // already over
+  assert.equal(edit({ cancelled: true }, null), null);
 });

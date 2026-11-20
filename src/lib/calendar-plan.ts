@@ -52,3 +52,27 @@ export function plan(want: Want[], have: Have[], now = new Date()): Op[] {
   }
   return ops.sort((a, b) => a.rank - b.rank || a.at - b.at).map((o) => o.op);
 }
+
+export type GoogleEdit = { kind: 'cancel' } | { kind: 'move'; to: Date } | { kind: 'restore' } | null;
+// AlmaEd's own writes come back from Google as changes too. An event last changed in Google within
+// this long of AlmaEd writing it is taken as AlmaEd's write (nobody edits it in Google that fast).
+const OWN_WRITE_MS = 5000;
+
+/**
+ * What an edit in an admin's "AlmaED classes" calendar asks of AlmaEd: deleted → cancel the class,
+ * dragged → move it. Only for a class still ahead; one that can't go there (moved into the past, or
+ * made all-day) is put back. A change that isn't to the time (the title, say) is left alone.
+ * wroteAt: when AlmaEd last wrote the event (its CalendarEvent row's updatedAt).
+ */
+export function googleEdit(
+  change: { cancelled: boolean; start: Date | null; updated: Date },
+  wroteAt: Date,
+  cls: { status: string; scheduledAt: Date; live: boolean } | null,
+  now = new Date(),
+): GoogleEdit {
+  if (change.updated.getTime() - wroteAt.getTime() < OWN_WRITE_MS) return null;
+  if (!cls?.live || cls.status !== 'SCHEDULED' || classEnded(cls, now)) return null;
+  if (change.cancelled) return { kind: 'cancel' };
+  if (!change.start || change.start <= now) return { kind: 'restore' };
+  return change.start.getTime() === cls.scheduledAt.getTime() ? null : { kind: 'move', to: change.start };
+}

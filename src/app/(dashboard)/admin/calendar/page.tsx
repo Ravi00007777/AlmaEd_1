@@ -15,6 +15,7 @@ import { ExternalLinkIcon, VideoIcon } from '@/components/ui/icons';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { personalCalendarConfigured, personalEvents, type GoogleEvent } from '@/lib/google-calendar';
 import { cancelClass, updateClassTopic } from '../batches/actions';
+import { pullMyGoogleCalendar } from './actions';
 
 type Search = { view?: string; date?: string; week?: string; teacher?: string; batch?: string; calendar?: string };
 
@@ -22,6 +23,7 @@ type Search = { view?: string; date?: string; week?: string; teacher?: string; b
 const calendarNotes: Record<string, string> = {
   connected: 'Connected. Classes are being copied into its “AlmaED classes” calendar.',
   failed: 'Could not connect. Try again, and sign in with the account you typed.',
+  'wrong-account': 'Not connected: you signed in to Google with a different account than the one typed. Connect again and choose that account.',
   scope: 'Google was not allowed to add the AlmaED calendar. Connect again and tick every box.',
   'not-configured': 'Google Calendar is not set up on the server yet (GOOGLE_CLIENT_ID/SECRET and GOOGLE_TOKEN_KEY).',
   disconnected: 'Disconnected. The “AlmaED classes” calendar was removed from that account.',
@@ -236,8 +238,8 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
           <CardTitle>Google Calendar</CardTitle>
           <CardDescription>
             {connection
-              ? `Connected: ${connection.email}. Every class is copied into its “AlmaED classes” calendar within seconds of a change, and its own events show below.`
-              : 'Type the Google account to connect. It signs in once to allow it; then every class is copied into an “AlmaED classes” calendar there, and its own events show here beside the classes.'}
+              ? `Connected: ${connection.email}. Changes go both ways within seconds: every class is in its “AlmaED classes” calendar, and moving or deleting a class there moves or cancels it here (the teacher and students are told). Its own events show below.`
+              : 'Type the Google account to connect, then sign in to it with Google to prove it’s yours. Every class goes into an “AlmaED classes” calendar there, moving or deleting one there changes it here, and its own events show beside the classes.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -319,7 +321,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
               Filter
             </button>
           </form>
-          <Calendar view={view} ymd={range.ymd} events={events} query={{ teacher, batch }} batches={batches} />
+          <Calendar view={view} ymd={range.ymd} events={events} query={{ teacher, batch }} batches={batches} pull={connection ? pullMyGoogleCalendar : undefined} />
         </CardContent>
       </Card>
     </div>

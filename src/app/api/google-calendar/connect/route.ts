@@ -38,5 +38,8 @@ async function start(request: Request, personal: boolean, email?: string) {
   const cookie = { httpOnly: true, secure: true, sameSite: 'lax' as const, maxAge: 600, path: '/api/google-calendar' };
   res.cookies.set('gcal_state', state, cookie);
   res.cookies.set('gcal_mode', personal ? 'me' : 'admin', cookie);
+  // The callback checks the account signed in to is this one.
+  if (email) res.cookies.set('gcal_email', email, cookie);
+  else res.cookies.delete({ name: 'gcal_email', path: '/api/google-calendar' });
   return res;
 }
