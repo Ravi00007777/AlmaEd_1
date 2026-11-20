@@ -1,90 +1,89 @@
-// In a Google Meet call: turns on live captions, keeps what they say, and sends it to AlmaED every
-// 30 seconds (the whole list each time). Speakers are saved as Teacher (Meet's "You") and
-// Student, Student 2…, so nobody's name leaves this computer.
-// ponytail: Meet's captions have no API, so this reads the page. If Google changes the caption
-// layout, captions stop being found and the badge says so; adjust findBlocks() then.
+// In a Google Meet call: records the teacher's own microphone (never the other people in the call)
+// and sends it to AlmaED in 5-minute pieces. After class AlmaED's AI listens to it, writes the class
+// report and deletes the audio. Paused while the teacher is muted in Meet.
+// ponytail: "in the call" and "muted" are read from Meet's buttons. If Google renames them, the badge
+// stays on "waiting" (or recording carries on through mutes); adjust inCall() / muted() then.
 
 const meetCode = location.pathname.slice(1);
 if (/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(meetCode)) start();
 
 function start() {
   const startedAt = Date.now();
-  const lines = []; // { s: speaker label, t: text }
-  const lineOf = new WeakMap(); // caption block on the page -> its index in lines
-  const labels = new Map(); // speaker name in Meet -> Teacher / Student / Student 2
-  let lastSent = '';
+  const PIECE_MS = 5 * 60e3;
+  const waiting = new Map(); // piece start -> base64 audio, until AlmaED has it
+  let stream = null;
+  let rec = null;
   let status = 'waiting for the class to start';
-  let triedCaptions = false;
 
-  const label = (name) => {
-    if (/^you$/i.test(name)) return 'Teacher';
-    if (!labels.has(name)) labels.set(name, labels.size ? `Student ${labels.size + 1}` : 'Student');
-    return labels.get(name);
-  };
+  const inCall = () => !!document.querySelector('button[aria-label="Leave call" i]');
+  const muted = () => !!document.querySelector('button[data-is-muted="true"][aria-label*="microphone" i]');
 
-  // Meet keeps one block per speaker turn: an avatar, the name, then the words so far.
-  function findBlocks() {
-    const region = [...document.querySelectorAll('[role="region"]')].find((r) => /caption/i.test(r.getAttribute('aria-label') || ''));
-    if (!region) return null;
-    return [...region.querySelectorAll('img')].map((img) => {
-      let block = img;
-      while (block.parentElement && block.parentElement !== region && block.parentElement.querySelectorAll('img').length === 1) block = block.parentElement;
-      return block;
-    });
+  // A new recorder per piece, so each piece is a whole audio file.
+  function record() {
+    const chunks = [];
+    const at = Date.now();
+    rec = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 12000 });
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onstop = () => keep(at, new Blob(chunks, { type: 'audio/webm' }));
+    rec.start();
   }
 
-  // Meet rewrites a caption as it hears more, and drops the start of a long one.
-  function merge(old, now) {
-    if (!old || now.includes(old)) return now;
-    const tail = old.slice(-2000);
-    for (let k = Math.min(tail.length, now.length); k > 20; k--) if (tail.endsWith(now.slice(0, k))) return old + now.slice(k);
-    return old.length > now.length + 40 ? `${old} ${now}` : now;
-  }
-
-  function read() {
-    const blocks = findBlocks();
-    if (!blocks) {
-      // Turn captions on once, when the call's controls are there.
-      // Older Meet: "Turn on captions". Now: "Captions and translation", a toggle with aria-pressed.
-      const btn = [...document.querySelectorAll('button[aria-label]')].find((b) => /^(turn on captions|captions and translation)$/i.test(b.getAttribute('aria-label')) && b.getAttribute('aria-pressed') !== 'true');
-      if (btn && !triedCaptions) { triedCaptions = true; btn.click(); }
-      if (btn) status = 'turn on captions (CC) to save notes';
-      return;
-    }
-    for (const block of blocks) {
-      const parts = block.innerText.split('\n').map((x) => x.trim()).filter(Boolean);
-      if (parts.length < 2) continue;
-      const text = parts.slice(1).join(' ');
-      if (lineOf.has(block)) {
-        const line = lines[lineOf.get(block)];
-        line.t = merge(line.t, text);
-      } else {
-        lineOf.set(block, lines.push({ s: label(parts[0]), t: text }) - 1);
-      }
-    }
-    if (status.startsWith('waiting') || status.startsWith('turn on')) status = 'saving captions';
+  function keep(at, blob) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      waiting.set(at, String(reader.result).split(',')[1]);
+      send();
+    };
+    reader.readAsDataURL(blob);
   }
 
   function send() {
-    const body = JSON.stringify(lines);
-    if (!lines.length || body === lastSent) return;
-    chrome.runtime.sendMessage({ type: 'save', payload: { meetCode, startedAt, lines } }, (r) => {
-      if (chrome.runtime.lastError) return;
-      if (r?.error) status = r.error;
-      else { lastSent = body; status = `saved ${r.saved} lines`; }
-    });
+    for (const [pieceAt, audio] of waiting) {
+      chrome.runtime.sendMessage({ type: 'save', payload: { meetCode, startedAt, pieceAt, audio } }, (r) => {
+        if (chrome.runtime.lastError) return;
+        if (r?.error) status = r.error;
+        else {
+          waiting.delete(pieceAt);
+          status = `recording your voice, ${r.pieces} saved`;
+        }
+      });
+    }
+  }
+
+  async function begin() {
+    stream = 'starting';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      record();
+      status = 'recording your voice';
+    } catch {
+      stream = null;
+      status = 'allow the microphone for Meet';
+    }
   }
 
   const badge = document.createElement('div');
   badge.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;font:12px Arial,sans-serif;background:#9e2259;color:#fff;padding:3px 8px;border-radius:4px;opacity:.85;pointer-events:none';
   setInterval(() => {
-    read();
-    badge.textContent = `AlmaED notes: ${status} (${lines.length} heard)`;
+    if (!stream && inCall()) begin();
+    if (rec) {
+      stream.getAudioTracks().forEach((t) => (t.enabled = !muted()));
+      // Left the call: send the last piece. Rejoining starts a new one.
+      if (!inCall()) {
+        rec.stop();
+        rec = null;
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+    }
+    badge.textContent = `AlmaED notes: ${status}${rec && muted() ? ' (muted: paused)' : ''}`;
     if (!badge.isConnected) document.body.append(badge);
   }, 1000);
-  // First save soon, so a teacher sees straight away whether AlmaED found the class.
-  setTimeout(send, 10e3);
-  setInterval(send, 30e3);
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && send());
-  addEventListener('pagehide', send);
+  setInterval(() => {
+    if (!rec) return;
+    rec.stop();
+    record();
+  }, PIECE_MS);
+  // Pieces AlmaED didn't get (offline, a slow moment) are sent again.
+  setInterval(send, 60e3);
 }

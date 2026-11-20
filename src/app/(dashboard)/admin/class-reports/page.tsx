@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { VideoIcon } from '@/components/ui/icons';
 
 // Admin → Class reports: the AI report of each class of the last 30 days that has one (from the
-// Meet notes extension's captions or Gemini notes the teacher pasted), with the teacher's tips.
+// teacher's voice the Meet notes extension recorded, or Gemini notes the teacher pasted), with the teacher's tips.
 // Worst class health first (Critical, Review, Monitor, Healthy, then older reports without a score).
 const BADGE: Record<Band, BadgeVariant> = { Critical: 'danger', Review: 'warning', Monitor: 'info', Healthy: 'success' };
 const rank = (b: Band | null) => (b ? BANDS.indexOf(b) : BANDS.length);
