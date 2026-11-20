@@ -1,13 +1,13 @@
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
-import { batchEmails } from '@/lib/batch-emails';
+import { batchEmails, ownEmails, substituteOf } from '@/lib/batch-emails';
 import { classInvite } from '@/lib/ics';
 import { classInviteEmail, type InviteKind } from '@/lib/email-templates';
 import { connectedEmail } from '@/lib/google-calendar';
 import { CLASS_MINUTES } from '@/lib/class-status';
 
 // What a one-off change to a class sends, like Google Calendar: a calendar invite to the batch's
-// teacher and family addresses (the ones its reminders go to), one email each. A new or moved class
+// teacher and family addresses (the ones its reminders go to) and a substitute taking it, one email each. A new or moved class
 // goes into (or moves in) their calendar; a cancelled one comes off it. Regular weekly classes
 // don't send one each: the weekly top-up would flood inboxes and Gmail's daily limit.
 
@@ -22,12 +22,14 @@ export async function sendClassInvite(classId: string, kind: InviteKind, was?: D
         topic: true,
         meetLink: true,
         location: { select: { address: true } },
+        takenBy: { select: { id: true, email: true, altEmails: true, isActive: true } },
         batch: {
           select: {
             name: true,
             meetLink: true,
             teacherEmails: true,
             familyEmails: true,
+            teacherId: true,
             teacher: { select: { email: true, altEmails: true, isActive: true } },
             students: { select: { student: { select: { email: true, altEmails: true, isActive: true } } } },
           },
@@ -40,12 +42,13 @@ export async function sendClassInvite(classId: string, kind: InviteKind, was?: D
     const isTest = c.topic?.startsWith('Test:') ?? false;
     const topic = c.topic?.replace(/^Test:\s*/, '') || null;
     const to = batchEmails(c.batch);
+    const sub = substituteOf(c);
     // The invite comes from the AlmaEd Gmail; without one, from the address on every email.
     const gmail = await connectedEmail();
     const organizer = gmail?.includes('@') ? gmail : 'almaed021@gmail.com';
     const method = kind === 'cancelled' ? 'CANCEL' : 'REQUEST';
     const m = classInviteEmail(kind, { batch: c.batch.name, at: c.scheduledAt, topic: c.topic, link, place, was });
-    await sendEmails([...to.teacher, ...to.family].map((email) => ({ email })), m.subject, m.html, {
+    await sendEmails([...new Set([...to.teacher, ...(sub ? ownEmails(sub) : []), ...to.family])].map((email) => ({ email })), m.subject, m.html, {
       method,
       ics: (email) =>
         classInvite({

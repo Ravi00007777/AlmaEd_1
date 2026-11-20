@@ -19,6 +19,14 @@ export function batchEmails(b: BatchEmails) {
   };
 }
 
+/**
+ * Someone other than the batch's teacher marked as taking the class (the batch page's "Taken by"):
+ * they get its reminders and invites too, at their own account's addresses. null if nobody else.
+ */
+export const substituteOf = <T extends Person & { id: string }>(cls: { takenBy: T | null; batch: { teacherId: string } }) =>
+  cls.takenBy && cls.takenBy.id !== cls.batch.teacherId && cls.takenBy.isActive !== false ? cls.takenBy : null;
+export const ownEmails = (p: Person) => ofPeople([p]);
+
 const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 /** "a@x.com, b@y.com" or one per line -> list, or the first entry that isn't an email address. */
 export function parseEmails(text: string): { emails: string[] } | { bad: string } {

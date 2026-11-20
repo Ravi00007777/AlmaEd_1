@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
-import { batchEmails } from '@/lib/batch-emails';
+import { batchEmails, ownEmails, substituteOf } from '@/lib/batch-emails';
 import { classAlert, lowCredits, lowCreditsFamily, paymentRequest } from '@/lib/email-templates';
 import { feeReminderDue, MAX_REMINDERS } from '@/lib/fee-reminders';
 import { formatRupees, getUpiId } from '@/lib/upi';
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   const now = new Date();
   const classes = await prisma.class.findMany({
     where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + 24 * 3600e3) }, batch: { archivedAt: null } },
-    include: { location: true, batch: { include: { teacher: true, students: { include: { student: true } } } } },
+    include: { location: true, takenBy: true, batch: { include: { teacher: true, students: { include: { student: true } } } } },
   });
 
   // People who turned these extra reminders off on their profile. ponytail: matched by address, so
@@ -53,6 +53,11 @@ export async function GET(request: Request) {
     const f = classAlert(due.label, names, r, undefined, policy);
     await sendEmails(keep(to.teacher).map((email) => ({ email })), t.subject, t.html);
     await sendEmails(keep(to.family).map((email) => ({ email })), f.subject, f.html);
+    const sub = substituteOf(cls);
+    if (sub) {
+      const s = classAlert(due.label, names, r, sub.name);
+      await sendEmails(keep(ownEmails(sub)).map((email) => ({ email })), s.subject, s.html);
+    }
     sent.push(`${cls.id}:${due.kind}`);
   }
 
