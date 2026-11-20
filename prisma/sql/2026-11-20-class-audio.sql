@@ -6,3 +6,5 @@ CREATE TABLE IF NOT EXISTS class_audio (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY ("classId", "startedAt")
 );
+-- Off the public Supabase API (AlmaED reads it through Prisma, which RLS does not stop).
+ALTER TABLE class_audio ENABLE ROW LEVEL SECURITY;
