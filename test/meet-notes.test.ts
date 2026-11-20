@@ -1,21 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanLines, teacherShare } from '../src/lib/meet-notes';
+import { lastPieces, scrub, teacherShare } from '../src/lib/meet-notes';
 import { band } from '../src/lib/class-reports';
 import { classTitle } from '../src/lib/ai-settings';
 
-test('cleanLines: keeps known speakers, drops names and contact details', () => {
-  const lines = cleanLines([
-    { s: 'Teacher', t: ' Today: fractions ' },
-    { s: 'Ravi Kumar', t: 'my name leaks' },
-    { s: 'Student 2', t: 'call me on 98765 43210 or a@b.com' },
-    { s: 'Student', t: '' },
-  ]);
-  assert.deepEqual(lines, [
-    { s: 'Teacher', t: 'Today: fractions' },
-    { s: 'Student 2', t: 'call me on [removed] or [removed]' },
-  ]);
-  assert.deepEqual(cleanLines('nope'), []);
+test('scrub: drops contact details', () => {
+  assert.equal(scrub('call me on 98765 43210 or a@b.com'), 'call me on [removed] or [removed]');
+});
+
+test('lastPieces: the newest pieces that fit, oldest first', () => {
+  const p = (n: number) => Buffer.alloc(n);
+  const pieces = [p(5), p(4), p(3)];
+  assert.deepEqual(lastPieces(pieces, 100), pieces);
+  assert.deepEqual(lastPieces(pieces, 7), [pieces[1], pieces[2]]);
+  assert.deepEqual(lastPieces(pieces, 2), []);
+  assert.deepEqual(lastPieces([]), []);
 });
 
 test('teacherShare: % of words by the teacher', () => {

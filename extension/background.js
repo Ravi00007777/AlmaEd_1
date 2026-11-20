@@ -1,5 +1,5 @@
-// Sends the captions to AlmaED. Runs here, not in the Meet page, so the request isn't blocked as
-// cross-site; the token is the one from the teacher's Classes page.
+// Sends the teacher's audio pieces to AlmaED. Runs here, not in the Meet page, so the request isn't
+// blocked as cross-site; the token is the one from the teacher's Classes page.
 const SITE = 'https://alma-ed-1.vercel.app';
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
@@ -13,7 +13,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         body: JSON.stringify({ ...msg.payload, token }),
       });
       const body = await res.json().catch(() => ({}));
-      reply(res.ok ? { saved: body.saved } : { error: body.error || `AlmaED said ${res.status}` });
+      reply(res.ok ? { pieces: body.pieces } : { error: body.error || `AlmaED said ${res.status}` });
     } catch {
       reply({ error: 'Could not reach AlmaED (internet?)' });
     }

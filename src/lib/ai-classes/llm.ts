@@ -6,7 +6,8 @@
 //   (temperature, top_p) and assistant prefill: neither is sent. Never run yet (no key).
 // generate() streams the model's JSON text as it is written.
 
-export type Prompt = { system: string; user: string };
+// audio: webm (Opus) recordings Gemini hears before the text (a class's Meet notes); Claude can't.
+export type Prompt = { system: string; user: string; audio?: Buffer[] };
 export type Generate = (prompt: Prompt, schema: object, signal?: AbortSignal) => AsyncIterable<string>;
 
 const ANTHROPIC_MODEL = 'claude-haiku-5-5';
@@ -58,6 +59,7 @@ async function* events(res: Response): AsyncIterable<Record<string, unknown>> {
 const anthropic: Generate = async function* (prompt, schema, signal) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error('ANTHROPIC_API_KEY is not set');
+  if (prompt.audio?.length) throw new Error('Claude cannot hear audio: use LLM_PROVIDER=gemini');
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
@@ -84,12 +86,13 @@ const gemini: Generate = async function* (prompt, schema, signal) {
   if (!key) throw new Error('GEMINI_API_KEY is not set');
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: prompt.system }] },
-    contents: [{ role: 'user', parts: [{ text: prompt.user }] }],
+    contents: [{ role: 'user', parts: [...(prompt.audio ?? []).map((a) => ({ inline_data: { mime_type: 'audio/webm', data: a.toString('base64') } })), { text: prompt.user }] }],
     generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, thinkingConfig: { thinkingLevel: 'minimal' } },
   });
   const res = await firstAnswering(GEMINI_MODELS, (model, s) =>
     fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body, signal: s }),
-  signal);
+  // A class's audio takes Gemini longer to hear before it starts answering.
+  signal, prompt.audio?.length ? 45000 : START_MS);
   for await (const e of events(res)) {
     const parts = (e as { candidates?: { content?: { parts?: { text?: string }[] } }[] }).candidates?.[0]?.content?.parts ?? [];
     for (const p of parts) if (p.text) yield p.text;

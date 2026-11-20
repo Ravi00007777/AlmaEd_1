@@ -1234,18 +1234,30 @@ model PollVote {
   @@map("poll_votes")
 }
 
-// What Meet's live captions caught in a class (AlmaED Meet notes extension in the teacher's
-// Chrome), and the AI analysis of it. Matched to the class by id only (no relation on Class).
+// A class's AI analysis, and what it was made from: Gemini notes the teacher pasted (lines), or the
+// teacher's voice (class_audio). Matched to the class by id only (no relation on Class).
 // prisma/sql/2026-11-14-class-transcripts.sql.
 model ClassTranscript {
   classId    String    @id
   teacherId  String
-  lines      Json // [{ s: "Teacher" | "Student" | "Student 2", t: "what was said" }]
+  lines      Json // [{ s: "Notes", t: "the pasted notes" }]; [] for voice; older rows: Meet captions
   analysis   Json?
   analysedAt DateTime?
   updatedAt  DateTime  @default(now()) @updatedAt
 
   @@map("class_transcripts")
+}
+
+// The teacher's microphone in a class (AlmaED Meet notes extension), in 5-minute pieces, kept only
+// until the class's AI report is written. prisma/sql/2026-11-20-class-audio.sql.
+model ClassAudio {
+  classId   String
+  startedAt DateTime // when this piece began: orders the pieces, and a re-sent piece replaces itself
+  audio     Bytes // webm (Opus)
+  createdAt DateTime @default(now())
+
+  @@id([classId, startedAt])
+  @@map("class_audio")
 }
 
 // Admin → Leads: what admin did about a demo request or free-trial sign-up (id "demo:…" / "trial:…").

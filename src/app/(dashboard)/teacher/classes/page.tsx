@@ -55,7 +55,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
       orderBy: { scheduledAt: 'desc' },
     }),
   ]);
-  // AI summaries of these classes, from the Meet notes extension's captions.
+  // AI summaries of these classes, from the Meet notes extension or pasted Gemini notes.
   const [transcripts, me] = await Promise.all([
     prisma.classTranscript.findMany({ where: { classId: { in: toMark.map((c) => c.id) } }, select: { classId: true, analysis: true, analysedAt: true } }),
     prisma.user.findUnique({ where: { id: teacherId }, select: { passwordHash: true } }),
@@ -160,7 +160,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
         <Card className="self-start">
           <CardHeader>
             <CardTitle>Meet notes (AI class summary)</CardTitle>
-            <CardDescription>A Chrome extension saves Meet’s live captions during your class; after class, AI writes a short summary here, under the class.</CardDescription>
+            <CardDescription>A Chrome extension records your voice during the class; after class, AI writes a short report here, under the class.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 text-sm">
             <p className="text-ink">
@@ -173,13 +173,13 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
               </li>
               <li>In Chrome open <span className="font-mono">chrome://extensions</span>, turn on Developer mode, press Load unpacked and pick the unzipped folder.</li>
               <li>Click the extension’s icon, paste your token below and press Save.</li>
-              <li>Start each class from this page as usual. Captions turn on by themselves; keep them on until the class ends.</li>
+              <li>Start each class from this page as usual. When you join, allow the microphone if asked; leave with Meet’s Leave call button so the last minutes are sent.</li>
             </ol>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-ink-subtle">Your token (keep it private; changing your password turns it off)</span>
               <input readOnly value={meetNotesToken(teacherId, me?.passwordHash ?? null)} className="h-9 rounded border border-line bg-canvas px-2 font-mono text-xs text-ink" />
             </label>
-            <p className="text-xs text-ink-subtle">Families must agree to classes being analysed by AI. Student names never leave your computer: speakers are saved as Teacher and Student.</p>
+            <p className="text-xs text-ink-subtle">Families must agree to classes being analysed by AI. Only your microphone is recorded, paused while you are muted, and the audio is deleted once the report is written.</p>
           </CardContent>
         </Card>
 
@@ -218,7 +218,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
 
 function ClassSummary({ t }: { t: { analysis: unknown; analysedAt: Date | null } }) {
   const a = t.analysis as Analysis | null;
-  if (!a) return <p className="text-xs text-ink-subtle">{t.analysedAt ? 'Not enough captions to summarise this class.' : 'Saved. The AI report appears here within the hour.'}</p>;
+  if (!a) return <p className="text-xs text-ink-subtle">{t.analysedAt ? 'Not enough was said to summarise this class.' : 'Saved. The AI report appears here within the hour.'}</p>;
   return (
     <details className="rounded-md border border-line bg-canvas px-3 py-2">
       <summary className="cursor-pointer text-sm font-medium text-primary-600">AI class report</summary>
@@ -246,7 +246,7 @@ function ClassSummary({ t }: { t: { analysis: unknown; analysedAt: Date | null }
           </div>
         )}
         <p className="text-xs text-ink-subtle">
-          {a.teacherShare != null && `You spoke ${a.teacherShare}% of the words. `}Made by AI from the class’s captions or Gemini notes; check before using it in notes.
+          {a.teacherShare != null && `You spoke ${a.teacherShare}% of the words. `}Made by AI from your voice in class or Gemini notes; check before using it in notes.
         </p>
       </div>
     </details>

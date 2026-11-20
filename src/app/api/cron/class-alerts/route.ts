@@ -109,7 +109,7 @@ export async function GET(request: Request) {
   sent.push(...(await nudgeMissingNotes(now)));
   // AI revision cards from teachers' new class notes, a few per run.
   sent.push(...(await makeRevisionCards()));
-  // AI analysis of classes the Meet notes extension sent captions for, one per run.
+  // AI analysis of classes the Meet notes extension recorded, one per run.
   sent.push(...(await analyseTranscripts(now)));
   // Mornings: admins get yesterday's class reports in one email.
   sent.push(...(await emailAdminClassReports(now)));
