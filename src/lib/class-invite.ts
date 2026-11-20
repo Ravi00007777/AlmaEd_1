@@ -11,8 +11,11 @@ import { CLASS_MINUTES } from '@/lib/class-status';
 // goes into (or moves in) their calendar; a cancelled one comes off it. Regular weekly classes
 // don't send one each: the weekly top-up would flood inboxes and Gmail's daily limit.
 
-/** Sends class `classId`'s invite: new, moved (from `was`) or cancelled. Never throws. */
-export async function sendClassInvite(classId: string, kind: InviteKind, was?: Date) {
+/**
+ * Sends class `classId`'s invite: new, moved (from `was`) or cancelled. Never throws.
+ * only: just these addresses (a substitute put on or taken off the class).
+ */
+export async function sendClassInvite(classId: string, kind: InviteKind, was?: Date, only?: string[]) {
   try {
     const c = await prisma.class.findUnique({
       where: { id: classId },
@@ -48,7 +51,8 @@ export async function sendClassInvite(classId: string, kind: InviteKind, was?: D
     const organizer = gmail?.includes('@') ? gmail : 'almaed021@gmail.com';
     const method = kind === 'cancelled' ? 'CANCEL' : 'REQUEST';
     const m = classInviteEmail(kind, { batch: c.batch.name, at: c.scheduledAt, topic: c.topic, link, place, was });
-    await sendEmails([...new Set([...to.teacher, ...(sub ? ownEmails(sub) : []), ...to.family])].map((email) => ({ email })), m.subject, m.html, {
+    const emails = only ?? [...new Set([...to.teacher, ...(sub ? ownEmails(sub) : []), ...to.family])];
+    await sendEmails(emails.map((email) => ({ email })), m.subject, m.html, {
       method,
       ics: (email) =>
         classInvite({

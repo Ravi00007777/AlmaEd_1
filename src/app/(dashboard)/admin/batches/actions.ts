@@ -6,7 +6,8 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
-import { parseEmails } from '@/lib/batch-emails';
+import { ownEmails, parseEmails, substituteOf } from '@/lib/batch-emails';
+import { classEnded } from '@/lib/class-status';
 import { CalendarLimitError, CalendarReconnectError, connectedEmail, syncCalendar } from '@/lib/google-calendar';
 import { classesChanged } from '@/lib/classes-changed';
 import { sendClassInvite } from '@/lib/class-invite';
@@ -523,10 +524,26 @@ export async function setClassTaker(formData: FormData) {
   if (!parsed.success) return;
   const { classId, batchId, teacherId } = parsed.data;
   if (teacherId && !(await prisma.user.findFirst({ where: { id: teacherId, role: 'TEACHER' }, select: { id: true } }))) return;
-  await prisma.class.updateMany({ where: { id: classId, batchId }, data: { takenById: teacherId || null } });
+  const person = { id: true, email: true, altEmails: true, isActive: true } as const;
+  const before = await prisma.class.findFirst({
+    where: { id: classId, batchId },
+    select: { status: true, scheduledAt: true, takenBy: { select: person }, batch: { select: { teacherId: true } } },
+  });
+  if (!before) return;
+  await prisma.class.update({ where: { id: classId }, data: { takenById: teacherId || null } });
   const taker = teacherId ? (await prisma.user.findUnique({ where: { id: teacherId }, select: { name: true } }))?.name : null;
   await logActivity('class', taker ? `Marked ${taker} as taking ${await classLabel(classId)}` : `Cleared who took ${await classLabel(classId)}`);
+
+  // An upcoming class (Admin → Calendar's Substitute box): the new substitute gets an invite (and,
+  // from then on, its reminders); one taken off it gets a cancellation. Nobody else hears.
+  if (before.status === 'SCHEDULED' && !classEnded(before)) {
+    const old = substituteOf(before);
+    const next = substituteOf({ ...before, takenBy: teacherId ? await prisma.user.findUnique({ where: { id: teacherId }, select: person }) : null });
+    if (old && old.id !== next?.id) await sendClassInvite(classId, 'cancelled', undefined, ownEmails(old));
+    if (next && next.id !== old?.id) await sendClassInvite(classId, 'new', undefined, ownEmails(next));
+  }
   revalidatePath(`/admin/batches/${batchId}`);
+  revalidatePath('/admin/calendar');
 }
 
 /**

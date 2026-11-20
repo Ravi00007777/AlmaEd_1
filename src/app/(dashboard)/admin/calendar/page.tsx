@@ -15,7 +15,7 @@ import { ExternalLinkIcon, VideoIcon } from '@/components/ui/icons';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { personalCalendarConfigured, personalEvents, type GoogleEvent } from '@/lib/google-calendar';
 import { batchEmails, ownEmails, substituteOf } from '@/lib/batch-emails';
-import { cancelClass, updateClassTopic } from '../batches/actions';
+import { cancelClass, setClassTaker, updateClassTopic } from '../batches/actions';
 import { pullMyGoogleCalendar } from './actions';
 
 type Search = { view?: string; date?: string; week?: string; teacher?: string; batch?: string; calendar?: string };
@@ -168,6 +168,25 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
                 <Input name="scheduledAt" type="datetime-local" required defaultValue={inputValue(c.scheduledAt.getTime())} />
               </label>
               <SubmitButton>Move</SubmitButton>
+            </form>
+            {/* Someone else teaching it: they get an invite now and its reminders from then on. */}
+            <form action={setClassTaker} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="classId" value={c.id} />
+              <input type="hidden" name="batchId" value={c.batchId} />
+              <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
+                Substitute
+                <Select name="teacherId" defaultValue={sub?.id ?? ''}>
+                  <option value="">None ({c.batch.teacher.name} teaches)</option>
+                  {teachers
+                    .filter((t) => t.id !== c.batch.teacherId)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                </Select>
+              </label>
+              <SubmitButton>Save</SubmitButton>
             </form>
             <ConfirmAction
               action={cancelClass}
