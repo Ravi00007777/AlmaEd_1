@@ -65,6 +65,7 @@ export function Calendar({
   events,
   query = {},
   batches,
+  pull,
 }: {
   view: CalendarView;
   ymd: string;
@@ -73,6 +74,8 @@ export function Calendar({
   query?: Record<string, string | undefined>;
   /** Admin only: lets a click add a class, and a drag move one. */
   batches?: CalendarBatch[];
+  /** Admin with a connected Google Calendar: brings in the changes made there. */
+  pull?: () => Promise<number>;
 }) {
   const { start, days } = calendarRange(view, ymd);
   const dayList = Array.from({ length: days }, (_, i) => ymdOf(start + i * DAY));
@@ -90,6 +93,17 @@ export function Calendar({
     const t = setInterval(() => setNow(Date.now()), 60e3);
     return () => clearInterval(t);
   }, []);
+
+  // On opening, and on coming back to the tab (from Google Calendar, say): what changed in Google.
+  // A change found refreshes the page by itself; coming back also refreshes Google's own events.
+  const router = useRouter();
+  useEffect(() => {
+    if (!pull) return;
+    void pull();
+    const back = () => void pull().then(() => router.refresh());
+    window.addEventListener('focus', back);
+    return () => window.removeEventListener('focus', back);
+  }, [pull, router]);
 
   // The time grid opens on the first class shown (else 8 am), as Google opens on working hours.
   const timed = events.filter((e) => !e.allDay);

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { plan, type Have, type Op, type Want } from '@/lib/calendar-plan';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
@@ -13,7 +13,9 @@ import type { InviteMethod } from '@/lib/ics';
 //   only reaches calendars AlmaEd made, never the rest of their calendar.
 // - An admin's calendar account, typed in on Admin → Calendar: the same kind of connection, but its
 //   "AlmaED classes" calendar gets every batch's classes, and its own events (read-only scope) show
-//   on the admin calendar beside them.
+//   on the admin calendar beside them. Changes go both ways there: moving or deleting a class's
+//   event in that calendar moves or cancels the class in AlmaEd (calendarChanges, watchCalendar;
+//   applied by lib/google-pull.ts).
 //
 // Kept in sync by syncCalendar(), which the cron route runs every 15 minutes: it compares the
 // classes of the next few weeks with the events already sent, so every way a class changes
@@ -106,13 +108,20 @@ async function accessToken() {
 
 /** They unticked the calendar box on Google's consent screen, so there is nothing to write with. */
 export class CalendarScopeError extends Error {}
+/** They picked another Google account than the email typed in. */
+export class WrongAccountError extends Error {}
 
 /**
  * A teacher or student connecting their own Google account: makes the "AlmaED classes" calendar
  * in it and keeps the (encrypted) refresh token. Connecting again replaces the old connection.
+ * expectEmail: the account admin typed in. Google's sign-in is the proof they own it (password, 2FA),
+ * so no code is emailed; picking a different account there connects nothing.
  */
-export async function connectPersonal(code: string, origin: string, userId: string) {
+export async function connectPersonal(code: string, origin: string, userId: string, expectEmail?: string) {
   const t = await token({ code, grant_type: 'authorization_code', redirect_uri: callbackUrl(origin) });
+  // Not revoked: that account may be connected already (the AlmaEd account, say), and revoking
+  // would end that connection too.
+  if (expectEmail && emailOf(t.id_token).toLowerCase() !== expectEmail.toLowerCase()) throw new WrongAccountError();
   if (!t.scope?.split(' ').includes(APP_CREATED)) throw new CalendarScopeError();
   if (!t.refresh_token) throw new Error('Google did not return a refresh token. Try connecting again.');
   await disconnectPersonal(userId);
@@ -154,6 +163,7 @@ async function dropConnection(userId: string) {
   await prisma.$transaction([
     prisma.googleConnection.deleteMany({ where: { userId } }),
     prisma.calendarEvent.deleteMany({ where: { userId } }),
+    prisma.appSetting.deleteMany({ where: { key: { in: [syncKey(userId), watchKey(userId)] } } }),
   ]);
 }
 
@@ -271,6 +281,7 @@ type GoogleItem = {
   hangoutLink?: string;
   htmlLink?: string;
   description?: string;
+  updated?: string;
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
 };
@@ -306,6 +317,95 @@ export async function personalEvents(userId: string, from: Date, to: Date): Prom
     if (err instanceof CalendarReconnectError) return null;
     throw err;
   }
+}
+
+const syncKey = (userId: string) => `googleSyncToken:${userId}`;
+const watchKey = (userId: string) => `googleWatch:${userId}`;
+
+/** A changed event in someone's "AlmaED classes" calendar: deleted, or where it starts now. */
+export type GoogleChange = { eventId: string; cancelled: boolean; start: Date | null; updated: Date };
+
+/**
+ * What changed in someone's "AlmaED classes" calendar since the last call (Google's sync token, kept
+ * in AppSetting). The first call only takes the token. Two calls at once: only the one that moves
+ * the token on gets the changes, so none is applied twice. null: not connected.
+ */
+export async function calendarChanges(userId: string): Promise<GoogleChange[] | null> {
+  const conn = await prisma.googleConnection.findUnique({ where: { userId }, select: { calendarId: true } });
+  const access = conn?.calendarId ? await personalToken(userId) : null;
+  if (!conn?.calendarId || !access) return null;
+  const key = syncKey(userId);
+  const had = (await prisma.appSetting.findUnique({ where: { key } }))?.value;
+  const items: GoogleItem[] = [];
+  let page: string | undefined;
+  let next: string | undefined;
+  do {
+    const q = new URLSearchParams({ maxResults: '2500', ...(had && { syncToken: had }), ...(page && { pageToken: page }) });
+    const data = (await call(access, 'GET', `/calendars/${encodeURIComponent(conn.calendarId)}/events?${q}`)) as unknown as {
+      items?: GoogleItem[];
+      nextPageToken?: string;
+      nextSyncToken?: string;
+    } | null;
+    // 410: the token is too old, so start again (a change in between is missed); 404: the calendar
+    // is gone, which the push sync turns into a disconnect.
+    if (!data) {
+      await prisma.appSetting.deleteMany({ where: { key } });
+      return [];
+    }
+    items.push(...(data.items ?? []));
+    page = data.nextPageToken;
+    next = data.nextSyncToken;
+  } while (page);
+  if (!next) return [];
+  if (!had) {
+    await prisma.appSetting.upsert({ where: { key }, create: { key, value: next }, update: { value: next } });
+    return [];
+  }
+  const { count } = await prisma.appSetting.updateMany({ where: { key, value: had }, data: { value: next } });
+  if (!count) return [];
+  return items.map((e) => ({
+    eventId: e.id,
+    cancelled: e.status === 'cancelled',
+    start: e.start?.dateTime ? new Date(e.start.dateTime) : null,
+    updated: new Date(e.updated ?? 0),
+  }));
+}
+
+type Watch = { id: string; secret: string; expires: number };
+
+/**
+ * Asks Google to call `url` whenever someone's "AlmaED classes" calendar changes, so an edit there
+ * reaches AlmaEd in seconds. A channel lasts a few weeks; the cron renews it two days before it
+ * ends (the old one just runs out). The token Google sends back with each call proves it's Google.
+ */
+export async function watchCalendar(userId: string, url: string) {
+  const key = watchKey(userId);
+  const had = await prisma.appSetting.findUnique({ where: { key } });
+  if (had && (JSON.parse(had.value) as Watch).expires > Date.now() + 2 * 864e5) return;
+  const conn = await prisma.googleConnection.findUnique({ where: { userId }, select: { calendarId: true } });
+  const access = conn?.calendarId ? await personalToken(userId) : null;
+  if (!conn?.calendarId || !access) return;
+  const w = { id: randomUUID(), secret: randomBytes(24).toString('hex') };
+  const made = (await call(access, 'POST', `/calendars/${encodeURIComponent(conn.calendarId)}/events/watch`, {
+    id: w.id,
+    type: 'web_hook',
+    address: url,
+    token: `${userId}.${w.secret}`,
+    params: { ttl: String(30 * 86400) },
+  })) as unknown as { expiration?: string } | null;
+  if (!made) return;
+  const value = JSON.stringify({ ...w, expires: Number(made.expiration) || Date.now() + 7 * 864e5 } satisfies Watch);
+  await prisma.appSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
+}
+
+/** Whose calendar a call from Google is about, or null if it isn't a channel AlmaEd made. */
+export async function watchOwner(token: string | null, channelId: string | null) {
+  const [userId, secret] = (token ?? '').split('.');
+  const row = userId && secret ? await prisma.appSetting.findUnique({ where: { key: watchKey(userId) } }) : null;
+  if (!row) return null;
+  const w = JSON.parse(row.value) as Watch;
+  const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  return w.id === channelId && same(secret!, w.secret) ? userId! : null;
 }
 
 const first = (n: string) => n.trim().split(/\s+/)[0] ?? n;
