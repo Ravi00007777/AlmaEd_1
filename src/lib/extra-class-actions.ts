@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { classesChanged } from '@/lib/classes-changed';
+import { sendClassInvite } from '@/lib/class-invite';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -64,8 +65,9 @@ export async function decideExtraClass(formData: FormData) {
   const { count } = await prisma.classBooking.updateMany({ where: { id: b.id, status: 'PENDING' }, data: { status: approve ? 'APPROVED' : 'DECLINED' } });
   if (!count) return back(path, 'That request was already handled.');
   if (approve) {
-    await prisma.class.create({ data: { batchId: b.batchId, scheduledAt: b.at, topic: 'Extra class' } });
+    const made = await prisma.class.create({ data: { batchId: b.batchId, scheduledAt: b.at, topic: 'Extra class' } });
     await classesChanged(b.batchId);
+    await sendClassInvite(made.id, 'new');
   }
   await logActivity('class', `${approve ? 'Approved' : 'Declined'} ${b.student.name}'s extra class in ${b.batch.name}`);
   const m = extraClassDecided(b.student.name, b.batch.name, b.at, approve);

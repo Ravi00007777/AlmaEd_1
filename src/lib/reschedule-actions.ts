@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { classesChanged } from '@/lib/classes-changed';
+import { sendClassInvite } from '@/lib/class-invite';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -11,7 +12,7 @@ import { canDecide, rescheduleProblem } from '@/lib/reschedule';
 import { ADMIN_ONLY_PREFIX, adminOnlyStudents, clampLateAlert, clampRules, SCHEDULE_KEYS, scheduleRules } from '@/lib/reschedule-rules';
 import { clashesFor, blockedDay } from '@/lib/class-clash';
 import { formatIst } from '@/lib/ist';
-import { rescheduleApproved, rescheduleDeclined, rescheduleRequested } from '@/lib/email-templates';
+import { rescheduleDeclined, rescheduleRequested } from '@/lib/email-templates';
 import { logActivity } from '@/lib/activity';
 import { teacherRestrictions } from '@/lib/teacher-restrictions';
 
@@ -136,16 +137,13 @@ export async function decideReschedule(formData: FormData) {
     data: { status: approve ? 'APPROVED' : 'DECLINED', decidedById: userId, decidedAt: new Date() },
   });
   if (!count) return back(path, 'That request was already handled.');
-  if (approve) {
-    await moveClass(req.class, req.newAt);
-    await classesChanged(req.class.batchId);
-  }
+  const movedId = approve ? await moveClass(req.class, req.newAt) : null;
+  if (approve) await classesChanged(req.class.batchId);
   await logActivity('reschedule', `${approve ? 'Approved' : 'Declined'} ${req.requestedBy.name}'s request to move ${req.class.batch.name} from ${formatIst(req.class.scheduledAt)} to ${formatIst(req.newAt)}`);
 
-  if (approve) {
-    const people = [req.class.batch.teacher, ...req.class.batch.students.map((s) => s.student)];
-    await sendEmails(people, `Class moved: ${req.class.batch.name}`, rescheduleApproved(move));
-  } else {
+  // Approved: the teacher and families get an updated calendar invite for the new time.
+  if (movedId) await sendClassInvite(movedId, 'moved', req.class.scheduledAt);
+  else {
     await sendEmails([req.requestedBy], `Class time unchanged: ${req.class.batch.name}`, rescheduleDeclined(req.requestedBy.name, move));
   }
 

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { plan, type Have, type Op, type Want } from '@/lib/calendar-plan';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { seal, sealKeySet, unseal } from '@/lib/token-seal';
+import type { InviteMethod } from '@/lib/ics';
 
 // Two kinds of Google connection:
 // - The AlmaEd Google account admin connected once: each batch's own calendar on it (admin's
@@ -182,9 +183,12 @@ const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
 
 /**
  * Sends one email from the connected AlmaEd Gmail. Returns false when no Google account is
- * connected (the caller falls back to Resend); throws if Gmail refused it.
+ * connected (the caller falls back to Resend); throws if Gmail refused it. With `invite`, the email
+ * is a calendar invite, built as Google Calendar's own are: the HTML and the invite as two
+ * versions of the message (Gmail and Outlook show the invite card), and the .ics attached for
+ * clients that only open attachments.
  */
-export async function sendGmail(to: string, subject: string, html: string): Promise<boolean> {
+export async function sendGmail(to: string, subject: string, html: string, invite?: { method: InviteMethod; ics: string }): Promise<boolean> {
   if (!calendarConfigured()) return false;
   const access = await accessToken();
   if (!access) return false;
@@ -194,10 +198,33 @@ export async function sendGmail(to: string, subject: string, html: string): Prom
     `To: ${to}`,
     `Subject: =?UTF-8?B?${b64(subject)}?=`,
     'MIME-Version: 1.0',
-    'Content-Type: text/html; charset=UTF-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    b64(html),
+    ...(invite
+      ? [
+          'Content-Type: multipart/mixed; boundary="almaed-mixed"',
+          '',
+          '--almaed-mixed',
+          'Content-Type: multipart/alternative; boundary="almaed-alt"',
+          '',
+          '--almaed-alt',
+          'Content-Type: text/html; charset=UTF-8',
+          'Content-Transfer-Encoding: base64',
+          '',
+          b64(html),
+          '--almaed-alt',
+          `Content-Type: text/calendar; charset=UTF-8; method=${invite.method}`,
+          'Content-Transfer-Encoding: base64',
+          '',
+          b64(invite.ics),
+          '--almaed-alt--',
+          '--almaed-mixed',
+          'Content-Type: application/ics; name="invite.ics"',
+          'Content-Disposition: attachment; filename="invite.ics"',
+          'Content-Transfer-Encoding: base64',
+          '',
+          b64(invite.ics),
+          '--almaed-mixed--',
+        ]
+      : ['Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(html)]),
   ].join('\r\n');
   const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
     method: 'POST',

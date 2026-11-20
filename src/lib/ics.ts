@@ -6,7 +6,7 @@ type IcsClass = { id: string; scheduledAt: Date; topic: string | null; meetLink:
 
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 // Text values escape backslash, semicolon, comma and newlines (RFC 5545 §3.3.11).
-const text = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const text = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 // Lines longer than 75 octets are folded with CRLF + space (RFC 5545 §3.1).
 function fold(line: string) {
   const out: string[] = [];
@@ -60,4 +60,57 @@ export function batchCalendar(batchName: string, classes: IcsClass[], minutes = 
   ]
     .map(fold)
     .join('\r\n') + '\r\n';
+}
+
+export type InviteMethod = 'REQUEST' | 'CANCEL';
+
+/**
+ * One class as a calendar invite (iMIP, RFC 6047) for one person, as Google Calendar sends them:
+ * REQUEST adds the class to their calendar or updates it, CANCEL takes it off. The UID is the one
+ * batchCalendar uses, so an imported class and its invites are the same event. SEQUENCE is the
+ * send time in seconds, so a later invite always wins without keeping a counter anywhere.
+ */
+export function classInvite(o: {
+  id: string;
+  method: InviteMethod;
+  start: Date;
+  minutes: number;
+  summary: string;
+  description: string;
+  location: string;
+  url?: string;
+  organizer: string;
+  attendee: string;
+  now?: Date;
+}) {
+  const now = o.now ?? new Date();
+  const cancel = o.method === 'CANCEL';
+  return (
+    [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//AlmaEd//Classes//EN',
+      'CALSCALE:GREGORIAN',
+      `METHOD:${o.method}`,
+      'BEGIN:VEVENT',
+      `UID:class-${o.id}@almaed`,
+      `SEQUENCE:${Math.floor(now.getTime() / 1000)}`,
+      `DTSTAMP:${stamp(now)}`,
+      `DTSTART:${stamp(o.start)}`,
+      `DTEND:${stamp(new Date(o.start.getTime() + o.minutes * 60e3))}`,
+      `SUMMARY:${text(o.summary)}`,
+      `DESCRIPTION:${text(o.description)}`,
+      `LOCATION:${text(o.location)}`,
+      ...(o.url ? [`URL:${o.url}`] : []),
+      `ORGANIZER;CN=AlmaED:mailto:${o.organizer}`,
+      // RSVP=FALSE: nobody is asked to reply, so AlmaEd's inbox doesn't fill with "Accepted".
+      `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:${o.attendee}`,
+      `STATUS:${cancel ? 'CANCELLED' : 'CONFIRMED'}`,
+      ...(cancel ? [] : ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text(o.summary)}`, 'TRIGGER:-PT30M', 'END:VALARM']),
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ]
+      .map(fold)
+      .join('\r\n') + '\r\n'
+  );
 }

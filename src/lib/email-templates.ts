@@ -275,11 +275,6 @@ export function rescheduleRequested(approver: string, requester: string, m: Move
   );
 }
 
-/** To the batch's teacher and students once a move is approved. */
-export function rescheduleApproved(m: Move) {
-  return layout('Dear all,', ['A class has been moved to a new time. The usual reminder will come before the new time.'], moveDetails(m));
-}
-
 /** To whoever asked, when the move is declined. */
 export function rescheduleDeclined(requester: string, m: Move) {
   return layout(`Dear ${esc(firstName(requester))},`, ['Your request to move this class could not be approved, so the class stays at its current time.'], moveDetails(m));
@@ -594,4 +589,34 @@ export function teacherMonthly(
       ],
     ),
   };
+}
+
+export type InviteKind = 'new' | 'moved' | 'cancelled';
+
+/**
+ * The email around a class's calendar invite (lib/class-invite.ts), to the batch's teacher and
+ * families: a new class, a class moved from `was`, or a cancelled one. Subjects follow Google
+ * Calendar's ("Invitation: …", "Updated invitation: …", "Cancelled: …").
+ */
+export function classInviteEmail(
+  kind: InviteKind,
+  c: { batch: string; at: Date; topic: string | null; link: string; place?: string | null; was?: Date | null },
+) {
+  const what = c.topic?.startsWith('Test:') ? 'test' : 'class';
+  const topic = c.topic?.replace(/^Test:\s*/, '') || null;
+  const when = `${istDate(c.at)}, ${istTime(c.at)} (IST)`;
+  const subject = `${{ new: 'Invitation', moved: 'Updated invitation', cancelled: 'Cancelled' }[kind]}: ${c.batch} @ ${when}`;
+  const line = {
+    new: `A ${what} has been scheduled. This email is a calendar invite, so it can go straight into your calendar. The usual reminder will come 30 minutes before.`,
+    moved: `This ${what} has moved to a new time. If it is in your calendar, it moves there too. The usual reminder will come 30 minutes before the new time.`,
+    cancelled: `This ${what} has been cancelled. If it is in your calendar, it comes off there too.`,
+  }[kind];
+  const details: [string, string][] = [
+    ['Batch', esc(c.batch)],
+    ...(kind === 'moved' && c.was ? [['Was', `${istDate(c.was)}, ${istTime(c.was)} (IST)`] as [string, string]] : []),
+    [kind === 'moved' ? 'New time' : 'When', kind === 'cancelled' ? `<s>${when}</s>` : `<strong>${when}</strong>`],
+    ...(topic ? [['Topic', esc(topic)] as [string, string]] : []),
+    ...(kind === 'cancelled' ? [] : [(c.place ? ['Where', esc(c.place)] : ['Join', `<a href="${esc(c.link)}">${esc(c.link)}</a>`]) as [string, string]]),
+  ];
+  return { subject, html: layout('Dear all,', [line], details) };
 }
