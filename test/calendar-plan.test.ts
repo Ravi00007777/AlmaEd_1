@@ -64,6 +64,7 @@ test('an edit in Google: deleted cancels, dragged moves, AlmaEd\'s own writes an
     googleEdit({ cancelled: false, start: at(120), updated: at(-1), ...change }, wrote, c, now);
 
   assert.deepEqual(edit({ cancelled: true }), { kind: 'cancel' });
+  assert.deepEqual(edit({ cancelled: true, updated: new Date(0) }), { kind: 'cancel' }); // Google sent no time
   assert.deepEqual(edit({ start: at(180) }), { kind: 'move', to: at(180) });
   assert.equal(edit({}), null); // same time: the title or such changed
   assert.equal(edit({ start: at(180), updated: new Date(wrote.getTime() + 2000) }), null); // AlmaEd's write coming back
