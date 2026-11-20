@@ -14,6 +14,7 @@ import { ConfirmAction } from '@/components/confirm-action';
 import { ExternalLinkIcon, VideoIcon } from '@/components/ui/icons';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { personalCalendarConfigured, personalEvents, type GoogleEvent } from '@/lib/google-calendar';
+import { batchEmails } from '@/lib/batch-emails';
 import { cancelClass, updateClassTopic } from '../batches/actions';
 import { pullMyGoogleCalendar } from './actions';
 
@@ -63,7 +64,16 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
         batchId: true,
         location: { select: { address: true } },
         takenBy: { select: { name: true } },
-        batch: { select: { name: true, meetLink: true, teacher: { select: { name: true } }, students: { select: { student: { select: { name: true, isActive: true } } } } } },
+        batch: {
+          select: {
+            name: true,
+            meetLink: true,
+            teacherEmails: true,
+            familyEmails: true,
+            teacher: { select: { name: true, email: true, altEmails: true } },
+            students: { select: { student: { select: { name: true, isActive: true, email: true, altEmails: true } } } },
+          },
+        },
       },
     }),
     teacher || batch
@@ -99,9 +109,13 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     const ended = classEnded(c, now);
     const status = c.status === 'CANCELLED' ? 'Cancelled' : ended ? 'Ended' : 'Scheduled';
     const students = c.batch.students.filter((s) => s.student.isActive).map((s) => s.student.name);
+    // Where this class's reminders and invites go (the batch page's addresses, or the accounts').
+    const emails = batchEmails(c.batch);
     const facts = [
       ['Teacher', c.takenBy?.name ?? c.batch.teacher.name],
       ['Students', students.join(', ') || '—'],
+      ['Teacher email', emails.teacher.join(', ') || '—'],
+      ['Student email', emails.family.join(', ') || '—'],
       ['Topic', topic],
       address ? ['Where', address] : ['Meet', link],
     ] as const;
@@ -116,7 +130,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
             {formatIstDayLabel(c.scheduledAt)}, {formatIstTime(c.scheduledAt)} – {formatIstTime(new Date(c.scheduledAt.getTime() + CLASS_MINUTES * 60e3))} IST
           </p>
         </div>
-        <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2">
+        <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2">
           {facts
             .filter(([, v]) => v)
             .map(([k, v]) => (
