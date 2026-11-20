@@ -592,7 +592,9 @@ export async function syncCalendar({
     const w = op.want;
     if (!access) return; // they took the access back: the connection is already gone
     const row = op.kind === 'put' ? op.row : null;
-    if (row && (await call(access, 'PUT', events(row.calendarId ?? w.calendarId, row.eventId), w.event))) {
+    // status: an event deleted in Google is only marked cancelled there; confirmed brings it back.
+    // Not part of the hash, so adding it rewrote nothing.
+    if (row && (await call(access, 'PUT', events(row.calendarId ?? w.calendarId, row.eventId), { ...(w.event as object), status: 'confirmed' }))) {
       await prisma.calendarEvent.update({ where: { id: row.id }, data: { hash: w.hash } });
       done.updated++;
       return;
