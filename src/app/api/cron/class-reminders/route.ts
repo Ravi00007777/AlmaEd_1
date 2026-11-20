@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { demoReminder, startingReminder, studentReminder, teacherReminder } from '@/lib/email-templates';
 import { DEMO_INCLUDE, demoPeople } from '@/lib/demo';
-import { batchEmails } from '@/lib/batch-emails';
+import { batchEmails, substituteOf } from '@/lib/batch-emails';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { CalendarLimitError, CalendarReconnectError, syncCalendar } from '@/lib/google-calendar';
 import { pullAllAdmins } from '@/lib/google-pull';
@@ -18,7 +18,7 @@ const REMIND_BEFORE_MS = 30 * 60 * 1000;
 const LAST_CALL_MS = 2 * 60 * 1000;
 const LAST_CALL_ONLY_INSIDE_MS = 3 * 60 * 1000;
 
-const CLASS_INCLUDE = { batch: { include: { teacher: true, students: { include: { student: true } } } } } as const;
+const CLASS_INCLUDE = { takenBy: true, batch: { include: { teacher: true, students: { include: { student: true } } } } } as const;
 
 /** Emails each class starting in the next 2 minutes its last call, once (claimed first, so two runs can't both send). */
 async function lastCalls(now: Date) {
@@ -36,6 +36,11 @@ async function lastCalls(now: Date) {
     const to = batchEmails(cls.batch);
     const t = startingReminder(names, r, cls.batch.teacher.name);
     await sendEmails(to.teacher.map((email) => ({ email })), t.subject, t.html);
+    const sub = substituteOf(cls);
+    if (sub) {
+      const s = startingReminder(names, r, sub.name);
+      await sendEmails([sub], s.subject, s.html);
+    }
     if (cls.batch.familyEmails.length) {
       const f = startingReminder(names, r);
       await sendEmails(to.family.map((email) => ({ email })), f.subject, f.html);
@@ -90,6 +95,12 @@ export async function GET(request: Request) {
     const to = batchEmails(cls.batch);
     const t = teacherReminder(cls.batch.teacher.name, studentNames, r, now);
     await sendEmails(to.teacher.map((email) => ({ email })), t.subject, t.html);
+    // A substitute taking it gets the teacher's reminder too, by their own name.
+    const sub = substituteOf(cls);
+    if (sub) {
+      const s = teacherReminder(sub.name, studentNames, r, now);
+      await sendEmails([sub], s.subject, s.html);
+    }
     if (cls.batch.familyEmails.length) {
       // Admin typed the family addresses for the whole batch, so they can't be told apart: one email greeting every student.
       const f = studentReminder(studentNames, r, now);
