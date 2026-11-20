@@ -12,6 +12,7 @@ import { ConfirmAction } from '@/components/confirm-action';
 import { ResetPasswordButton } from '@/components/reset-password-button';
 import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { subjectsByTeacher } from '@/lib/teacher-subjects';
+import { meetNotesToken } from '@/lib/meet-notes';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const MONTHS = 6;
@@ -19,7 +20,7 @@ const MONTHS = 6;
 // Admin → Teachers → one teacher: classes taken and payouts month by month (IST), with the same rules
 // as Teacher payouts (a class counts once it has ended, for whoever took it).
 export default async function AdminTeacherPage({ params }: { params: { id: string } }) {
-  const teacher = await prisma.user.findFirst({ where: { id: params.id, role: 'TEACHER' }, select: { id: true, name: true, email: true, altEmails: true } });
+  const teacher = await prisma.user.findFirst({ where: { id: params.id, role: 'TEACHER' }, select: { id: true, name: true, email: true, altEmails: true, passwordHash: true } });
   if (!teacher) notFound();
   const months = lastMonths(MONTHS);
   const since = monthRange(months[0]).start;
@@ -91,6 +92,18 @@ export default async function AdminTeacherPage({ params }: { params: { id: strin
             <Input name="subjects" maxLength={400} defaultValue={subjects.join(', ')} placeholder="e.g. Maths, Physics, JEE" className="min-w-60 flex-1" />
             <SubmitButton>Save</SubmitButton>
           </form>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Meet notes token</CardTitle>
+          <CardDescription>
+            Paste it into the teacher’s AlmaED Meet notes extension (download on Teacher → Classes) so their voice in class gets an AI report. Keep it
+            private; a password reset turns it off.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <input readOnly value={meetNotesToken(teacher.id, teacher.passwordHash)} className="h-9 w-full rounded border border-line bg-canvas px-2 font-mono text-xs text-ink" />
         </CardContent>
       </Card>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
