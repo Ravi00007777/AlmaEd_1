@@ -26,7 +26,7 @@ test('a new or moved class is a REQUEST for the class UID, with a 30-minute alar
     assert.ok(lines.includes(l), l);
   }
   assert.ok(lines.includes('ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:parent@example.com'));
-  assert.ok(lines.includes('SUMMARY:AlmaED Class · VishwasSir: Graphs\; trees\\, and more'), 'semicolons and commas escaped');
+  assert.ok(lines.includes('SUMMARY:AlmaED Class · VishwasSir: Graphs\\; trees\\, and more'), 'semicolons and commas escaped');
   assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l, 'utf8') <= 75), 'lines folded at 75 octets');
 });
 
