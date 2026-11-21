@@ -10,7 +10,7 @@ import { Logo } from '@/components/ui/logo';
 import { SignOutButton } from '@/components/sign-out-button';
 import { CONTACT_WHATSAPP, TRIAL_HOME, trialDaysLeft } from '@/lib/trial';
 import { navByRole, type NavItem, type NavSection, type Role } from '@/lib/nav';
-import { ChevronDownIcon, MenuIcon, MoonIcon, PlusIcon, SearchIcon, SunIcon, VideoIcon, XIcon } from '@/components/ui/icons';
+import { ChevronDownIcon, GridIcon, HomeIcon, MenuIcon, MoonIcon, PlusIcon, SearchIcon, SunIcon, VideoIcon, XIcon } from '@/components/ui/icons';
 
 const roleLabel: Record<Role, string> = { ADMIN: 'Admin', TEACHER: 'Teacher', STUDENT: 'Student' };
 
@@ -43,12 +43,16 @@ function sectionsFor(role: Role, aiGeneral: boolean, trial: boolean): NavSection
   );
 }
 
+// The longest matching link wins, so /student/payments lights up Fees, not also My classes.
+const activeHref = (sections: NavSection[], pathname: string) =>
+  sections
+    .flatMap((s) => s.items)
+    .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
 // `group`: the sidebar and the mobile menu each slide their own highlight to the active page.
 function NavLinks({ sections, pathname, onNavigate, group }: { sections: NavSection[]; pathname: string; onNavigate?: () => void; group: string }) {
-  const all = sections.flatMap((s) => s.items);
-  // The longest matching link wins, so /student/payments lights up Fees, not also My classes.
-  const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const active = all.filter((i) => matches(i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const active = activeHref(sections, pathname);
   return (
     <nav className="flex flex-col">
       {sections.map((section, i) => (
@@ -83,7 +87,7 @@ function NavLinks({ sections, pathname, onNavigate, group }: { sections: NavSect
 }
 
 // A button that opens a small panel below it; closes on a click outside, Escape, or a pick.
-function Menu({ label, button, className, children }: { label: string; button: React.ReactNode; className?: string; children: React.ReactNode }) {
+function Menu({ label, button, className, panelClassName = 'w-56', children }: { label: string; button: React.ReactNode; className?: string; panelClassName?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -104,7 +108,7 @@ function Menu({ label, button, className, children }: { label: string; button: R
         {button}
       </button>
       {open && (
-        <div role="menu" onClick={() => setOpen(false)} className="absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-line bg-surface p-1 shadow-lg">
+        <div role="menu" onClick={() => setOpen(false)} className={cn('absolute right-0 top-full z-40 mt-2 rounded-xl border border-line bg-surface p-1 shadow-lg', panelClassName)}>
           {children}
         </div>
       )}
@@ -171,6 +175,17 @@ export function DashboardShell({
   const trial = role === 'STUDENT' && !!trialEndsAt;
   const left = trial ? trialDaysLeft(trialEndsAt!) : 0;
   const sections = sectionsFor(role, aiGeneral, trial);
+  // Admin works in areas (Schedule, People, Teaching, Money, Insights), like the reference app's apps:
+  // inside one, the sidebar shows only its pages; on Home, Home and Search and the areas. The top
+  // bar's Home and apps buttons switch between them. Teachers and students keep their one short list.
+  const areas = sections.filter((s) => s.title && s.icon);
+  const area = areas.find((s) => s.items.some((i) => i.href === activeHref(sections, pathname)));
+  const side: NavSection[] = !areas.length
+    ? sections
+    : area
+      ? [{ items: area.items }]
+      : [sections[0], { title: 'Areas', items: areas.map((a) => ({ href: a.items[0].href, label: a.title!, icon: a.icon! })) }];
+  const AreaIcon = area?.icon;
   const adds = trial ? undefined : newItems[role];
   const profile = trial ? undefined : profileHref[role];
 
@@ -188,8 +203,10 @@ export function DashboardShell({
         <Link href="/" className="flex-none px-2 md:w-[14.25rem]">
           <Logo className="text-base" />
         </Link>
+        {/* The page's name (PageHeader puts it here on wide screens). */}
+        <div id="page-title" className="hidden min-w-0 max-w-[18rem] flex-none lg:block" />
         {role === 'ADMIN' && (
-          <form action="/admin/search" role="search" className="relative hidden w-full max-w-md sm:block">
+          <form action="/admin/search" role="search" className="relative hidden w-full min-w-0 max-w-md sm:block">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
             <input
               ref={searchRef}
@@ -203,6 +220,8 @@ export function DashboardShell({
           </form>
         )}
         <div className="ml-auto flex items-center gap-2">
+          {/* The page's main buttons (PageHeader puts them here on wide screens). */}
+          <div id="page-action" className="hidden items-center gap-2 lg:flex" />
           {adds && (
             <Menu
               label="Add new"
@@ -222,6 +241,32 @@ export function DashboardShell({
                 </Link>
               ))}
             </Menu>
+          )}
+          {areas.length > 0 && (
+            <>
+              <Link href="/admin" aria-label="Home" title="Home" className="hidden rounded-full p-2 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink md:block">
+                <HomeIcon className="h-5 w-5" />
+              </Link>
+              <Menu label="Areas" panelClassName="w-80 p-3" className="hidden rounded-full p-2 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink md:block" button={<GridIcon className="h-5 w-5" />}>
+                <p className="px-1 pb-2 text-xs font-medium uppercase tracking-wide text-ink-subtle">Areas</p>
+                <div className="grid grid-cols-3 gap-1">
+                  {areas.map((a) => {
+                    const Icon = a.icon!;
+                    return (
+                      <Link
+                        key={a.title}
+                        href={a.items[0].href}
+                        role="menuitem"
+                        className={cn('flex flex-col items-center gap-1.5 rounded-lg px-2 py-3 text-xs transition-colors hover:bg-surface-muted', a === area ? 'text-primary-700' : 'text-ink-muted hover:text-ink')}
+                      >
+                        <Icon className={cn('h-6 w-6', a === area ? 'text-primary-600' : 'text-ink-subtle')} />
+                        {a.title}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </Menu>
+            </>
           )}
           <Menu
             label="Account"
@@ -256,7 +301,13 @@ export function DashboardShell({
 
       <aside className="fixed bottom-0 left-0 top-14 hidden w-60 p-3 print:!hidden md:flex">
         <div className="flex-1 overflow-y-auto rounded-2xl bg-surface-muted p-2">
-          <NavLinks sections={sections} pathname={pathname} group="side" />
+          {area && AreaIcon && (
+            <p className="flex items-center gap-2 px-3 pb-2 pt-2 text-sm font-semibold text-ink">
+              <AreaIcon className="h-[18px] w-[18px] text-primary-600" />
+              {area.title}
+            </p>
+          )}
+          <NavLinks sections={side} pathname={pathname} group="side" />
         </div>
       </aside>
 
