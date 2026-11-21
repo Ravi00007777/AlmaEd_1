@@ -36,3 +36,7 @@ export const istWeekStart = (ymd?: string, now = new Date()): Date => {
 
 // "2026-11-12" for an instant, by the IST calendar.
 export const istYmd = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+/** A class time in someone's own time zone, e.g. "Sat, 7:30 am your time"; null for India's or none. */
+export const zoneTime = (date: Date | string, tz?: string | null) =>
+  tz && tz !== 'Asia/Kolkata' ? `${new Date(date).toLocaleString('en-IN', { timeZone: tz, weekday: 'short', hour: 'numeric', minute: '2-digit' })} your time` : null;

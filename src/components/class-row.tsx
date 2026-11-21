@@ -2,13 +2,13 @@ import { cn } from '@/components/ui/cn';
 import { ClassStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { VideoIcon } from '@/components/ui/icons';
-import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
+import { formatIstDayLabel, formatIstTime, zoneTime } from '@/lib/ist';
 
 type ClassLike = { scheduledAt: Date; topic: string | null; status: string; meetLink: string | null };
 
 // One class in a list, for teacher and student pages: day, time, topic, status, and Join.
-// `place`: an in-person class's address, shown instead of Join.
-export function ClassRow({ cls, batchMeetLink, place, showStatus = false }: { cls: ClassLike; batchMeetLink: string; place?: string | null; showStatus?: boolean }) {
+// `place`: an in-person class's address, shown instead of Join. `tz`: a student abroad's own time zone.
+export function ClassRow({ cls, batchMeetLink, place, showStatus = false, tz }: { cls: ClassLike; batchMeetLink: string; place?: string | null; showStatus?: boolean; tz?: string | null }) {
   const day = formatIstDayLabel(cls.scheduledAt);
   const today = day === 'Today';
   // Joinable while scheduled, from upcoming until 2 hours after the start.
@@ -18,6 +18,7 @@ export function ClassRow({ cls, batchMeetLink, place, showStatus = false }: { cl
       <span className="flex min-w-[9.5rem] items-baseline gap-2">
         <span className={cn('font-semibold', today ? 'text-primary-700' : 'text-ink')}>{day}</span>
         <span className="tabular-nums text-ink-subtle">{formatIstTime(cls.scheduledAt)} IST</span>
+        {zoneTime(cls.scheduledAt, tz) && <span className="tabular-nums text-ink-muted">({zoneTime(cls.scheduledAt, tz)})</span>}
       </span>
       {cls.topic && (
         <span className="rounded-sm bg-surface-muted px-1.5 py-0.5 text-xs text-ink-muted">

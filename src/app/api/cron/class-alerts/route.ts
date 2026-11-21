@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
+import { sharedZone, timeZonesOf } from '@/lib/time-zone';
 import { batchEmails, ownEmails, substituteOf } from '@/lib/batch-emails';
 import { classAlert, lowCredits, lowCreditsFamily, paymentRequest } from '@/lib/email-templates';
 import { feeReminderDue, MAX_REMINDERS } from '@/lib/fee-reminders';
@@ -47,10 +48,12 @@ export async function GET(request: Request) {
     if (claimed.count !== 1) continue;
 
     const r = { at: cls.scheduledAt, topic: cls.topic, link: cls.meetLink ?? cls.batch.meetLink, place: cls.location?.address };
-    const names = cls.batch.students.map((s) => s.student).filter((s) => s.isActive).map((s) => s.name);
+    const active = cls.batch.students.map((s) => s.student).filter((s) => s.isActive);
+    const names = active.map((s) => s.name);
     const to = batchEmails(cls.batch);
     const t = classAlert(due.label, names, r, cls.batch.teacher.name);
-    const f = classAlert(due.label, names, r, undefined, policy);
+    // The family's email also gives the time where they live, when every student shares one zone.
+    const f = classAlert(due.label, names, { ...r, tz: sharedZone(await timeZonesOf(active.map((s) => s.id)), active.map((s) => s.id)) }, undefined, policy);
     await sendEmails(keep(to.teacher).map((email) => ({ email })), t.subject, t.html);
     await sendEmails(keep(to.family).map((email) => ({ email })), f.subject, f.html);
     const sub = substituteOf(cls);

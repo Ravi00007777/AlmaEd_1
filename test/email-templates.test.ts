@@ -40,3 +40,11 @@ test('the 2-minute reminder says join now, with the link, for students and the t
   assert.equal(t.subject, 'Your test with Aarav and Riya starts in 2 minutes: join now');
   assert.match(t.html, /Dear Ravi,/);
 });
+
+test('a family abroad also sees the class time in their own time zone', () => {
+  const r = { at: new Date('2026-11-21T13:30:00Z'), topic: null, link: 'https://meet.google.com/abc-defg-hij' };
+  const there = studentReminder(['Riya'], { ...r, tz: 'America/New_York' }, new Date('2026-11-21T13:00:00Z'));
+  assert.match(there.subject, /7:00\sPM \(IST\), Sat, 8:30\sam your time/i);
+  assert.doesNotMatch(studentReminder(['Riya'], { ...r, tz: 'Asia/Kolkata' }).subject, /your time/);
+  assert.doesNotMatch(studentReminder(['Riya'], r).subject, /your time/);
+});
