@@ -107,6 +107,7 @@ export const navByRole: Record<Role, NavSection[]> = {
     {
       items: [
         { href: '/student', label: 'My classes', icon: HomeIcon },
+        { href: '/student/history', label: 'Past classes', icon: ClockIcon },
         { href: '/student/ai-class', label: 'AI classes', icon: VideoIcon },
         { href: '/student/quizzes', label: 'Quizzes', icon: BookOpenIcon },
         { href: '/student/courses', label: 'Courses', icon: BookOpenIcon },

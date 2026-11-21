@@ -23,6 +23,9 @@ import { count, Workspace, type Task } from '@/components/workspace';
 import { missingNotesWhere } from '@/components/missing-notes-card';
 import { canDecide } from '@/lib/reschedule';
 import { adminOnlyStudents } from '@/lib/reschedule-rules';
+import { AreaStat } from '@/components/area-card';
+import { startOfTodayIst } from '@/lib/ist';
+import { CLASS_MINUTES } from '@/lib/class-status';
 
 export default async function TeacherHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
   const session = await auth();
@@ -46,7 +49,11 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
   const credits = (await teacherRestrictions()).credits && students.length ? await creditBalances(students.map((s) => s.id)) : null;
 
   // What's waiting for the teacher: students' requests they may accept, extra class requests, notes to write.
-  const [moveRequests, extras, noNotes, adminOnly, restrictions] = await Promise.all([
+  // The teacher's own classes (as marked, else their batches'), for the numbers on top.
+  const now = Date.now();
+  const today = startOfTodayIst().getTime();
+  const mine = { OR: [{ takenById: teacherId }, { takenById: null, batch: { teacherId } }], status: { in: ['SCHEDULED', 'COMPLETED'] as ('SCHEDULED' | 'COMPLETED')[] }, batch: { archivedAt: null } };
+  const [moveRequests, extras, noNotes, adminOnly, restrictions, todayCount, weekCount, toMark] = await Promise.all([
     prisma.rescheduleRequest.findMany({
       where: { status: 'PENDING', requestedBy: { role: 'STUDENT' }, class: { batch: { teacherId } } },
       select: { class: { select: { batch: { select: { students: { select: { studentId: true } } } } } } },
@@ -55,6 +62,9 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
     prisma.class.count({ where: missingNotesWhere(teacherId) }),
     adminOnlyStudents(),
     teacherRestrictions(),
+    prisma.class.count({ where: { ...mine, scheduledAt: { gte: new Date(today), lt: new Date(today + 864e5) } } }),
+    prisma.class.count({ where: { ...mine, status: 'SCHEDULED', scheduledAt: { gte: new Date(now), lt: new Date(now + 7 * 864e5) } } }),
+    prisma.class.count({ where: { ...mine, scheduledAt: { gte: new Date(now - 7 * 864e5), lt: new Date(now - CLASS_MINUTES * 60e3) }, attendance: { none: {} } } }),
   ]);
   const moves = moveRequests.filter((r) =>
     canDecide({ role: 'TEACHER', id: teacherId }, { requestedByRole: 'STUDENT', teacherId, studentIds: r.class.batch.students.map((s) => s.studentId) }, { adminOnly, noScheduling: restrictions.scheduling }),
@@ -77,6 +87,13 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
         <PushButton publicKey={(await vapidKeys()).publicKey} />
       </div>
       <Workspace tiles={navItems('TEACHER', ['/teacher/classes', '/teacher/calendar', '/teacher/quizzes', '/teacher/availability', '/teacher/earnings', '/teacher/profile'])} tasks={tasks} />
+      {/* Like admin's area overviews: the day in numbers, each linked to where it's dealt with. */}
+      <div className="my-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AreaStat label="Classes today" value={todayCount} href="/teacher/classes" />
+        <AreaStat label="Next 7 days" value={weekCount} href="/teacher/calendar" />
+        <AreaStat label="Notes to write" value={noNotes} href="/teacher/classes" />
+        <AreaStat label="Attendance to mark" value={toMark} href="/teacher/classes" />
+      </div>
       <OnboardingCard userId={teacherId} role="TEACHER" />
       <AgreementCard userId={teacherId} audience="TEACHER" />
       {batches.length === 0 ? (

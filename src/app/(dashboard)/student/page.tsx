@@ -31,6 +31,7 @@ import { count, Workspace, type Task } from '@/components/workspace';
 import { canDecide } from '@/lib/reschedule';
 import { adminOnlyStudents } from '@/lib/reschedule-rules';
 import { teacherRestrictions } from '@/lib/teacher-restrictions';
+import { AreaStat } from '@/components/area-card';
 
 export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; reschedule?: string } }) {
   const session = await auth();
@@ -68,6 +69,14 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
       orderBy: { scheduledAt: 'desc' },
     })
   ).find((cls) => classEnded(cls, now));
+
+  // The numbers on top (like admin's area overviews), each linked to where it's dealt with.
+  const batchIds = memberships.map((m) => m.batch.id);
+  const [next7, marks, quizzesToTake] = await Promise.all([
+    prisma.class.count({ where: { batchId: { in: batchIds }, status: 'SCHEDULED', scheduledAt: { gte: now, lt: new Date(now.getTime() + 7 * 864e5) } } }),
+    prisma.attendance.findMany({ where: { studentId, class: { scheduledAt: { gte: new Date(now.getTime() - 30 * 864e5) } } }, select: { present: true } }),
+    prisma.quiz.count({ where: { batchId: { in: batchIds }, attempts: { none: { studentId } } } }),
+  ]);
 
   // Badges from what they've done. The AI class tables are additive SQL, so a missing one counts as nothing.
   const [classesRated, puzzlesSolved, rooms, doubtsAsked, attendance] = await Promise.all([
@@ -123,6 +132,14 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
         <PushButton publicKey={(await vapidKeys()).publicKey} />
       </div>
       <Workspace tiles={navItems('STUDENT', ['/student/ai-class', '/student/quizzes', '/student/courses', '/student/payments', '/student/profile'])} tasks={tasks} />
+      {memberships.length > 0 && (
+        <div className="my-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <AreaStat label="Classes, next 7 days" value={next7} href="/student#classes" />
+          <AreaStat label="Attended, last 30 days" value={marks.length ? `${marks.filter((m) => m.present).length}/${marks.length}` : '—'} href="/student/history" />
+          <AreaStat label="Quizzes to take" value={quizzesToTake} href="/student/quizzes" />
+          <AreaStat label="Fees due" value={feesDue} href="/student/payments" />
+        </div>
+      )}
       <StudentDetailsNudge studentId={studentId} />
       <OnboardingCard userId={studentId} role="STUDENT" />
       <AgreementCard userId={studentId} />
@@ -153,7 +170,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
           </div>
         </Card>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div id="classes" className="flex scroll-mt-20 flex-col gap-4">
           {next && (
             <NextClassCard
               scheduledAt={next.cls.scheduledAt}
