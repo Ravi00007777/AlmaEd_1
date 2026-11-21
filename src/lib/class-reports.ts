@@ -3,7 +3,7 @@ import { sendEmails } from '@/lib/notify';
 import { classCritical, classReportsAdmin, classSummaryFamily, lateClasses } from '@/lib/email-templates';
 import { batchEmails } from '@/lib/batch-emails';
 import { startOfTodayIst } from '@/lib/ist';
-import type { Analysis } from '@/lib/meet-notes';
+import { MEASURES, type Analysis, type Measure } from '@/lib/meet-notes';
 import { scheduleRules } from '@/lib/reschedule-rules';
 
 const site = () => (process.env.NEXTAUTH_URL || '').replace(/\/$/, '');
@@ -12,10 +12,12 @@ const admins = () => prisma.user.findMany({ where: { role: 'ADMIN', isActive: tr
 // Class health bands, worst first: Critical (look today), Review (this week), Monitor, Healthy.
 export const BANDS = ['Critical', 'Review', 'Monitor', 'Healthy'] as const;
 export type Band = (typeof BANDS)[number];
+/** The flags that count: all but those admin marked not true. */
+export const liveFlags = (a: Pick<Analysis, 'flags' | 'review'>) => (a.flags ?? []).filter((_, i) => !a.review?.notTrue?.includes(i));
 /** The class's band from its score and flags; null for reports made before scores. */
-export function band(a: Pick<Analysis, 'score' | 'flags'>): Band | null {
+export function band(a: Pick<Analysis, 'score' | 'flags' | 'review'>): Band | null {
   if (a.score == null) return null;
-  const f = a.flags ?? [];
+  const f = liveFlags(a);
   if (f.some((x) => x.level === 'critical')) return 'Critical';
   if (a.score < 60 || f.some((x) => x.level === 'review')) return 'Review';
   if (a.score < 80 || f.length) return 'Monitor';
@@ -97,8 +99,55 @@ export async function classReports(where: { from: Date; to?: Date }) {
     .filter((c) => byClass.has(c.id))
     .map((c) => {
       const t = byClass.get(c.id)!;
-      return { classId: c.id, at: c.scheduledAt, batch: c.batch.name, teacher: teachers.get(t.teacherId) ?? 'Teacher', a: t.analysis as unknown as Analysis };
+      return { classId: c.id, at: c.scheduledAt, batch: c.batch.name, teacherId: t.teacherId, teacher: teachers.get(t.teacherId) ?? 'Teacher', a: t.analysis as unknown as Analysis };
     });
+}
+
+export const ON_TIME_MINUTES = 2; // joining the Meet up to 2 minutes after the start counts as on time
+/** Minutes after the class's start the teacher joined the Meet (negative: early); null if not known. */
+export const lateMinutes = (a: Pick<Analysis, 'joinedAt'>, at: Date) => (a.joinedAt ? Math.round((Date.parse(a.joinedAt) - at.getTime()) / 60000) : null);
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
+/**
+ * Like Wise's tutor reports, from class reports: per teacher, average health, this week (last 7 days)
+ * against the 7 before (a trend only when it moved 5 or more), bands, % of classes joined on time,
+ * strongest and weakest measure, and the most common flag. Worst average first.
+ */
+export function teacherScorecards(reports: { teacherId: string; teacher: string; at: Date; a: Analysis }[], now = new Date()) {
+  const byTeacher = new Map<string, typeof reports>();
+  for (const r of reports) byTeacher.set(r.teacherId, [...(byTeacher.get(r.teacherId) ?? []), r]);
+  return [...byTeacher.values()]
+    .map((rs) => {
+      const scored = rs.filter((r) => r.a.score != null);
+      const ago = (r: { at: Date }) => (now.getTime() - r.at.getTime()) / 864e5;
+      const thisWeek = mean(scored.filter((r) => ago(r) < 7).map((r) => r.a.score!));
+      const lastWeek = mean(scored.filter((r) => ago(r) >= 7 && ago(r) < 14).map((r) => r.a.score!));
+      const moved = thisWeek != null && lastWeek != null ? thisWeek - lastWeek : 0;
+      const late = rs.map((r) => lateMinutes(r.a, r.at)).filter((m): m is number => m != null);
+      const measured = rs.filter((r) => r.a.measures);
+      const byMeasure = measured.length
+        ? (Object.keys(MEASURES) as Measure[]).map((m) => ({ m, avg: mean(measured.map((r) => r.a.measures![m]))! })).sort((x, y) => y.avg - x.avg)
+        : [];
+      const flagCount = new Map<string, number>();
+      for (const r of rs) for (const f of liveFlags(r.a)) flagCount.set(f.what.toLowerCase(), (flagCount.get(f.what.toLowerCase()) ?? 0) + 1);
+      const topFlag = [...flagCount].sort((x, y) => y[1] - x[1])[0];
+      const avg = mean(scored.map((r) => r.a.score!));
+      return {
+        teacherId: rs[0].teacherId,
+        teacher: rs[0].teacher,
+        classes: rs.length,
+        avg: avg == null ? null : Math.round(avg),
+        thisWeek: thisWeek == null ? null : Math.round(thisWeek),
+        lastWeek: lastWeek == null ? null : Math.round(lastWeek),
+        trend: moved >= 5 ? ('Improving' as const) : moved <= -5 ? ('Slipping' as const) : null,
+        bands: Object.fromEntries(BANDS.map((b) => [b, rs.filter((r) => band(r.a) === b).length])) as Record<Band, number>,
+        onTime: late.length ? Math.round((100 * late.filter((m) => m <= ON_TIME_MINUTES).length) / late.length) : null,
+        strongest: byMeasure.length ? byMeasure[0].m : null,
+        weakest: byMeasure.length ? byMeasure[byMeasure.length - 1].m : null,
+        topFlag: topFlag ? { what: topFlag[0], times: topFlag[1] } : null,
+      };
+    })
+    .sort((x, y) => (x.avg ?? 101) - (y.avg ?? 101));
 }
 
 // After 8 am IST: one email to admins with yesterday's class reports. Each class is claimed once
