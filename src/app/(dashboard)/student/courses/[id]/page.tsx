@@ -3,13 +3,16 @@ import { notFound } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { toggleLessonDone } from '@/lib/course-actions';
+import { dripKey, lessonLocks } from '@/lib/course';
+import { formatIstDayLabel } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { SubmitButton } from '@/components/form';
 import { cn } from '@/components/ui/cn';
-import { CheckIcon } from '@/components/ui/icons';
+import { CheckIcon, ClockIcon } from '@/components/ui/icons';
 
-// One course: the chosen lesson's video (default: the first not done), and the lesson list.
+// One course: the chosen lesson's video (default: the first open one not done), and the lesson list.
+// With drip on (Admin → Courses → a course), later lessons open one by one.
 export default async function StudentCoursePage({ params, searchParams }: { params: { id: string }; searchParams: { lesson?: string } }) {
   const studentId = (await auth())!.user.id;
   const course = await prisma.course.findFirst({
@@ -17,8 +20,15 @@ export default async function StudentCoursePage({ params, searchParams }: { para
     include: { lessons: { orderBy: { position: 'asc' }, include: { progress: { where: { studentId }, select: { doneAt: true } } } } },
   });
   if (!course) notFound();
-  const lessons = course.lessons.map((l, i) => ({ ...l, n: i + 1, done: l.progress.length > 0 }));
-  const current = lessons.find((l) => l.id === searchParams.lesson) ?? lessons.find((l) => !l.done) ?? lessons[0];
+  const drip = (await prisma.appSetting.findUnique({ where: { key: dripKey(course.id) } }))?.value;
+  const locks = lessonLocks(course.lessons.map((l) => ({ doneAt: l.progress[0]?.doneAt ?? null })), drip == null ? null : Number(drip));
+  const lessons = course.lessons.map((l, i) => ({ ...l, n: i + 1, done: l.progress.length > 0, lock: locks[i] }));
+  const open = lessons.filter((l) => !l.lock);
+  const opensOn = (d: Date) => {
+    const day = formatIstDayLabel(d);
+    return day === 'Today' || day === 'Tomorrow' ? day.toLowerCase() : `on ${day}`;
+  };
+  const current = open.find((l) => l.id === searchParams.lesson) ?? open.find((l) => !l.done) ?? open[0];
 
   return (
     <div className="flex max-w-4xl flex-col gap-4">
@@ -59,13 +69,23 @@ export default async function StudentCoursePage({ params, searchParams }: { para
               <ol className="flex flex-col divide-y divide-line text-sm">
                 {lessons.map((l) => (
                   <li key={l.id}>
-                    <Link
-                      href={`/student/courses/${course.id}?lesson=${l.id}`}
-                      className={cn('flex items-center gap-2 py-2.5 hover:text-primary-600', l.id === current.id ? 'font-semibold text-primary-600' : 'text-ink')}
-                    >
-                      {l.done ? <CheckIcon className="h-4 w-4 shrink-0 text-success" /> : <span className="w-4 shrink-0 text-center text-xs text-ink-subtle">{l.n}</span>}
-                      {l.title}
-                    </Link>
+                    {l.lock ? (
+                      <p className="flex items-center gap-2 py-2.5 text-ink-subtle">
+                        <ClockIcon className="h-4 w-4 shrink-0" />
+                        <span>
+                          {l.title}
+                          <span className="block text-xs">{l.lock === 'after' ? `Opens when lesson ${l.n - 1} is done` : `Opens ${opensOn(l.lock)}`}</span>
+                        </span>
+                      </p>
+                    ) : (
+                      <Link
+                        href={`/student/courses/${course.id}?lesson=${l.id}`}
+                        className={cn('flex items-center gap-2 py-2.5 hover:text-primary-600', l.id === current.id ? 'font-semibold text-primary-600' : 'text-ink')}
+                      >
+                        {l.done ? <CheckIcon className="h-4 w-4 shrink-0 text-success" /> : <span className="w-4 shrink-0 text-center text-xs text-ink-subtle">{l.n}</span>}
+                        {l.title}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ol>
