@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { saveStudentDetails } from '@/lib/student-details-actions';
+import { timeZonesOf, ZONES } from '@/lib/time-zone';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, Input, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
 
-/** Profile: the student's school, class, board and parent's name. */
+/** Profile: the student's school, class, board, parent's name and time zone. */
 export async function StudentDetailsCard({ studentId }: { studentId: string }) {
   const d = await prisma.studentDetails.findUnique({ where: { studentId } });
+  const tz = (await timeZonesOf([studentId])).get(studentId) ?? 'Asia/Kolkata';
   return (
     <Card>
       <CardHeader>
@@ -27,6 +29,15 @@ export async function StudentDetailsCard({ studentId }: { studentId: string }) {
           </Field>
           <Field label="Parent’s name">
             <Input name="parentName" maxLength={100} defaultValue={d?.parentName ?? ''} />
+          </Field>
+          <Field label="Time zone (if you live outside India, class times also show in yours)">
+            <select name="timeZone" defaultValue={tz} className="h-9 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink">
+              {ZONES.map((z) => (
+                <option key={z} value={z}>
+                  {z === 'Asia/Kolkata' ? 'India (IST)' : z.replace(/_/g, ' ')}
+                </option>
+              ))}
+            </select>
           </Field>
           <div className="sm:col-span-2">
             <SubmitButton>Save</SubmitButton>

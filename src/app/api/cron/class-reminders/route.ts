@@ -4,6 +4,7 @@ import { sendEmails } from '@/lib/notify';
 import { demoReminder, istTime, startingReminder, studentReminder, teacherReminder } from '@/lib/email-templates';
 import { DEMO_INCLUDE, demoPeople } from '@/lib/demo';
 import { sendPush } from '@/lib/push';
+import { sharedZone, timeZonesOf } from '@/lib/time-zone';
 import { batchEmails, substituteOf } from '@/lib/batch-emails';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { CalendarLimitError, CalendarReconnectError, syncCalendar } from '@/lib/google-calendar';
@@ -35,6 +36,7 @@ async function lastCalls(now: Date) {
     const students = cls.batch.students.map((s) => s.student).filter((s) => s.isActive);
     const names = students.map((s) => s.name);
     const to = batchEmails(cls.batch);
+    const zones = await timeZonesOf(students.map((s) => s.id));
     const t = startingReminder(names, r, cls.batch.teacher.name);
     await sendEmails(to.teacher.map((email) => ({ email })), t.subject, t.html);
     const sub = substituteOf(cls);
@@ -43,11 +45,11 @@ async function lastCalls(now: Date) {
       await sendEmails([sub], s.subject, s.html);
     }
     if (cls.batch.familyEmails.length) {
-      const f = startingReminder(names, r);
+      const f = startingReminder(names, { ...r, tz: sharedZone(zones, students.map((s) => s.id)) });
       await sendEmails(to.family.map((email) => ({ email })), f.subject, f.html);
     } else {
       for (const student of students) {
-        const f = startingReminder([student.name], r);
+        const f = startingReminder([student.name], { ...r, tz: zones.get(student.id) });
         await sendEmails([{ email: student.email, altEmails: student.altEmails }], f.subject, f.html);
       }
     }
@@ -94,6 +96,7 @@ export async function GET(request: Request) {
     // The batch's reminder emails (as admin set them, else the accounts' own). sendEmails sends one
     // email per address, from the AlmaEd Gmail when connected, so nobody sees anyone else's.
     const to = batchEmails(cls.batch);
+    const zones = await timeZonesOf(students.map((s) => s.id));
     const t = teacherReminder(cls.batch.teacher.name, studentNames, r, now);
     await sendEmails(to.teacher.map((email) => ({ email })), t.subject, t.html);
     // A substitute taking it gets the teacher's reminder too, by their own name.
@@ -104,12 +107,12 @@ export async function GET(request: Request) {
     }
     if (cls.batch.familyEmails.length) {
       // Admin typed the family addresses for the whole batch, so they can't be told apart: one email greeting every student.
-      const f = studentReminder(studentNames, r, now);
+      const f = studentReminder(studentNames, { ...r, tz: sharedZone(zones, students.map((s) => s.id)) }, now);
       await sendEmails(to.family.map((email) => ({ email })), f.subject, f.html);
     } else {
       // Each student (and the extra addresses on their account, e.g. a parent's) is greeted by name.
       for (const student of students) {
-        const f = studentReminder([student.name], r, now);
+        const f = studentReminder([student.name], { ...r, tz: zones.get(student.id) }, now);
         await sendEmails([{ email: student.email, altEmails: student.altEmails }], f.subject, f.html);
       }
     }

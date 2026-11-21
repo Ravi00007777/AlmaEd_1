@@ -2,6 +2,8 @@
 // from a coaching institute, with no emoji. Each email goes to one address at a time, so nobody
 // sees who else received it.
 
+import { zoneTime } from '@/lib/ist';
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const IST = { timeZone: 'Asia/Kolkata' } as const;
 export const istTime = (d: Date) =>
@@ -33,7 +35,9 @@ function layout(greeting: string, lines: string[], details: [string, string][]) 
   );
 }
 
-type Reminder = { at: Date; topic: string | null; link: string; place?: string | null };
+// tz: the student's own time zone, for families abroad (lib/time-zone.ts); their time follows India's.
+type Reminder = { at: Date; topic: string | null; link: string; place?: string | null; tz?: string | null };
+const atTime = (r: Reminder) => `${istTime(r.at)} (IST)${zoneTime(r.at, r.tz) ? `, ${zoneTime(r.at, r.tz)}` : ''}`;
 
 // "in 28 minutes": how long until the class when the reminder goes out (about 30, see the cron route).
 const startsIn = (at: Date, now: Date) => {
@@ -50,7 +54,7 @@ const meetButton = (link: string) =>
 // (`r.topic` still tells a test from a class: "Test: …".)
 function reminderBody(r: Reminder, now: Date, opening: string, advice: string) {
   return [
-    `${opening} starts ${startsIn(r.at, now)}, at <strong>${istTime(r.at)} (IST)</strong>.`,
+    `${opening} starts ${startsIn(r.at, now)}, at <strong>${atTime(r)}</strong>.`,
     meetButton(r.link),
     `<span style="color:#6b7280;font-size:13px">Or open this link: <a href="${esc(r.link)}">${esc(r.link)}</a></span>`,
     advice,
@@ -63,7 +67,7 @@ export function studentReminder(students: string[], r: Reminder, now = new Date(
   const what = isTest ? 'test' : 'class';
   const who = names(students);
   return {
-    subject: `Your ${what} starts at ${istTime(r.at)} (IST)`,
+    subject: `Your ${what} starts at ${atTime(r)}`,
     html: layout(
       who ? `Dear ${esc(who)},` : 'Dear Student,',
       reminderBody(
@@ -91,7 +95,7 @@ export function startingReminder(students: string[], r: Reminder, teacher?: stri
     subject: `Your ${what}${withWho} starts in 2 minutes: join now`,
     html: layout(
       teacher ? `Dear ${esc(firstName(teacher))},` : who ? `Dear ${esc(who)},` : 'Dear Student,',
-      [`Your ${what}${esc(withWho)} starts at <strong>${istTime(r.at)} (IST)</strong>, in about 2 minutes. Please join now.`, meetButton(r.link)],
+      [`Your ${what}${esc(withWho)} starts at <strong>${atTime(r)}</strong>, in about 2 minutes. Please join now.`, meetButton(r.link)],
       [],
     ),
   };
@@ -287,11 +291,11 @@ export function classAlert(when: string, students: string[], r: Reminder, teache
   const who = names(students);
   const day = when === 'tomorrow' ? `tomorrow, ${istDate(r.at)},` : 'today';
   return {
-    subject: `Reminder: your ${what}${withWho} is ${when}, at ${istTime(r.at)} (IST)`,
+    subject: `Reminder: your ${what}${withWho} is ${when}, at ${atTime(r)}`,
     html: layout(
       teacher ? `Dear ${esc(firstName(teacher))},` : who ? `Dear ${esc(who)},` : 'Dear Student,',
       [
-        `This is a reminder that your ${what}${esc(withWho)} is ${day} at <strong>${istTime(r.at)} (IST)</strong>.`,
+        `This is a reminder that your ${what}${esc(withWho)} is ${day} at <strong>${atTime(r)}</strong>.`,
         r.place ? `It is in person, at <strong>${esc(r.place)}</strong>.` : meetButton(r.link),
         // Teachers' online classes: start from the site so OBS records it to YouTube.
         ...(teacher && !r.place

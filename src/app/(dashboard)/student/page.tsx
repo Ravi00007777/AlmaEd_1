@@ -4,6 +4,7 @@ import { greeting } from '@/lib/greeting';
 import { MyCalendarCard } from '@/components/my-calendar-card';
 import { ClassRow } from '@/components/class-row';
 import { NextClassCard } from '@/components/next-class-card';
+import { timeZonesOf } from '@/lib/time-zone';
 import { prisma } from '@/lib/prisma';
 import { badges } from '@/lib/badges';
 import { classEnded } from '@/lib/class-status';
@@ -34,6 +35,7 @@ import { teacherRestrictions } from '@/lib/teacher-restrictions';
 export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; reschedule?: string } }) {
   const session = await auth();
   const studentId = session!.user.id;
+  const tz = (await timeZonesOf([studentId])).get(studentId);
 
   const memberships = await prisma.batchStudent.findMany({
     where: { studentId, batch: { archivedAt: null } },
@@ -157,6 +159,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
               scheduledAt={next.cls.scheduledAt}
               meetLink={next.cls.meetLink ?? next.batch.meetLink}
               detail={`${next.batch.name} with ${next.batch.teacher.name}${next.cls.topic ? ` · ${next.cls.topic}` : ''}`}
+              tz={tz}
             />
           )}
           {memberships.map(({ batch }) => (
@@ -182,7 +185,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
                 ) : (
                   <ul className="-mb-2 flex flex-col divide-y divide-line border-t border-line">
                     {batch.classes.map((cls) => (
-                      <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} />
+                      <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} tz={tz} />
                     ))}
                   </ul>
                 )}

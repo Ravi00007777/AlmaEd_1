@@ -11,6 +11,7 @@ import { getDoubtThread } from '@/lib/doubts';
 import { DoubtChat } from '@/components/doubt-chat';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { timeZonesOf } from '@/lib/time-zone';
 import { ClassRow } from '@/components/class-row';
 import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, CalendarIcon, ChevronLeftIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
@@ -20,6 +21,7 @@ import { ClassPlayer } from '@/components/class-player';
 export default async function StudentBatchPage({ params }: { params: { id: string } }) {
   const session = await auth();
   const studentId = session!.user.id;
+  const tz = (await timeZonesOf([studentId])).get(studentId);
 
   const membership = await prisma.batchStudent.findUnique({
     where: { batchId_studentId: { batchId: params.id, studentId } },
@@ -100,7 +102,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
           ) : (
             <ul className="flex flex-col divide-y divide-line">
               {batch.classes.map((cls) => (
-                <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} showStatus />
+                <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} showStatus tz={tz} />
               ))}
             </ul>
           )}
