@@ -157,6 +157,7 @@ relay reads.
 | Feature | Who / where | How it works |
 | --- | --- | --- |
 | Class reminder emails | Automatic | 30 minutes and 2 minutes before (relay job), plus a day, an hour and 10 minutes before (class-alerts job). Families can turn the extra ones off on **Profile** (`email_optouts`). Teachers' 1-hour and 10-minute emails remind them to start with recording. |
+| Push notifications | Student and teacher home pages → Get notifications on this device | Like Wise's push notifications, free (Web Push, `web-push`): the 30-minute class reminder (students tap to join the Meet, teachers go to their Classes page) and doubt messages (the student hears of the teacher's reply, the teacher of a new doubt). VAPID keys are made on first use in app_settings `push.vapid`; devices in `push_subscriptions` (`src/lib/push.ts`, `public/push-sw.js`). On iPhone the site must be added to the Home Screen first. |
 | Welcome email | When a batch is created | To the family and the teacher; admin can add a note (Admin → Agreements). |
 | Agreements | Admin → Agreements | Separate student and teacher agreements. Each person clicks "I agree" on their home page; a new version asks again. Also holds the cancellation policy shown in reminder emails (`src/lib/agreement-actions.ts`). |
 | Welcome steps | Admin → Welcome steps | A short checklist new students and teachers tick off (`src/lib/onboarding-actions.ts`). |
