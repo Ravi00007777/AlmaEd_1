@@ -8,6 +8,7 @@ import { markIPaid } from '../payments/actions';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ClassRow } from '@/components/class-row';
+import { timeZonesOf } from '@/lib/time-zone';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 
@@ -16,6 +17,7 @@ import { buttonVariants } from '@/components/ui/button';
 export default async function StudentFamilyPage() {
   const session = await auth();
   const ids = await siblingIds(session!.user.id);
+  const tz = (await timeZonesOf([session!.user.id])).get(session!.user.id);
   const [siblings, upiId] = await Promise.all([
     prisma.user.findMany({
       where: { id: { in: ids }, isActive: true },
@@ -59,7 +61,7 @@ export default async function StudentFamilyPage() {
                 ) : (
                   <ul className="flex flex-col divide-y divide-line">
                     {batch.classes.map((cls) => (
-                      <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} />
+                      <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} tz={tz} />
                     ))}
                   </ul>
                 )}
