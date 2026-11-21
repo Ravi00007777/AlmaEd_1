@@ -13,7 +13,7 @@ import { googleBusy } from '@/lib/google-busy';
 export default async function TeacherCalendarPage({ searchParams }: { searchParams: { view?: string; date?: string; week?: string; calendar?: string } }) {
   const session = await auth();
   const teacherId = session!.user.id;
-  const view: CalendarView = searchParams.view === 'day' || searchParams.view === 'month' ? searchParams.view : 'week';
+  const view: CalendarView = searchParams.view === 'day' || searchParams.view === 'week' || searchParams.view === 'month' ? searchParams.view : 'schedule';
   const range = calendarRange(view, searchParams.date ?? searchParams.week);
   const start = new Date(range.start);
   const end = new Date(range.start + range.days * DAY);
