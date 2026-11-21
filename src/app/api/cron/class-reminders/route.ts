@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
-import { demoReminder, startingReminder, studentReminder, teacherReminder } from '@/lib/email-templates';
+import { demoReminder, istTime, startingReminder, studentReminder, teacherReminder } from '@/lib/email-templates';
 import { DEMO_INCLUDE, demoPeople } from '@/lib/demo';
+import { sendPush } from '@/lib/push';
 import { sharedZone, timeZonesOf } from '@/lib/time-zone';
 import { batchEmails, substituteOf } from '@/lib/batch-emails';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
@@ -115,6 +116,12 @@ export async function GET(request: Request) {
         await sendEmails([{ email: student.email, altEmails: student.altEmails }], f.subject, f.html);
       }
     }
+
+    // And a push on the devices they turned notifications on in (lib/push.ts): teachers start from
+    // their Classes page (so OBS records it), students join the Meet.
+    const at = `${istTime(cls.scheduledAt)} IST`;
+    await sendPush([cls.batch.teacherId, ...(sub ? [sub.id] : [])], { title: `Class at ${at}`, body: `${cls.batch.name}: start it from your Classes page`, url: '/teacher/classes' });
+    await sendPush(students.map((s) => s.id), { title: `Class at ${at}`, body: `${cls.batch.name}: tap to join`, url: r.link });
 
     await prisma.class.update({ where: { id: cls.id }, data: { reminderSentAt: now } });
   }

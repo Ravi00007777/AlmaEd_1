@@ -1316,3 +1316,16 @@ model BookingLinkRequest {
 
   @@map("booking_link_requests")
 }
+
+// Push notifications (lib/push.ts): one row per browser or phone a user turned them on in.
+// prisma/sql/2026-11-21-push-subscriptions.sql.
+model PushSubscription {
+  endpoint  String   @id
+  userId    String
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}

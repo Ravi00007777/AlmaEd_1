@@ -10,6 +10,8 @@ import { badges } from '@/lib/badges';
 import { classEnded } from '@/lib/class-status';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { rateClass } from './actions';
+import { PushButton } from '@/components/push-button';
+import { vapidKeys } from '@/lib/push';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -117,6 +119,9 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
   return (
     <div>
       <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
+      <div className="mb-4">
+        <PushButton publicKey={(await vapidKeys()).publicKey} />
+      </div>
       <Workspace tiles={navItems('STUDENT', ['/student/ai-class', '/student/quizzes', '/student/courses', '/student/payments', '/student/profile'])} tasks={tasks} />
       <StudentDetailsNudge studentId={studentId} />
       <OnboardingCard userId={studentId} role="STUDENT" />

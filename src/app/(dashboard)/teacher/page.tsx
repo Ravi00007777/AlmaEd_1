@@ -5,6 +5,8 @@ import { MyCalendarCard } from '@/components/my-calendar-card';
 import { ClassRow } from '@/components/class-row';
 import { NextClassCard } from '@/components/next-class-card';
 import { prisma } from '@/lib/prisma';
+import { PushButton } from '@/components/push-button';
+import { vapidKeys } from '@/lib/push';
 import { PageHeader } from '@/components/ui/page-header';
 import { teachesBatch } from '@/lib/co-teacher';
 import { OnboardingCard } from '@/components/onboarding-card';
@@ -71,6 +73,9 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
   return (
     <div>
       <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
+      <div className="mb-4">
+        <PushButton publicKey={(await vapidKeys()).publicKey} />
+      </div>
       <Workspace tiles={navItems('TEACHER', ['/teacher/classes', '/teacher/calendar', '/teacher/quizzes', '/teacher/availability', '/teacher/earnings', '/teacher/profile'])} tasks={tasks} />
       <OnboardingCard userId={teacherId} role="TEACHER" />
       <AgreementCard userId={teacherId} audience="TEACHER" />

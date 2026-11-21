@@ -1,5 +1,6 @@
 'use server';
 
+import { sendPush } from '@/lib/push';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
@@ -86,6 +87,10 @@ export async function postDoubtMessage(_: unknown, formData: FormData) {
   }
 
   await createDoubtMessage({ batchId, studentId, senderId: session.user.id, body, imageUrl });
+  // A push to the other side (lib/push.ts): the student hears of the teacher's reply, the teacher of a new doubt.
+  const teacherId = (await prisma.batch.findUnique({ where: { id: batchId }, select: { teacherId: true } }))?.teacherId;
+  if (session.user.role === 'TEACHER') await sendPush([studentId], { title: 'Your teacher replied', body: body?.slice(0, 120) || 'Sent a picture', url: `/student/batches/${batchId}` });
+  else if (teacherId) await sendPush([teacherId], { title: `New doubt from ${session.user.name ?? 'your student'}`, body: body?.slice(0, 120) || 'Sent a picture', url: `/teacher/batches/${batchId}` });
 
   revalidatePath(`/teacher/batches/${batchId}`);
   revalidatePath(`/student/batches/${batchId}`);
