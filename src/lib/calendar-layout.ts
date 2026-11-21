@@ -3,7 +3,8 @@
 // all year, so no time zone library.
 export const IST = 330 * 60000;
 export const DAY = 864e5;
-export type CalendarView = 'day' | 'week' | 'month';
+// schedule: the week as a list, each day in full (the default); the others are Google Calendar's.
+export type CalendarView = 'schedule' | 'day' | 'week' | 'month';
 
 /** "2026-11-25" for an instant, by the IST calendar. */
 export const ymdOf = (ms: number) => new Date(ms + IST).toISOString().slice(0, 10);
@@ -24,11 +25,11 @@ export function shiftMonth(ymd: string, by: number) {
   return new Date(Date.UTC(y!, m! - 1 + by, 1)).toISOString().slice(0, 10);
 }
 
-/** The days a view shows around `date` (else today): one day, Monday to Sunday, or the whole weeks of a month. */
+/** The days a view shows around `date` (else today): one day, Monday to Sunday (week, schedule), or the whole weeks of a month. */
 export function calendarRange(view: CalendarView, date?: string, now = Date.now()) {
   const ymd = valid(date) ? date : ymdOf(now);
   if (view === 'day') return { ymd, start: msOf(ymd), days: 1 };
-  if (view === 'week') return { ymd, start: mondayOf(ymd), days: 7 };
+  if (view === 'week' || view === 'schedule') return { ymd, start: mondayOf(ymd), days: 7 };
   const first = shiftMonth(ymd, 0);
   const start = mondayOf(first);
   const end = mondayOf(ymdOf(msOf(shiftMonth(ymd, 1)) - DAY)) + 7 * DAY;

@@ -36,7 +36,7 @@ const calendarNotes: Record<string, string> = {
 // filter. Clicking a class opens its details, with Join, Move and Cancel; clicking an empty time
 // adds a class there, and dragging a class moves it.
 export default async function AdminCalendarPage({ searchParams }: { searchParams: Search }) {
-  const view: CalendarView = searchParams.view === 'day' || searchParams.view === 'month' ? searchParams.view : 'week';
+  const view: CalendarView = searchParams.view === 'day' || searchParams.view === 'week' || searchParams.view === 'month' ? searchParams.view : 'schedule';
   // ?week= is the old links' Monday.
   const range = calendarRange(view, searchParams.date ?? searchParams.week);
   const start = new Date(range.start);
@@ -235,7 +235,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       id: c.id,
       ...hour(c.scheduledAt),
       title: c.batch.name,
-      detail: [c.takenBy?.name ?? c.batch.teacher.name, c.topic].filter(Boolean).join(' · '),
+      detail: [c.takenBy?.name ?? c.batch.teacher.name, c.batch.students.filter((s) => s.student.isActive).map((s) => s.student.name).join(', '), c.topic].filter(Boolean).join(' · '),
       kind: c.topic?.startsWith('Test:') ? ('test' as const) : ('class' as const),
       cancelled: c.status === 'CANCELLED',
       panel: classPanel(c),

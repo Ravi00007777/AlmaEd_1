@@ -12,7 +12,9 @@ import { ErrorText, Input, Select, SubmitButton } from '@/components/form';
 import { addClass, updateClassTopic } from '@/app/(dashboard)/admin/batches/actions';
 import { calendarRange, DAY, inputValue, lanes, minuteOf, msOf, shiftMonth, stepDate, ymdOf, type CalendarView } from '@/lib/calendar-layout';
 
-// Google Calendar's layout for AlmaEd (Admin and Teacher → Calendar): Day and Week as a time grid
+// AlmaEd's calendar (Admin and Teacher → Calendar). Schedule, the default: the week as a list, each day
+// in full with one row per entry, so classes at the same time never squeeze into thin columns.
+// The rest is Google Calendar's layout: Day and Week as a time grid
 // (hours down the side, each entry a block at its real time and length, overlaps side by side, a
 // red line for now), Month as a grid of days, a small month to jump to any date, Today and ‹ ›.
 // Given `batches` (admin), a click on an empty time adds a class there, and a class can be dragged
@@ -156,7 +158,7 @@ export function Calendar({
 
   const entry = (e: CalendarEvent, className: string, chip: ReactNode, style?: CSSProperties) => {
     const cls = cn('overflow-hidden rounded-md border-l-[3px] text-left text-xs text-ink', tone[e.kind], e.cancelled && 'line-through opacity-60', className);
-    const canDrag = !!(batches && e.move);
+    const canDrag = !!(batches && e.move) && view !== 'schedule';
     if (e.panel) {
       return (
         <EventDialog
@@ -338,6 +340,44 @@ export function Calendar({
     </div>
   );
 
+  const scheduleList = (
+    <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+      {dayList.map((d) => {
+        const dayEvents = events.filter((e) => ymdOf(e.start) === d).sort((a, b) => Number(!a.allDay) - Number(!b.allDay) || a.start - b.start);
+        return (
+          <section key={d} className={cn('flex flex-col gap-2 p-3 sm:flex-row sm:gap-4', d === today && 'bg-primary-50/40')}>
+            <div className="flex items-baseline gap-2 sm:w-28 sm:flex-none sm:flex-col sm:gap-0.5">
+              <Link href={href('day', d)} className={cn('text-sm font-semibold hover:underline', d === today ? 'text-primary-700' : 'text-ink')}>
+                {fmt(msOf(d), { weekday: 'short', day: 'numeric', month: 'short' })}
+              </Link>
+              <span className="text-xs text-ink-subtle">{d === today ? 'Today · ' : ''}{dayEvents.length || 'Nothing'}{dayEvents.length ? (dayEvents.length === 1 ? ' entry' : ' entries') : ''}</span>
+              {batches && (
+                <button type="button" onClick={() => setAdding(msOf(d, 17 * 60))} className="text-xs font-medium text-primary-700 hover:underline">
+                  + Add class
+                </button>
+              )}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              {dayEvents.map((e) =>
+                entry(
+                  e,
+                  'flex flex-wrap items-baseline gap-x-4 gap-y-0.5 px-3 py-2 text-sm',
+                  <>
+                    <span className="w-40 flex-none font-medium tabular-nums">{e.allDay ? 'All day' : `${time(e.start)} – ${time(e.end)}`}</span>
+                    <span className="min-w-0 flex-1 basis-64">
+                      <span className="block font-medium">{e.title}</span>
+                      {e.detail && <span className="block text-xs text-ink-muted">{e.detail}</span>}
+                    </span>
+                  </>,
+                ),
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+
   const mini = calendarRange('month', ymd);
   const miniDays = Array.from({ length: mini.days }, (_, i) => ymdOf(mini.start + i * DAY));
 
@@ -355,7 +395,7 @@ export function Calendar({
         </Link>
         <h2 className="ml-1 text-lg font-semibold text-ink">{title}</h2>
         <nav aria-label="Calendar view" className="ml-auto inline-flex rounded-lg border border-line p-0.5">
-          {(['day', 'week', 'month'] as const).map((v) => (
+          {(['schedule', 'day', 'week', 'month'] as const).map((v) => (
             <Link
               key={v}
               href={href(v, ymd)}
@@ -407,7 +447,7 @@ export function Calendar({
             ))}
           </div>
         </div>
-        <div className="min-w-0 flex-1">{view === 'month' ? monthGrid : timeGrid}</div>
+        <div className="min-w-0 flex-1">{view === 'month' ? monthGrid : view === 'schedule' ? scheduleList : timeGrid}</div>
       </div>
 
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-subtle">
@@ -419,7 +459,7 @@ export function Calendar({
             </span>
           ))}
         <span>Times in IST</span>
-        {batches && <span>Click an empty time to add a class; drag a class to move it.</span>}
+        {batches && <span>{view === 'schedule' ? 'Click a class for its details; + Add class adds one that day.' : 'Click an empty time to add a class; drag a class to move it.'}</span>}
       </p>
 
       {batches && <AddDialog at={adding} batches={batches} onClose={() => setAdding(null)} />}
