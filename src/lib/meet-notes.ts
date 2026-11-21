@@ -14,6 +14,11 @@ import { afterClassReport, aiSettings } from '@/lib/ai-settings';
 export type Line = { s: string; t: string };
 // Class health: what admin should look at, with the words from the class that show it.
 export type Flag = { level: 'critical' | 'review' | 'monitor'; what: string; quote: string };
+// The parts of class health the AI scores 0-10 (like Wise's measures), for the teacher scorecard.
+export const MEASURES = { rapport: 'Rapport', studentTalk: 'Student talk time', clarity: 'Clear explanation', checking: 'Checking understanding', pacing: 'Aim and pacing' } as const;
+export type Measure = keyof typeof MEASURES;
+// Admin's review on Class reports: flags that aren't true (by index) stop counting, plus a note.
+export type Review = { at: string; note?: string; notTrue?: number[] };
 export type Analysis = {
   summary: string;
   topics: string[];
@@ -25,6 +30,9 @@ export type Analysis = {
   teacherShare: number | null; // % of words spoken by the teacher: older caption reports only (null for notes and voice)
   score?: number; // class health out of 100 (reports made before it have none)
   flags?: Flag[]; // for admin only: never shown or emailed to the teacher
+  measures?: Record<Measure, number>; // 0-10 each (reports made before them have none)
+  joinedAt?: string; // when the teacher joined the Meet (ISO), from the extension's first audio piece
+  review?: Review;
 };
 
 const secret = () => process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET || '';
@@ -86,6 +94,7 @@ const SCHEMA = {
     strengths: { type: 'array', items: { type: 'string' } },
     improve: { type: 'array', items: { type: 'string' } },
     score: { type: 'integer' },
+    measures: { type: 'object', properties: Object.fromEntries(Object.keys(MEASURES).map((k) => [k, { type: 'integer' }])), required: Object.keys(MEASURES) },
     flags: {
       type: 'array',
       items: {
@@ -95,7 +104,7 @@ const SCHEMA = {
       },
     },
   },
-  required: ['summary', 'topics', 'studentQuestions', 'homework', 'engagement', 'strengths', 'improve', 'score', 'flags'],
+  required: ['summary', 'topics', 'studentQuestions', 'homework', 'engagement', 'strengths', 'improve', 'score', 'measures', 'flags'],
 };
 const QUIET_MS = 20 * 60e3; // nothing new for 20 minutes: the class is over
 const PER_RUN = 1; // one AI call a run keeps the cron inside its time
@@ -121,7 +130,8 @@ export async function analyseTranscripts(now = new Date()) {
   // A failed call is retried next run; the audio is deleted once it has been heard.
   for (const tr of todo) {
     const pieces = await prisma.classAudio.findMany({ where: { classId: tr.classId }, orderBy: { startedAt: 'asc' }, select: { startedAt: true, audio: true } });
-    if (!(await analyse(tr.classId, tr.teacherId, tr.lines as Line[], now, lastPieces(pieces.map((p) => p.audio))))) continue;
+    const voice = pieces.length ? { audio: lastPieces(pieces.map((p) => p.audio)), joinedAt: pieces[0].startedAt } : undefined;
+    if (!(await analyse(tr.classId, tr.teacherId, tr.lines as Line[], now, voice))) continue;
     if (pieces.length) await prisma.classAudio.deleteMany({ where: { classId: tr.classId, startedAt: { lte: pieces[pieces.length - 1].startedAt } } });
     done.push(`${tr.classId}:analysis`);
   }
@@ -130,12 +140,12 @@ export async function analyseTranscripts(now = new Date()) {
 
 /**
  * Asks Gemini for the class summary and the teacher's improvement tips, saves them, and emails the
- * teacher once per class. From the teacher's microphone (audio), else lines: one "Notes" line with
+ * teacher once per class. From the teacher's microphone (voice), else lines: one "Notes" line with
  * notes the teacher pasted (Gemini's Take notes), or Meet captions in older rows. False when the AI
  * didn't answer.
  */
-export async function analyse(classId: string, teacherId: string, lines: Line[], now = new Date(), audio: Buffer[] = []) {
-  const voice = audio.length > 0;
+export async function analyse(classId: string, teacherId: string, lines: Line[], now = new Date(), voice?: { audio: Buffer[]; joinedAt: Date }) {
+  const audio = voice?.audio ?? [];
   const notes = !voice && lines.some((l) => l.s === 'Notes');
   const text = voice ? '' : lines.map((l) => (notes ? l.t : `${l.s}: ${l.t}`)).join('\n').slice(-40000);
   const source = voice ? 'recording' : notes ? 'notes' : 'captions';
@@ -145,14 +155,22 @@ export async function analyse(classId: string, teacherId: string, lines: Line[],
   const r = text || voice
     ? await askJson<Omit<Analysis, 'teacherShare'>>(
         `You review a one-to-one online tuition class for an Indian school student from ${voice ? "a recording of the teacher's own microphone (the student is mostly not heard, so judge their part from the teacher's replies; mixed Hindi-English is normal)" : notes ? 'the meeting notes Google Meet wrote' : 'its live captions (speakers are Teacher and Student; captions may have errors and mixed Hindi-English)'}. Be brief, factual and kind. Plain text, no LaTeX.${extra}`,
-        `${voice ? 'The recording above is the whole class, in order.' : `${notes ? 'Meeting notes' : 'Captions'}:\n${text}`}\n\nGive: summary (2-3 sentences of what was taught), topics (up to 6), studentQuestions (questions the student asked, up to 6), homework (what was set, or "None mentioned"), engagement (one sentence on how much the student took part), strengths (up to 3 things the teacher did well), improve (2-4 specific, practical things the teacher can do better next class, e.g. check understanding more often, let the student explain, slow down, give an example, set homework; only what this class shows), score (class health 0-100: rapport, the student getting real turns to speak, clear explanation with examples and practice, checking understanding, a clear aim and good pacing; 85+ is a good class), flags (only problems the ${source} clearly shows, each with level, what in a few words, and quote: the exact words, or "" if none. critical: harsh or unkind words to the child, anything unsafe, or the teacher or family moving classes or payments off AlmaED (private classes, paying the teacher directly). review: the student hardly spoke, no check of understanding, the teacher seemed unprepared or the class ended very early. monitor: smaller things worth watching. An empty list if the class was fine).`,
+        `${voice ? 'The recording above is the whole class, in order.' : `${notes ? 'Meeting notes' : 'Captions'}:\n${text}`}\n\nGive: summary (2-3 sentences of what was taught), topics (up to 6), studentQuestions (questions the student asked, up to 6), homework (what was set, or "None mentioned"), engagement (one sentence on how much the student took part), strengths (up to 3 things the teacher did well), improve (2-4 specific, practical things the teacher can do better next class, e.g. check understanding more often, let the student explain, slow down, give an example, set homework; only what this class shows), score (class health 0-100: rapport, the student getting real turns to speak, clear explanation with examples and practice, checking understanding, a clear aim and good pacing; 85+ is a good class), measures (each 0-10: rapport; studentTalk, the student getting real turns to speak; clarity, clear explanation with examples and practice; checking, checking understanding; pacing, a clear aim and good pacing), flags (only problems the ${source} clearly shows, each with level, what in a few words, and quote: the exact words, or "" if none. critical: harsh or unkind words to the child, anything unsafe, or the teacher or family moving classes or payments off AlmaED (private classes, paying the teacher directly). review: the student hardly spoke, no check of understanding, the teacher seemed unprepared or the class ended very early. monitor: smaller things worth watching. An empty list if the class was fine).`,
         SCHEMA,
         audio,
       )
     : null;
   if (!r && (text || voice)) return false;
+  const clamp = (n: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(n) || 0)));
   const analysis: Analysis | null = r
-    ? { ...r, score: Math.max(0, Math.min(100, Math.round(r.score ?? 0))), flags: (r.flags ?? []).slice(0, 6), teacherShare: notes || voice ? null : teacherShare(lines) }
+    ? {
+        ...r,
+        score: clamp(r.score, 100),
+        measures: r.measures && (Object.fromEntries(Object.keys(MEASURES).map((k) => [k, clamp(r.measures![k as Measure], 10)])) as Record<Measure, number>),
+        flags: (r.flags ?? []).slice(0, 6),
+        teacherShare: notes || voice ? null : teacherShare(lines),
+        joinedAt: voice?.joinedAt.toISOString(),
+      }
     : null;
   await prisma.classTranscript.update({ where: { classId }, data: { analysis: analysis ?? undefined, analysedAt: now } });
   if (analysis) {

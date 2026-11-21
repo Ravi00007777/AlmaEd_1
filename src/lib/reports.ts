@@ -14,22 +14,25 @@ type RClass = {
   location: unknown | null; // in person: never recorded
   recording: { status: string } | null;
   health: number | null; // AI class health score (class reports)
+  onTime: boolean | null; // the teacher joined the Meet on time (class reports, Meet notes extension); null if not known
 };
 
 const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : null);
 
 export function teacherRows(classes: RClass[], now = new Date()) {
-  const rows = new Map<string, { classes: number; stars: number[]; present: number; marked: number; notes: number; online: number; recorded: number; health: number[] }>();
+  const rows = new Map<string, { classes: number; stars: number[]; present: number; marked: number; notes: number; online: number; recorded: number; health: number[]; joined: number; onTime: number }>();
   for (const c of classes) {
     if (!classEnded(c, now)) continue;
     const id = c.takenById ?? c.batch.teacherId;
-    const r = rows.get(id) ?? { classes: 0, stars: [], present: 0, marked: 0, notes: 0, online: 0, recorded: 0, health: [] };
+    const r = rows.get(id) ?? { classes: 0, stars: [], present: 0, marked: 0, notes: 0, online: 0, recorded: 0, health: [], joined: 0, onTime: 0 };
     r.classes++;
     if (c.note) r.notes++;
     if (!c.location) r.online++;
     if (!c.location && c.recording?.status === 'RECORDED') r.recorded++;
     if (c.health != null) r.health.push(c.health);
+    if (c.onTime != null) r.joined++;
+    if (c.onTime) r.onTime++;
     r.stars.push(...c.feedback.map((f) => f.stars));
     r.present += c.attendance.filter((a) => a.present).length;
     r.marked += c.attendance.length;
@@ -47,6 +50,7 @@ export function teacherRows(classes: RClass[], now = new Date()) {
         notes: pct(r.notes, r.classes),
         recorded: pct(r.recorded, r.online),
         health: r.health.length ? Math.round(avg(r.health)!) : null,
+        onTime: pct(r.onTime, r.joined),
       },
     ]),
   );
