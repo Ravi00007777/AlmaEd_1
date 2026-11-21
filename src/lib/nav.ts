@@ -2,6 +2,7 @@ import {
   BookOpenIcon,
   CalendarIcon,
   ChartIcon,
+  GridIcon,
   ClockIcon,
   CreditCardIcon,
   DocumentIcon,
@@ -36,6 +37,7 @@ export const navByRole: Record<Role, NavSection[]> = {
       title: 'Schedule',
       icon: CalendarIcon,
       items: [
+        { href: '/admin/schedule', label: 'Overview', icon: GridIcon },
         { href: '/admin/calendar', label: 'Calendar', icon: CalendarIcon },
         { href: '/admin/reschedules', label: 'Reschedules', icon: ClockIcon },
         { href: '/admin/availability', label: 'Availability', icon: ClockIcon },
@@ -46,6 +48,7 @@ export const navByRole: Record<Role, NavSection[]> = {
       title: 'People',
       icon: UsersIcon,
       items: [
+        { href: '/admin/people', label: 'Overview', icon: GridIcon },
         { href: '/admin/students', label: 'Students', icon: GraduationCapIcon },
         { href: '/admin/teachers', label: 'Teachers', icon: UsersIcon },
         { href: '/admin/leads', label: 'Leads', icon: UsersIcon },
@@ -57,6 +60,7 @@ export const navByRole: Record<Role, NavSection[]> = {
       title: 'Teaching',
       icon: BookOpenIcon,
       items: [
+        { href: '/admin/teaching', label: 'Overview', icon: GridIcon },
         { href: '/admin/batches', label: 'Batches', icon: BookOpenIcon },
         { href: '/admin/courses', label: 'Courses', icon: BookOpenIcon },
         { href: '/admin/recordings', label: 'Recordings', icon: VideoIcon },
@@ -67,6 +71,7 @@ export const navByRole: Record<Role, NavSection[]> = {
       title: 'Money',
       icon: WalletIcon,
       items: [
+        { href: '/admin/money', label: 'Overview', icon: GridIcon },
         { href: '/admin/payments', label: 'Payments', icon: CreditCardIcon },
         { href: '/admin/finance', label: 'Finance', icon: WalletIcon },
         { href: '/admin/credits', label: 'Class credits', icon: CreditCardIcon },
