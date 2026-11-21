@@ -1248,7 +1248,7 @@ model ClassTranscript {
   @@map("class_transcripts")
 }
 
-// The teacher's microphone in a class (AlmaED Meet notes extension), in 5-minute pieces, kept only
+// The teacher's microphone in a class (AlmaED Meet notes extension), in 1-minute pieces, kept only
 // until the class's AI report is written. prisma/sql/2026-11-20-class-audio.sql.
 model ClassAudio {
   classId   String

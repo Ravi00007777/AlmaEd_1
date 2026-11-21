@@ -8,7 +8,7 @@ Upload `public/almaed-meet-notes.zip` (built with `cd extension && zip -qr ../pu
 - **Category:** Education
 - **Description:**
   For AlmaED teachers. During an AlmaED class on Google Meet, this extension records the teacher's
-  own microphone (paused while they are muted) and sends it to AlmaED in 5-minute pieces. About half
+  own microphone (paused while they are muted) and sends it to AlmaED in 1-minute pieces. About half
   an hour after class, the teacher sees a short report on their AlmaED Classes page: what was taught,
   the student's questions, homework and tips for the next class. The audio is deleted once the
   report is written. It only works for AlmaED teachers, with the token from their Classes page, and

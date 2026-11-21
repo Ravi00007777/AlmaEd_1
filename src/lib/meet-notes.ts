@@ -7,7 +7,7 @@ import { band, emailCriticalClass, emailFamilySummary } from '@/lib/class-report
 import { afterClassReport, aiSettings } from '@/lib/ai-settings';
 
 // Meet notes: the AlmaED Chrome extension (extension/ in this repo) records the teacher's own
-// microphone during a Meet class and posts it in 5-minute pieces (/api/meet-notes, table class_audio);
+// microphone during a Meet class and posts it in 1-minute pieces (/api/meet-notes, table class_audio);
 // after class Gemini listens to all of it and writes a short analysis, and the audio is deleted.
 // Or the teacher pastes the notes Gemini wrote in Meet (meet-notes-actions.ts).
 
