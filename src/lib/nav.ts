@@ -18,8 +18,9 @@ import {
 
 export type Role = 'ADMIN' | 'TEACHER' | 'STUDENT';
 export type NavItem = { href: string; label: string; icon: IconComponent };
-// A group of links in the sidebar, under a small heading (none for the first).
-export type NavSection = { title?: string; items: NavItem[] };
+// A group of links in the sidebar, under a small heading (none for the first). Admin's titled groups
+// are areas (like the reference app's apps): inside one, the sidebar shows only its pages.
+export type NavSection = { title?: string; icon?: IconComponent; items: NavItem[] };
 
 // The dashboard sidebar by role; home pages pick their tiles from it (navItems), so a page has one
 // name and icon everywhere. No 'use client': server pages import it too.
@@ -33,6 +34,7 @@ export const navByRole: Record<Role, NavSection[]> = {
     },
     {
       title: 'Schedule',
+      icon: CalendarIcon,
       items: [
         { href: '/admin/calendar', label: 'Calendar', icon: CalendarIcon },
         { href: '/admin/reschedules', label: 'Reschedules', icon: ClockIcon },
@@ -42,6 +44,7 @@ export const navByRole: Record<Role, NavSection[]> = {
     },
     {
       title: 'People',
+      icon: UsersIcon,
       items: [
         { href: '/admin/students', label: 'Students', icon: GraduationCapIcon },
         { href: '/admin/teachers', label: 'Teachers', icon: UsersIcon },
@@ -52,6 +55,7 @@ export const navByRole: Record<Role, NavSection[]> = {
     },
     {
       title: 'Teaching',
+      icon: BookOpenIcon,
       items: [
         { href: '/admin/batches', label: 'Batches', icon: BookOpenIcon },
         { href: '/admin/courses', label: 'Courses', icon: BookOpenIcon },
@@ -61,6 +65,7 @@ export const navByRole: Record<Role, NavSection[]> = {
     },
     {
       title: 'Money',
+      icon: WalletIcon,
       items: [
         { href: '/admin/payments', label: 'Payments', icon: CreditCardIcon },
         { href: '/admin/finance', label: 'Finance', icon: WalletIcon },
@@ -70,6 +75,7 @@ export const navByRole: Record<Role, NavSection[]> = {
     },
     {
       title: 'Insights',
+      icon: ChartIcon,
       items: [
         { href: '/admin/metrics', label: 'Metrics', icon: ChartIcon },
         { href: '/admin/analytics', label: 'Analytics', icon: ChartIcon },
