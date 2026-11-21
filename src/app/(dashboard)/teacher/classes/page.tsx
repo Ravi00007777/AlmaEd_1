@@ -15,19 +15,24 @@ import { ExtraClassApprovals } from '@/components/extra-class';
 import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
 import { meetNotesToken, type Analysis } from '@/lib/meet-notes';
 import { PasteMeetNotes } from '@/components/paste-meet-notes';
+import Link from 'next/link';
+import { CLASS_MINUTES } from '@/lib/class-status';
+import { tableView, type TableParams } from '@/lib/table-view';
+import { SortHead, TablePager, TableSearch } from '@/components/table-controls';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const WEEK_MS = 7 * 24 * 3600e3;
 
 // The teacher's classes for the coming week, each started from here: Meet opens and the class is
 // streamed from OBS to the AlmaEd YouTube channel, so every class is recorded. Below, the
 // recordings of earlier classes.
-export default async function TeacherClassesPage({ searchParams }: { searchParams: { reschedule?: string } }) {
+export default async function TeacherClassesPage({ searchParams }: { searchParams: TableParams }) {
   const session = await auth();
   const teacherId = session!.user.id;
   const today = startOfTodayIst();
 
   const now = new Date();
-  const [classes, past, toMark] = await Promise.all([
+  const [classes, past, toMark, history] = await Promise.all([
     prisma.class.findMany({
       where: { batch: { teacherId, archivedAt: null }, status: 'SCHEDULED', scheduledAt: { gte: today, lt: new Date(today.getTime() + WEEK_MS) } },
       include: { batch: { select: { name: true, meetLink: true, autoRecordAt: true } }, recording: { select: { status: true, consentConfirmedAt: true } } },
@@ -54,7 +59,36 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
       },
       orderBy: { scheduledAt: 'desc' },
     }),
+    // Every class of theirs that has ended, last 12 months: the searchable list at the bottom.
+    prisma.class.findMany({
+      where: {
+        OR: [{ batch: { teacherId } }, { takenById: teacherId }, { batch: { coTeachers: { some: { teacherId } } } }],
+        scheduledAt: { gte: new Date(now.getTime() - 365 * 864e5), lt: new Date(now.getTime() - CLASS_MINUTES * 60e3) },
+      },
+      select: {
+        id: true,
+        scheduledAt: true,
+        topic: true,
+        status: true,
+        batch: { select: { id: true, name: true, students: { select: { student: { select: { name: true } } } } } },
+        attendance: { select: { present: true } },
+        note: { select: { classId: true } },
+        recording: { select: { status: true } },
+      },
+    }),
   ]);
+  // Past classes: search, a notes filter, sortable columns and pages (lib/table-view.ts), newest first.
+  const path = '/teacher/classes';
+  const view = tableView(
+    history.filter((c) => !searchParams.notes || (searchParams.notes === 'written') === !!c.note),
+    searchParams,
+    {
+      search: (c) => [c.batch.name, c.topic, ...c.batch.students.map((s) => s.student.name)].filter(Boolean).join(' '),
+      sorts: { date: (c) => c.scheduledAt.getTime(), batch: (c) => c.batch.name.trim().toLowerCase() },
+      sort: 'date',
+      dir: 'desc',
+    },
+  );
   // AI summaries of these classes, from the Meet notes extension or pasted Gemini notes.
   const [transcripts, me] = await Promise.all([
     prisma.classTranscript.findMany({ where: { classId: { in: toMark.map((c) => c.id) } }, select: { classId: true, analysis: true, analysedAt: true } }),
@@ -143,6 +177,59 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
               ))}
             </ul>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>All my past classes</CardTitle>
+          <CardDescription>The last 12 months. Search by batch, topic or student; click a column to sort.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <TableSearch
+            path={path}
+            params={searchParams}
+            placeholder="Search batch, topic or student"
+            filters={[{ name: 'notes', label: 'Notes', options: [['written', 'Written'], ['missing', 'Missing']] }]}
+          />
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <SortHead label="Date" col="date" path={path} params={searchParams} view={view} />
+                <SortHead label="Batch" col="batch" path={path} params={searchParams} view={view} />
+                <TableHead>Topic</TableHead>
+                <TableHead>Attendance</TableHead>
+                <TableHead>Notes</TableHead>
+                <TableHead>Recording</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {view.total === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center text-ink-subtle">
+                    No classes match.
+                  </TableCell>
+                </TableRow>
+              )}
+              {view.rows.map((c) => (
+                <TableRow key={c.id}>
+                  <TableCell className="tabular-nums">
+                    {formatIstDayLabel(c.scheduledAt)}, {formatIstTime(c.scheduledAt)}
+                  </TableCell>
+                  <TableCell>
+                    <Link href={`/teacher/batches/${c.batch.id}`} className="font-medium text-ink hover:text-primary-600">
+                      {c.batch.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="max-w-[14rem] truncate">{c.status === 'CANCELLED' ? 'Cancelled' : (c.topic ?? '—')}</TableCell>
+                  <TableCell className="tabular-nums">{c.attendance.length ? `${c.attendance.filter((a) => a.present).length}/${c.attendance.length} present` : 'Not marked'}</TableCell>
+                  <TableCell>{c.note ? 'Written' : <span className="text-warning">Missing</span>}</TableCell>
+                  <TableCell>{c.recording ? <RecordingChip status={c.recording.status} /> : '—'}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <TablePager path={path} params={searchParams} view={view} />
         </CardContent>
       </Card>
 
