@@ -72,11 +72,10 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
 
   // The numbers on top (like admin's area overviews), each linked to where it's dealt with.
   const batchIds = memberships.map((m) => m.batch.id);
-  const [next7, marks, quizzesToTake, feesDue] = await Promise.all([
+  const [next7, marks, quizzesToTake] = await Promise.all([
     prisma.class.count({ where: { batchId: { in: batchIds }, status: 'SCHEDULED', scheduledAt: { gte: now, lt: new Date(now.getTime() + 7 * 864e5) } } }),
     prisma.attendance.findMany({ where: { studentId, class: { scheduledAt: { gte: new Date(now.getTime() - 30 * 864e5) } } }, select: { present: true } }),
     prisma.quiz.count({ where: { batchId: { in: batchIds }, attempts: { none: { studentId } } } }),
-    prisma.payment.count({ where: { studentId, status: 'PENDING' } }),
   ]);
 
   // Badges from what they've done. The AI class tables are additive SQL, so a missing one counts as nothing.
