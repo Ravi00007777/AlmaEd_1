@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { classForMeet, teacherFromToken } from '@/lib/meet-notes';
 
-const MAX_PIECE = 3e6; // bytes: 5 minutes of Opus at 12 kbps is about 0.5 MB
+const MAX_PIECE = 3e6; // bytes: a minute of Opus at 12 kbps is about 90 kB
 
-// The AlmaED Meet notes extension posts the teacher's microphone during a class, one 5-minute piece
+// The AlmaED Meet notes extension posts the teacher's microphone during a class, one 1-minute piece
 // of audio at a time (base64 webm). Kept until the class's AI report is written, then deleted
 // (analyseTranscripts in meet-notes.ts). Auth: the teacher's token from their Classes page.
 export async function POST(request: Request) {

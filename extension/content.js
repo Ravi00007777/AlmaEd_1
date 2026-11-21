@@ -1,6 +1,7 @@
 // In a Google Meet call: records the teacher's own microphone (never the other people in the call)
-// and sends it to AlmaED in 5-minute pieces. After class AlmaED's AI listens to it, writes the class
-// report and deletes the audio. Paused while the teacher is muted in Meet.
+// and sends it to AlmaED in 1-minute pieces (closing the tab loses at most the last minute). After
+// class AlmaED's AI listens to all of it at once, writes the class report and deletes the audio.
+// Paused while the teacher is muted in Meet.
 // ponytail: "in the call" and "muted" are read from Meet's buttons. If Google renames them, the badge
 // stays on "waiting" (or recording carries on through mutes); adjust inCall() / muted() then.
 
@@ -9,7 +10,7 @@ if (/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(meetCode)) start();
 
 function start() {
   const startedAt = Date.now();
-  const PIECE_MS = 5 * 60e3;
+  const PIECE_MS = 60e3;
   const waiting = new Map(); // piece start -> base64 audio, until AlmaED has it
   let stream = null;
   let rec = null;
