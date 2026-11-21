@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { addLesson, deleteCourse, removeLesson, updateCourse } from '@/lib/course-actions';
+import { addLesson, deleteCourse, removeLesson, setCourseDrip, updateCourse } from '@/lib/course-actions';
+import { DRIP_DAYS, dripKey } from '@/lib/course';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, Input, SubmitButton } from '@/components/form';
@@ -15,6 +16,7 @@ export default async function AdminCoursePage({ params }: { params: { id: string
     include: { lessons: { orderBy: { position: 'asc' }, include: { _count: { select: { progress: true } } } } },
   });
   if (!course) notFound();
+  const drip = (await prisma.appSetting.findUnique({ where: { key: dripKey(course.id) } }))?.value ?? '';
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -45,6 +47,26 @@ export default async function AdminCoursePage({ params }: { params: { id: string
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>How lessons open</CardTitle>
+          <CardDescription>All at once, or one by one (like Wise&rsquo;s drip): each lesson opens when the student marks the one before done, and optionally only some days after.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={setCourseDrip} className="flex flex-wrap items-end gap-3 text-sm">
+            <input type="hidden" name="id" value={course.id} />
+            <select name="drip" defaultValue={drip} className="h-9 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink">
+              <option value="">All lessons open at once</option>
+              {DRIP_DAYS.map((d) => (
+                <option key={d} value={String(d)}>
+                  {d === 0 ? 'One by one, when the one before is done' : `One by one, at least ${d} ${d === 1 ? 'day' : 'days'} apart`}
+                </option>
+              ))}
+            </select>
+            <SubmitButton>Save</SubmitButton>
+          </form>
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Lessons</CardTitle>

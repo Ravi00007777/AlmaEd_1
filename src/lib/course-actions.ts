@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { youtubeId } from '@/lib/course';
+import { DRIP_DAYS, dripKey, lessonLocks, youtubeId } from '@/lib/course';
 
 const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').trim().slice(0, max);
 
@@ -53,6 +53,22 @@ export async function deleteCourse(formData: FormData) {
   redirect('/admin/courses');
 }
 
+/** Admin: whether the course's lessons open all at once, or in order (and how many days apart). */
+export async function setCourseDrip(formData: FormData) {
+  if (!(await isAdmin())) return;
+  const id = text(formData, 'id', 40);
+  const days = Number(text(formData, 'drip', 2));
+  if (text(formData, 'drip', 2) === '' || !DRIP_DAYS.includes(days)) await prisma.appSetting.deleteMany({ where: { key: dripKey(id) } });
+  else await prisma.appSetting.upsert({ where: { key: dripKey(id) }, create: { key: dripKey(id), value: String(days) }, update: { value: String(days) } });
+  refresh(id);
+}
+
+// Not exported: everything exported from a 'use server' file can be called from the browser.
+async function courseDrip(courseId: string) {
+  const v = (await prisma.appSetting.findUnique({ where: { key: dripKey(courseId) } }))?.value;
+  return v == null ? null : Number(v);
+}
+
 export async function addLesson(formData: FormData) {
   if (!(await isAdmin())) return;
   const courseId = text(formData, 'courseId', 40);
@@ -78,6 +94,14 @@ export async function toggleLessonDone(formData: FormData) {
   const lessonId = text(formData, 'lessonId', 40);
   const lesson = await prisma.courseLesson.findFirst({ where: { id: lessonId, course: { published: true } }, select: { courseId: true } });
   if (!lesson) return;
+  // A lesson that hasn't opened yet (drip) can't be ticked.
+  const lessons = await prisma.courseLesson.findMany({
+    where: { courseId: lesson.courseId },
+    orderBy: { position: 'asc' },
+    select: { id: true, progress: { where: { studentId }, select: { doneAt: true } } },
+  });
+  const locks = lessonLocks(lessons.map((l) => ({ doneAt: l.progress[0]?.doneAt ?? null })), await courseDrip(lesson.courseId));
+  if (locks[lessons.findIndex((l) => l.id === lessonId)]) return;
   const key = { lessonId_studentId: { lessonId, studentId } };
   if (await prisma.courseProgress.findUnique({ where: key })) await prisma.courseProgress.delete({ where: key });
   else await prisma.courseProgress.create({ data: { lessonId, studentId } });
