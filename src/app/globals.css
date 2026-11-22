@@ -180,6 +180,17 @@
     opacity: 1;
     transform: none;
   }
+  /* Home page cards lift under a mouse; phones (no hover) stay put. Keep off .reveal elements:
+     the reveal's transition delay would hold the lift back too. */
+  @media (hover: hover) {
+    .lift {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .lift:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.2);
+    }
+  }
 }
 
 @keyframes blink {
