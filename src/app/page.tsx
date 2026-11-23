@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { auth } from '@/lib/auth';
 import { buttonVariants } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
@@ -9,7 +10,6 @@ import { Reveal } from '@/components/landing/reveal';
 import { AlmoCorner, AlmoRoam } from '@/components/landing/almo-live';
 import { CountUp } from '@/components/landing/count-up';
 import { WeekDemo } from '@/components/landing/week-demo';
-import { homeStats } from '@/lib/home-stats-data';
 
 // Public home page, written for parents. Logged-in users can open it too (the dashboard logo links
 // here), and get "Go to dashboard" instead of "Log in". How messages are carried behind the scenes
@@ -53,8 +53,31 @@ const faqs = [
 const eyebrow = 'inline-flex rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700';
 const heading = 'mt-4 text-3xl font-medium leading-[1.15] tracking-[-0.03em] text-ink sm:text-[2.5rem]';
 
+// Real numbers, counted daily (src/lib/home-stats.ts); nothing while there are none to show. The
+// database client is imported here, not at the top, so loading it doesn't delay the page either.
+async function StatsStrip() {
+  const { homeStats } = await import('@/lib/home-stats-data');
+  const stats = await homeStats();
+  if (stats.length === 0) return null;
+  return (
+    <section aria-label="AlmaEd in numbers" className="border-t border-line bg-surface">
+      <dl className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-center sm:auto-cols-fr sm:grid-flow-col sm:px-6">
+        {stats.map((s) => (
+          <div key={s.label} className="flex flex-col-reverse gap-1">
+            <dt className="text-sm text-ink-muted">{s.label}</dt>
+            <dd className="text-4xl font-medium tracking-[-0.03em] text-primary-600 sm:text-5xl">
+              <CountUp value={s.value} decimals={s.decimals} />
+              {s.suffix}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export default async function HomePage() {
-  const [session, stats] = await Promise.all([auth(), homeStats()]);
+  const session = await auth();
   // /dashboard forwards to the user's own dashboard (see middleware).
   const cta = session ? { href: '/dashboard', label: 'Go to dashboard' } : { href: '/login', label: 'Log in' };
 
@@ -99,22 +122,10 @@ export default async function HomePage() {
         <AlmoCorner />
         <AlmoRoam />
 
-        {/* Real numbers, counted daily (src/lib/home-stats.ts); hidden while there are none to show */}
-        {stats.length > 0 && (
-          <section aria-label="AlmaEd in numbers" className="border-t border-line bg-surface">
-            <dl className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-center sm:auto-cols-fr sm:grid-flow-col sm:px-6">
-              {stats.map((s) => (
-                <div key={s.label} className="flex flex-col-reverse gap-1">
-                  <dt className="text-sm text-ink-muted">{s.label}</dt>
-                  <dd className="text-4xl font-medium tracking-[-0.03em] text-primary-600 sm:text-5xl">
-                    <CountUp value={s.value} decimals={s.decimals} />
-                    {s.suffix}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
+        {/* Streams in on its own, so the database never holds up the rest of the page */}
+        <Suspense fallback={null}>
+          <StatsStrip />
+        </Suspense>
 
         {/* Pull quote */}
         <section className="border-y border-line bg-surface">
