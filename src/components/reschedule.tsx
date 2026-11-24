@@ -19,8 +19,10 @@ export function RescheduleNotice({ message }: { message?: string }) {
 }
 
 /** Ask to move one of `classes` (upcoming, theirs); below, their recent requests. */
-export async function RescheduleRequestCard({ userId, classes }: { userId: string; classes: { id: string; scheduledAt: Date; batchName: string }[] }) {
+export async function RescheduleRequestCard({ userId, classes: all }: { userId: string; classes: { id: string; scheduledAt: Date; batchName: string }[] }) {
   const { noticeHours } = await scheduleRules();
+  // Only classes still far enough ahead to move; a closer one would just be refused.
+  const classes = all.filter((c) => c.scheduledAt.getTime() >= Date.now() + noticeHours * 3600e3);
   const mine = await prisma.rescheduleRequest.findMany({
     where: { requestedById: userId },
     select: { id: true, status: true, newAt: true, class: { select: { batch: { select: { name: true } } } } },
@@ -37,7 +39,9 @@ export async function RescheduleRequestCard({ userId, classes }: { userId: strin
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {classes.length === 0 ? (
-          <p className="text-sm text-ink-muted">No upcoming classes to move.</p>
+          <p className="text-sm text-ink-muted">
+            No classes at least {noticeHours} hour{noticeHours === 1 ? '' : 's'} away to move.
+          </p>
         ) : (
           <form action={requestReschedule} className="flex flex-wrap items-end gap-3 text-sm">
             <label className="flex flex-col gap-1">
