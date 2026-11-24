@@ -117,6 +117,7 @@ relay reads.
 | Teacher scorecards | Admin → Class reports (Teachers), Admin → Teachers → a teacher | Like Wise's tutor reports, from the last 30 days' class reports (`teacherScorecards`): average health, this week vs last (a trend only when it moved 5+), bands, % of classes the teacher joined the Meet within 2 minutes of the start, strongest and weakest of the AI's five measures (`measures`, 0-10: rapport, student talk time, clear explanation, checking understanding, aim and pacing), and the most common flag. |
 | Teacher punctuality | Class reports, Admin → Analytics (On time %) | The Meet notes extension's first audio piece is when the teacher joined the Meet (`joinedAt` in the analysis); a report says "Teacher joined N min late", and Analytics shows each teacher's on time %. Only for classes the extension recorded. |
 | Late-class alert | Email to admins | Online classes 5–30 minutes past their time with no "Start class and recording" (no `ClassRecording`) email admins once (`alertLateClasses`, cron class-alerts, kind `late`). Needs the cron every 5 minutes. |
+| WhatsApp-stuck alert | Email to admins | When classes with "Send reminders" on started 5+ minutes ago with no WhatsApp reminder, or a teacher's doubt reply hasn't reached WhatsApp after 15 minutes, the relay is probably down: one email to admins with how to restart it, then quiet for 6 hours (`alertWhatsAppStuck`, cron class-alerts, app_settings `whatsappStuckAlertAt`). |
 | Family class summary | Admin → Class reports (switch, off by default) | When on (`app_settings` key `email.familyClassSummary`), the family gets a short AI summary after each class report: what was taught, homework, how the child took part; never the teacher's tips or flags (kind `family-summary`). Turn on only with families' consent. |
 | AI class summary (Meet notes) | Teacher → Classes | A Chrome extension in the teacher's browser (`extension/`, downloaded as `public/almaed-meet-notes.zip`) records the teacher's own microphone (paused while muted in Meet; the token is on Teacher → Classes and on Admin → Teachers → a teacher) and posts it in 1-minute pieces (a closed tab loses at most a minute) to `/api/meet-notes` with the teacher's token (`class_audio`). Twenty minutes after the last piece, cron class-alerts sends all of it to Gemini in one call (`analyse` with audio, newest 14 MB if longer), which writes a summary, topics, student questions, homework and engagement, shown under the class (`src/lib/meet-notes.ts`, `class_transcripts`); the audio is then deleted. On the free Gemini key Google may use what it is sent to improve its products. Rebuild the zip after changing `extension/`. |
 | Missing-notes email | Automatic, each morning after 8 am | One email per teacher listing yesterday's classes still without notes (`src/lib/notes-nudge.ts`). |
@@ -194,9 +195,20 @@ page. Good: no error page, today's classes are listed.
 Production deployment is **Ready** and its commit is the latest one on GitHub `main`. A red
 **Error** means the last merge didn't go live; the site keeps running the previous version.
 
-**3. The scheduled jobs ran.** GitHub → the repo → Actions → workflow `cron`. Good: a green run in
-the last 30–40 minutes. A red run: open it; `401` means the `CRON_SECRET` repo secret doesn't
-match Vercel's.
+**3. The scheduled jobs ran.** Supabase runs them (pg_cron jobs `almaed-*`, set up by
+`prisma/sql/2026-11-17-supabase-cron.sql`). Supabase → SQL Editor, run:
+
+```sql
+select j.jobname, d.status, count(*) as runs,
+       max(d.start_time) at time zone 'Asia/Kolkata' as last_run_ist
+from cron.job_run_details d join cron.job j using (jobid)
+where d.start_time > now() - interval '24 hours' and j.jobname like 'almaed-%'
+group by 1, 2 order by 1, 2;
+```
+
+Good: `almaed-class-alerts`, `almaed-class-reminders` and `almaed-last-call` show only `succeeded`,
+each last run a few minutes ago. GitHub's `cron` workflow is only a backup (GitHub runs it every
+few hours); a red run with `401` means its `CRON_SECRET` repo secret doesn't match the site's.
 
 **4. Reminder emails went out.** Supabase → project → SQL Editor, run:
 
@@ -205,23 +217,31 @@ match Vercel's.
 select b.name as batch,
        c."scheduledAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as class_time,
        c."reminderSentAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as email_30_min,
-       c."lastCallSentAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as email_2_min
+       c."lastCallSentAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as email_2_min,
+       c."teacherWaRemindedAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as whatsapp_30_min,
+       c."lastCallWaAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as whatsapp_2_min,
+       b."waReminders" as whatsapp_on
 from "Class" c join "Batch" b on b.id = c."batchId"
 where c.status = 'SCHEDULED' and c."scheduledAt" between now() - interval '24 hours' and now()
 order by c."scheduledAt";
 ```
 
 Good: every row has `email_30_min` about 30 minutes before `class_time`, and `email_2_min` about 2
-minutes before. Only `email_2_min` empty → the WhatsApp relay's Mac was asleep or offline (step 5).
-Both empty → the jobs aren't running (step 3) or email isn't connected (step 6).
+minutes before. Both empty → the jobs aren't running (step 3) or email isn't connected (step 6).
+Where `whatsapp_on` is true, the WhatsApp columns should be filled too; both empty → the relay is
+down (step 5).
 
-**5. The WhatsApp relay is alive.** On the Mac that runs it: `curl localhost:8080/health`.
-Good: `{"ok":true}`. The Mac must stay plugged in, with the lid open and
-System Settings → Battery → Options → "Prevent automatic sleeping on power adapter" on; if it
-sleeps, the 2-minute emails and WhatsApp messages stop. Its log is
-`~/Library/Logs/almaed/app.log`.
+**5. The WhatsApp relay is alive.** It runs on the free Oracle server `almaed-relay` (Hyderabad;
+its public IP is on the instance's page in the Oracle Cloud console), as two systemd services:
+`gowa` (the WhatsApp link) and `almaed` (the relay, `almaed` repo). From a computer with the SSH key
+`almaed_oracle`: `ssh ubuntu@<IP> 'systemctl is-active gowa almaed; sudo journalctl -u almaed --since -1h --no-pager | tail'`.
+Good: `active` twice and no repeated errors. You don't have to check by hand: when WhatsApp
+reminders or doubt replies get stuck, admins get an email "WhatsApp messages are not going out".
+If it's down: Oracle Cloud console → Compute → Instances → almaed-relay → Reboot. Some Wi‑Fi
+networks block SSH; a phone hotspot works.
 
-**6. No errors in the logs.** Vercel → `alma-ed-1` → Logs, filter Level = Error, last 24 hours.
+**6. No errors in the logs.** Vercel → `alma-ed-1` → Logs, filter Level = Error. The free (Hobby)
+plan keeps only about the last hour, so check soon after a problem.
 Good: nothing, or only one-off timeouts. Email problems show up as `Email to … failed` or `[email] not
 sent`; if every email fails, press **Reconnect** (Google) on the admin Overview page.
 
@@ -237,8 +257,9 @@ sent`; if every email fails, press **Reconnect** (Google) on the admin Overview 
 | --- | --- | --- |
 | Site doesn't load | Vercel outage or failed deploy | Vercel → Deployments; promote the last Ready one |
 | No 30-minute emails | Jobs not running, or Google email disconnected | Step 3, then step 6 |
-| No 2-minute emails | Relay's Mac asleep or offline | Step 5 |
-| No 1-hour / 10-minute emails, no morning notes email | `class-alerts` only runs every 30 min from GitHub | Add the cron-job.org job: `/api/cron/class-alerts`, every 5 minutes, `Authorization: Bearer <CRON_SECRET>`, 30 s timeout |
+| No 2-minute emails | Supabase job `almaed-last-call` not running | Step 3 |
+| No 1-hour / 10-minute emails, no morning notes email | Supabase job `almaed-class-alerts` not running | Step 3; if a job is missing or answers `401`, re-run `prisma/sql/2026-11-17-supabase-cron.sql` with the real `CRON_SECRET` |
+| No WhatsApp messages, or the "WhatsApp messages are not going out" email | Relay server stopped, or the WhatsApp number logged out | Step 5 |
 | AI revision questions or drafts missing | Gemini free quota used up, or no class notes written | Wait a day; check teachers write notes |
 | A page errors after a merge | New table's SQL not run in Supabase | Run the matching file in `prisma/sql/` |
 
