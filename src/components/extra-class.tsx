@@ -3,8 +3,7 @@ import { teacherSlots } from '@/lib/teacher-slots';
 import { decideExtraClass, requestExtraClass } from '@/lib/extra-class-actions';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input, Select, SubmitButton } from '@/components/form';
-import { buttonVariants } from '@/components/ui/button';
+import { DecideButtons, Input, Select, SubmitButton } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 
 const when = (d: Date) => `${formatIstDayLabel(d)}, ${formatIstTime(d)}`;
@@ -98,12 +97,7 @@ export async function ExtraClassApprovals({ teacherId }: { teacherId?: string })
                 </span>
                 <form action={decideExtraClass} className="flex gap-2">
                   <input type="hidden" name="id" value={r.id} />
-                  <button type="submit" name="decision" value="approve" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
-                    Approve
-                  </button>
-                  <button type="submit" name="decision" value="decline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-                    Decline
-                  </button>
+                  <DecideButtons />
                 </form>
               </li>
             ))}

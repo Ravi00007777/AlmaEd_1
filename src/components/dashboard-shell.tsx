@@ -10,7 +10,7 @@ import { Logo } from '@/components/ui/logo';
 import { SignOutButton } from '@/components/sign-out-button';
 import { CONTACT_WHATSAPP, TRIAL_HOME, trialDaysLeft } from '@/lib/trial';
 import { navByRole, type NavItem, type NavSection, type Role } from '@/lib/nav';
-import { ChevronDownIcon, GridIcon, HomeIcon, MenuIcon, MoonIcon, PlusIcon, SearchIcon, SunIcon, VideoIcon, XIcon } from '@/components/ui/icons';
+import { BellIcon, ChevronDownIcon, GridIcon, HomeIcon, MenuIcon, MoonIcon, PlusIcon, SearchIcon, SunIcon, VideoIcon, XIcon } from '@/components/ui/icons';
 
 const roleLabel: Record<Role, string> = { ADMIN: 'Admin', TEACHER: 'Teacher', STUDENT: 'Student' };
 
@@ -125,6 +125,7 @@ export function DashboardShell({
   aiGeneral = false,
   trialEndsAt = null,
   dark = false,
+  requests = 0,
   children,
 }: {
   name: string;
@@ -134,6 +135,8 @@ export function DashboardShell({
   /** A free-trial account: only the AI classes, and the days left on top. */
   trialEndsAt?: string | null;
   dark?: boolean;
+  /** Admin: requests to move a class or add an extra class, waiting (the bell's badge). */
+  requests?: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -241,6 +244,22 @@ export function DashboardShell({
                 </Link>
               ))}
             </Menu>
+          )}
+          {role === 'ADMIN' && (
+            // Requests waiting for admin, one tap away on every admin page.
+            <Link
+              href="/admin/reschedules"
+              aria-label={requests ? `${requests} request${requests === 1 ? '' : 's'} waiting` : 'Requests'}
+              title="Requests to move a class or add an extra class"
+              className="relative rounded-full p-2 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+            >
+              <BellIcon className="h-5 w-5" />
+              {requests > 0 && (
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-600 px-1 text-[10px] font-semibold leading-none text-white">
+                  {requests > 9 ? '9+' : requests}
+                </span>
+              )}
+            </Link>
           )}
           {areas.length > 0 && (
             <>
