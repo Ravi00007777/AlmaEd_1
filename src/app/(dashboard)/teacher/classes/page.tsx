@@ -1,7 +1,7 @@
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CalendarIcon, VideoIcon } from '@/components/ui/icons';
 import { ClassPlayer, RecordingChip } from '@/components/class-player';
@@ -12,7 +12,7 @@ import { AttendanceForm } from '@/components/attendance-form';
 import { ClassNoteForm } from '@/components/class-note-form';
 import { MissingNotesCard } from '@/components/missing-notes-card';
 import { ExtraClassApprovals } from '@/components/extra-class';
-import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
+import { RescheduleNotice } from '@/components/reschedule';
 import { meetNotesToken, type Analysis } from '@/lib/meet-notes';
 import { PasteMeetNotes } from '@/components/paste-meet-notes';
 import Link from 'next/link';
@@ -101,17 +101,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
       <PageHeader title="Classes" description="Start each class here: Meet opens and the class is recorded from OBS. Times are in IST." />
       <RescheduleNotice message={searchParams.reschedule} />
       <MissingNotesCard teacherId={teacherId} />
-      <Card>
-        <CardHeader>
-          <CardTitle>Students’ requests to move a class</CardTitle>
-          <CardDescription>Accepting moves the class and emails the batch. If you ask to move a one-to-one class, the student accepts it the same way.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <RescheduleApprovals where={{ batchTeacherId: teacherId, requestedByRole: 'STUDENT' }} viewer={{ role: 'TEACHER', id: teacherId }} empty="No requests waiting." />
-        </CardContent>
-      </Card>
       <ExtraClassApprovals teacherId={teacherId} />
-      <RescheduleRequestCard userId={teacherId} classes={classes.map((c) => ({ id: c.id, scheduledAt: c.scheduledAt, batchName: c.batch.name }))} />
 
       <Card>
         <CardHeader>
