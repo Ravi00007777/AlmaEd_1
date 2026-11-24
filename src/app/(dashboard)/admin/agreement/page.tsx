@@ -92,7 +92,7 @@ export default async function AdminAgreementPage() {
       <Card>
         <CardHeader>
           <CardTitle>Cancellation policy in reminder emails</CardTitle>
-          <CardDescription>A short note at the foot of the families’ reminders a day, an hour and 10 minutes before each class. Leave empty to leave it off.</CardDescription>
+          <CardDescription>A short note at the foot of the families’ reminder emails 4 hours, an hour and 10 minutes before each class. Leave empty to leave it off.</CardDescription>
         </CardHeader>
         <CardContent>
           <form action={saveEmailNote} className="flex flex-col gap-3">

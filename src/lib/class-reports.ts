@@ -87,7 +87,8 @@ const WA_STUCK_KEY = 'whatsappStuckAlertAt';
 /**
  * WhatsApp that should have gone out and didn't, so the relay (almaed repo, on the Oracle server
  * almaed-relay since 2026-11-24) is likely down: classes with "Send reminders" on that started
- * 5-60 minutes ago with neither their 30-minute nor their 2-minute WhatsApp sent, and teachers'
+ * 5-60 minutes ago with no WhatsApp reminder sent (the relay's class_alerts_sent kinds wa-4h,
+ * wa-1h, wa-10m, or before 2026-11-24 its 30- and 2-minute stamps on Class), and teachers'
  * doubt replies still unsent after 15 minutes. One email to admins, then quiet for 6 hours.
  * ponytail: a class added under 5 minutes before its start is skipped (it never gets a WhatsApp);
  * one moved to start within a minute or two could still raise a false alarm.
@@ -102,6 +103,7 @@ export async function alertWhatsAppStuck(now = new Date()) {
         scheduledAt: { gte: new Date(now.getTime() - 60 * 60e3), lte: new Date(now.getTime() - 5 * 60e3) },
         teacherWaRemindedAt: null,
         lastCallWaAt: null,
+        alertsSent: { none: { kind: { startsWith: 'wa-' } } },
         batch: { waReminders: true, archivedAt: null, teacher: { isActive: true } },
       },
       select: { scheduledAt: true, createdAt: true, batch: { select: { name: true, teacher: { select: { name: true } } } } },

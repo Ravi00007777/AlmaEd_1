@@ -7,7 +7,7 @@ import { scheduleRules } from '@/lib/reschedule-rules';
 import { teacherRestrictions } from '@/lib/teacher-restrictions';
 
 // Teacher → Reschedule: ask admin to move one of their classes (admin approves in Admin →
-// Reschedules), see what happened to earlier requests, and accept or decline students' requests.
+// Reschedules), see what happened to earlier requests, and see their students' requests waiting for admin.
 export default async function TeacherReschedulePage({ searchParams }: { searchParams: { reschedule?: string } }) {
   const session = await auth();
   const teacherId = session!.user.id;
@@ -21,7 +21,7 @@ export default async function TeacherReschedulePage({ searchParams }: { searchPa
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Reschedule" description="Ask admin to move a class, and answer students’ requests. Times are in IST." />
+      <PageHeader title="Reschedule" description="Ask admin to move a class, and see your students’ requests. Times are in IST." />
       <RescheduleNotice message={searchParams.reschedule} />
       {restrictions.scheduling ? (
         <Card>
@@ -32,8 +32,8 @@ export default async function TeacherReschedulePage({ searchParams }: { searchPa
       )}
       <Card>
         <CardHeader>
-          <CardTitle>Students’ requests to move a class</CardTitle>
-          <CardDescription>Accepting moves the class and emails the batch.</CardDescription>
+          <CardTitle>Your students’ requests to move a class</CardTitle>
+          <CardDescription>Admin approves or declines these; if a class moves, everyone in the batch is emailed.</CardDescription>
         </CardHeader>
         <CardContent>
           <RescheduleApprovals where={{ batchTeacherId: teacherId, requestedByRole: 'STUDENT' }} viewer={{ role: 'TEACHER', id: teacherId }} empty="No requests waiting." />

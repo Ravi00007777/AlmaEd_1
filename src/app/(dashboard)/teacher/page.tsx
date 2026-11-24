@@ -21,8 +21,6 @@ import { BookOpenIcon, ChevronRightIcon, UsersIcon } from '@/components/ui/icons
 import { navItems } from '@/lib/nav';
 import { count, Workspace, type Task } from '@/components/workspace';
 import { missingNotesWhere } from '@/components/missing-notes-card';
-import { canDecide } from '@/lib/reschedule';
-import { adminOnlyStudents } from '@/lib/reschedule-rules';
 import { AreaStat } from '@/components/area-card';
 import { startOfTodayIst } from '@/lib/ist';
 import { CLASS_MINUTES } from '@/lib/class-status';
@@ -48,29 +46,19 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
   const students = [...new Map(batches.flatMap((b) => b.students.map((s) => [s.student.id, s.student]))).values()].sort((a, b) => a.name.localeCompare(b.name));
   const credits = (await teacherRestrictions()).credits && students.length ? await creditBalances(students.map((s) => s.id)) : null;
 
-  // What's waiting for the teacher: students' requests they may accept, extra class requests, notes to write.
+  // What's waiting for the teacher: extra class requests, notes to write. (Moves are approved by admin.)
   // The teacher's own classes (as marked, else their batches'), for the numbers on top.
   const now = Date.now();
   const today = startOfTodayIst().getTime();
   const mine = { OR: [{ takenById: teacherId }, { takenById: null, batch: { teacherId } }], status: { in: ['SCHEDULED', 'COMPLETED'] as ('SCHEDULED' | 'COMPLETED')[] }, batch: { archivedAt: null } };
-  const [moveRequests, extras, noNotes, adminOnly, restrictions, todayCount, weekCount, toMark] = await Promise.all([
-    prisma.rescheduleRequest.findMany({
-      where: { status: 'PENDING', requestedBy: { role: 'STUDENT' }, class: { batch: { teacherId } } },
-      select: { class: { select: { batch: { select: { students: { select: { studentId: true } } } } } } },
-    }),
+  const [extras, noNotes, todayCount, weekCount, toMark] = await Promise.all([
     prisma.classBooking.count({ where: { status: 'PENDING', at: { gt: new Date() }, batch: { teacherId } } }),
     prisma.class.count({ where: missingNotesWhere(teacherId) }),
-    adminOnlyStudents(),
-    teacherRestrictions(),
     prisma.class.count({ where: { ...mine, scheduledAt: { gte: new Date(today), lt: new Date(today + 864e5) } } }),
     prisma.class.count({ where: { ...mine, status: 'SCHEDULED', scheduledAt: { gte: new Date(now), lt: new Date(now + 7 * 864e5) } } }),
     prisma.class.count({ where: { ...mine, scheduledAt: { gte: new Date(now - 7 * 864e5), lt: new Date(now - CLASS_MINUTES * 60e3) }, attendance: { none: {} } } }),
   ]);
-  const moves = moveRequests.filter((r) =>
-    canDecide({ role: 'TEACHER', id: teacherId }, { requestedByRole: 'STUDENT', teacherId, studentIds: r.class.batch.students.map((s) => s.studentId) }, { adminOnly, noScheduling: restrictions.scheduling }),
-  ).length;
   const tasks = [
-    moves && { href: '/teacher/reschedule', label: count(moves, 'request') + ' to move a class', hint: 'Accept or decline' },
     extras && { href: '/teacher/classes', label: count(extras, 'extra class request'), hint: 'Waiting for you' },
     noNotes && { href: '/teacher/classes', label: `${count(noNotes, 'class', 'classes')} without notes`, hint: 'Add what you covered and the homework' },
   ].filter((t): t is Task => !!t);

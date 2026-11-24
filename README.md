@@ -88,7 +88,7 @@ relay reads.
 | In-person classes | Admin → a batch | A class can have an address instead of a Meet link (`class_locations`). |
 | Calendar | Admin → Calendar, Teacher → Calendar | Schedule, the default: the week as a list, each day in full with one row per class (time, batch, teacher, students, topic), so classes at the same time don't squeeze; plus day, week and month views laid out like Google Calendar (time grid, small month to jump to a date) of all classes and tests; on Admin → Calendar a click opens a class's details (the teacher and student emails its reminders go to; join, move, cancel), a click on an empty time adds a class, a class can be dragged to a new time (after a confirm), and admin can type a Google account to connect: every class is copied into its "AlmaED classes" calendar and its own events show beside the classes. That calendar works both ways: moving or deleting a class there moves or cancels it in AlmaEd within seconds, with the usual invite or cancellation to the teacher and students (`src/lib/google-pull.ts`). Signing in to the typed account with Google proves it's theirs; another account connects nothing. Each batch also has its own Google Calendar, and anyone can connect their own Google Calendar or download a `.ics` file (`src/lib/google-calendar.ts`, `src/lib/ics.ts`). Teachers who connect also allow free/busy: their Google busy times show on Teacher → Calendar and block moving a class onto them (`src/lib/google-busy.ts`, used by `blockedDay` in `src/lib/class-clash.ts`). |
 | Teacher availability, leave, holidays | Teacher → Availability, Admin → Availability | Teachers mark weekly free hours and leave days; admin adds holidays. Classes can't be moved onto those days; admin can find who is free at a time (`src/lib/availability.ts`). Teachers' subjects (Admin → Teachers → a teacher, table `teacher_subjects`) let Availability find a free teacher for one subject (`src/lib/teacher-subjects.ts`). |
-| Reschedule requests | Teacher → Reschedule (ask admin, see past requests, accept students'), Student home page; admin approves in Admin → Reschedules (the bell in admin's top bar shows how many requests are waiting and opens it) | Checked against clashes, leave and holidays before the class moves (`src/lib/reschedule.ts`, `reschedule-actions.ts`). A teacher's request goes to admin only (admins are emailed); a student's goes to their teacher and admin. Who may accept is `canDecide`; admin can send a student's moves to admin only (`app_settings` keys `reschedule.adminOnly:<studentId>`, `src/lib/reschedule-rules.ts`). |
+| Reschedule requests | Teacher → Reschedule and the student home page ask; admin approves every one in Admin → Reschedules (the bell in admin's top bar shows how many are waiting and opens it) | Checked against clashes, leave and holidays before the class moves (`src/lib/reschedule.ts`, `reschedule-actions.ts`); a time outside the teacher's free hours is flagged to admin, not blocked. Admins are emailed about each request; teachers and students see theirs as "Waiting for admin". |
 | Extra class | Student of a 1:1 batch asks, teacher or admin approves | Picks one of the teacher's free hours and adds a one-off class (`src/lib/extra-class-actions.ts`). |
 | Student cancels | Student, 1:1 batches, with admin's notice (12 hours by default) | Cancels the class and emails teacher and admin (`src/lib/cancel-class-action.ts`). Admin → Reschedules → Rules sets the notice, how far ahead classes can move, whether students may cancel at all, and whether a late cancellation is allowed using one class credit (`scheduleRules` in `src/lib/reschedule-rules.ts`, `app_settings` keys `schedule.*`). |
 | Who took the class | Admin → a batch → Classes taken | Marks a stand-in teacher when someone else taught; pay then counts for them (`Class.takenById`). |
@@ -158,7 +158,7 @@ relay reads.
 
 | Feature | Who / where | How it works |
 | --- | --- | --- |
-| Class reminder emails | Automatic | 30 minutes and 2 minutes before (relay job), plus a day, an hour and 10 minutes before (class-alerts job). Families can turn the extra ones off on **Profile** (`email_optouts`). Teachers' 1-hour and 10-minute emails remind them to start with recording. |
+| Class reminders | Automatic | Email 4 hours, 1 hour and 10 minutes before (class-alerts job, `src/lib/class-alerts.ts`, claimed in `class_alerts_sent` kinds `4h`, `1h`, `10m`); WhatsApp at the same times from the relay for batches with "Send reminders" on (kinds `wa-4h`, `wa-1h`, `wa-10m`); a push 30 minutes before. Families can turn the emails off on **Profile** (`email_optouts`). Teachers' 1-hour and 10-minute emails remind them to start with recording. |
 | Push notifications | Student and teacher home pages → Get notifications on this device | Like Wise's push notifications, free (Web Push, `web-push`): the 30-minute class reminder (students tap to join the Meet, teachers go to their Classes page) and doubt messages (the student hears of the teacher's reply, the teacher of a new doubt). VAPID keys are made on first use in app_settings `push.vapid`; devices in `push_subscriptions` (`src/lib/push.ts`, `public/push-sw.js`). On iPhone the site must be added to the Home Screen first. |
 | Welcome email | When a batch is created | To the family and the teacher; admin can add a note (Admin → Agreements). |
 | Agreements | Admin → Agreements | Separate student and teacher agreements. Each person clicks "I agree" on their home page; a new version asks again. Also holds the cancellation policy shown in reminder emails (`src/lib/agreement-actions.ts`). |
@@ -213,23 +213,20 @@ few hours); a red run with `401` means its `CRON_SECRET` repo secret doesn't mat
 **4. Reminder emails went out.** Supabase → project → SQL Editor, run:
 
 ```sql
--- Classes of the last 24 hours: when each reminder was sent (IST). Empty columns = not sent.
+-- Classes of the last 24 hours: which reminders went (4h/1h/10m = email, wa-… = WhatsApp).
 select b.name as batch,
        c."scheduledAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as class_time,
-       c."reminderSentAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as email_30_min,
-       c."lastCallSentAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as email_2_min,
-       c."teacherWaRemindedAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as whatsapp_30_min,
-       c."lastCallWaAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as whatsapp_2_min,
+       (select string_agg(a.kind, ', ' order by a.kind) from class_alerts_sent a where a."classId" = c.id) as reminders_sent,
        b."waReminders" as whatsapp_on
 from "Class" c join "Batch" b on b.id = c."batchId"
 where c.status = 'SCHEDULED' and c."scheduledAt" between now() - interval '24 hours' and now()
 order by c."scheduledAt";
 ```
 
-Good: every row has `email_30_min` about 30 minutes before `class_time`, and `email_2_min` about 2
-minutes before. Both empty → the jobs aren't running (step 3) or email isn't connected (step 6).
-Where `whatsapp_on` is true, the WhatsApp columns should be filled too; both empty → the relay is
-down (step 5).
+Good: every row's `reminders_sent` has `10m`, `1h` and `4h` (`4h` is missing for a class added
+less than 4 hours ahead). None of them → the jobs aren't running (step 3) or email isn't connected
+(step 6). Where `whatsapp_on` is true, it should also have `wa-10m`, `wa-1h`, `wa-4h`; none → the
+relay is down (step 5).
 
 **5. The WhatsApp relay is alive.** It runs on the free Oracle server `almaed-relay` (Hyderabad;
 its public IP is on the instance's page in the Oracle Cloud console), as two systemd services:
@@ -256,9 +253,7 @@ sent`; if every email fails, press **Reconnect** (Google) on the admin Overview 
 | What you see | Likely cause | Fix |
 | --- | --- | --- |
 | Site doesn't load | Vercel outage or failed deploy | Vercel → Deployments; promote the last Ready one |
-| No 30-minute emails | Jobs not running, or Google email disconnected | Step 3, then step 6 |
-| No 2-minute emails | Supabase job `almaed-last-call` not running | Step 3 |
-| No 1-hour / 10-minute emails, no morning notes email | Supabase job `almaed-class-alerts` not running | Step 3; if a job is missing or answers `401`, re-run `prisma/sql/2026-11-17-supabase-cron.sql` with the real `CRON_SECRET` |
+| No reminder emails, or no morning notes email | Supabase job `almaed-class-alerts` not running | Step 3; if a job is missing or answers `401`, re-run `prisma/sql/2026-11-17-supabase-cron.sql` with the real `CRON_SECRET` |
 | No WhatsApp messages, or the "WhatsApp messages are not going out" email | Relay server stopped, or the WhatsApp number logged out | Step 5 |
 | AI revision questions or drafts missing | Gemini free quota used up, or no class notes written | Wait a day; check teachers write notes |
 | A page errors after a merge | New table's SQL not run in Supabase | Run the matching file in `prisma/sql/` |

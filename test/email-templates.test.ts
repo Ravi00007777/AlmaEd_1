@@ -48,3 +48,10 @@ test('a family abroad also sees the class time in their own time zone', () => {
   assert.doesNotMatch(studentReminder(['Riya'], { ...r, tz: 'Asia/Kolkata' }).subject, /your time/);
   assert.doesNotMatch(studentReminder(['Riya'], r).subject, /your time/);
 });
+
+test('classAlert: a 4-hour reminder past midnight says tomorrow, a same-day one today', async () => {
+  const { classAlert } = await import('../src/lib/email-templates');
+  const late = { at: new Date('2026-11-24T19:30:00Z'), topic: null, link }; // 1:00 am IST, 25 Nov
+  assert.match(classAlert('in about 4 hours', ['Riya'], late, undefined, null, new Date('2026-11-24T15:30:00Z')).html, /tomorrow, Wednesday, 25 November 2026/); // 9 pm IST, 24 Nov
+  assert.match(classAlert('in about 4 hours', ['Riya'], { ...late, at: new Date('2026-11-24T13:30:00Z') }, undefined, null, new Date('2026-11-24T09:30:00Z')).html, /is today at/);
+});

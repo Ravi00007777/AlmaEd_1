@@ -1,14 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { MAX_DAYS_AHEAD, MIN_NOTICE_HOURS } from '@/lib/reschedule';
 
-// Admin → Reschedules: students whose class moves admin approves. An AppSetting per student, there only while on.
-export const ADMIN_ONLY_PREFIX = 'reschedule.adminOnly:';
-
-export async function adminOnlyStudents() {
-  const rows = await prisma.appSetting.findMany({ where: { key: { startsWith: ADMIN_ONLY_PREFIX } }, select: { key: true } });
-  return new Set(rows.map((r) => r.key.slice(ADMIN_ONLY_PREFIX.length)));
-}
-
 // Admin → Reschedules → Rules (like Wise's scheduling settings): how much notice students and
 // teachers must give to move a class and students to cancel one, how far ahead a class can move,
 // whether students may cancel their own one-to-one classes, and whether a late cancellation is
