@@ -9,9 +9,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const me = session?.user?.id
     ? await prisma.user.findUnique({ where: { id: session.user.id }, select: { image: true, trialEndsAt: true } })
     : null;
+  // Admin's bell: requests to move a class or add an extra class still waiting (Admin → Reschedules).
+  const requests =
+    session?.user?.role === 'ADMIN'
+      ? (await Promise.all([prisma.rescheduleRequest.count({ where: { status: 'PENDING' } }), prisma.classBooking.count({ where: { status: 'PENDING' } })])).reduce((a, b) => a + b, 0)
+      : 0;
 
   return (
-    <DashboardShell name={session?.user?.name ?? ''} image={me?.image} role={session?.user?.role ?? 'STUDENT'} aiGeneral={aiClassesEnabled()} trialEndsAt={me?.trialEndsAt?.toISOString() ?? null} dark={cookies().get('theme')?.value === 'dark'}>
+    <DashboardShell
+      name={session?.user?.name ?? ''}
+      image={me?.image}
+      role={session?.user?.role ?? 'STUDENT'}
+      aiGeneral={aiClassesEnabled()}
+      trialEndsAt={me?.trialEndsAt?.toISOString() ?? null}
+      dark={cookies().get('theme')?.value === 'dark'}
+      requests={requests}
+    >
       {children}
     </DashboardShell>
   );

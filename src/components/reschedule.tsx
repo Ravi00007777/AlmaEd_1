@@ -6,9 +6,8 @@ import { adminOnlyStudents, scheduleRules } from '@/lib/reschedule-rules';
 import { teacherRestrictions } from '@/lib/teacher-restrictions';
 import { decideReschedule, requestReschedule } from '@/lib/reschedule-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input, Select, SubmitButton } from '@/components/form';
+import { DecideButtons, Input, Select, SubmitButton } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
 
 const when = (d: Date) => `${formatIstDayLabel(d)}, ${formatIstTime(d)}`;
 const STATUS = { PENDING: ['warning', 'Waiting'], APPROVED: ['success', 'Approved'], DECLINED: ['danger', 'Declined'] } as const;
@@ -144,12 +143,7 @@ export async function RescheduleApprovals({
             {may(r) ? (
               <form action={decideReschedule} className="flex gap-2">
                 <input type="hidden" name="id" value={r.id} />
-                <button type="submit" name="decision" value="approve" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
-                  {viewer.role === 'ADMIN' ? 'Approve' : 'Accept'}
-                </button>
-                <button type="submit" name="decision" value="decline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-                  Decline
-                </button>
+                <DecideButtons approve={viewer.role === 'ADMIN' ? 'Approve' : 'Accept'} />
               </form>
             ) : (
               <Badge variant="neutral">Waiting for admin</Badge>
