@@ -70,7 +70,7 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
     canDecide({ role: 'TEACHER', id: teacherId }, { requestedByRole: 'STUDENT', teacherId, studentIds: r.class.batch.students.map((s) => s.studentId) }, { adminOnly, noScheduling: restrictions.scheduling }),
   ).length;
   const tasks = [
-    moves && { href: '/teacher/classes', label: count(moves, 'request') + ' to move a class', hint: 'Accept or decline' },
+    moves && { href: '/teacher/reschedule', label: count(moves, 'request') + ' to move a class', hint: 'Accept or decline' },
     extras && { href: '/teacher/classes', label: count(extras, 'extra class request'), hint: 'Waiting for you' },
     noNotes && { href: '/teacher/classes', label: `${count(noNotes, 'class', 'classes')} without notes`, hint: 'Add what you covered and the homework' },
   ].filter((t): t is Task => !!t);
@@ -86,7 +86,7 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
       <div className="mb-4">
         <PushButton publicKey={(await vapidKeys()).publicKey} />
       </div>
-      <Workspace tiles={navItems('TEACHER', ['/teacher/classes', '/teacher/calendar', '/teacher/quizzes', '/teacher/availability', '/teacher/earnings', '/teacher/profile'])} tasks={tasks} />
+      <Workspace tiles={navItems('TEACHER', ['/teacher/classes', '/teacher/reschedule', '/teacher/calendar', '/teacher/quizzes', '/teacher/availability', '/teacher/earnings', '/teacher/profile'])} tasks={tasks} />
       {/* Like admin's area overviews: the day in numbers, each linked to where it's dealt with. */}
       <div className="my-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <AreaStat label="Classes today" value={todayCount} href="/teacher/classes" />

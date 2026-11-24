@@ -28,9 +28,6 @@ import { AgreementCard } from '@/components/agreement-card';
 import { siblingIds } from '@/lib/family';
 import { navItems } from '@/lib/nav';
 import { count, Workspace, type Task } from '@/components/workspace';
-import { canDecide } from '@/lib/reschedule';
-import { adminOnlyStudents } from '@/lib/reschedule-rules';
-import { teacherRestrictions } from '@/lib/teacher-restrictions';
 import { AreaStat } from '@/components/area-card';
 
 export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; reschedule?: string } }) {
@@ -98,26 +95,10 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
   // Brothers and sisters at AlmaEd, linked by admin: their classes and fees are on the Family page.
   const siblings = await prisma.user.findMany({ where: { id: { in: await siblingIds(studentId) }, isActive: true }, select: { name: true }, orderBy: { name: 'asc' } });
 
-  // What's waiting for the student: their teacher's requests to move a class, and fees to pay.
-  const [moveRequests, feesDue, adminOnly, restrictions] = await Promise.all([
-    prisma.rescheduleRequest.findMany({
-      where: { status: 'PENDING', requestedBy: { role: 'TEACHER' }, class: { batch: { students: { some: { studentId } } } } },
-      select: { class: { select: { batch: { select: { teacherId: true, students: { select: { studentId: true } } } } } } },
-    }),
-    prisma.payment.count({ where: { studentId, status: 'PENDING' } }),
-    adminOnlyStudents(),
-    teacherRestrictions(),
-  ]);
-  const moves = moveRequests.filter((r) =>
-    canDecide(
-      { role: 'STUDENT', id: studentId },
-      { requestedByRole: 'TEACHER', teacherId: r.class.batch.teacherId, studentIds: r.class.batch.students.map((s) => s.studentId) },
-      { adminOnly, noScheduling: restrictions.scheduling },
-    ),
-  ).length;
+  // What's waiting for the student: fees to pay. (A teacher's request to move a class goes to admin.)
+  const feesDue = await prisma.payment.count({ where: { studentId, status: 'PENDING' } });
   const tasks = [
-    moves && { href: '/student', label: `Your teacher asks to move ${count(moves, 'class', 'classes')}`, hint: 'Accept or decline below' },
-    feesDue && { href: '/student/payments', label: count(feesDue, 'fee') + ' to pay', hint: 'Pay by UPI on the Fees page' },
+    feesDue &&{ href: '/student/payments', label: count(feesDue, 'fee') + ' to pay', hint: 'Pay by UPI on the Fees page' },
   ].filter((t): t is Task => !!t);
 
   // The soonest class across all batches, shown on top so joining is one tap.

@@ -19,16 +19,15 @@ test('rescheduleProblem: notice, range, clashes', () => {
   assert.equal(rescheduleProblem({ ...ok, clashes: [at('2026-11-14T11:00:00Z')] }), null); // ends as the new one starts
 });
 
-test('canDecide: the other side approves, admin always, admin-only students go to admin', () => {
+test('canDecide: the teacher accepts students, admin approves teachers, admin always', () => {
   const rules = { adminOnly: new Set<string>(), noScheduling: false };
   const fromStudent = { requestedByRole: 'STUDENT', teacherId: 't1', studentIds: ['s1'] };
   const fromTeacher = { requestedByRole: 'TEACHER', teacherId: 't1', studentIds: ['s1'] };
   assert.equal(canDecide({ role: 'TEACHER', id: 't1' }, fromStudent, rules), true);
   assert.equal(canDecide({ role: 'TEACHER', id: 't2' }, fromStudent, rules), false);
   assert.equal(canDecide({ role: 'STUDENT', id: 's1' }, fromStudent, rules), false);
-  assert.equal(canDecide({ role: 'STUDENT', id: 's1' }, fromTeacher, rules), true);
-  assert.equal(canDecide({ role: 'STUDENT', id: 's1' }, { ...fromTeacher, studentIds: ['s1', 's2'] }, rules), false); // group batch
-  assert.equal(canDecide({ role: 'STUDENT', id: 's1' }, fromTeacher, { ...rules, adminOnly: new Set(['s1']) }), false);
+  assert.equal(canDecide({ role: 'STUDENT', id: 's1' }, fromTeacher, rules), false); // a teacher's request: admin only, even one-to-one
+  assert.equal(canDecide({ role: 'ADMIN', id: 'a' }, fromTeacher, rules), true);
   assert.equal(canDecide({ role: 'TEACHER', id: 't1' }, fromStudent, { ...rules, noScheduling: true }), false);
   assert.equal(canDecide({ role: 'ADMIN', id: 'a' }, fromStudent, { adminOnly: new Set(['s1']), noScheduling: true }), true);
 });

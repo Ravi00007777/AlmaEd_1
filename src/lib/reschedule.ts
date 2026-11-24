@@ -37,9 +37,8 @@ export function rescheduleProblem({
 }
 
 // Who may approve a request without admin: the other side of the class. The teacher for a
-// student's request; for a teacher's request, the student of a one-to-one batch (a group batch
-// needs admin). Admin always may. A student admin marked "admin approves" sends every request of
-// their classes to admin.
+// student's request. A teacher's request always goes to admin (Teacher → Reschedule). Admin always
+// may. A student admin marked "admin approves" sends every request of their classes to admin.
 export function canDecide(
   viewer: { role: string; id: string },
   req: { requestedByRole: string; teacherId: string; studentIds: string[] },
@@ -48,6 +47,5 @@ export function canDecide(
   if (viewer.role === 'ADMIN') return true;
   if (noScheduling || req.studentIds.some((id) => adminOnly.has(id))) return false;
   if (viewer.role === 'TEACHER') return req.requestedByRole === 'STUDENT' && req.teacherId === viewer.id;
-  if (viewer.role === 'STUDENT') return req.requestedByRole === 'TEACHER' && req.studentIds.length === 1 && req.studentIds[0] === viewer.id;
   return false;
 }
