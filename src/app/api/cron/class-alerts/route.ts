@@ -18,7 +18,7 @@ import { emailTeacherMonthly } from '@/lib/teacher-monthly';
 import { formatIstDay } from '@/lib/ist';
 import { cronAuthorized } from '@/lib/recording-status';
 
-// The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
+// The class reminder emails, 4 hours, 1 hour and 10 minutes before each class. Call it every 5
 // minutes (Supabase pg_cron job almaed-class-alerts) with the CRON_SECRET bearer, like
 // /api/cron/class-reminders. Email only: the WhatsApp relay sends its own reminders; this only
 // tells admins when they stop going out (alertWhatsAppStuck).

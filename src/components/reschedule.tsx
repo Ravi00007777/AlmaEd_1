@@ -1,9 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { freeTeachers } from '@/lib/availability';
-import { canDecide, istSlot } from '@/lib/reschedule';
-import { adminOnlyStudents, scheduleRules } from '@/lib/reschedule-rules';
-import { teacherRestrictions } from '@/lib/teacher-restrictions';
+import { istSlot } from '@/lib/reschedule';
+import { scheduleRules } from '@/lib/reschedule-rules';
 import { decideReschedule, requestReschedule } from '@/lib/reschedule-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DecideButtons, Input, Select, SubmitButton } from '@/components/form';
@@ -85,8 +84,8 @@ export async function RescheduleRequestCard({ userId, classes: all }: { userId: 
 }
 
 /**
- * Pending requests `where` allows, each with Approve / Decline for a `viewer` who may decide it
- * (canDecide), else "Waiting for admin". Flags a time outside the teacher's free hours.
+ * Pending requests `where` allows, each with Approve / Decline for admin, else "Waiting for admin"
+ * (teachers and students see theirs). Flags a time outside the teacher's free hours.
  */
 export async function RescheduleApprovals({
   where,
@@ -115,9 +114,7 @@ export async function RescheduleApprovals({
     orderBy: { createdAt: 'asc' },
   });
   if (requests.length === 0) return empty ? <p className="text-sm text-ink-muted">{empty}</p> : null;
-  const rules = { adminOnly: await adminOnlyStudents(), noScheduling: (await teacherRestrictions()).scheduling };
-  const may = (r: (typeof requests)[number]) =>
-    canDecide(viewer, { requestedByRole: r.requestedBy.role, teacherId: r.class.batch.teacherId, studentIds: r.class.batch.students.map((s) => s.studentId) }, rules);
+  const isAdmin = viewer.role === 'ADMIN';
   const windows = await prisma.teacherAvailability.findMany({ where: { teacherId: { in: requests.map((r) => r.class.batch.teacherId) } } });
 
   const list = (
@@ -140,10 +137,10 @@ export async function RescheduleApprovals({
                 Asked by {r.requestedBy.name} ({r.requestedBy.role.toLowerCase()}){r.reason && ` · “${r.reason}”`}
               </span>
             </div>
-            {may(r) ? (
+            {isAdmin ? (
               <form action={decideReschedule} className="flex gap-2">
                 <input type="hidden" name="id" value={r.id} />
-                <DecideButtons approve={viewer.role === 'ADMIN' ? 'Approve' : 'Accept'} />
+                <DecideButtons />
               </form>
             ) : (
               <Badge variant="neutral">Waiting for admin</Badge>

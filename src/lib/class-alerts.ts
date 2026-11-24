@@ -1,8 +1,8 @@
-// Extra class reminders by email: a day, an hour and 10 minutes before (the WhatsApp relay's
-// 30-minute and 2-minute ones are separate and unchanged). Each goes out when the cron run falls
-// inside its window; a missed window is skipped rather than sent late with the wrong wording.
+// Class reminders by email: 4 hours, an hour and 10 minutes before (the WhatsApp relay sends its
+// own at the same times). Each goes out when the cron run falls inside its window; a missed window
+// is skipped rather than sent late with the wrong wording.
 export const ALERTS = [
-  { kind: '1d', after: 22 * 60, upTo: 24 * 60, label: 'tomorrow' },
+  { kind: '4h', after: 225, upTo: 240, label: 'in about 4 hours' },
   { kind: '1h', after: 45, upTo: 60, label: 'in about an hour' },
   { kind: '10m', after: 0, upTo: 10, label: 'in about 10 minutes' },
 ] as const;
