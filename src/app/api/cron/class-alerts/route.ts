@@ -13,14 +13,15 @@ import { makeRevisionCards } from '@/lib/revision-cards';
 import { makeReportDrafts } from '@/lib/report-drafts';
 import { nudgeMissingNotes } from '@/lib/notes-nudge';
 import { analyseTranscripts } from '@/lib/meet-notes';
-import { alertLateClasses, emailAdminClassReports } from '@/lib/class-reports';
+import { alertLateClasses, alertWhatsAppStuck, emailAdminClassReports } from '@/lib/class-reports';
 import { emailTeacherMonthly } from '@/lib/teacher-monthly';
 import { formatIstDay } from '@/lib/ist';
 import { cronAuthorized } from '@/lib/recording-status';
 
 // The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
-// minutes (cron-job.org) with the CRON_SECRET bearer, like /api/cron/class-reminders. Email only:
-// the WhatsApp relay and its reminders are separate and untouched.
+// minutes (Supabase pg_cron job almaed-class-alerts) with the CRON_SECRET bearer, like
+// /api/cron/class-reminders. Email only: the WhatsApp relay sends its own reminders; this only
+// tells admins when they stop going out (alertWhatsAppStuck).
 export async function GET(request: Request) {
   if (!cronAuthorized(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -106,6 +107,8 @@ export async function GET(request: Request) {
   }
   // Admins hear when an online class is 5+ minutes past its time and nobody started it.
   sent.push(...(await alertLateClasses(now)));
+  // Admins hear when WhatsApp reminders or doubt replies didn't go out (the relay is down).
+  sent.push(...(await alertWhatsAppStuck(now)));
   // Sunday evening: each family's weekly email, a batch of students per run.
   sent.push(...(await sendWeeklyDigests(now)));
   // Mornings: teachers hear about yesterday's classes still missing class notes.

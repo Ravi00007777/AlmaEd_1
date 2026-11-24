@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
-import { classCritical, classReportsAdmin, classSummaryFamily, lateClasses } from '@/lib/email-templates';
+import { classCritical, classReportsAdmin, classSummaryFamily, lateClasses, whatsappStuck } from '@/lib/email-templates';
 import { batchEmails } from '@/lib/batch-emails';
 import { startOfTodayIst } from '@/lib/ist';
 import { MEASURES, type Analysis, type Measure } from '@/lib/meet-notes';
@@ -80,6 +80,54 @@ export async function alertLateClasses(now = new Date()) {
   const m = lateClasses(rows, `${site()}/admin/calendar`);
   await sendEmails(await admins(), m.subject, m.html);
   return rows.map((r) => `${r.id}:late`);
+}
+
+const WA_STUCK_KEY = 'whatsappStuckAlertAt';
+
+/**
+ * WhatsApp that should have gone out and didn't, so the relay (almaed repo, on the Oracle server
+ * almaed-relay since 2026-11-24) is likely down: classes with "Send reminders" on that started
+ * 5-60 minutes ago with neither their 30-minute nor their 2-minute WhatsApp sent, and teachers'
+ * doubt replies still unsent after 15 minutes. One email to admins, then quiet for 6 hours.
+ * ponytail: a class added under 5 minutes before its start is skipped (it never gets a WhatsApp);
+ * one moved to start within a minute or two could still raise a false alarm.
+ */
+export async function alertWhatsAppStuck(now = new Date()) {
+  const last = (await prisma.appSetting.findUnique({ where: { key: WA_STUCK_KEY } }))?.value;
+  if (last && now.getTime() - Date.parse(last) < 6 * 3600e3) return [];
+  const found = await Promise.all([
+    prisma.class.findMany({
+      where: {
+        status: 'SCHEDULED',
+        scheduledAt: { gte: new Date(now.getTime() - 60 * 60e3), lte: new Date(now.getTime() - 5 * 60e3) },
+        teacherWaRemindedAt: null,
+        lastCallWaAt: null,
+        batch: { waReminders: true, archivedAt: null, teacher: { isActive: true } },
+      },
+      select: { scheduledAt: true, createdAt: true, batch: { select: { name: true, teacher: { select: { name: true } } } } },
+    }),
+    // The relay's own outbox query (almaed src/outbox.js, PENDING_DOUBTS), counting what it hasn't
+    // sent; 'sending:' is a row it claimed and then lost.
+    prisma.$queryRaw<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM "DoubtMessage" d
+      JOIN "Batch" b ON b.id = d."batchId"
+      JOIN "WaConversation" c ON c."teacherId" = b."teacherId" AND c."studentId" = d."studentId"
+      WHERE (d."waMessageId" IS NULL OR d."waMessageId" LIKE 'sending:%') AND d."senderId" = b."teacherId"
+        AND c."studentGroupJid" IS NOT NULL AND NOT c."removeGroup" AND b."archivedAt" IS NULL
+        AND d."createdAt" BETWEEN now() - interval '1 day' AND now() - interval '15 minutes'`,
+  ]).catch((err) => {
+    // Never let this check stop the alerts that run after it in the same cron.
+    console.error('[whatsapp-stuck]', err);
+    return null;
+  });
+  if (!found) return [];
+  const [classes, [{ n: unsent }]] = found;
+  const missed = classes.filter((c) => c.scheduledAt.getTime() - c.createdAt.getTime() >= 5 * 60e3);
+  if (!missed.length && !unsent) return [];
+  await prisma.appSetting.upsert({ where: { key: WA_STUCK_KEY }, create: { key: WA_STUCK_KEY, value: now.toISOString() }, update: { value: now.toISOString() } });
+  const m = whatsappStuck(missed.map((c) => ({ batch: c.batch.name, teacher: c.batch.teacher.name, at: c.scheduledAt })), unsent);
+  await sendEmails(await admins(), m.subject, m.html);
+  return ['whatsapp-stuck'];
 }
 
 /** Analysed classes (Meet notes) with their batch and teacher, newest first. */

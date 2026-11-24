@@ -547,6 +547,24 @@ export function lateClasses(rows: { batch: string; teacher: string; at: Date }[]
   };
 }
 
+/** To admins when WhatsApp messages aren't going out: the relay on the Oracle server is likely down. */
+export function whatsappStuck(classes: { batch: string; teacher: string; at: Date }[], unsentReplies: number) {
+  const details: [string, string][] = classes.map((c) => [esc(c.batch), `${esc(c.teacher)} · ${istTime(c.at)} (IST): no WhatsApp reminder`]);
+  if (unsentReplies) details.push(['Doubt replies', `${unsentReplies} not sent to WhatsApp for 15+ minutes`]);
+  return {
+    subject: 'WhatsApp messages are not going out',
+    html: layout(
+      'Hello,',
+      [
+        'WhatsApp messages that should have gone out haven’t. The WhatsApp relay on the Oracle server (<strong>almaed-relay</strong>) is probably stopped or logged out.',
+        'Restart it: Oracle Cloud console → Compute → Instances → almaed-relay → Reboot. If that doesn’t help, read its log on the server (<code>sudo journalctl -u almaed -u gowa</code>); the WhatsApp number may need pairing again.',
+        'You won’t get this email again for 6 hours.',
+      ],
+      details,
+    ),
+  };
+}
+
 /** To the family after the class report (when admin has turned it on): what was taught. No teacher tips. */
 export function classSummaryFamily(students: string[], at: Date, a: { summary: string; topics: string[]; homework: string; engagement: string }) {
   return {
