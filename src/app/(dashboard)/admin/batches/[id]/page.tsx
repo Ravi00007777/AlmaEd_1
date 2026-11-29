@@ -14,7 +14,7 @@ import { BatchEmailsForm } from './batch-emails-form';
 import { batchEmails } from '@/lib/batch-emails';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
-import { addCoTeacher, cancelClass, markClassEnded, removeClass, removeCoTeacher, setClassTaker, removeWeeklySlot, setAutoRecord, setWaReminders, updateClassTopic } from '../actions';
+import { addCoTeacher, cancelClass, markClassEnded, removeClass, restoreClass, removeCoTeacher, setClassTaker, removeWeeklySlot, setAutoRecord, setWaReminders, updateClassTopic } from '../actions';
 import { classEnded } from '@/lib/class-status';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
@@ -427,6 +427,15 @@ export default async function BatchDetailPage({
                           label="Cancel"
                           question="Cancel this class? It gets no reminder."
                           confirmLabel="Yes, cancel"
+                        />
+                      )}
+                      {cls.status === 'CANCELLED' && new Date(cls.scheduledAt) > new Date() && (
+                        <ConfirmAction
+                          action={restoreClass}
+                          fields={{ classId: cls.id, batchId: batch.id }}
+                          label="Restore"
+                          question="Restore this class? The teacher and families get its invite again, then the usual reminders."
+                          confirmLabel="Yes, restore"
                         />
                       )}
                       {cls.status === 'CANCELLED' && (
