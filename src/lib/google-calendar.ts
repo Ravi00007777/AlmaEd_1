@@ -596,9 +596,13 @@ export async function syncCalendar({
     const w = op.want;
     if (!access) return; // they took the access back: the connection is already gone
     const row = op.kind === 'put' ? op.row : null;
+    // The row is for a calendar that isn't theirs any more (an old "AlmaED classes" calendar, gone
+    // or not): its event there goes if it can, and the class's event is made in the current one.
+    const elsewhere = !!row?.calendarId && row.calendarId !== w.calendarId;
+    if (elsewhere) await call(access, 'DELETE', events(row!.calendarId!, row!.eventId)).catch(() => null);
     // status: an event deleted in Google is only marked cancelled there; confirmed brings it back.
     // Not part of the hash, so adding it rewrote nothing.
-    if (row && (await call(access, 'PUT', events(row.calendarId ?? w.calendarId, row.eventId), { ...(w.event as object), status: 'confirmed' }))) {
+    if (row && !elsewhere && (await call(access, 'PUT', events(row.calendarId ?? w.calendarId, row.eventId), { ...(w.event as object), status: 'confirmed' }))) {
       await prisma.calendarEvent.update({ where: { id: row.id }, data: { hash: w.hash } });
       done.updated++;
       return;
