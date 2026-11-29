@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { calendarChanges, personalCalendarConfigured, watchCalendar, type GoogleChange } from '@/lib/google-calendar';
-import { googleEdit } from '@/lib/calendar-plan';
+import { calendarWiped, googleEdit } from '@/lib/calendar-plan';
 import { moveClass } from '@/lib/class-move';
 import { clashProblem } from '@/lib/class-clash';
 import { classesChanged } from '@/lib/classes-changed';
@@ -32,6 +32,9 @@ export async function pullGoogleChanges(userId: string) {
   const touched = new Set<string>();
   const fresh: GoogleChange[] = [];
   let changed = 0;
+  // A whole calendar's events reported deleted is the calendar going, never a cancel (calendarWiped).
+  const wiped = calendarWiped(changes, new Set(rows.map((r) => r.eventId)));
+  let keptClasses = 0;
   for (const change of changes) {
     const row = rows.find((r) => r.eventId === change.eventId);
     if (!row) {
@@ -47,6 +50,10 @@ export async function pullGoogleChanges(userId: string) {
     if (!edit || !cls) continue;
     touched.add(cls.batchId);
 
+    if (edit.kind === 'cancel' && wiped) {
+      keptClasses++;
+      continue;
+    }
     if (edit.kind === 'cancel') {
       const { count } = await prisma.class.updateMany({ where: { id: cls.id, status: 'SCHEDULED' }, data: { status: 'CANCELLED' } });
       if (!count) continue;
@@ -72,6 +79,7 @@ export async function pullGoogleChanges(userId: string) {
     await sendClassInvite(movedId, 'moved', cls.scheduledAt);
     changed++;
   }
+  if (keptClasses) await logActivity('class', `Not cancelled: ${keptClasses} classes were deleted together in Google Calendar, which is the calendar going, not classes being cancelled. Cancel any that should be from AlmaEd.`);
   if (fresh.length) changed += await addFromGoogle(userId, fresh, touched);
   for (const batchId of touched) {
     await classesChanged(batchId);

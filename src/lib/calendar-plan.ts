@@ -55,6 +55,14 @@ export function plan(want: Want[], have: Have[], now = new Date()): Op[] {
   return ops.sort((a, b) => a.rank - b.rank || a.at - b.at).map((o) => o.op);
 }
 
+/**
+ * More class events deleted in one look at Google than an admin deletes by hand: the calendar
+ * itself going (deleted in Google, or a disconnect finishing), so none of them cancels its class.
+ * ponytail: a fixed 3; an admin who really deletes 4+ classes at once cancels them in AlmaEd.
+ */
+export const calendarWiped = (changes: { eventId: string; cancelled: boolean }[], classEvents: Set<string>) =>
+  changes.filter((c) => c.cancelled && classEvents.has(c.eventId)).length > 3;
+
 export type GoogleEdit = { kind: 'cancel' } | { kind: 'move'; to: Date } | { kind: 'restore' } | null;
 // AlmaEd's own writes come back from Google as changes too. An event last changed in Google within
 // this long of AlmaEd writing it is taken as AlmaEd's write (nobody edits it in Google that fast).

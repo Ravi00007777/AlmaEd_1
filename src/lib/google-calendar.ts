@@ -176,16 +176,24 @@ async function dropConnection(userId: string) {
 // when it is the same account, and on a reconnect the access Google has just given (the new
 // "AlmaED classes" calendar then failed with 401). Forgetting the token is enough; they can remove
 // AlmaEd in Google Account → Security → Third-party access.
+//
+// The connection is forgotten BEFORE its calendar is deleted. Deleting the calendar makes Google
+// report each of its events as deleted, and for an admin the two-way sync (google-pull.ts) took
+// that as the admin deleting those classes: on 2026-11-29 a reconnect cancelled 9 real classes, and
+// the families were sent cancellations. With the connection, its rows, sync token and watch already
+// gone, those reports find nothing to act on.
 export async function disconnectPersonal(userId: string) {
   const row = await prisma.googleConnection.findUnique({ where: { userId } });
   if (!row) return;
-  try {
-    const access = await personalToken(userId);
-    if (access && row.calendarId) await call(access, 'DELETE', `/calendars/${encodeURIComponent(row.calendarId)}`);
-  } catch (err) {
+  const access = await personalToken(userId).catch((err) => {
     console.error('[google-calendar] disconnect:', err);
-  }
+    return null;
+  });
   await dropConnection(userId);
+  if (!access || !row.calendarId) return;
+  await call(access, 'DELETE', `/calendars/${encodeURIComponent(row.calendarId)}`).catch((err) =>
+    console.error('[google-calendar] disconnect, calendar left in Google:', err),
+  );
 }
 
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
