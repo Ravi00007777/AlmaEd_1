@@ -75,3 +75,12 @@ test('an edit in Google: deleted cancels, dragged moves, AlmaEd\'s own writes an
   assert.equal(edit({ cancelled: true }, { ...cls, scheduledAt: at(-90) }), null); // already over
   assert.equal(edit({ cancelled: true }, null), null);
 });
+
+test('an unchanged class whose row is for another calendar is put again, in the current one', () => {
+  const cls = { status: 'SCHEDULED', scheduledAt: at(60), batchId: 'b' };
+  const stale = { ...row('a', cls), calendarId: 'old-cal' };
+  assert.deepEqual(kinds(plan([want('a', 60)], [stale], now)), ['put:a']);
+  // Same calendar and hash: nothing to do; a row from before calendars were recorded is left alone.
+  assert.deepEqual(kinds(plan([want('a', 60)], [row('a', cls)], now)), []);
+  assert.deepEqual(kinds(plan([want('a', 60)], [{ ...row('a', cls), calendarId: null }], now)), []);
+});

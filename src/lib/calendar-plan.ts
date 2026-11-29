@@ -46,7 +46,9 @@ export function plan(want: Want[], have: Have[], now = new Date()): Op[] {
     const at = w.scheduledAt.getTime();
     if (!row) {
       if (!w.ended) ops.push({ op: { kind: 'create', want: w }, rank: 2, at });
-    } else if (row.hash !== w.hash) {
+    } else if (row.hash !== w.hash || (row.calendarId !== null && row.calendarId !== w.calendarId)) {
+      // A row for another calendar (say the one before a reconnect) has no event where it should
+      // be, however unchanged the class: the put makes it there.
       ops.push({ op: { kind: 'put', row, want: w }, rank: w.ended ? 3 : 1, at });
     }
   }
