@@ -283,7 +283,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
           <CardTitle>Google Calendar</CardTitle>
           <CardDescription>
             {connection
-              ? `Connected: ${connection.email}. Changes go both ways within seconds: every class is in its “AlmaED classes” calendar, and moving or deleting a class there moves or cancels it here (the teacher and students are told). Its own events show below.`
+              ? `Connected: ${connection.email}. Changes go both ways within seconds: every class is in its “AlmaED classes” calendar, and moving or deleting a class there moves or cancels it here (the teacher and students are told). A new event you add there with a batch name in its title becomes a class (why one wasn’t is in Activity). Its own events show below.`
               : 'Type the Google account to connect, then sign in to it with Google to prove it’s yours. Every class goes into an “AlmaED classes” calendar there, moving or deleting one there changes it here, and its own events show beside the classes.'}
           </CardDescription>
         </CardHeader>
