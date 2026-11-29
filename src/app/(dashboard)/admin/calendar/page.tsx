@@ -17,8 +17,10 @@ import { personalCalendarConfigured, personalEvents, type GoogleEvent } from '@/
 import { batchEmails, ownEmails, substituteOf } from '@/lib/batch-emails';
 import { cancelClass, setClassTaker, updateClassTopic } from '../batches/actions';
 import { pullMyGoogleCalendar } from './actions';
+import { GoogleImportCard } from './google-import-card';
 
-type Search = { view?: string; date?: string; week?: string; teacher?: string; batch?: string; calendar?: string };
+// import=1 opens "Import classes from Google"; imported/skipped are what the import did.
+type Search = { view?: string; date?: string; week?: string; teacher?: string; batch?: string; calendar?: string; import?: string; imported?: string; skipped?: string };
 
 // What the Google box says after a connect or disconnect (?calendar=).
 const calendarNotes: Record<string, string> = {
@@ -265,7 +267,13 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       panel: googlePanel(e),
     })),
   ];
-  const note = calendarNotes[searchParams.calendar ?? ''];
+  const imported = Number(searchParams.imported) || 0;
+  const notAdded = Number(searchParams.skipped) || 0;
+  const note =
+    calendarNotes[searchParams.calendar ?? ''] ??
+    (searchParams.imported === undefined
+      ? undefined
+      : `Imported ${imported} class${imported === 1 ? '' : 'es'}.${notAdded ? ` ${notAdded} not added: already in AlmaEd, in the past, or no batch picked.` : ''}`);
 
   return (
     <div className="flex flex-col gap-6">
@@ -289,6 +297,11 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
                   {connection ? 'Switch account' : 'Connect'}
                 </button>
               </form>
+              {connection && google !== null && searchParams.import !== '1' && (
+                <Link href="/admin/calendar?import=1" className={buttonVariants({ variant: 'secondary' })}>
+                  Import classes from it
+                </Link>
+              )}
               {connection && (
                 <form action="/api/google-calendar/disconnect" method="post">
                   <button type="submit" className={buttonVariants({ variant: 'ghost' })}>
@@ -305,6 +318,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
           )}
         </CardContent>
       </Card>
+      {connection && searchParams.import === '1' && <GoogleImportCard userId={me} email={connection.email} batches={batches} />}
       {clashes.length > 0 && (
         <Card>
           <CardHeader>

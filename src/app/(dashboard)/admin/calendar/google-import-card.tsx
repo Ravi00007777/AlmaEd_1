@@ -1,0 +1,111 @@
+import Link from 'next/link';
+import { prisma } from '@/lib/prisma';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { buttonVariants } from '@/components/ui/button';
+import { Select, SubmitButton } from '@/components/form';
+import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
+import { personalEvents } from '@/lib/google-calendar';
+import { importRows, type ImportRow } from '@/lib/google-import';
+import { importGoogleClasses } from './actions';
+
+// ponytail: the next 90 days, as many events as Google gives in one page (250); page through if a
+// term needs more.
+const DAYS = 90;
+
+/**
+ * Admin → Calendar → "Import classes from Google" (?import=1): the connected account's upcoming
+ * events, each with a batch guessed from its title; the ticked ones become classes. See
+ * lib/google-import.ts.
+ */
+export async function GoogleImportCard({ userId, email, batches }: { userId: string; email: string; batches: { id: string; name: string }[] }) {
+  let rows: ImportRow[] | null = null;
+  let error: string | null = null;
+  try {
+    const events = await personalEvents(userId, new Date(), new Date(Date.now() + DAYS * 864e5));
+    if (events) rows = importRows(events, batches);
+    else error = 'Can’t read this account’s events. Connect again and allow AlmaEd to see your calendar events.';
+  } catch (err) {
+    console.error('[google-import]', err);
+    error = 'Google didn’t answer. Try again in a minute.';
+  }
+  // Events that are already a class in their guessed batch start unticked.
+  const existing = rows?.length
+    ? await prisma.class.findMany({
+        where: { scheduledAt: { in: rows.map((r) => r.scheduledAt) }, status: { notIn: ['CANCELLED', 'REMOVED'] } },
+        select: { batchId: true, scheduledAt: true },
+      })
+    : [];
+  const have = new Set(existing.map((c) => `${c.batchId}|${c.scheduledAt.getTime()}`));
+
+  return (
+    <Card>
+      <CardHeader className="flex-row items-start justify-between gap-3">
+        <div>
+          <CardTitle>Import classes from Google</CardTitle>
+          <CardDescription>
+            Events in {email} over the next {DAYS} days. Tick the ones that are classes and check each one’s batch (guessed from the event title). Nothing is
+            added until you press Import, and nothing changes in Google.
+          </CardDescription>
+        </div>
+        <Link href="/admin/calendar" className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'flex-none' })}>
+          Close
+        </Link>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3 text-sm">
+        {error && <p className="font-medium text-warning">{error}</p>}
+        {rows && rows.length === 0 && <p className="text-ink-subtle">No events with a start time in the next {DAYS} days.</p>}
+        {rows && rows.length > 0 && (
+          <form action={importGoogleClasses} className="flex flex-col gap-3">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="text-xs text-ink-subtle">
+                  <tr>
+                    <th className="py-2 pr-3 font-medium">Import</th>
+                    <th className="pr-3 font-medium">When (IST)</th>
+                    <th className="pr-3 font-medium">Event</th>
+                    <th className="font-medium">Batch</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {rows.map((r, i) => {
+                    const already = !!r.batchId && have.has(`${r.batchId}|${r.scheduledAt.getTime()}`);
+                    return (
+                      <tr key={r.eventId}>
+                        <td className="py-2 pr-3">
+                          <input type="checkbox" name="pick" value={i} defaultChecked={!!r.batchId && !already} aria-label={`Import ${r.title}`} />
+                          <input type="hidden" name={`at-${i}`} value={r.scheduledAt.toISOString()} />
+                          <input type="hidden" name={`title-${i}`} value={r.title} />
+                          {r.meetLink && <input type="hidden" name={`meet-${i}`} value={r.meetLink} />}
+                        </td>
+                        <td className="whitespace-nowrap pr-3">
+                          {formatIstDayLabel(r.scheduledAt)}, {formatIstTime(r.scheduledAt)}
+                        </td>
+                        <td className="pr-3">
+                          <span className="text-ink">{r.title}</span>
+                          {already && <span className="text-xs text-ink-subtle"> · already in AlmaEd</span>}
+                        </td>
+                        <td className="py-2">
+                          <Select name={`batch-${i}`} defaultValue={r.batchId ?? ''} aria-label={`Batch for ${r.title}`}>
+                            <option value="">Pick a batch</option>
+                            {batches.map((b) => (
+                              <option key={b.id} value={b.id}>
+                                {b.name}
+                              </option>
+                            ))}
+                          </Select>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <SubmitButton>Import ticked classes</SubmitButton>
+            </div>
+          </form>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
