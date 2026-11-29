@@ -39,8 +39,10 @@ export const calendarConfigured = () => Boolean(CLIENT_ID && CLIENT_SECRET);
 export const personalCalendarConfigured = () => calendarConfigured() && sealKeySet();
 export const callbackUrl = (origin: string) => `${origin}/api/google-calendar/callback`;
 
-export function authUrl(origin: string, state: string, scopes = SCOPES) {
+// loginHint: the email admin typed for the calendar import (lib/google-import.ts), so Google opens that account.
+export function authUrl(origin: string, state: string, scopes = SCOPES, loginHint?: string) {
   const q = new URLSearchParams({
+    ...(loginHint ? { login_hint: loginHint } : {}),
     client_id: CLIENT_ID,
     redirect_uri: callbackUrl(origin),
     response_type: 'code',
@@ -52,7 +54,7 @@ export function authUrl(origin: string, state: string, scopes = SCOPES) {
   return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
 }
 
-async function token(params: Record<string, string>) {
+export async function token(params: Record<string, string>) {
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -65,7 +67,7 @@ async function token(params: Record<string, string>) {
 }
 
 // The id_token came straight from Google over TLS, so its payload can be read without verifying.
-const emailOf = (idToken?: string): string =>
+export const emailOf = (idToken?: string): string =>
   idToken ? JSON.parse(Buffer.from(idToken.split('.')[1]!, 'base64url').toString()).email ?? '' : '';
 
 /** Finishes the connect flow: keeps the refresh token and which Google account it belongs to. */

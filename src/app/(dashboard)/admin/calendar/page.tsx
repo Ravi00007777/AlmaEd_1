@@ -9,8 +9,10 @@ import Link from 'next/link';
 import { conflicts } from '@/lib/class-conflicts';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { GoogleImportCard } from './google-import-card';
 
-type Search = { week?: string; teacher?: string; batch?: string };
+// calendar, fetch, imported, skipped: the Google Calendar import card (google-import-card.tsx).
+type Search = { week?: string; teacher?: string; batch?: string; calendar?: string; fetch?: string; imported?: string; skipped?: string };
 
 // Every batch class and demo class of a week, filtered by teacher or batch. A teacher's classes
 // include the ones they took for someone else. Demos have their own teachers, so they show only
@@ -95,6 +97,13 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
           </CardContent>
         </Card>
       )}
+      <GoogleImportCard
+        batches={batches}
+        fetchNow={searchParams.fetch === '1'}
+        note={searchParams.calendar}
+        imported={searchParams.imported}
+        skipped={searchParams.skipped}
+      />
       <Card>
         <CardContent className="flex flex-col gap-5 pt-6">
           <form className="flex flex-wrap items-end gap-3 text-sm">
