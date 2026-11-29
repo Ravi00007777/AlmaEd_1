@@ -171,18 +171,17 @@ async function dropConnection(userId: string) {
  * Disconnect: deletes the "AlmaED classes" calendar from their Google account, hands the access
  * back to Google, and forgets the connection. Google trouble doesn't stop the disconnect.
  */
+// Never revoked: Google's revoke ends everything this app may do in that Google account, so it
+// would also cut the AlmaEd account's connection (emails, batch calendars) or the YouTube channel
+// when it is the same account, and on a reconnect the access Google has just given (the new
+// "AlmaED classes" calendar then failed with 401). Forgetting the token is enough; they can remove
+// AlmaEd in Google Account → Security → Third-party access.
 export async function disconnectPersonal(userId: string) {
   const row = await prisma.googleConnection.findUnique({ where: { userId } });
   if (!row) return;
   try {
     const access = await personalToken(userId);
     if (access && row.calendarId) await call(access, 'DELETE', `/calendars/${encodeURIComponent(row.calendarId)}`);
-    await fetch('https://oauth2.googleapis.com/revoke', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: unseal(row.refreshToken) }),
-      cache: 'no-store',
-    });
   } catch (err) {
     console.error('[google-calendar] disconnect:', err);
   }
