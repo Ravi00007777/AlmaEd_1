@@ -12,22 +12,27 @@ import { AttendanceForm } from '@/components/attendance-form';
 import { ClassNoteForm } from '@/components/class-note-form';
 import { MissingNotesCard } from '@/components/missing-notes-card';
 import { ExtraClassApprovals } from '@/components/extra-class';
-import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
+import { RescheduleNotice } from '@/components/reschedule';
 import { meetNotesToken, type Analysis } from '@/lib/meet-notes';
 import { PasteMeetNotes } from '@/components/paste-meet-notes';
+import Link from 'next/link';
+import { CLASS_MINUTES } from '@/lib/class-status';
+import { tableView, type TableParams } from '@/lib/table-view';
+import { SortHead, TablePager, TableSearch } from '@/components/table-controls';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const WEEK_MS = 7 * 24 * 3600e3;
 
 // The teacher's classes for the coming week, each started from here: Meet opens and the class is
 // streamed from OBS to the AlmaEd YouTube channel, so every class is recorded. Below, the
 // recordings of earlier classes.
-export default async function TeacherClassesPage({ searchParams }: { searchParams: { reschedule?: string } }) {
+export default async function TeacherClassesPage({ searchParams }: { searchParams: TableParams }) {
   const session = await auth();
   const teacherId = session!.user.id;
   const today = startOfTodayIst();
 
   const now = new Date();
-  const [classes, past, toMark] = await Promise.all([
+  const [classes, past, toMark, history] = await Promise.all([
     prisma.class.findMany({
       where: { batch: { teacherId, archivedAt: null }, status: 'SCHEDULED', scheduledAt: { gte: today, lt: new Date(today.getTime() + WEEK_MS) } },
       include: { batch: { select: { name: true, meetLink: true, autoRecordAt: true } }, recording: { select: { status: true, consentConfirmedAt: true } } },
@@ -54,8 +59,37 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
       },
       orderBy: { scheduledAt: 'desc' },
     }),
+    // Every class of theirs that has ended, last 12 months: the searchable list at the bottom.
+    prisma.class.findMany({
+      where: {
+        OR: [{ batch: { teacherId } }, { takenById: teacherId }, { batch: { coTeachers: { some: { teacherId } } } }],
+        scheduledAt: { gte: new Date(now.getTime() - 365 * 864e5), lt: new Date(now.getTime() - CLASS_MINUTES * 60e3) },
+      },
+      select: {
+        id: true,
+        scheduledAt: true,
+        topic: true,
+        status: true,
+        batch: { select: { id: true, name: true, students: { select: { student: { select: { name: true } } } } } },
+        attendance: { select: { present: true } },
+        note: { select: { classId: true } },
+        recording: { select: { status: true } },
+      },
+    }),
   ]);
-  // AI summaries of these classes, from the Meet notes extension's captions.
+  // Past classes: search, a notes filter, sortable columns and pages (lib/table-view.ts), newest first.
+  const path = '/teacher/classes';
+  const view = tableView(
+    history.filter((c) => !searchParams.notes || (searchParams.notes === 'written') === !!c.note),
+    searchParams,
+    {
+      search: (c) => [c.batch.name, c.topic, ...c.batch.students.map((s) => s.student.name)].filter(Boolean).join(' '),
+      sorts: { date: (c) => c.scheduledAt.getTime(), batch: (c) => c.batch.name.trim().toLowerCase() },
+      sort: 'date',
+      dir: 'desc',
+    },
+  );
+  // AI summaries of these classes, from the Meet notes extension or pasted Gemini notes.
   const [transcripts, me] = await Promise.all([
     prisma.classTranscript.findMany({ where: { classId: { in: toMark.map((c) => c.id) } }, select: { classId: true, analysis: true, analysedAt: true } }),
     prisma.user.findUnique({ where: { id: teacherId }, select: { passwordHash: true } }),
@@ -67,17 +101,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
       <PageHeader title="Classes" description="Start each class here: Meet opens and the class is recorded from OBS. Times are in IST." />
       <RescheduleNotice message={searchParams.reschedule} />
       <MissingNotesCard teacherId={teacherId} />
-      <Card>
-        <CardHeader>
-          <CardTitle>Students’ requests to move a class</CardTitle>
-          <CardDescription>Accepting moves the class and emails the batch. If you ask to move a one-to-one class, the student accepts it the same way.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <RescheduleApprovals where={{ batchTeacherId: teacherId, requestedByRole: 'STUDENT' }} viewer={{ role: 'TEACHER', id: teacherId }} empty="No requests waiting." />
-        </CardContent>
-      </Card>
       <ExtraClassApprovals teacherId={teacherId} />
-      <RescheduleRequestCard userId={teacherId} classes={classes.map((c) => ({ id: c.id, scheduledAt: c.scheduledAt, batchName: c.batch.name }))} />
 
       <Card>
         <CardHeader>
@@ -146,6 +170,59 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>All my past classes</CardTitle>
+          <CardDescription>The last 12 months. Search by batch, topic or student; click a column to sort.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <TableSearch
+            path={path}
+            params={searchParams}
+            placeholder="Search batch, topic or student"
+            filters={[{ name: 'notes', label: 'Notes', options: [['written', 'Written'], ['missing', 'Missing']] }]}
+          />
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <SortHead label="Date" col="date" path={path} params={searchParams} view={view} />
+                <SortHead label="Batch" col="batch" path={path} params={searchParams} view={view} />
+                <TableHead>Topic</TableHead>
+                <TableHead>Attendance</TableHead>
+                <TableHead>Notes</TableHead>
+                <TableHead>Recording</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {view.total === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center text-ink-subtle">
+                    No classes match.
+                  </TableCell>
+                </TableRow>
+              )}
+              {view.rows.map((c) => (
+                <TableRow key={c.id}>
+                  <TableCell className="tabular-nums">
+                    {formatIstDayLabel(c.scheduledAt)}, {formatIstTime(c.scheduledAt)}
+                  </TableCell>
+                  <TableCell>
+                    <Link href={`/teacher/batches/${c.batch.id}`} className="font-medium text-ink hover:text-primary-600">
+                      {c.batch.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="max-w-[14rem] truncate">{c.status === 'CANCELLED' ? 'Cancelled' : (c.topic ?? '—')}</TableCell>
+                  <TableCell className="tabular-nums">{c.attendance.length ? `${c.attendance.filter((a) => a.present).length}/${c.attendance.length} present` : 'Not marked'}</TableCell>
+                  <TableCell>{c.note ? 'Written' : <span className="text-warning">Missing</span>}</TableCell>
+                  <TableCell>{c.recording ? <RecordingChip status={c.recording.status} /> : '—'}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <TablePager path={path} params={searchParams} view={view} />
+        </CardContent>
+      </Card>
+
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="self-start">
           <CardHeader>
@@ -160,7 +237,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
         <Card className="self-start">
           <CardHeader>
             <CardTitle>Meet notes (AI class summary)</CardTitle>
-            <CardDescription>A Chrome extension saves Meet’s live captions during your class; after class, AI writes a short summary here, under the class.</CardDescription>
+            <CardDescription>A Chrome extension records your voice during the class; after class, AI writes a short report here, under the class.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 text-sm">
             <p className="text-ink">
@@ -173,13 +250,13 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
               </li>
               <li>In Chrome open <span className="font-mono">chrome://extensions</span>, turn on Developer mode, press Load unpacked and pick the unzipped folder.</li>
               <li>Click the extension’s icon, paste your token below and press Save.</li>
-              <li>Start each class from this page as usual. Captions turn on by themselves; keep them on until the class ends.</li>
+              <li>Start each class from this page as usual. When you join, allow the microphone if asked; leave with Meet’s Leave call button so the last minutes are sent.</li>
             </ol>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-ink-subtle">Your token (keep it private; changing your password turns it off)</span>
               <input readOnly value={meetNotesToken(teacherId, me?.passwordHash ?? null)} className="h-9 rounded border border-line bg-canvas px-2 font-mono text-xs text-ink" />
             </label>
-            <p className="text-xs text-ink-subtle">Families must agree to classes being analysed by AI. Student names never leave your computer: speakers are saved as Teacher and Student.</p>
+            <p className="text-xs text-ink-subtle">Families must agree to classes being analysed by AI. Only your microphone is recorded, paused while you are muted, and the audio is deleted once the report is written.</p>
           </CardContent>
         </Card>
 
@@ -218,7 +295,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
 
 function ClassSummary({ t }: { t: { analysis: unknown; analysedAt: Date | null } }) {
   const a = t.analysis as Analysis | null;
-  if (!a) return <p className="text-xs text-ink-subtle">{t.analysedAt ? 'Not enough captions to summarise this class.' : 'Saved. The AI report appears here within the hour.'}</p>;
+  if (!a) return <p className="text-xs text-ink-subtle">{t.analysedAt ? 'Not enough was said to summarise this class.' : 'Saved. The AI report appears here within the hour.'}</p>;
   return (
     <details className="rounded-md border border-line bg-canvas px-3 py-2">
       <summary className="cursor-pointer text-sm font-medium text-primary-600">AI class report</summary>
@@ -246,7 +323,7 @@ function ClassSummary({ t }: { t: { analysis: unknown; analysedAt: Date | null }
           </div>
         )}
         <p className="text-xs text-ink-subtle">
-          {a.teacherShare != null && `You spoke ${a.teacherShare}% of the words. `}Made by AI from the class’s captions or Gemini notes; check before using it in notes.
+          {a.teacherShare != null && `You spoke ${a.teacherShare}% of the words. `}Made by AI from your voice in class or Gemini notes; check before using it in notes.
         </p>
       </div>
     </details>

@@ -7,8 +7,14 @@ import { formatRupees } from '@/lib/upi';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, SubmitButton } from '@/components/form';
-import { saveTeacherSubjects } from '../actions';
+import { removeTeacher, saveTeacherSubjects } from '../actions';
+import { ConfirmAction } from '@/components/confirm-action';
+import { ResetPasswordButton } from '@/components/reset-password-button';
+import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { subjectsByTeacher } from '@/lib/teacher-subjects';
+import { meetNotesToken } from '@/lib/meet-notes';
+import { classReports, teacherScorecards } from '@/lib/class-reports';
+import { TeacherScorecards } from '@/components/teacher-scorecards';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const MONTHS = 6;
@@ -16,11 +22,11 @@ const MONTHS = 6;
 // Admin → Teachers → one teacher: classes taken and payouts month by month (IST), with the same rules
 // as Teacher payouts (a class counts once it has ended, for whoever took it).
 export default async function AdminTeacherPage({ params }: { params: { id: string } }) {
-  const teacher = await prisma.user.findFirst({ where: { id: params.id, role: 'TEACHER' }, select: { id: true, name: true, email: true } });
+  const teacher = await prisma.user.findFirst({ where: { id: params.id, role: 'TEACHER' }, select: { id: true, name: true, email: true, altEmails: true, passwordHash: true } });
   if (!teacher) notFound();
   const months = lastMonths(MONTHS);
   const since = monthRange(months[0]).start;
-  const [classes, payouts, rate, batches, feedback, subjects] = await Promise.all([
+  const [classes, payouts, rate, batches, feedback, subjects, reports] = await Promise.all([
     prisma.class.findMany({
       where: { scheduledAt: { gte: since }, OR: [{ takenById: teacher.id }, { takenById: null, batch: { teacherId: teacher.id } }] },
       select: { status: true, scheduledAt: true, takenById: true, batch: { select: { teacherId: true } } },
@@ -33,6 +39,7 @@ export default async function AdminTeacherPage({ params }: { params: { id: strin
       select: { stars: true },
     }),
     subjectsByTeacher().then((m) => m.get(params.id) ?? []),
+    classReports({ from: new Date(Date.now() - 30 * 864e5) }).then((rs) => rs.filter((r) => r.teacherId === params.id)),
   ]);
   const money = financeByMonth(months, [], payouts, classes, new Map(rate ? [[teacher.id, rate.perClass]] : []));
   const rows = months
@@ -52,7 +59,31 @@ export default async function AdminTeacherPage({ params }: { params: { id: strin
       <Link href="/admin/teachers" className="text-sm font-medium text-ink-subtle hover:text-ink">
         ← Teachers
       </Link>
-      <PageHeader title={teacher.name} description={teacher.email} />
+      <PageHeader
+        title={teacher.name}
+        description={teacher.email}
+        action={
+          <div className="flex flex-wrap items-start gap-2">
+            <ResetPasswordButton userId={teacher.id} name={teacher.name} />
+            <ConfirmAction
+              action={removeTeacher}
+              fields={{ teacherId: teacher.id }}
+              label="Remove"
+              question={`Remove ${teacher.name}? They can no longer log in.`}
+              confirmLabel="Yes, remove"
+            />
+          </div>
+        }
+      />
+      <Card>
+        <CardHeader>
+          <CardTitle>Emails</CardTitle>
+          <CardDescription>Extra addresses get every email the main one does.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AltEmailsEditor userId={teacher.id} mainEmail={teacher.email} altEmails={teacher.altEmails} />
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Subjects</CardTitle>
@@ -64,6 +95,29 @@ export default async function AdminTeacherPage({ params }: { params: { id: strin
             <Input name="subjects" maxLength={400} defaultValue={subjects.join(', ')} placeholder="e.g. Maths, Physics, JEE" className="min-w-60 flex-1" />
             <SubmitButton>Save</SubmitButton>
           </form>
+        </CardContent>
+      </Card>
+      {reports.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Class quality, last 30 days</CardTitle>
+            <CardDescription>From this teacher&rsquo;s AI class reports; each class is on Class reports.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TeacherScorecards cards={teacherScorecards(reports)} links={false} />
+          </CardContent>
+        </Card>
+      )}
+      <Card>
+        <CardHeader>
+          <CardTitle>Meet notes token</CardTitle>
+          <CardDescription>
+            Paste it into the teacher’s AlmaED Meet notes extension (download on Teacher → Classes) so their voice in class gets an AI report. Keep it
+            private; a password reset turns it off.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <input readOnly value={meetNotesToken(teacher.id, teacher.passwordHash)} className="h-9 w-full rounded border border-line bg-canvas px-2 font-mono text-xs text-ink" />
         </CardContent>
       </Card>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

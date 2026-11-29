@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
-import { batchEmails } from '@/lib/batch-emails';
+import { sharedZone, timeZonesOf } from '@/lib/time-zone';
+import { batchEmails, ownEmails, substituteOf } from '@/lib/batch-emails';
 import { classAlert, lowCredits, lowCreditsFamily, paymentRequest } from '@/lib/email-templates';
 import { feeReminderDue, MAX_REMINDERS } from '@/lib/fee-reminders';
 import { formatRupees, getUpiId } from '@/lib/upi';
@@ -12,14 +13,15 @@ import { makeRevisionCards } from '@/lib/revision-cards';
 import { makeReportDrafts } from '@/lib/report-drafts';
 import { nudgeMissingNotes } from '@/lib/notes-nudge';
 import { analyseTranscripts } from '@/lib/meet-notes';
-import { alertLateClasses, emailAdminClassReports } from '@/lib/class-reports';
+import { alertLateClasses, alertWhatsAppStuck, emailAdminClassReports } from '@/lib/class-reports';
 import { emailTeacherMonthly } from '@/lib/teacher-monthly';
 import { formatIstDay } from '@/lib/ist';
 import { cronAuthorized } from '@/lib/recording-status';
 
-// The extra email reminders a day, an hour and 10 minutes before each class. Call it every 5
-// minutes (cron-job.org) with the CRON_SECRET bearer, like /api/cron/class-reminders. Email only:
-// the WhatsApp relay and its reminders are separate and untouched.
+// The class reminder emails, 4 hours, 1 hour and 10 minutes before each class. Call it every 5
+// minutes (Supabase pg_cron job almaed-class-alerts) with the CRON_SECRET bearer, like
+// /api/cron/class-reminders. Email only: the WhatsApp relay sends its own reminders; this only
+// tells admins when they stop going out (alertWhatsAppStuck).
 export async function GET(request: Request) {
   if (!cronAuthorized(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -27,7 +29,7 @@ export async function GET(request: Request) {
   const now = new Date();
   const classes = await prisma.class.findMany({
     where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + 24 * 3600e3) }, batch: { archivedAt: null } },
-    include: { location: true, batch: { include: { teacher: true, students: { include: { student: true } } } } },
+    include: { location: true, takenBy: true, batch: { include: { teacher: true, students: { include: { student: true } } } } },
   });
 
   // People who turned these extra reminders off on their profile. ponytail: matched by address, so
@@ -47,12 +49,19 @@ export async function GET(request: Request) {
     if (claimed.count !== 1) continue;
 
     const r = { at: cls.scheduledAt, topic: cls.topic, link: cls.meetLink ?? cls.batch.meetLink, place: cls.location?.address };
-    const names = cls.batch.students.map((s) => s.student).filter((s) => s.isActive).map((s) => s.name);
+    const active = cls.batch.students.map((s) => s.student).filter((s) => s.isActive);
+    const names = active.map((s) => s.name);
     const to = batchEmails(cls.batch);
     const t = classAlert(due.label, names, r, cls.batch.teacher.name);
-    const f = classAlert(due.label, names, r, undefined, policy);
+    // The family's email also gives the time where they live, when every student shares one zone.
+    const f = classAlert(due.label, names, { ...r, tz: sharedZone(await timeZonesOf(active.map((s) => s.id)), active.map((s) => s.id)) }, undefined, policy);
     await sendEmails(keep(to.teacher).map((email) => ({ email })), t.subject, t.html);
     await sendEmails(keep(to.family).map((email) => ({ email })), f.subject, f.html);
+    const sub = substituteOf(cls);
+    if (sub) {
+      const s = classAlert(due.label, names, r, sub.name);
+      await sendEmails(keep(ownEmails(sub)).map((email) => ({ email })), s.subject, s.html);
+    }
     sent.push(`${cls.id}:${due.kind}`);
   }
 
@@ -98,13 +107,15 @@ export async function GET(request: Request) {
   }
   // Admins hear when an online class is 5+ minutes past its time and nobody started it.
   sent.push(...(await alertLateClasses(now)));
+  // Admins hear when WhatsApp reminders or doubt replies didn't go out (the relay is down).
+  sent.push(...(await alertWhatsAppStuck(now)));
   // Sunday evening: each family's weekly email, a batch of students per run.
   sent.push(...(await sendWeeklyDigests(now)));
   // Mornings: teachers hear about yesterday's classes still missing class notes.
   sent.push(...(await nudgeMissingNotes(now)));
   // AI revision cards from teachers' new class notes, a few per run.
   sent.push(...(await makeRevisionCards()));
-  // AI analysis of classes the Meet notes extension sent captions for, one per run.
+  // AI analysis of classes the Meet notes extension recorded, one per run.
   sent.push(...(await analyseTranscripts(now)));
   // Mornings: admins get yesterday's class reports in one email.
   sent.push(...(await emailAdminClassReports(now)));

@@ -4,11 +4,14 @@ import { greeting } from '@/lib/greeting';
 import { MyCalendarCard } from '@/components/my-calendar-card';
 import { ClassRow } from '@/components/class-row';
 import { NextClassCard } from '@/components/next-class-card';
+import { timeZonesOf } from '@/lib/time-zone';
 import { prisma } from '@/lib/prisma';
 import { badges } from '@/lib/badges';
 import { classEnded } from '@/lib/class-status';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { rateClass } from './actions';
+import { PushButton } from '@/components/push-button';
+import { vapidKeys } from '@/lib/push';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -23,10 +26,14 @@ import { StudentDetailsNudge } from '@/components/student-details-card';
 import { OnboardingCard } from '@/components/onboarding-card';
 import { AgreementCard } from '@/components/agreement-card';
 import { siblingIds } from '@/lib/family';
+import { navItems } from '@/lib/nav';
+import { count, Workspace, type Task } from '@/components/workspace';
+import { AreaStat } from '@/components/area-card';
 
 export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; reschedule?: string } }) {
   const session = await auth();
   const studentId = session!.user.id;
+  const tz = (await timeZonesOf([studentId])).get(studentId);
 
   const memberships = await prisma.batchStudent.findMany({
     where: { studentId, batch: { archivedAt: null } },
@@ -60,6 +67,14 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
     })
   ).find((cls) => classEnded(cls, now));
 
+  // The numbers on top (like admin's area overviews), each linked to where it's dealt with.
+  const batchIds = memberships.map((m) => m.batch.id);
+  const [next7, marks, quizzesToTake] = await Promise.all([
+    prisma.class.count({ where: { batchId: { in: batchIds }, status: 'SCHEDULED', scheduledAt: { gte: now, lt: new Date(now.getTime() + 7 * 864e5) } } }),
+    prisma.attendance.findMany({ where: { studentId, class: { scheduledAt: { gte: new Date(now.getTime() - 30 * 864e5) } } }, select: { present: true } }),
+    prisma.quiz.count({ where: { batchId: { in: batchIds }, attempts: { none: { studentId } } } }),
+  ]);
+
   // Badges from what they've done. The AI class tables are additive SQL, so a missing one counts as nothing.
   const [classesRated, puzzlesSolved, rooms, doubtsAsked, attendance] = await Promise.all([
     prisma.classFeedback.count({ where: { studentId } }),
@@ -80,6 +95,12 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
   // Brothers and sisters at AlmaEd, linked by admin: their classes and fees are on the Family page.
   const siblings = await prisma.user.findMany({ where: { id: { in: await siblingIds(studentId) }, isActive: true }, select: { name: true }, orderBy: { name: 'asc' } });
 
+  // What's waiting for the student: fees to pay. (A teacher's request to move a class goes to admin.)
+  const feesDue = await prisma.payment.count({ where: { studentId, status: 'PENDING' } });
+  const tasks = [
+    feesDue &&{ href: '/student/payments', label: count(feesDue, 'fee') + ' to pay', hint: 'Pay by UPI on the Fees page' },
+  ].filter((t): t is Task => !!t);
+
   // The soonest class across all batches, shown on top so joining is one tap.
   const next = memberships
     .flatMap(({ batch }) => batch.classes.slice(0, 1).map((cls) => ({ cls, batch })))
@@ -88,6 +109,18 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
   return (
     <div>
       <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
+      <div className="mb-4">
+        <PushButton publicKey={(await vapidKeys()).publicKey} />
+      </div>
+      <Workspace tiles={navItems('STUDENT', ['/student/ai-class', '/student/quizzes', '/student/courses', '/student/payments', '/student/profile'])} tasks={tasks} />
+      {memberships.length > 0 && (
+        <div className="my-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <AreaStat label="Classes, next 7 days" value={next7} href="/student#classes" />
+          <AreaStat label="Attended, last 30 days" value={marks.length ? `${marks.filter((m) => m.present).length}/${marks.length}` : '—'} href="/student/history" />
+          <AreaStat label="Quizzes to take" value={quizzesToTake} href="/student/quizzes" />
+          <AreaStat label="Fees due" value={feesDue} href="/student/payments" />
+        </div>
+      )}
       <StudentDetailsNudge studentId={studentId} />
       <OnboardingCard userId={studentId} role="STUDENT" />
       <AgreementCard userId={studentId} />
@@ -118,12 +151,13 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
           </div>
         </Card>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div id="classes" className="flex scroll-mt-20 flex-col gap-4">
           {next && (
             <NextClassCard
               scheduledAt={next.cls.scheduledAt}
               meetLink={next.cls.meetLink ?? next.batch.meetLink}
               detail={`${next.batch.name} with ${next.batch.teacher.name}${next.cls.topic ? ` · ${next.cls.topic}` : ''}`}
+              tz={tz}
             />
           )}
           {memberships.map(({ batch }) => (
@@ -149,7 +183,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
                 ) : (
                   <ul className="-mb-2 flex flex-col divide-y divide-line border-t border-line">
                     {batch.classes.map((cls) => (
-                      <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} />
+                      <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} tz={tz} />
                     ))}
                   </ul>
                 )}

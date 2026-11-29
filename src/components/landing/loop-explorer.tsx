@@ -62,7 +62,7 @@ export function LoopExplorer() {
       </div>
 
       <div role="tabpanel" className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-        <div key={active} className="relative flex h-72 items-center justify-center bg-gradient-to-br from-primary-50 via-[#fdf2f7] to-accent-soft p-6">
+        <div key={active} className="relative flex h-72 items-center justify-center bg-grid bg-canvas p-6">
           <Scene />
         </div>
         <div className="p-6">

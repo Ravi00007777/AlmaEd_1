@@ -24,7 +24,7 @@ export default async function CoursesPage() {
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-        <h1 className="text-3xl font-bold tracking-tight">Courses</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Courses</h1>
         {courses.length === 0 ? (
           <p className="mt-6 text-ink-muted">Courses are coming soon. Book a free demo class to get started.</p>
         ) : (

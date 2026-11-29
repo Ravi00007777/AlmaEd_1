@@ -63,6 +63,22 @@ export function SubmitButton({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Approve / Decline for one request (submitted as `decision`). Both wait while it's sending: an
+ *  approval moves the class, syncs Google and emails everyone, which takes several seconds. */
+export function DecideButtons({ approve = 'Approve' }: { approve?: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <>
+      <button type="submit" name="decision" value="approve" disabled={pending} aria-disabled={pending} className={buttonVariants({ variant: 'primary', size: 'sm' })}>
+        {pending ? 'Please wait…' : approve}
+      </button>
+      <button type="submit" name="decision" value="decline" disabled={pending} aria-disabled={pending} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+        Decline
+      </button>
+    </>
+  );
+}
+
 export function ErrorText({ children }: { children?: string }) {
   if (!children) return null;
   return <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{children}</p>;

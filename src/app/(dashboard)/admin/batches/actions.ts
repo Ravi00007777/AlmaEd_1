@@ -6,8 +6,11 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sendEmails } from '@/lib/notify';
-import { parseEmails } from '@/lib/batch-emails';
+import { ownEmails, parseEmails, substituteOf } from '@/lib/batch-emails';
+import { classEnded } from '@/lib/class-status';
 import { CalendarLimitError, CalendarReconnectError, connectedEmail, syncCalendar } from '@/lib/google-calendar';
+import { classesChanged } from '@/lib/classes-changed';
+import { sendClassInvite } from '@/lib/class-invite';
 import { studentWelcome, teacherWelcome } from '@/lib/email-templates';
 import { whatsappInstructions } from '@/lib/wa-relay';
 import { isGroupInviteLink, linkExistingGroup, requestNewGroup } from '@/lib/wa-group-link';
@@ -289,6 +292,7 @@ export async function setMeetLinkForAllClasses(_: unknown, formData: FormData) {
     );
   }
 
+  await classesChanged(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
   revalidatePath(`/teacher/batches/${batchId}`);
   revalidatePath(`/student/batches/${batchId}`);
@@ -325,11 +329,13 @@ export async function addClass(_: unknown, formData: FormData) {
   const clash = await clashProblem(batch.teacherId, null, scheduledAt);
   if (clash) return { error: clash };
 
-  // No email now: the reminder 30 minutes before the class is the only message anyone gets.
-  await prisma.class.create({ data: { batchId, scheduledAt, topic: topic || null } });
+  // The teacher and families get a calendar invite (below), then reminder emails 4 hours, 1 hour and 10 minutes before each class.
+  const created = await prisma.class.create({ data: { batchId, scheduledAt, topic: topic || null } });
   await logActivity('class', `Added a class: ${(await prisma.batch.findUnique({ where: { id: batchId }, select: { name: true } }))?.name}, ${formatIst(scheduledAt)}`);
   if (meetLink !== batch.meetLink) await prisma.batch.update({ where: { id: batchId }, data: { meetLink } });
 
+  await classesChanged(batchId);
+  await sendClassInvite(created.id, 'new');
   revalidatePath(`/admin/batches/${batchId}`);
   return { error: undefined };
 }
@@ -362,10 +368,11 @@ export async function updateClassTopic(formData: FormData) {
   const clash = moved && (await clashProblem(cls.takenById ?? cls.batch.teacherId, classId, moved));
   if (clash) redirect(`/admin/batches/${cls.batchId}?clash=${encodeURIComponent(`Class not moved: ${clash}`)}`);
 
+  let movedId: string | null = null;
   if (!moved) await prisma.class.update({ where: { id: classId }, data });
   else {
     const was = await classLabel(classId);
-    await moveClass({ id: classId, batchId: cls.batchId, slotId: cls.slotId }, moved, data);
+    movedId = await moveClass({ id: classId, batchId: cls.batchId, slotId: cls.slotId }, moved, data);
     await logActivity('class', `Moved ${was} to ${formatIst(moved)}`);
   }
 
@@ -378,7 +385,9 @@ export async function updateClassTopic(formData: FormData) {
     else await prisma.classLocation.deleteMany({ where: { classId: target.id } });
   }
 
-  // No email about the move: the reminder 30 minutes before the new time is the only message.
+  // A move sends the teacher and families an updated invite; a topic or link change sends nothing.
+  await classesChanged(cls.batchId);
+  if (movedId) await sendClassInvite(movedId, 'moved', cls.scheduledAt);
   revalidatePath(`/admin/batches/${cls.batchId}`);
 }
 
@@ -459,6 +468,7 @@ export async function syncScheduleSheet(_: unknown, formData: FormData): Promise
     }));
   }
 
+  await classesChanged(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
   return { added, updated, skippedPast, removed, keptBecauseOfErrors, rowErrors: errors.slice(0, 10) };
 }
@@ -479,13 +489,16 @@ export async function cancelClass(formData: FormData) {
   if (!parsed.success) return;
 
   const { classId, batchId } = parsed.data;
-  // Only a still-scheduled class flips. Nobody is emailed: a cancelled class simply gets no reminder.
+  // Only a still-scheduled class flips. The teacher and families get a cancellation that takes it
+  // off their calendars, and no reminder.
   const { count } = await prisma.class.updateMany({
     where: { id: classId, batchId, status: 'SCHEDULED' },
     data: { status: 'CANCELLED' },
   });
   if (count) await logActivity('class', `Cancelled ${await classLabel(classId)}`);
 
+  await classesChanged(batchId);
+  if (count) await sendClassInvite(classId, 'cancelled');
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
@@ -496,6 +509,7 @@ export async function markClassEnded(formData: FormData) {
   if (!parsed.success) return;
   const { classId, batchId } = parsed.data;
   await prisma.class.updateMany({ where: { id: classId, batchId, status: 'SCHEDULED' }, data: { status: 'COMPLETED' } });
+  await classesChanged(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
@@ -510,10 +524,26 @@ export async function setClassTaker(formData: FormData) {
   if (!parsed.success) return;
   const { classId, batchId, teacherId } = parsed.data;
   if (teacherId && !(await prisma.user.findFirst({ where: { id: teacherId, role: 'TEACHER' }, select: { id: true } }))) return;
-  await prisma.class.updateMany({ where: { id: classId, batchId }, data: { takenById: teacherId || null } });
+  const person = { id: true, email: true, altEmails: true, isActive: true } as const;
+  const before = await prisma.class.findFirst({
+    where: { id: classId, batchId },
+    select: { status: true, scheduledAt: true, takenBy: { select: person }, batch: { select: { teacherId: true } } },
+  });
+  if (!before) return;
+  await prisma.class.update({ where: { id: classId }, data: { takenById: teacherId || null } });
   const taker = teacherId ? (await prisma.user.findUnique({ where: { id: teacherId }, select: { name: true } }))?.name : null;
   await logActivity('class', taker ? `Marked ${taker} as taking ${await classLabel(classId)}` : `Cleared who took ${await classLabel(classId)}`);
+
+  // An upcoming class (Admin → Calendar's Substitute box): the new substitute gets an invite (and,
+  // from then on, its reminders); one taken off it gets a cancellation. Nobody else hears.
+  if (before.status === 'SCHEDULED' && !classEnded(before)) {
+    const old = substituteOf(before);
+    const next = substituteOf({ ...before, takenBy: teacherId ? await prisma.user.findUnique({ where: { id: teacherId }, select: person }) : null });
+    if (old && old.id !== next?.id) await sendClassInvite(classId, 'cancelled', undefined, ownEmails(old));
+    if (next && next.id !== old?.id) await sendClassInvite(classId, 'new', undefined, ownEmails(next));
+  }
   revalidatePath(`/admin/batches/${batchId}`);
+  revalidatePath('/admin/calendar');
 }
 
 /**
@@ -526,10 +556,11 @@ export async function removeClass(formData: FormData) {
   if (!parsed.success) return;
   const { classId, batchId } = parsed.data;
   await prisma.class.updateMany({ where: { id: classId, batchId, status: 'CANCELLED' }, data: { status: 'REMOVED' } });
+  await classesChanged(batchId);
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
-/** Admin: turns the batch's WhatsApp class reminders (30 minutes before each class) on or off. */
+/** Admin: turns the batch's WhatsApp class reminders (4 hours, 1 hour and 10 minutes before each class) on or off. */
 export async function setWaReminders(formData: FormData) {
   await requireAdmin();
   const batchId = String(formData.get('batchId') ?? '');
@@ -544,7 +575,7 @@ const pausedMessage = (until: string) =>
 
 /**
  * Admin batch page: put this batch's next 30 days into its people's Google Calendars now (as
- * invitations, no email), instead of waiting for the cron. The reminder 30 minutes before is the only email.
+ * invitations, no email), instead of waiting for the cron. The reminders 4 hours, 1 hour and 10 minutes before each class are the only emails.
  */
 export async function sendBatchInvites(_: unknown, formData: FormData): Promise<InvitesResult> {
   await requireAdmin();

@@ -1,21 +1,19 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
-import { removeTeacher } from './actions';
-import { ConfirmAction } from '@/components/confirm-action';
-import { ResetPasswordButton } from '@/components/reset-password-button';
-import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Avatar } from '@/components/ui/avatar';
 import { buttonVariants } from '@/components/ui/button';
-import { PlusIcon, UsersIcon } from '@/components/ui/icons';
+import { ChevronRightIcon, PlusIcon, UsersIcon } from '@/components/ui/icons';
 import { SubmitButton } from '@/components/form';
 import { saveTeacherRestrictions, teacherRestrictions } from '@/lib/teacher-restrictions';
+import { tableView, type TableParams } from '@/lib/table-view';
+import { SortHead, TablePager, TableSearch } from '@/components/table-controls';
 
-export default async function TeachersPage() {
+export default async function TeachersPage({ searchParams }: { searchParams: TableParams }) {
   const allTeachers = await prisma.user.findMany({
     where: { role: 'TEACHER' },
     orderBy: { createdAt: 'desc' },
@@ -36,6 +34,13 @@ export default async function TeachersPage() {
     const r = ratings.get(id) ?? { sum: 0, n: 0 };
     ratings.set(id, { sum: r.sum + f.stars, n: r.n + 1 });
   }
+  const rating = (id: string) => (ratings.get(id) ? ratings.get(id)!.sum / ratings.get(id)!.n : -1);
+  const path = '/admin/teachers';
+  const view = tableView(teachers, searchParams, {
+    search: (t) => [t.name, t.email, ...t.altEmails, t.phone].filter(Boolean).join(' '),
+    sorts: { name: (t) => t.name.trim().toLowerCase(), batches: (t) => t._count.teachingBatches, rating: (t) => rating(t.id) },
+    sort: 'name',
+  });
 
   return (
     <div>
@@ -57,54 +62,59 @@ export default async function TeachersPage() {
               description="Add a teacher to start assigning batches."
             />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>WhatsApp</TableHead>
-                  <TableHead>Batches</TableHead>
-                  <TableHead>Rating (90 days)</TableHead>
-                  <TableHead></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {teachers.map((teacher) => (
-                  <TableRow key={teacher.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar name={teacher.name} image={teacher.image} />
-                        <Link href={`/admin/teachers/${teacher.id}`} className="font-medium text-ink hover:text-primary-600">
-                          {teacher.name}
-                        </Link>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <AltEmailsEditor userId={teacher.id} mainEmail={teacher.email} altEmails={teacher.altEmails} compact />
-                    </TableCell>
-                    <TableCell>{teacher.phone ?? '—'}</TableCell>
-                    <TableCell>{teacher._count.teachingBatches}</TableCell>
-                    <TableCell>
-                      {ratings.get(teacher.id)
-                        ? `${(ratings.get(teacher.id)!.sum / ratings.get(teacher.id)!.n).toFixed(1)} ★ (${ratings.get(teacher.id)!.n})`
-                        : '—'}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-start justify-end gap-2">
-                        <ResetPasswordButton userId={teacher.id} name={teacher.name} />
-                        <ConfirmAction
-                          action={removeTeacher}
-                          fields={{ teacherId: teacher.id }}
-                          label="Remove"
-                          question={`Remove ${teacher.name}? They can no longer log in.`}
-                          confirmLabel="Yes, remove"
-                        />
-                      </div>
-                    </TableCell>
+            <>
+              <TableSearch path={path} params={searchParams} placeholder="Search name, email or number" />
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <SortHead label="Name" col="name" path={path} params={searchParams} view={view} />
+                    <TableHead>Email</TableHead>
+                    <TableHead>WhatsApp</TableHead>
+                    <SortHead label="Batches" col="batches" path={path} params={searchParams} view={view} />
+                    <SortHead label="Rating (90 days)" col="rating" path={path} params={searchParams} view={view} />
+                    <TableHead></TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {view.total === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={6} className="py-8 text-center text-ink-subtle">
+                        No teachers match.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {view.rows.map((teacher) => (
+                    <TableRow key={teacher.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar name={teacher.name} image={teacher.image} />
+                          <Link href={`/admin/teachers/${teacher.id}`} className="font-medium text-ink hover:text-primary-600">
+                            {teacher.name}
+                          </Link>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {teacher.email}
+                        {teacher.altEmails.length > 0 && <span className="text-ink-subtle"> +{teacher.altEmails.length}</span>}
+                      </TableCell>
+                      <TableCell>{teacher.phone ?? '—'}</TableCell>
+                      <TableCell>{teacher._count.teachingBatches}</TableCell>
+                      <TableCell>
+                        {ratings.get(teacher.id)
+                          ? `${(ratings.get(teacher.id)!.sum / ratings.get(teacher.id)!.n).toFixed(1)} ★ (${ratings.get(teacher.id)!.n})`
+                          : '—'}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Link href={`/admin/teachers/${teacher.id}`} aria-label={`Open ${teacher.name}`} className="inline-flex text-ink-subtle hover:text-ink">
+                          <ChevronRightIcon className="h-4 w-4" />
+                        </Link>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <TablePager path={path} params={searchParams} view={view} />
+            </>
           )}
         </div>
       </Card>

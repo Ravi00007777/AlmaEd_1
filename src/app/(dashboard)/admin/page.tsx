@@ -1,5 +1,9 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import { auth } from '@/lib/auth';
+import { greeting } from '@/lib/greeting';
+import { navItems } from '@/lib/nav';
+import { count, Workspace, type Task } from '@/components/workspace';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { PageHeader } from '@/components/ui/page-header';
 import { MissingNotesCard } from '@/components/missing-notes-card';
@@ -7,7 +11,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BatchesTable, findBatchesWithNextClass } from './batches/batches-table';
-import { BookOpenIcon, CalendarIcon, PlusIcon } from '@/components/ui/icons';
+import { BookOpenIcon, CalendarIcon } from '@/components/ui/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { calendarConfigured, connectedEmail } from '@/lib/google-calendar';
 import { formatRupees } from '@/lib/upi';
@@ -15,12 +19,17 @@ import { formatRupees } from '@/lib/upi';
 export default async function AdminHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
   // Fees asked for and not yet received; overdue once a week old.
   const OVERDUE_DAYS = 7;
-  const [allTeacherIds, allStudentIds, batchCount, due, overdue] = await Promise.all([
+  const now = new Date();
+  const [session, allTeacherIds, allStudentIds, batchCount, due, overdue, moves, extras, demos] = await Promise.all([
+    auth(),
     prisma.user.findMany({ where: { role: 'TEACHER' }, select: { id: true } }),
     prisma.user.findMany({ where: { role: 'STUDENT' }, select: { id: true } }),
     prisma.batch.count({ where: { archivedAt: null } }),
     prisma.payment.aggregate({ where: { status: 'PENDING' }, _count: true, _sum: { amount: true } }),
     prisma.payment.aggregate({ where: { status: 'PENDING', createdAt: { lt: new Date(Date.now() - OVERDUE_DAYS * 864e5) } }, _count: true, _sum: { amount: true } }),
+    prisma.rescheduleRequest.count({ where: { status: 'PENDING' } }),
+    prisma.classBooking.count({ where: { status: 'PENDING', at: { gt: now } } }),
+    prisma.demoRequest.count({ where: { status: 'NEW' } }),
   ]);
 
   const calendarEmail = await connectedEmail();
@@ -42,6 +51,14 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
     { label: `Overdue ${OVERDUE_DAYS}+ days`, value: `${formatRupees(Number(overdue._sum.amount ?? 0))} · ${overdue._count}`, href: '/admin/payments' },
   ];
 
+  // What's waiting for admin, for the Tasks card.
+  const tasks = [
+    moves && { href: '/admin/reschedules', label: `${count(moves, 'class move')} to approve`, hint: 'Asked by students or teachers' },
+    extras && { href: '/admin/reschedules', label: count(extras, 'extra class request'), hint: 'Waiting for a decision' },
+    demos && { href: '/admin/demos', label: count(demos, 'new demo request'), hint: 'Call back and book a demo' },
+    overdue._count && { href: '/admin/payments', label: `${count(overdue._count, 'fee')} overdue`, hint: `Asked for over ${OVERDUE_DAYS} days ago` },
+  ].filter((t): t is Task => !!t);
+
   // Soonest next class first; batches with nothing scheduled go last.
   const upcoming = (await findBatchesWithNextClass())
     .sort((a, b) => (a.classes[0]?.scheduledAt.getTime() ?? Infinity) - (b.classes[0]?.scheduledAt.getTime() ?? Infinity))
@@ -49,20 +66,10 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Overview"
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Link href="/admin/students/new" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
-              <PlusIcon className="h-4 w-4" />
-              Add student
-            </Link>
-            <Link href="/admin/batches/new" className={buttonVariants({ size: 'sm' })}>
-              <PlusIcon className="h-4 w-4" />
-              Create batch
-            </Link>
-          </div>
-        }
+      <PageHeader title={greeting(session?.user.name)} description="Here’s what needs you today. Times are in IST." />
+      <Workspace
+        tiles={navItems('ADMIN', ['/admin/students', '/admin/teachers', '/admin/batches', '/admin/calendar', '/admin/reschedules', '/admin/payments', '/admin/class-reports', '/admin/reports'])}
+        tasks={tasks}
       />
 
       {/* gap-px over a line-coloured card draws the dividers between the cells */}
@@ -88,7 +95,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
             </p>
             <p className="mt-0.5 text-[13px] text-ink-subtle">
               {calendarEmail
-                ? `${calendarEmail}. Reminder emails go out 30 minutes before each class, and the next 30 days of classes are kept in each batch's teacher and family calendars. If Google limits the account, it retries every 6 hours.`
+                ? `${calendarEmail}. Reminder emails go out 4 hours, 1 hour and 10 minutes before each class, and the next 30 days of classes are kept in each batch's teacher and family calendars. If Google limits the account, it retries every 6 hours.`
                 : 'Connect the AlmaEd Google account to put classes in calendars and send reminder emails from it.'}
             </p>
             {calendarNote && <p className="mt-1 text-sm font-medium text-ink">{calendarNote}</p>}

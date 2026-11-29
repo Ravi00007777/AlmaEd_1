@@ -35,7 +35,7 @@ const config: Config = {
       // xs: inputs · sm: cards at rest · md: hover/raised · lg: drawers, dialogs
       boxShadow: {
         xs: '0 1px 2px 0 rgb(15 23 42 / 0.05)',
-        sm: '0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06)',
+        sm: '0 1px 2px 0 rgb(0 0 0 / 0.03), 0 4px 24px 0 rgb(0 0 0 / 0.04)',
         md: '0 4px 8px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.05)',
         lg: '0 12px 24px -6px rgb(15 23 42 / 0.14), 0 4px 8px -4px rgb(15 23 42 / 0.06)',
         xl: '0 20px 40px -12px rgb(15 23 42 / 0.2)',

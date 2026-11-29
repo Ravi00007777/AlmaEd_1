@@ -5,9 +5,23 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { buttonVariants } from '@/components/ui/button';
 import { PlusIcon, BookOpenIcon } from '@/components/ui/icons';
 import { BatchesTable, findBatchesWithNextClass } from './batches-table';
+import { tableView, type TableParams } from '@/lib/table-view';
+import { TablePager, TableSearch } from '@/components/table-controls';
 
-export default async function BatchesPage() {
+export default async function BatchesPage({ searchParams }: { searchParams: TableParams }) {
   const batches = await findBatchesWithNextClass();
+  // Search, sortable columns and pages (lib/table-view.ts); soonest next class first, none last.
+  const path = '/admin/batches';
+  const view = tableView(batches, searchParams, {
+    search: (b) => `${b.name} ${b.teacher.name}`,
+    sorts: {
+      name: (b) => b.name.trim().toLowerCase(),
+      teacher: (b) => b.teacher.name.trim().toLowerCase(),
+      students: (b) => b._count.students,
+      next: (b) => b.classes[0]?.scheduledAt.getTime() ?? Number.MAX_SAFE_INTEGER,
+    },
+    sort: 'next',
+  });
 
   return (
     <div>
@@ -30,7 +44,11 @@ export default async function BatchesPage() {
               description="Create a batch to pair a teacher with students."
             />
           ) : (
-            <BatchesTable batches={batches} />
+            <>
+              <TableSearch path={path} params={searchParams} placeholder="Search batch or teacher" />
+              <BatchesTable batches={view.rows} sorting={{ path, params: searchParams, view }} />
+              <TablePager path={path} params={searchParams} view={view} />
+            </>
           )}
         </div>
       </Card>

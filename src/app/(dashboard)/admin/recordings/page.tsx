@@ -15,9 +15,12 @@ import { ObsSetup } from '../../teacher/classes/obs-setup';
 import { ExternalLinkIcon, VideoIcon } from '@/components/ui/icons';
 import { formatIst } from '@/lib/ist';
 import { classEnded } from '@/lib/class-status';
+import { tableView, type TableParams } from '@/lib/table-view';
+import { SortHead, TablePager } from '@/components/table-controls';
 
 const STATUSES = ['CREATED', 'LIVE', 'RECORDED', 'MISSING', 'PRIVACY_WARNING'] as const;
-type Search = { status?: string; from?: string; to?: string; teacher?: string; youtube?: string; msg?: string };
+// status, from, to, teacher, youtube, msg; and q, sort, dir, page for the list (lib/table-view.ts).
+type Search = TableParams;
 
 const dateParam = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : undefined);
 
@@ -45,7 +48,7 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
         class: { select: { id: true, topic: true, batch: { select: { name: true, students: { select: { student: { select: { name: true } } } } } } } },
       },
       orderBy: { scheduledAt: 'desc' },
-      take: 200,
+      take: 1000,
     }),
     prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     prisma.teacherStream.findMany({ select: { teacherId: true } }),
@@ -64,6 +67,14 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
   ]);
   const unrecorded = unrecordedRaw.filter((c) => classEnded(c));
   const streamIds = new Set(streams.map((s) => s.teacherId));
+  const path = '/admin/recordings';
+  const students = (r: (typeof recordings)[number]) => r.class?.batch.students.map((s) => s.student.name).join(', ') ?? '';
+  const view = tableView(recordings, searchParams, {
+    search: (r) => [r.class?.batch.name, r.class?.topic, r.teacher.name, students(r), r.isTest && 'test stream'].filter(Boolean).join(' '),
+    sorts: { class: (r) => (r.class?.batch.name ?? '').trim().toLowerCase(), teacher: (r) => r.teacher.name.trim().toLowerCase(), date: (r) => r.scheduledAt.getTime(), status: (r) => r.status },
+    sort: 'date',
+    dir: 'desc',
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -113,6 +124,12 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <form className="flex flex-wrap items-end gap-3 text-sm">
+            {searchParams.sort && <input type="hidden" name="sort" value={searchParams.sort} />}
+            {searchParams.dir && <input type="hidden" name="dir" value={searchParams.dir} />}
+            <label className="flex flex-col gap-1">
+              Search
+              <Input type="search" name="q" defaultValue={searchParams.q ?? ''} placeholder="Batch, topic, teacher or student" className="w-56" />
+            </label>
             <label className="flex flex-col gap-1">
               Status
               <Select name="status" defaultValue={status ?? ''}>
@@ -154,16 +171,23 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Class</TableHead>
-                  <TableHead>Teacher</TableHead>
+                  <SortHead label="Class" col="class" path={path} params={searchParams} view={view} />
+                  <SortHead label="Teacher" col="teacher" path={path} params={searchParams} view={view} />
                   <TableHead>Students</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Status</TableHead>
+                  <SortHead label="Date" col="date" path={path} params={searchParams} view={view} />
+                  <SortHead label="Status" col="status" path={path} params={searchParams} view={view} />
                   <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {recordings.map((r) => (
+                {view.total === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-8 text-center text-ink-subtle">
+                      No recordings match.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {view.rows.map((r) => (
                   <TableRow
                     key={r.id}
                     className={r.status === 'PRIVACY_WARNING' ? 'bg-danger-soft/60' : r.status === 'MISSING' && !r.isTest ? 'bg-warning-soft/60' : undefined}
@@ -172,21 +196,23 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
                       {r.isTest ? (
                         <Badge variant="neutral">Test stream</Badge>
                       ) : (
-                        <>
-                          <p className="font-medium text-ink">{r.class?.batch.name ?? 'Class removed'}</p>
-                          {r.class?.topic && <p className="text-xs text-ink-subtle">{r.class.topic}</p>}
-                        </>
+                        <span className="block max-w-[18rem] truncate" title={r.class?.topic ?? undefined}>
+                          <span className="font-medium text-ink">{r.class?.batch.name ?? 'Class removed'}</span>
+                          {r.class?.topic && <span className="text-ink-subtle"> · {r.class.topic}</span>}
+                        </span>
                       )}
                     </TableCell>
                     <TableCell>{r.teacher.name}</TableCell>
-                    <TableCell>{r.class?.batch.students.map((s) => s.student.name).join(', ') || '—'}</TableCell>
+                    <TableCell className="max-w-[14rem] truncate" title={students(r)}>
+                      {students(r) || '—'}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap">{formatIst(r.scheduledAt)}</TableCell>
                     <TableCell>
                       <RecordingChip status={r.status} />
                     </TableCell>
                     <TableCell>
-                      <div className="flex min-w-[12rem] flex-col items-start gap-2">
-                        <div className="flex flex-wrap gap-2">
+                      <div className="flex items-start justify-end gap-2">
+                        <div className="flex gap-2">
                           {r.videoId && (
                             <a
                               href={`https://studio.youtube.com/video/${r.videoId}/edit`}
@@ -223,6 +249,7 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
               </TableBody>
             </Table>
           )}
+          <TablePager path={path} params={searchParams} view={view} />
         </CardContent>
       </Card>
 

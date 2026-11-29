@@ -33,6 +33,7 @@ const TIPS = [
   'Tap “Tap to hear the class” to hear us talk.',
   'Pick a topic in the class: Quadratics, Newton’s laws, Moles or Photosynthesis.',
   'Every week: live classes, practice, a test and mentoring!',
+  'Want a real mentor too? Tap “Book a free demo” ↓',
 ];
 
 /** The mascot (the class's teacher) in the hero: eyes follow the cursor, tap for a tip. */

@@ -5,6 +5,8 @@ import { MyCalendarCard } from '@/components/my-calendar-card';
 import { ClassRow } from '@/components/class-row';
 import { NextClassCard } from '@/components/next-class-card';
 import { prisma } from '@/lib/prisma';
+import { PushButton } from '@/components/push-button';
+import { vapidKeys } from '@/lib/push';
 import { PageHeader } from '@/components/ui/page-header';
 import { teachesBatch } from '@/lib/co-teacher';
 import { OnboardingCard } from '@/components/onboarding-card';
@@ -16,6 +18,12 @@ import { creditBalances } from '@/lib/credits';
 import { teacherRestrictions } from '@/lib/teacher-restrictions';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BookOpenIcon, ChevronRightIcon, UsersIcon } from '@/components/ui/icons';
+import { navItems } from '@/lib/nav';
+import { count, Workspace, type Task } from '@/components/workspace';
+import { missingNotesWhere } from '@/components/missing-notes-card';
+import { AreaStat } from '@/components/area-card';
+import { startOfTodayIst } from '@/lib/ist';
+import { CLASS_MINUTES } from '@/lib/class-status';
 
 export default async function TeacherHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
   const session = await auth();
@@ -38,6 +46,23 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
   const students = [...new Map(batches.flatMap((b) => b.students.map((s) => [s.student.id, s.student]))).values()].sort((a, b) => a.name.localeCompare(b.name));
   const credits = (await teacherRestrictions()).credits && students.length ? await creditBalances(students.map((s) => s.id)) : null;
 
+  // What's waiting for the teacher: extra class requests, notes to write. (Moves are approved by admin.)
+  // The teacher's own classes (as marked, else their batches'), for the numbers on top.
+  const now = Date.now();
+  const today = startOfTodayIst().getTime();
+  const mine = { OR: [{ takenById: teacherId }, { takenById: null, batch: { teacherId } }], status: { in: ['SCHEDULED', 'COMPLETED'] as ('SCHEDULED' | 'COMPLETED')[] }, batch: { archivedAt: null } };
+  const [extras, noNotes, todayCount, weekCount, toMark] = await Promise.all([
+    prisma.classBooking.count({ where: { status: 'PENDING', at: { gt: new Date() }, batch: { teacherId } } }),
+    prisma.class.count({ where: missingNotesWhere(teacherId) }),
+    prisma.class.count({ where: { ...mine, scheduledAt: { gte: new Date(today), lt: new Date(today + 864e5) } } }),
+    prisma.class.count({ where: { ...mine, status: 'SCHEDULED', scheduledAt: { gte: new Date(now), lt: new Date(now + 7 * 864e5) } } }),
+    prisma.class.count({ where: { ...mine, scheduledAt: { gte: new Date(now - 7 * 864e5), lt: new Date(now - CLASS_MINUTES * 60e3) }, attendance: { none: {} } } }),
+  ]);
+  const tasks = [
+    extras && { href: '/teacher/classes', label: count(extras, 'extra class request'), hint: 'Waiting for you' },
+    noNotes && { href: '/teacher/classes', label: `${count(noNotes, 'class', 'classes')} without notes`, hint: 'Add what you covered and the homework' },
+  ].filter((t): t is Task => !!t);
+
   // The soonest class across all batches, shown on top so joining is one tap.
   const next = batches
     .flatMap((batch) => batch.classes.slice(0, 1).map((cls) => ({ cls, batch })))
@@ -46,6 +71,17 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
   return (
     <div>
       <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
+      <div className="mb-4">
+        <PushButton publicKey={(await vapidKeys()).publicKey} />
+      </div>
+      <Workspace tiles={navItems('TEACHER', ['/teacher/classes', '/teacher/reschedule', '/teacher/calendar', '/teacher/quizzes', '/teacher/availability', '/teacher/earnings', '/teacher/profile'])} tasks={tasks} />
+      {/* Like admin's area overviews: the day in numbers, each linked to where it's dealt with. */}
+      <div className="my-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AreaStat label="Classes today" value={todayCount} href="/teacher/classes" />
+        <AreaStat label="Next 7 days" value={weekCount} href="/teacher/calendar" />
+        <AreaStat label="Notes to write" value={noNotes} href="/teacher/classes" />
+        <AreaStat label="Attendance to mark" value={toMark} href="/teacher/classes" />
+      </div>
       <OnboardingCard userId={teacherId} role="TEACHER" />
       <AgreementCard userId={teacherId} audience="TEACHER" />
       {batches.length === 0 ? (

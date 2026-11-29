@@ -1,8 +1,9 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { plan, type Have, type Op, type Want } from '@/lib/calendar-plan';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { seal, sealKeySet, unseal } from '@/lib/token-seal';
+import type { InviteMethod } from '@/lib/ics';
 
 // Two kinds of Google connection:
 // - The AlmaEd Google account admin connected once: each batch's own calendar on it (admin's
@@ -10,6 +11,11 @@ import { seal, sealKeySet, unseal } from '@/lib/token-seal';
 // - A teacher's or student's own Google account, connected from their dashboard: AlmaEd makes an
 //   "AlmaED classes" calendar in it and writes their classes there. The scope (calendar.app.created)
 //   only reaches calendars AlmaEd made, never the rest of their calendar.
+// - An admin's calendar account, typed in on Admin → Calendar: the same kind of connection, but its
+//   "AlmaED classes" calendar gets every batch's classes, and its own events (read-only scope) show
+//   on the admin calendar beside them. Changes go both ways there: moving or deleting a class's
+//   event in that calendar moves or cancels the class in AlmaEd (calendarChanges, watchCalendar;
+//   applied by lib/google-pull.ts).
 //
 // Kept in sync by syncCalendar(), which the cron route runs every 15 minutes: it compares the
 // classes of the next few weeks with the events already sent, so every way a class changes
@@ -25,6 +31,8 @@ const SCOPES = 'openid email https://www.googleapis.com/auth/calendar https://ww
 // A teacher or student only lets AlmaEd manage the calendar it makes in their account.
 const APP_CREATED = 'https://www.googleapis.com/auth/calendar.app.created';
 export const PERSONAL_SCOPES = `openid email ${APP_CREATED}`;
+// An admin's calendar account also lets AlmaEd read its events, to show them on the admin calendar.
+export const EVENTS_READ = 'https://www.googleapis.com/auth/calendar.events.readonly';
 const TOKEN_KEY = 'googleCalendarRefreshToken';
 const EMAIL_KEY = 'googleCalendarEmail';
 const API = 'https://www.googleapis.com/calendar/v3';
@@ -39,10 +47,10 @@ export const calendarConfigured = () => Boolean(CLIENT_ID && CLIENT_SECRET);
 export const personalCalendarConfigured = () => calendarConfigured() && sealKeySet();
 export const callbackUrl = (origin: string) => `${origin}/api/google-calendar/callback`;
 
-// loginHint: the email admin typed for the calendar import (lib/google-import.ts), so Google opens that account.
+// loginHint: the email admin typed, so Google opens on that account.
 export function authUrl(origin: string, state: string, scopes = SCOPES, loginHint?: string) {
   const q = new URLSearchParams({
-    ...(loginHint ? { login_hint: loginHint } : {}),
+    ...(loginHint && { login_hint: loginHint }),
     client_id: CLIENT_ID,
     redirect_uri: callbackUrl(origin),
     response_type: 'code',
@@ -54,7 +62,7 @@ export function authUrl(origin: string, state: string, scopes = SCOPES, loginHin
   return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
 }
 
-export async function token(params: Record<string, string>) {
+async function token(params: Record<string, string>) {
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -67,7 +75,7 @@ export async function token(params: Record<string, string>) {
 }
 
 // The id_token came straight from Google over TLS, so its payload can be read without verifying.
-export const emailOf = (idToken?: string): string =>
+const emailOf = (idToken?: string): string =>
   idToken ? JSON.parse(Buffer.from(idToken.split('.')[1]!, 'base64url').toString()).email ?? '' : '';
 
 /** Finishes the connect flow: keeps the refresh token and which Google account it belongs to. */
@@ -100,13 +108,20 @@ async function accessToken() {
 
 /** They unticked the calendar box on Google's consent screen, so there is nothing to write with. */
 export class CalendarScopeError extends Error {}
+/** They picked another Google account than the email typed in. */
+export class WrongAccountError extends Error {}
 
 /**
  * A teacher or student connecting their own Google account: makes the "AlmaED classes" calendar
  * in it and keeps the (encrypted) refresh token. Connecting again replaces the old connection.
+ * expectEmail: the account admin typed in. Google's sign-in is the proof they own it (password, 2FA),
+ * so no code is emailed; picking a different account there connects nothing.
  */
-export async function connectPersonal(code: string, origin: string, userId: string) {
+export async function connectPersonal(code: string, origin: string, userId: string, expectEmail?: string) {
   const t = await token({ code, grant_type: 'authorization_code', redirect_uri: callbackUrl(origin) });
+  // Not revoked: that account may be connected already (the AlmaEd account, say), and revoking
+  // would end that connection too.
+  if (expectEmail && emailOf(t.id_token).toLowerCase() !== expectEmail.toLowerCase()) throw new WrongAccountError();
   if (!t.scope?.split(' ').includes(APP_CREATED)) throw new CalendarScopeError();
   if (!t.refresh_token) throw new Error('Google did not return a refresh token. Try connecting again.');
   await disconnectPersonal(userId);
@@ -148,6 +163,7 @@ async function dropConnection(userId: string) {
   await prisma.$transaction([
     prisma.googleConnection.deleteMany({ where: { userId } }),
     prisma.calendarEvent.deleteMany({ where: { userId } }),
+    prisma.appSetting.deleteMany({ where: { key: { in: [syncKey(userId), watchKey(userId)] } } }),
   ]);
 }
 
@@ -177,9 +193,12 @@ const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
 
 /**
  * Sends one email from the connected AlmaEd Gmail. Returns false when no Google account is
- * connected (the caller falls back to Resend); throws if Gmail refused it.
+ * connected (the caller falls back to Resend); throws if Gmail refused it. With `invite`, the email
+ * is a calendar invite, built as Google Calendar's own are: the HTML and the invite as two
+ * versions of the message (Gmail and Outlook show the invite card), and the .ics attached for
+ * clients that only open attachments.
  */
-export async function sendGmail(to: string, subject: string, html: string): Promise<boolean> {
+export async function sendGmail(to: string, subject: string, html: string, invite?: { method: InviteMethod; ics: string }): Promise<boolean> {
   if (!calendarConfigured()) return false;
   const access = await accessToken();
   if (!access) return false;
@@ -189,10 +208,33 @@ export async function sendGmail(to: string, subject: string, html: string): Prom
     `To: ${to}`,
     `Subject: =?UTF-8?B?${b64(subject)}?=`,
     'MIME-Version: 1.0',
-    'Content-Type: text/html; charset=UTF-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    b64(html),
+    ...(invite
+      ? [
+          'Content-Type: multipart/mixed; boundary="almaed-mixed"',
+          '',
+          '--almaed-mixed',
+          'Content-Type: multipart/alternative; boundary="almaed-alt"',
+          '',
+          '--almaed-alt',
+          'Content-Type: text/html; charset=UTF-8',
+          'Content-Transfer-Encoding: base64',
+          '',
+          b64(html),
+          '--almaed-alt',
+          `Content-Type: text/calendar; charset=UTF-8; method=${invite.method}`,
+          'Content-Transfer-Encoding: base64',
+          '',
+          b64(invite.ics),
+          '--almaed-alt--',
+          '--almaed-mixed',
+          'Content-Type: application/ics; name="invite.ics"',
+          'Content-Disposition: attachment; filename="invite.ics"',
+          'Content-Transfer-Encoding: base64',
+          '',
+          b64(invite.ics),
+          '--almaed-mixed--',
+        ]
+      : ['Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(html)]),
   ].join('\r\n');
   const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
     method: 'POST',
@@ -228,6 +270,142 @@ async function call(access: string, method: string, path: string, body?: unknown
     throw new Error(`Google Calendar ${method}: HTTP ${res.status} ${detail}`);
   }
   return res.status === 204 ? null : ((await res.json()) as { id: string });
+}
+
+export type GoogleEvent = { id: string; title: string; start: Date; end: Date; allDay: boolean; location?: string; meet?: string; link?: string; description?: string };
+type GoogleItem = {
+  id: string;
+  status?: string;
+  summary?: string;
+  location?: string;
+  hangoutLink?: string;
+  htmlLink?: string;
+  description?: string;
+  updated?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+};
+// An all-day event has a date only; it is shown from midnight IST.
+const when = (t?: { dateTime?: string; date?: string }) => new Date(t?.dateTime ?? `${t?.date}T00:00:00+05:30`);
+
+/**
+ * The events on a connected person's main Google calendar between two times (an admin's calendar
+ * account, shown beside the classes). null: not connected, or the read permission wasn't given.
+ * ponytail: main calendar only; list their other calendars too if people ask for them.
+ */
+export async function personalEvents(userId: string, from: Date, to: Date): Promise<GoogleEvent[] | null> {
+  const access = await personalToken(userId);
+  if (!access) return null;
+  const q = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '250' });
+  try {
+    const data = (await call(access, 'GET', `/calendars/primary/events?${q}`)) as unknown as { items?: GoogleItem[] } | null;
+    return (data?.items ?? [])
+      .filter((e) => e.status !== 'cancelled')
+      .map((e) => ({
+        id: e.id,
+        title: e.summary || '(No title)',
+        start: when(e.start),
+        end: when(e.end),
+        allDay: !e.start?.dateTime,
+        location: e.location,
+        meet: e.hangoutLink,
+        link: e.htmlLink,
+        // Google keeps a little HTML in descriptions; the panel shows plain text.
+        description: e.description?.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim() || undefined,
+      }));
+  } catch (err) {
+    if (err instanceof CalendarReconnectError) return null;
+    throw err;
+  }
+}
+
+const syncKey = (userId: string) => `googleSyncToken:${userId}`;
+const watchKey = (userId: string) => `googleWatch:${userId}`;
+
+/** A changed event in someone's "AlmaED classes" calendar: deleted, or where it starts now. */
+export type GoogleChange = { eventId: string; cancelled: boolean; start: Date | null; updated: Date };
+
+/**
+ * What changed in someone's "AlmaED classes" calendar since the last call (Google's sync token, kept
+ * in AppSetting). The first call only takes the token. Two calls at once: only the one that moves
+ * the token on gets the changes, so none is applied twice. null: not connected.
+ */
+export async function calendarChanges(userId: string): Promise<GoogleChange[] | null> {
+  const conn = await prisma.googleConnection.findUnique({ where: { userId }, select: { calendarId: true } });
+  const access = conn?.calendarId ? await personalToken(userId) : null;
+  if (!conn?.calendarId || !access) return null;
+  const key = syncKey(userId);
+  const had = (await prisma.appSetting.findUnique({ where: { key } }))?.value;
+  const items: GoogleItem[] = [];
+  let page: string | undefined;
+  let next: string | undefined;
+  do {
+    const q = new URLSearchParams({ maxResults: '2500', ...(had && { syncToken: had }), ...(page && { pageToken: page }) });
+    const data = (await call(access, 'GET', `/calendars/${encodeURIComponent(conn.calendarId)}/events?${q}`)) as unknown as {
+      items?: GoogleItem[];
+      nextPageToken?: string;
+      nextSyncToken?: string;
+    } | null;
+    // 410: the token is too old, so start again (a change in between is missed); 404: the calendar
+    // is gone, which the push sync turns into a disconnect.
+    if (!data) {
+      await prisma.appSetting.deleteMany({ where: { key } });
+      return [];
+    }
+    items.push(...(data.items ?? []));
+    page = data.nextPageToken;
+    next = data.nextSyncToken;
+  } while (page);
+  if (!next) return [];
+  if (!had) {
+    await prisma.appSetting.upsert({ where: { key }, create: { key, value: next }, update: { value: next } });
+    return [];
+  }
+  const { count } = await prisma.appSetting.updateMany({ where: { key, value: had }, data: { value: next } });
+  if (!count) return [];
+  return items.map((e) => ({
+    eventId: e.id,
+    cancelled: e.status === 'cancelled',
+    start: e.start?.dateTime ? new Date(e.start.dateTime) : null,
+    updated: new Date(e.updated ?? 0),
+  }));
+}
+
+type Watch = { id: string; secret: string; expires: number };
+
+/**
+ * Asks Google to call `url` whenever someone's "AlmaED classes" calendar changes, so an edit there
+ * reaches AlmaEd in seconds. A channel lasts a few weeks; the cron renews it two days before it
+ * ends (the old one just runs out). The token Google sends back with each call proves it's Google.
+ */
+export async function watchCalendar(userId: string, url: string) {
+  const key = watchKey(userId);
+  const had = await prisma.appSetting.findUnique({ where: { key } });
+  if (had && (JSON.parse(had.value) as Watch).expires > Date.now() + 2 * 864e5) return;
+  const conn = await prisma.googleConnection.findUnique({ where: { userId }, select: { calendarId: true } });
+  const access = conn?.calendarId ? await personalToken(userId) : null;
+  if (!conn?.calendarId || !access) return;
+  const w = { id: randomUUID(), secret: randomBytes(24).toString('hex') };
+  const made = (await call(access, 'POST', `/calendars/${encodeURIComponent(conn.calendarId)}/events/watch`, {
+    id: w.id,
+    type: 'web_hook',
+    address: url,
+    token: `${userId}.${w.secret}`,
+    params: { ttl: String(30 * 86400) },
+  })) as unknown as { expiration?: string } | null;
+  if (!made) return;
+  const value = JSON.stringify({ ...w, expires: Number(made.expiration) || Date.now() + 7 * 864e5 } satisfies Watch);
+  await prisma.appSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
+}
+
+/** Whose calendar a call from Google is about, or null if it isn't a channel AlmaEd made. */
+export async function watchOwner(token: string | null, channelId: string | null) {
+  const [userId, secret] = (token ?? '').split('.');
+  const row = userId && secret ? await prisma.appSetting.findUnique({ where: { key: watchKey(userId) } }) : null;
+  if (!row) return null;
+  const w = JSON.parse(row.value) as Watch;
+  const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  return w.id === channelId && same(secret!, w.secret) ? userId! : null;
 }
 
 const first = (n: string) => n.trim().split(/\s+/)[0] ?? n;
@@ -297,6 +475,10 @@ export async function syncCalendar({
   const connections = sealKeySet()
     ? await prisma.googleConnection.findMany({ where: { calendarId: { not: null }, ...(userId ? { userId } : {}) }, select: { userId: true, calendarId: true } })
     : [];
+  // An admin's connected calendar gets every batch's classes, not just batches they belong to.
+  const admins = connections.length
+    ? new Set((await prisma.user.findMany({ where: { role: 'ADMIN', isActive: true, id: { in: connections.map((c) => c.userId) } }, select: { id: true } })).map((u) => u.id))
+    : new Set<string>();
   if (!admin && connections.length === 0) return adminPaused ? { paused } : { skipped: 'not connected' };
 
   let calls = 0;
@@ -307,7 +489,7 @@ export async function syncCalendar({
     where: {
       archivedAt: null,
       ...(batchId ? { id: batchId } : {}),
-      ...(userId ? { OR: [{ teacherId: userId }, { students: { some: { studentId: userId } } }] } : {}),
+      ...(userId && !admins.has(userId) ? { OR: [{ teacherId: userId }, { students: { some: { studentId: userId } } }] } : {}),
     },
     select: {
       id: true,
@@ -353,7 +535,7 @@ export async function syncCalendar({
     const studentNames = students.map((s) => s.name);
     const targets: [string, string][] = [];
     if (admin && batch.googleCalendarId) targets.push([BATCH_ROW, batch.googleCalendarId]);
-    for (const person of [batch.teacher, ...students]) {
+    for (const person of [batch.teacher, ...students, ...[...admins].map((id) => ({ id, isActive: true }))]) {
       const cal = person.isActive && calendarOf.get(person.id);
       if (cal && (!userId || person.id === userId)) targets.push([person.id, cal]);
     }
@@ -410,7 +592,9 @@ export async function syncCalendar({
     const w = op.want;
     if (!access) return; // they took the access back: the connection is already gone
     const row = op.kind === 'put' ? op.row : null;
-    if (row && (await call(access, 'PUT', events(row.calendarId ?? w.calendarId, row.eventId), w.event))) {
+    // status: an event deleted in Google is only marked cancelled there; confirmed brings it back.
+    // Not part of the hash, so adding it rewrote nothing.
+    if (row && (await call(access, 'PUT', events(row.calendarId ?? w.calendarId, row.eventId), { ...(w.event as object), status: 'confirmed' }))) {
       await prisma.calendarEvent.update({ where: { id: row.id }, data: { hash: w.hash } });
       done.updated++;
       return;

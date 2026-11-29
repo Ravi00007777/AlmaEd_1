@@ -1,17 +1,19 @@
 import { prisma } from '@/lib/prisma';
-import { band, BANDS, classReports, FAMILY_SUMMARY_KEY, type Band } from '@/lib/class-reports';
+import { band, BANDS, classReports, FAMILY_SUMMARY_KEY, lateMinutes, ON_TIME_MINUTES, teacherScorecards, type Band } from '@/lib/class-reports';
+import { MEASURES, type Measure } from '@/lib/meet-notes';
+import { TeacherScorecards } from '@/components/teacher-scorecards';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { SubmitButton } from '@/components/form';
-import { saveAiSettings, setFamilySummary } from './actions';
+import { reviewClassReport, saveAiSettings, setFamilySummary } from './actions';
 import { aiSettings } from '@/lib/ai-settings';
 import { EmptyState } from '@/components/ui/empty-state';
 import { VideoIcon } from '@/components/ui/icons';
 
 // Admin → Class reports: the AI report of each class of the last 30 days that has one (from the
-// Meet notes extension's captions or Gemini notes the teacher pasted), with the teacher's tips.
+// teacher's voice the Meet notes extension recorded, or Gemini notes the teacher pasted), with the teacher's tips.
 // Worst class health first (Critical, Review, Monitor, Healthy, then older reports without a score).
 const BADGE: Record<Band, BadgeVariant> = { Critical: 'danger', Review: 'warning', Monitor: 'info', Healthy: 'success' };
 const rank = (b: Band | null) => (b ? BANDS.indexOf(b) : BANDS.length);
@@ -25,6 +27,9 @@ export default async function ClassReportsPage() {
   // Stable sort: newest first within each band.
   const reports = all.map((r) => ({ ...r, band: band(r.a) })).sort((x, y) => rank(x.band) - rank(y.band));
   const count = (b: Band) => reports.filter((r) => r.band === b).length;
+  // Like Wise: Critical and Review classes are admin's to-do list until reviewed.
+  const toReview = reports.filter((r) => (r.band === 'Critical' || r.band === 'Review') && !r.a.review).length;
+  const late = (m: number | null) => (m == null ? null : m <= ON_TIME_MINUTES ? 'Teacher joined on time' : `Teacher joined ${m} min late`);
   const list = (items: string[]) => <ul className="list-disc pl-5">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>;
   return (
     <div className="flex flex-col gap-6">
@@ -33,7 +38,21 @@ export default async function ClassReportsPage() {
         description="AI reports of the last 30 days' classes, from the Meet notes extension or Gemini notes the teacher pasted, worst class health first. Admins get yesterday's by email each morning, and Critical ones straight away."
       />
       {reports.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Teachers</CardTitle>
+            <CardDescription>
+              From these reports: average class health, this week against last (shown when it moved 5 or more), bands, how often the teacher joined the Meet on time (within {ON_TIME_MINUTES} minutes, Meet notes extension), and their strongest and weakest part of teaching.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TeacherScorecards cards={teacherScorecards(all)} />
+          </CardContent>
+        </Card>
+      )}
+      {reports.length > 0 && (
         <div className="flex flex-wrap gap-2 text-sm">
+          {toReview > 0 && <Badge variant="danger">To review: {toReview}</Badge>}
           {BANDS.map((b) => (
             <Badge key={b} variant={BADGE[b]}>
               {b}: {count(b)}
@@ -66,16 +85,31 @@ export default async function ClassReportsPage() {
                 <span className="text-ink-subtle">
                   {formatIstDayLabel(at)}, {formatIstTime(at)} IST
                 </span>
+                {a.review && <Badge variant="neutral">Reviewed {formatIstDayLabel(new Date(a.review.at))}</Badge>}
               </p>
               {a.flags && a.flags.length > 0 && (
                 <ul className="flex flex-col gap-1 rounded-md bg-surface-muted px-3 py-2">
                   {a.flags.map((f, i) => (
-                    <li key={i}>
-                      <span className="font-medium capitalize">{f.level}:</span> {f.what}
-                      {f.quote && <span className="text-ink-muted"> “{f.quote}”</span>}
+                    <li key={i} className={a.review?.notTrue?.includes(i) ? 'text-ink-subtle' : undefined}>
+                      <span className={a.review?.notTrue?.includes(i) ? 'line-through' : undefined}>
+                        <span className="font-medium capitalize">{f.level}:</span> {f.what}
+                        {f.quote && <span className="text-ink-muted"> “{f.quote}”</span>}
+                      </span>
+                      {a.review?.notTrue?.includes(i) && ' (not true)'}
                     </li>
                   ))}
                 </ul>
+              )}
+              {a.review?.note && (
+                <p>
+                  <span className="text-ink-subtle">Admin note: </span>
+                  {a.review.note}
+                </p>
+              )}
+              {(a.measures || late(lateMinutes(a, at))) && (
+                <p className="text-ink-muted">
+                  {[late(lateMinutes(a, at)), a.measures && (Object.keys(MEASURES) as Measure[]).map((m) => `${MEASURES[m]} ${a.measures![m]}/10`).join(' · ')].filter(Boolean).join(' · ')}
+                </p>
               )}
               <p>{a.summary}</p>
               {a.topics.length > 0 && (
@@ -111,6 +145,31 @@ export default async function ClassReportsPage() {
                   {list(a.improve)}
                 </div>
               )}
+              <details className="rounded-md border border-line px-3 py-2">
+                <summary className="cursor-pointer font-medium text-primary-700">{a.review ? 'Change review' : 'Review'}</summary>
+                <form action={reviewClassReport} className="mt-2 flex flex-col gap-2">
+                  <input type="hidden" name="classId" value={classId} />
+                  {(a.flags ?? []).map((f, i) => (
+                    <label key={i} className="flex items-start gap-2">
+                      <input type="checkbox" name="notTrue" value={i} defaultChecked={a.review?.notTrue?.includes(i)} className="mt-1" />
+                      <span>
+                        Not true: {f.what}
+                        <span className="block text-xs text-ink-subtle">It stops counting towards this class&rsquo;s band and the teacher&rsquo;s scorecard.</span>
+                      </span>
+                    </label>
+                  ))}
+                  <textarea
+                    name="note"
+                    maxLength={1000}
+                    defaultValue={a.review?.note}
+                    placeholder="Note (optional): what you checked or did, e.g. spoke to the teacher"
+                    className="min-h-16 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-primary-500 focus:outline-none"
+                  />
+                  <div>
+                    <SubmitButton>Mark reviewed</SubmitButton>
+                  </div>
+                </form>
+              </details>
             </CardContent>
           </Card>
         ))

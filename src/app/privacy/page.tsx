@@ -40,11 +40,11 @@ export default function PrivacyPage() {
 
       <h2>AlmaED Meet notes (Chrome extension)</h2>
       <p>
-        Teachers can install the AlmaED Meet notes extension. During an AlmaED class on Google Meet it reads Meet&rsquo;s
-        live captions in the teacher&rsquo;s browser and sends the words to AlmaED, so a short AI summary of the class can
-        be shown to the teacher. Speakers are saved only as &ldquo;Teacher&rdquo; or &ldquo;Student&rdquo;, never by name,
-        and phone numbers and email addresses are removed. It does nothing on other websites or in Meet calls that are not
-        an AlmaED class. The captions are sent to Google (Gemini) to write the summary, and kept with the class.
+        Teachers can install the AlmaED Meet notes extension. During an AlmaED class on Google Meet it records the
+        teacher&rsquo;s own microphone (not the other people in the call, and not while the teacher is muted) and sends
+        it to AlmaED, so a short AI report of the class can be shown to the teacher and AlmaED&rsquo;s admins. The
+        recording is sent to Google (Gemini) to write the report and deleted once the report is written; the report is
+        kept with the class. It does nothing on other websites or in Meet calls that are not an AlmaED class.
       </p>
 
       <h2>Who we share it with</h2>

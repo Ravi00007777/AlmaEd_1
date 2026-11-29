@@ -42,9 +42,9 @@ export async function ProfilePage({ children }: { children?: React.ReactNode }) 
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Extra class reminders</CardTitle>
+            <CardTitle>Class reminder emails</CardTitle>
             <CardDescription>
-              Emails a day, an hour and 10 minutes before each class. {user.emailOptout ? 'They’re off.' : 'They’re on.'} The reminder 30 minutes before still comes either way.
+              Emails 4 hours, an hour and 10 minutes before each class. {user.emailOptout ? 'They’re off.' : 'They’re on.'} WhatsApp reminders aren’t affected.
             </CardDescription>
           </CardHeader>
           <CardContent>

@@ -2,6 +2,8 @@
 // from a coaching institute, with no emoji. Each email goes to one address at a time, so nobody
 // sees who else received it.
 
+import { zoneTime } from '@/lib/ist';
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const IST = { timeZone: 'Asia/Kolkata' } as const;
 export const istTime = (d: Date) =>
@@ -33,7 +35,9 @@ function layout(greeting: string, lines: string[], details: [string, string][]) 
   );
 }
 
-type Reminder = { at: Date; topic: string | null; link: string; place?: string | null };
+// tz: the student's own time zone, for families abroad (lib/time-zone.ts); their time follows India's.
+type Reminder = { at: Date; topic: string | null; link: string; place?: string | null; tz?: string | null };
+const atTime = (r: Reminder) => `${istTime(r.at)} (IST)${zoneTime(r.at, r.tz) ? `, ${zoneTime(r.at, r.tz)}` : ''}`;
 
 // "in 28 minutes": how long until the class when the reminder goes out (about 30, see the cron route).
 const startsIn = (at: Date, now: Date) => {
@@ -50,7 +54,7 @@ const meetButton = (link: string) =>
 // (`r.topic` still tells a test from a class: "Test: …".)
 function reminderBody(r: Reminder, now: Date, opening: string, advice: string) {
   return [
-    `${opening} starts ${startsIn(r.at, now)}, at <strong>${istTime(r.at)} (IST)</strong>.`,
+    `${opening} starts ${startsIn(r.at, now)}, at <strong>${atTime(r)}</strong>.`,
     meetButton(r.link),
     `<span style="color:#6b7280;font-size:13px">Or open this link: <a href="${esc(r.link)}">${esc(r.link)}</a></span>`,
     advice,
@@ -63,7 +67,7 @@ export function studentReminder(students: string[], r: Reminder, now = new Date(
   const what = isTest ? 'test' : 'class';
   const who = names(students);
   return {
-    subject: `Your ${what} starts at ${istTime(r.at)} (IST)`,
+    subject: `Your ${what} starts at ${atTime(r)}`,
     html: layout(
       who ? `Dear ${esc(who)},` : 'Dear Student,',
       reminderBody(
@@ -91,7 +95,7 @@ export function startingReminder(students: string[], r: Reminder, teacher?: stri
     subject: `Your ${what}${withWho} starts in 2 minutes: join now`,
     html: layout(
       teacher ? `Dear ${esc(firstName(teacher))},` : who ? `Dear ${esc(who)},` : 'Dear Student,',
-      [`Your ${what}${esc(withWho)} starts at <strong>${istTime(r.at)} (IST)</strong>, in about 2 minutes. Please join now.`, meetButton(r.link)],
+      [`Your ${what}${esc(withWho)} starts at <strong>${atTime(r)}</strong>, in about 2 minutes. Please join now.`, meetButton(r.link)],
       [],
     ),
   };
@@ -275,28 +279,24 @@ export function rescheduleRequested(approver: string, requester: string, m: Move
   );
 }
 
-/** To the batch's teacher and students once a move is approved. */
-export function rescheduleApproved(m: Move) {
-  return layout('Dear all,', ['A class has been moved to a new time. The usual reminder will come before the new time.'], moveDetails(m));
-}
-
 /** To whoever asked, when the move is declined. */
 export function rescheduleDeclined(requester: string, m: Move) {
   return layout(`Dear ${esc(firstName(requester))},`, ['Your request to move this class could not be approved, so the class stays at its current time.'], moveDetails(m));
 }
 
-/** The extra reminders (a day, an hour, 10 minutes before), to the students or, with `teacher`, the teacher. */
-export function classAlert(when: string, students: string[], r: Reminder, teacher?: string, policy?: string | null) {
+/** The class reminders (4 hours, an hour, 10 minutes before), to the students or, with `teacher`, the teacher. */
+export function classAlert(when: string, students: string[], r: Reminder, teacher?: string, policy?: string | null, now = new Date()) {
   const what = r.topic?.startsWith('Test:') ? 'test' : 'class';
   const withWho = teacher && students.length ? ` with ${names(students)}` : '';
   const who = names(students);
-  const day = when === 'tomorrow' ? `tomorrow, ${istDate(r.at)},` : 'today';
+  // 4 hours ahead can be past midnight: a 1 am class is reminded the evening before.
+  const day = istDate(r.at) === istDate(now) ? 'today' : `tomorrow, ${istDate(r.at)},`;
   return {
-    subject: `Reminder: your ${what}${withWho} is ${when}, at ${istTime(r.at)} (IST)`,
+    subject: `Reminder: your ${what}${withWho} is ${when}, at ${atTime(r)}`,
     html: layout(
       teacher ? `Dear ${esc(firstName(teacher))},` : who ? `Dear ${esc(who)},` : 'Dear Student,',
       [
-        `This is a reminder that your ${what}${esc(withWho)} is ${day} at <strong>${istTime(r.at)} (IST)</strong>.`,
+        `This is a reminder that your ${what}${esc(withWho)} is ${day} at <strong>${atTime(r)}</strong>.`,
         r.place ? `It is in person, at <strong>${esc(r.place)}</strong>.` : meetButton(r.link),
         // Teachers' online classes: start from the site so OBS records it to YouTube.
         ...(teacher && !r.place
@@ -548,6 +548,24 @@ export function lateClasses(rows: { batch: string; teacher: string; at: Date }[]
   };
 }
 
+/** To admins when WhatsApp messages aren't going out: the relay on the Oracle server is likely down. */
+export function whatsappStuck(classes: { batch: string; teacher: string; at: Date }[], unsentReplies: number) {
+  const details: [string, string][] = classes.map((c) => [esc(c.batch), `${esc(c.teacher)} · ${istTime(c.at)} (IST): no WhatsApp reminder`]);
+  if (unsentReplies) details.push(['Doubt replies', `${unsentReplies} not sent to WhatsApp for 15+ minutes`]);
+  return {
+    subject: 'WhatsApp messages are not going out',
+    html: layout(
+      'Hello,',
+      [
+        'WhatsApp messages that should have gone out haven’t. The WhatsApp relay on the Oracle server (<strong>almaed-relay</strong>) is probably stopped or logged out.',
+        'Restart it: Oracle Cloud console → Compute → Instances → almaed-relay → Reboot. If that doesn’t help, read its log on the server (<code>sudo journalctl -u almaed -u gowa</code>); the WhatsApp number may need pairing again.',
+        'You won’t get this email again for 6 hours.',
+      ],
+      details,
+    ),
+  };
+}
+
 /** To the family after the class report (when admin has turned it on): what was taught. No teacher tips. */
 export function classSummaryFamily(students: string[], at: Date, a: { summary: string; topics: string[]; homework: string; engagement: string }) {
   return {
@@ -594,4 +612,34 @@ export function teacherMonthly(
       ],
     ),
   };
+}
+
+export type InviteKind = 'new' | 'moved' | 'cancelled';
+
+/**
+ * The email around a class's calendar invite (lib/class-invite.ts), to the batch's teacher and
+ * families: a new class, a class moved from `was`, or a cancelled one. Subjects follow Google
+ * Calendar's ("Invitation: …", "Updated invitation: …", "Cancelled: …").
+ */
+export function classInviteEmail(
+  kind: InviteKind,
+  c: { batch: string; at: Date; topic: string | null; link: string; place?: string | null; was?: Date | null },
+) {
+  const what = c.topic?.startsWith('Test:') ? 'test' : 'class';
+  const topic = c.topic?.replace(/^Test:\s*/, '') || null;
+  const when = `${istDate(c.at)}, ${istTime(c.at)} (IST)`;
+  const subject = `${{ new: 'Invitation', moved: 'Updated invitation', cancelled: 'Cancelled' }[kind]}: ${c.batch} @ ${when}`;
+  const line = {
+    new: `A ${what} has been scheduled. This email is a calendar invite, so it can go straight into your calendar. The usual reminder will come 30 minutes before.`,
+    moved: `This ${what} has moved to a new time. If it is in your calendar, it moves there too. The usual reminder will come 30 minutes before the new time.`,
+    cancelled: `This ${what} has been cancelled. If it is in your calendar, it comes off there too.`,
+  }[kind];
+  const details: [string, string][] = [
+    ['Batch', esc(c.batch)],
+    ...(kind === 'moved' && c.was ? [['Was', `${istDate(c.was)}, ${istTime(c.was)} (IST)`] as [string, string]] : []),
+    [kind === 'moved' ? 'New time' : 'When', kind === 'cancelled' ? `<s>${when}</s>` : `<strong>${when}</strong>`],
+    ...(topic ? [['Topic', esc(topic)] as [string, string]] : []),
+    ...(kind === 'cancelled' ? [] : [(c.place ? ['Where', esc(c.place)] : ['Join', `<a href="${esc(c.link)}">${esc(c.link)}</a>`]) as [string, string]]),
+  ];
+  return { subject, html: layout('Dear all,', [line], details) };
 }

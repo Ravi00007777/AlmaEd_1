@@ -8,15 +8,23 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { CheckIcon, CreditCardIcon } from '@/components/ui/icons';
 import { CopyButton } from '@/components/copy-button';
+import { SubmitButton } from '@/components/form';
 import { formatIstDay } from '@/lib/ist';
 import { formatRupees, getUpiId, upiPayLink } from '@/lib/upi';
-import { markIPaid } from './actions';
+import { markIPaid, payOnline } from './actions';
+import { razorpayOn } from '@/lib/razorpay';
 import { creditBalances, LOW_CREDITS } from '@/lib/credits';
 import { CreditHistory } from '@/components/credit-history';
 
 // The parent's view of what AlmaEd has asked them to pay: pay by UPI, tap "I've paid", and
 // admin marks it received (green). Teachers never see payments.
-export default async function StudentPaymentsPage() {
+const ONLINE: Record<string, string> = {
+  paid: 'Thank you: your payment went through and is marked received.',
+  'not-paid': 'The online payment was not completed. You can try again, or pay by UPI.',
+  failed: 'Online payment is not available right now. Please pay by UPI, or try again later.',
+};
+
+export default async function StudentPaymentsPage({ searchParams }: { searchParams: { online?: string } }) {
   const session = await auth();
   const [payments, upiId, credits] = await Promise.all([
     prisma.payment.findMany({ where: { studentId: session!.user.id }, include: { discount: true, dueDate: true }, orderBy: { createdAt: 'desc' } }),
@@ -29,6 +37,9 @@ export default async function StudentPaymentsPage() {
   return (
     <div className="max-w-2xl">
       <PageHeader title="Fees" description="Pay by UPI, then tap “I’ve paid”. We confirm once the money arrives." />
+      {searchParams.online && ONLINE[searchParams.online] && (
+        <p className={`mb-4 rounded-md px-3 py-2 text-sm ${searchParams.online === 'paid' ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'}`}>{ONLINE[searchParams.online]}</p>
+      )}
       {credits && (
         <Card className="mb-4">
           <CardContent className="flex items-center justify-between gap-3 pt-5 text-sm">
@@ -82,6 +93,15 @@ export default async function StudentPaymentsPage() {
                     </p>
                   ) : (
                     <>
+                      {razorpayOn() && (
+                        <form action={payOnline} className="flex flex-col gap-1 border-t border-line pt-4">
+                          <input type="hidden" name="paymentId" value={p.id} />
+                          <div>
+                            <SubmitButton>Pay {formatRupees(amount)} online</SubmitButton>
+                          </div>
+                          <p className="text-xs text-ink-subtle">Card, UPI or netbanking on Razorpay&rsquo;s secure page; it shows here as received straight away.</p>
+                        </form>
+                      )}
                       {upiId ? (
                         <div className="flex flex-col gap-3 border-t border-line pt-4">
                           <div className="flex flex-wrap items-center gap-2 text-sm">

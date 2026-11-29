@@ -10,7 +10,7 @@ export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>)
 }
 
 export function TableHeader({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn('border-b border-line-strong', className)} {...props} />;
+  return <thead className={className} {...props} />;
 }
 
 export function TableBody({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
@@ -24,12 +24,12 @@ export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowEle
 export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn('whitespace-nowrap pb-2.5 pr-6 pt-1 text-left text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle', className)}
+      className={cn('whitespace-nowrap bg-surface-muted px-3 py-2.5 text-left text-sm font-normal text-ink first:rounded-l-lg last:rounded-r-lg', className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('py-3 pr-6 align-middle text-ink-muted', className)} {...props} />;
+  return <td className={cn('whitespace-nowrap px-3 py-3.5 align-middle text-ink-muted', className)} {...props} />;
 }

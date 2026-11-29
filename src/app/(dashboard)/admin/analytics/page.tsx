@@ -32,17 +32,17 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
   const range = `${from}_to_${to}`;
 
   const teacherCsv = [
-    ['Teacher', 'Classes', 'Hours', 'Average rating', 'Ratings', 'Attendance %', 'Notes written %', 'Recorded %', 'Class health'],
+    ['Teacher', 'Classes', 'Hours', 'Average rating', 'Ratings', 'Attendance %', 'Notes written %', 'Recorded %', 'Class health', 'On time %'],
     ...teacherList.map((t) => {
       const r = teachers.get(t.id);
-      return [t.name, r?.classes ?? 0, r?.hours ?? 0, r?.rating ?? null, r?.ratings ?? 0, r?.attendance ?? null, r?.notes ?? null, r?.recorded ?? null, r?.health ?? null];
+      return [t.name, r?.classes ?? 0, r?.hours ?? 0, r?.rating ?? null, r?.ratings ?? 0, r?.attendance ?? null, r?.notes ?? null, r?.recorded ?? null, r?.health ?? null, r?.onTime ?? null];
     }),
   ];
   const studentCsv = [['Student', 'Attended', 'Marked', 'Attendance %', 'Ratings given', 'Average rating'], ...studentList.map((s) => { const r = students.get(s.id)!; return [s.name, r.attended, r.marked, r.attendance, r.rated, r.rating]; })];
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Analytics" description="Teachers and students for a date range. A class counts once it has ended; attendance is out of the classes marked. Recorded % is out of online classes; class health is the average score of the AI class reports." />
+      <PageHeader title="Analytics" description="Teachers and students for a date range. A class counts once it has ended; attendance is out of the classes marked. Recorded % is out of online classes; class health is the average score of the AI class reports; on time % is how often the teacher joined the Meet within 2 minutes of the start (classes recorded by the Meet notes extension)." />
 
       <form className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
@@ -90,6 +90,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                     <TableCell className="tabular-nums">{show(r?.notes ?? null, '%')}</TableCell>
                     <TableCell className="tabular-nums">{show(r?.recorded ?? null, '%')}</TableCell>
                     <TableCell className="tabular-nums">{show(r?.health ?? null, '/100')}</TableCell>
+                    <TableCell className="tabular-nums">{show(r?.onTime ?? null, '%')}</TableCell>
                   </TableRow>
                 );
               })}
