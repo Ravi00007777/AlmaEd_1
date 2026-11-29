@@ -283,6 +283,8 @@ type GoogleItem = {
   updated?: string;
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
+  recurrence?: string[]; // a repeating event
+  recurringEventId?: string; // one date of a repeating event
 };
 // An all-day event has a date only; it is shown from midnight IST.
 const when = (t?: { dateTime?: string; date?: string }) => new Date(t?.dateTime ?? `${t?.date}T00:00:00+05:30`);
@@ -322,7 +324,7 @@ const syncKey = (userId: string) => `googleSyncToken:${userId}`;
 const watchKey = (userId: string) => `googleWatch:${userId}`;
 
 /** A changed event in someone's "AlmaED classes" calendar: deleted, or where it starts now. */
-export type GoogleChange = { eventId: string; cancelled: boolean; start: Date | null; updated: Date };
+export type GoogleChange = { eventId: string; cancelled: boolean; start: Date | null; updated: Date; title: string; meet?: string; repeating: boolean };
 
 /**
  * What changed in someone's "AlmaED classes" calendar since the last call (Google's sync token, kept
@@ -367,6 +369,9 @@ export async function calendarChanges(userId: string): Promise<GoogleChange[] | 
     cancelled: e.status === 'cancelled',
     start: e.start?.dateTime ? new Date(e.start.dateTime) : null,
     updated: new Date(e.updated ?? 0),
+    title: e.summary?.trim() ?? '',
+    meet: e.hangoutLink,
+    repeating: Boolean(e.recurrence?.length || e.recurringEventId),
   }));
 }
 

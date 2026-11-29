@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importRows, importTopic } from '../src/lib/google-import';
+import { importRows, importTopic, newClassFromGoogle } from '../src/lib/google-import';
 import type { GoogleEvent } from '../src/lib/google-calendar';
 
 const batches = [
@@ -46,4 +46,29 @@ test('the topic is the title without the batch name and its separators', () => {
   assert.equal(importTopic('Fractions | class 5 maths', 'Class 5 Maths'), 'Fractions');
   assert.equal(importTopic('Class 5 Maths', 'Class 5 Maths'), null);
   assert.equal(importTopic('Weekend doubt class', 'Class 8 Science'), 'Weekend doubt class');
+});
+
+test('a new event in the admin\'s AlmaED calendar becomes a class only when it can', () => {
+  const now = new Date('2026-12-01T00:00:00Z');
+  const withLinks = batches.map((b) => ({ ...b, meetLink: `https://meet.google.com/${b.id}` }));
+  const at = new Date('2026-12-02T12:00:00Z');
+  const add = newClassFromGoogle({ title: 'Class 5 Maths: Fractions', start: at, meet: 'https://meet.google.com/new', repeating: false }, withLinks, now);
+  assert.ok(add && !('why' in add));
+  assert.deepEqual([add.batch.id, add.scheduledAt, add.topic, add.meetLink], ['b5m', at, 'Fractions', 'https://meet.google.com/new']);
+  // The batch's own Meet link isn't copied onto the class.
+  const same = newClassFromGoogle({ title: 'Class 8 Science', start: at, meet: 'https://meet.google.com/b8', repeating: false }, withLinks, now);
+  assert.ok(same && !('why' in same) && same.meetLink === null && same.topic === null);
+
+  const why = (e: Parameters<typeof newClassFromGoogle>[0]) => {
+    const r = newClassFromGoogle(e, withLinks, now);
+    return r && 'why' in r ? r.why : r;
+  };
+  assert.match(String(why({ title: 'Dentist', start: at, repeating: false })), /no batch name/);
+  assert.match(String(why({ title: 'Class 5 weekly', start: at, repeating: true })), /repeating/);
+  assert.match(String(why({ title: 'Class 5', start: null, repeating: false })), /all-day/);
+  assert.match(String(why({ title: 'Class 5', start: new Date('2026-11-30T12:00:00Z'), repeating: false })), /past/);
+  // AlmaEd's own events and untitled ones are passed over quietly.
+  assert.equal(why({ title: 'AlmaED Class · Asha: Class 5 Maths', start: at, repeating: false }), null);
+  assert.equal(why({ title: '✓ Ended · AlmaED Test · Asha', start: at, repeating: false }), null);
+  assert.equal(why({ title: '', start: at, repeating: false }), null);
 });
