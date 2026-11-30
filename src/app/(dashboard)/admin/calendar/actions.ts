@@ -30,7 +30,7 @@ export async function importGoogleClasses(formData: FormData) {
   const touched = new Set<string>();
   let added = 0;
   let skipped = 0;
-  for (const i of formData.getAll('pick').map(String).slice(0, 500)) {
+  for (const i of formData.getAll('pick').map(String).slice(0, 3000)) {
     const batch = batches.get(String(formData.get(`batch-${i}`) ?? ''));
     const at = new Date(String(formData.get(`at-${i}`) ?? ''));
     if (!batch || Number.isNaN(at.getTime()) || at.getTime() <= Date.now()) {

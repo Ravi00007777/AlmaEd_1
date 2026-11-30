@@ -8,9 +8,9 @@ import { personalEvents } from '@/lib/google-calendar';
 import { importRows, type ImportRow } from '@/lib/google-import';
 import { importGoogleClasses } from './actions';
 
-// ponytail: the next 90 days, as many events as Google gives in one page (250); page through if a
-// term needs more.
-const DAYS = 90;
+// A year ahead, every page. A repeating event comes in as each of its dates (one-off classes).
+// ponytail: repeating events as copies; turn a series into a weekly slot if people want it to run on.
+const DAYS = 365;
 
 /**
  * Admin → Calendar → "Import classes from Google" (?import=1): the connected account's upcoming

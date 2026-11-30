@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
-import { plan, type Have, type Op, type Want } from '@/lib/calendar-plan';
+import { WINDOW_DAYS, plan, type Have, type Op, type Want } from '@/lib/calendar-plan';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { seal, sealKeySet, unseal } from '@/lib/token-seal';
 import type { InviteMethod } from '@/lib/ics';
@@ -37,8 +37,7 @@ const TOKEN_KEY = 'googleCalendarRefreshToken';
 const EMAIL_KEY = 'googleCalendarEmail';
 const API = 'https://www.googleapis.com/calendar/v3';
 
-// ponytail: a rolling 30-day window; widen it if people want the whole term in their calendar.
-const WINDOW_DAYS = 30;
+// Classes go into calendars WINDOW_DAYS ahead (calendar-plan.ts).
 // How far back finished classes still get relabelled "Ended" (older ones are left as they are).
 const ENDED_DAYS = 2;
 
@@ -288,11 +287,11 @@ type GoogleItem = {
   hangoutLink?: string;
   htmlLink?: string;
   description?: string;
-  updated?: string;
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
   recurrence?: string[]; // a repeating event
   recurringEventId?: string; // one date of a repeating event
+  extendedProperties?: { private?: { almaedStart?: string } };
 };
 // An all-day event has a date only; it is shown from midnight IST.
 const when = (t?: { dateTime?: string; date?: string }) => new Date(t?.dateTime ?? `${t?.date}T00:00:00+05:30`);
@@ -305,10 +304,17 @@ const when = (t?: { dateTime?: string; date?: string }) => new Date(t?.dateTime 
 export async function personalEvents(userId: string, from: Date, to: Date): Promise<GoogleEvent[] | null> {
   const access = await personalToken(userId);
   if (!access) return null;
-  const q = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '250' });
   try {
-    const data = (await call(access, 'GET', `/calendars/primary/events?${q}`)) as unknown as { items?: GoogleItem[] } | null;
-    return (data?.items ?? [])
+    // Every page: a year of weekly classes is more than one page holds.
+    const items: GoogleItem[] = [];
+    let page: string | undefined;
+    do {
+      const q = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '2500', ...(page && { pageToken: page }) });
+      const data = (await call(access, 'GET', `/calendars/primary/events?${q}`)) as unknown as { items?: GoogleItem[]; nextPageToken?: string } | null;
+      items.push(...(data?.items ?? []));
+      page = data?.nextPageToken;
+    } while (page);
+    return items
       .filter((e) => e.status !== 'cancelled')
       .map((e) => ({
         id: e.id,
@@ -328,16 +334,24 @@ export async function personalEvents(userId: string, from: Date, to: Date): Prom
   }
 }
 
+const stampOf = (e: GoogleItem) => {
+  const at = e.extendedProperties?.private?.almaedStart;
+  return at ? new Date(at) : null;
+};
 const syncKey = (userId: string) => `googleSyncToken:${userId}`;
 const watchKey = (userId: string) => `googleWatch:${userId}`;
 
-/** A changed event in someone's "AlmaED classes" calendar: deleted, or where it starts now. */
-export type GoogleChange = { eventId: string; cancelled: boolean; start: Date | null; updated: Date; title: string; meet?: string; repeating: boolean };
+/**
+ * A changed event in someone's "AlmaED classes" calendar: deleted, or where it starts now. stamp: the
+ * start AlmaEd last wrote into it (null: not written by AlmaEd, or before stamps), see googleEdit.
+ */
+export type GoogleChange = { eventId: string; cancelled: boolean; start: Date | null; stamp: Date | null; title: string; meet?: string; repeating: boolean };
 
 /**
  * What changed in someone's "AlmaED classes" calendar since the last call (Google's sync token, kept
- * in AppSetting). The first call only takes the token. Two calls at once: only the one that moves
- * the token on gets the changes, so none is applied twice. null: not connected.
+ * in AppSetting). The first call (and the first after Google drops an old token) lists every event:
+ * it takes the token and puts back class events missing there. Two calls at once: only the one that
+ * moves the token on gets the changes, so none is applied twice. null: not connected.
  */
 export async function calendarChanges(userId: string): Promise<GoogleChange[] | null> {
   const conn = await prisma.googleConnection.findUnique({ where: { userId }, select: { calendarId: true } });
@@ -355,8 +369,8 @@ export async function calendarChanges(userId: string): Promise<GoogleChange[] | 
       nextPageToken?: string;
       nextSyncToken?: string;
     } | null;
-    // 410: the token is too old, so start again (a change in between is missed); 404: the calendar
-    // is gone, which the push sync turns into a disconnect.
+    // 410: the token is too old, so start again (the next call's full list catches up); 404: the
+    // calendar is gone, which the push sync turns into a disconnect.
     if (!data) {
       await prisma.appSetting.deleteMany({ where: { key } });
       return [];
@@ -368,6 +382,10 @@ export async function calendarChanges(userId: string): Promise<GoogleChange[] | 
   if (!next) return [];
   if (!had) {
     await prisma.appSetting.upsert({ where: { key }, create: { key, value: next }, update: { value: next } });
+    // The full list: a class event not in it went in Google while nobody looked. That is put back (a
+    // blank hash makes the next push write it), never taken as a cancel.
+    const live = items.filter((e) => e.status !== 'cancelled').map((e) => e.id);
+    await prisma.calendarEvent.updateMany({ where: { userId, calendarId: conn.calendarId, eventId: { notIn: live } }, data: { hash: '' } });
     return [];
   }
   const { count } = await prisma.appSetting.updateMany({ where: { key, value: had }, data: { value: next } });
@@ -376,7 +394,7 @@ export async function calendarChanges(userId: string): Promise<GoogleChange[] | 
     eventId: e.id,
     cancelled: e.status === 'cancelled',
     start: e.start?.dateTime ? new Date(e.start.dateTime) : null,
-    updated: new Date(e.updated ?? 0),
+    stamp: stampOf(e),
     title: e.summary?.trim() ?? '',
     meet: e.hangoutLink,
     repeating: Boolean(e.recurrence?.length || e.recurringEventId),
@@ -556,7 +574,10 @@ export async function syncCalendar({
       const event = eventFor(c, batch, studentNames, ended);
       const hash = hashOf(event);
       for (const [uid, calendarId] of targets) {
-        want.push({ key: `${c.id}:${uid}`, classId: c.id, batchId: batch.id, userId: uid, calendarId, scheduledAt: c.scheduledAt, ended, event, hash });
+        // Admins' calendars sync back: the start AlmaEd writes rides along, so a drag there is told
+        // from AlmaEd's own write exactly (googleEdit). Others' events stay as they were.
+        const own = admins.has(uid) ? { ...event, extendedProperties: { private: { almaedStart: c.scheduledAt.toISOString() } } } : null;
+        want.push({ key: `${c.id}:${uid}`, classId: c.id, batchId: batch.id, userId: uid, calendarId, scheduledAt: c.scheduledAt, ended, event: own ?? event, hash: own ? hashOf(own) : hash });
       }
     }
   }

@@ -46,7 +46,7 @@ export async function pullGoogleChanges(userId: string) {
       where: { id: row.classId },
       select: { id: true, batchId: true, slotId: true, status: true, scheduledAt: true, takenById: true, batch: { select: { archivedAt: true, teacherId: true } } },
     });
-    const edit = googleEdit(change, row.updatedAt, cls && { ...cls, live: !cls.batch.archivedAt });
+    const edit = googleEdit(change, cls && { ...cls, live: !cls.batch.archivedAt });
     if (!edit || !cls) continue;
     touched.add(cls.batchId);
 
@@ -65,8 +65,9 @@ export async function pullGoogleChanges(userId: string) {
 
     const clash = edit.kind === 'move' && (await clashProblem(cls.takenById ?? cls.batch.teacherId, cls.id, edit.to));
     if (edit.kind === 'restore' || clash) {
-      // A blank hash makes the next push write AlmaEd's time back over the event.
-      await prisma.calendarEvent.update({ where: { id: row.id }, data: { hash: '' } });
+      // A blank hash makes the next push write AlmaEd's time back over the event. updateMany: the
+      // row may be going right now (AlmaEd deleting the event itself).
+      await prisma.calendarEvent.updateMany({ where: { id: row.id }, data: { hash: '' } });
       if (clash) await logActivity('class', `Not moved ${await classLabel(cls.id)} from Google Calendar: ${clash}`);
       continue;
     }
