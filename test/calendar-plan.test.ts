@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { calendarWiped, googleEdit, plan, type Have, type Want } from '../src/lib/calendar-plan';
+import { WINDOW_DAYS, calendarWiped, googleEdit, plan, type Have, type Want } from '../src/lib/calendar-plan';
 import { seal, unseal } from '../src/lib/token-seal';
 
 const now = new Date('2026-10-06T12:00:00Z');
@@ -59,21 +59,52 @@ test('sealed tokens round-trip and reject tampering', () => {
 
 test('an edit in Google: deleted cancels, dragged moves, AlmaEd\'s own writes and past moves do not', () => {
   const cls = { status: 'SCHEDULED', scheduledAt: at(120), live: true };
-  const wrote = at(-60);
-  const edit = (change: Partial<{ cancelled: boolean; start: Date | null; updated: Date }>, c: typeof cls | null = cls) =>
-    googleEdit({ cancelled: false, start: at(120), updated: at(-1), ...change }, wrote, c, now);
+  // stamp: the start AlmaEd last wrote into the event.
+  const edit = (change: Partial<{ cancelled: boolean; start: Date | null; stamp: Date | null }>, c: typeof cls | null = cls) =>
+    googleEdit({ cancelled: false, start: at(120), stamp: at(120), ...change }, c, now);
 
   assert.deepEqual(edit({ cancelled: true }), { kind: 'cancel' });
-  assert.deepEqual(edit({ cancelled: true, updated: new Date(0) }), { kind: 'cancel' }); // Google sent no time
+  assert.deepEqual(edit({ cancelled: true, stamp: null }), { kind: 'cancel' }); // Google sends a deleted event bare
   assert.deepEqual(edit({ start: at(180) }), { kind: 'move', to: at(180) });
   assert.equal(edit({}), null); // same time: the title or such changed
-  assert.equal(edit({ start: at(180), updated: new Date(wrote.getTime() + 2000) }), null); // AlmaEd's write coming back
   assert.deepEqual(edit({ start: at(-30) }), { kind: 'restore' }); // into the past
   assert.deepEqual(edit({ start: null }), { kind: 'restore' }); // made all-day
   assert.equal(edit({ cancelled: true }, { ...cls, status: 'CANCELLED' }), null);
   assert.equal(edit({ cancelled: true }, { ...cls, live: false }), null); // batch archived
   assert.equal(edit({ cancelled: true }, { ...cls, scheduledAt: at(-90) }), null); // already over
   assert.equal(edit({ cancelled: true }, null), null);
+});
+
+test('AlmaEd\'s own writes coming back from Google never move a class, however late', () => {
+  const cls = { status: 'SCHEDULED', scheduledAt: at(240), live: true };
+  const edit = (change: { start: Date | null; stamp: Date | null }) => googleEdit({ cancelled: false, ...change }, cls, now);
+  // AlmaEd's write, echoed: start = stamp = the class's time.
+  assert.equal(edit({ start: at(240), stamp: at(240) }), null);
+  // The class moved in AlmaEd (to +240) and that push hasn't gone yet; someone retitles the old
+  // event in Google. Its start is still what AlmaEd wrote, so the class is not moved back to +120.
+  assert.equal(edit({ start: at(120), stamp: at(120) }), null);
+  // An event from before stamps: left alone until the next push stamps it.
+  assert.equal(edit({ start: at(180), stamp: null }), null);
+  // Dragged in Google: start differs from the stamp.
+  assert.deepEqual(edit({ start: at(300), stamp: at(240) }), { kind: 'move', to: at(300) });
+  // Dragged onto the time AlmaEd already moved it to: nothing to do.
+  assert.equal(edit({ start: at(240), stamp: at(120) }), null);
+});
+
+test('AlmaEd deleting a class\'s event itself (moved past the window) is never a cancel', () => {
+  const day = 24 * 60;
+  const far = { status: 'SCHEDULED', scheduledAt: at(WINDOW_DAYS * day + 60), live: true };
+  // A push landing between AlmaEd's Google delete and its row going: put back, which the next
+  // push undoes by deleting the unwanted event again. Never cancelled, never emailed.
+  assert.deepEqual(googleEdit({ cancelled: true, start: null, stamp: null }, far, now), { kind: 'restore' });
+  // A day's margin before the window's end, as the window moves on between push and pull.
+  const edge = { ...far, scheduledAt: at((WINDOW_DAYS - 1) * day + 5) };
+  assert.deepEqual(googleEdit({ cancelled: true, start: null, stamp: null }, edge, now), { kind: 'restore' });
+  // AlmaEd's own write of such an event coming back is left alone (no put-back loop).
+  assert.equal(googleEdit({ cancelled: false, start: far.scheduledAt, stamp: far.scheduledAt }, far, now), null);
+  // Well inside the window, a delete is the admin's.
+  const inside = { ...far, scheduledAt: at((WINDOW_DAYS - 2) * day) };
+  assert.deepEqual(googleEdit({ cancelled: true, start: null, stamp: null }, inside, now), { kind: 'cancel' });
 });
 
 test('an unchanged class whose row is for another calendar is put again, in the current one', () => {

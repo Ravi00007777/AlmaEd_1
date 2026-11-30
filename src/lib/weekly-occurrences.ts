@@ -26,3 +26,12 @@ export function weeklyOccurrences(weekday: number, time: string, from: Date, wee
   }
   return out;
 }
+
+/**
+ * The slot classes still to make: a time its batch already has a class at (a one-off, one imported
+ * from Google or synced from the sheet, in any status) is left to that class, so there are never two.
+ */
+export function untaken<R extends { batchId: string; scheduledAt: Date }>(rows: R[], taken: { batchId: string; scheduledAt: Date }[]): R[] {
+  const have = new Set(taken.map((c) => `${c.batchId}|${c.scheduledAt.getTime()}`));
+  return rows.filter((r) => !have.has(`${r.batchId}|${r.scheduledAt.getTime()}`));
+}
