@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { googleEdit, plan, type Have, type Want } from '../src/lib/calendar-plan';
+import { calendarWiped, googleEdit, plan, type Have, type Want } from '../src/lib/calendar-plan';
 import { seal, unseal } from '../src/lib/token-seal';
 
 const now = new Date('2026-10-06T12:00:00Z');
@@ -83,4 +83,13 @@ test('an unchanged class whose row is for another calendar is put again, in the 
   // Same calendar and hash: nothing to do; a row from before calendars were recorded is left alone.
   assert.deepEqual(kinds(plan([want('a', 60)], [row('a', cls)], now)), []);
   assert.deepEqual(kinds(plan([want('a', 60)], [{ ...row('a', cls), calendarId: null }], now)), []);
+});
+
+test('a calendar\'s events all reported deleted at once is not a cancel; a few by hand are', () => {
+  const ours = new Set(['e1', 'e2', 'e3', 'e4', 'e5']);
+  const del = (id: string) => ({ eventId: id, cancelled: true });
+  assert.equal(calendarWiped([del('e1'), del('e2'), del('e3')], ours), false);
+  assert.equal(calendarWiped([del('e1'), del('e2'), del('e3'), del('e4')], ours), true);
+  // Only class events count: deleting an admin's own events, or moving classes, doesn't.
+  assert.equal(calendarWiped([del('e1'), del('x'), del('y'), del('z'), { eventId: 'e2', cancelled: false }], ours), false);
 });
