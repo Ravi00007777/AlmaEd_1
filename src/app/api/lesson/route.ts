@@ -8,8 +8,8 @@ import { anotherExample, followUpKind, slower } from '@/lib/follow-up';
 import { isLang, type Lang } from '@/lib/lang';
 
 // The class's language (src/lib/lang.ts): Hindi and Hinglish answers come from Gemini in that language;
-// the instant answers (the fraction solver, the ready answers) are English-only. Their voice is the
-// device's own (the server's recorded voice is English), so their lines carry no voice address.
+// the instant answers (the fraction solver, the ready answers) are English-only. Every line is spoken by
+// /api/lesson/voice: Piper's Hindi voice for Devanagari, "kristin" for English and Hinglish.
 const LANGUAGE: Record<Lang, string> = {
   en: '',
   hi: '\n\nWrite every spoken line, board line, answer, quiz question, option and hint in simple Hindi in Devanagari script, as a kind teacher speaks to a Class 5 child in India. Keep numbers and fractions as digits (3/4).',
@@ -39,14 +39,13 @@ export async function POST(request: Request) {
   const earlier = earlierAnswer(body?.earlier);
   const lang: Lang = isLang(body?.lang) ? body.lang : 'en';
   const en = lang === 'en';
-  const voiced = <T extends { url: string }>(lines: T[]) => (en ? lines : lines.map((l) => ({ ...l, url: '' })));
 
   const visitor = `student:${session.user.id}`;
   try {
     const since = new Date(Date.now() - 24 * 3600e3);
     const used = await prisma.aiLessonUse.count({ where: { visitor, createdAt: { gt: since } } });
     // `asked`: the doubt this answers, for the next follow-up (a new example's own sum; the same doubt when replayed).
-    const live = (solution: Solution, left: number, asked = question) => NextResponse.json({ solution, lines: voiced(spokenLines(solution, session.user.id)), left, asked });
+    const live = (solution: Solution, left: number, asked = question) => NextResponse.json({ solution, lines: spokenLines(solution, session.user.id), left, asked });
     // A follow-up to the last answer: "another example" of a sum is made and worked out here; for "I
     // didn't get it" the same working is replayed slowly, else (an AI answer) the AI explains it again.
     const kind = earlier && en ? followUpKind(question) : null;
@@ -85,14 +84,14 @@ export async function POST(request: Request) {
         const send = (o: object) => controller.enqueue(encoder.encode(`${JSON.stringify(o)}\n`));
         try {
           const solution = await writeSolution(ask, apiKey, earlier, (text) =>
-            send({ first: voiced([spokenLine(text, session.user.id)])[0]! }),
+            send({ first: spokenLine(text, session.user.id) }),
           );
           if (!solution) send({ fallback: 'off-topic' });
           else {
             await prisma.aiLessonUse.create({ data: { visitor } });
             // A follow-up the AI answered is still about the earlier doubt.
             const s = firstSentenceApart(solution);
-            send({ solution: s, lines: voiced(spokenLines(s, session.user.id)), left: PER_DAY - used - 1, asked });
+            send({ solution: s, lines: spokenLines(s, session.user.id), left: PER_DAY - used - 1, asked });
           }
         } catch (err) {
           console.error('[lesson] AI solution failed:', err instanceof Error ? err.message : err);
