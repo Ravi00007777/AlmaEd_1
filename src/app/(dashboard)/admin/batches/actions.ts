@@ -502,6 +502,34 @@ export async function cancelClass(formData: FormData) {
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
+/**
+ * Admin: undo a cancel, for a class still ahead. The teacher and families were sent a cancellation,
+ * so they get the class's invite again, and its reminders go out as usual. Clash rules apply, as
+ * for adding a class.
+ */
+export async function restoreClass(formData: FormData) {
+  await requireAdmin();
+  const parsed = cancelClassSchema.safeParse({ classId: formData.get('classId'), batchId: formData.get('batchId') });
+  if (!parsed.success) return;
+  const { classId, batchId } = parsed.data;
+  const cls = await prisma.class.findFirst({
+    where: { id: classId, batchId, status: 'CANCELLED', scheduledAt: { gt: new Date() } },
+    select: { scheduledAt: true, takenById: true, batch: { select: { teacherId: true } } },
+  });
+  if (!cls) return;
+  const clash = await clashProblem(cls.takenById ?? cls.batch.teacherId, classId, cls.scheduledAt);
+  if (clash) redirect(`/admin/batches/${batchId}?clash=${encodeURIComponent(`Class not restored: ${clash}`)}`);
+  const { count } = await prisma.class.updateMany({
+    where: { id: classId, status: 'CANCELLED' },
+    data: { status: 'SCHEDULED', reminderSentAt: null, teacherWaRemindedAt: null, lastCallSentAt: null, lastCallWaAt: null },
+  });
+  if (!count) return;
+  await logActivity('class', `Restored ${await classLabel(classId)}`);
+  await classesChanged(batchId);
+  await sendClassInvite(classId, 'new');
+  revalidatePath(`/admin/batches/${batchId}`);
+}
+
 /** Admin: a class finished early. Lists and calendars show it as ended (they do anyway an hour in). */
 export async function markClassEnded(formData: FormData) {
   await requireAdmin();
