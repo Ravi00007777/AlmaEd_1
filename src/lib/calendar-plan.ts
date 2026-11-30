@@ -1,5 +1,16 @@
 import { classEnded } from './class-status';
 
+/**
+ * An admin's connected account is synced in its main calendar ('primary'), where the classes
+ * already were before AlmaEd: an imported class keeps its own Google event (no copy), and a class
+ * added here is added there. Older connections (and teachers' and students') use an "AlmaED classes"
+ * calendar AlmaEd made. In the main calendar AlmaEd only ever changes a class's time or deletes that
+ * one date's event, so the admin's own titles, notes and guests stay.
+ */
+export const MAIN = 'primary';
+// The main calendar holds the whole imported year, so it is synced that far ahead.
+export const MAIN_WINDOW_DAYS = 400;
+
 /** An event one calendar should have: the batch calendar (userId '') or a person's own. */
 export type Want = {
   key: string; // `${classId}:${userId}`
@@ -9,7 +20,8 @@ export type Want = {
   calendarId: string;
   scheduledAt: Date;
   ended: boolean;
-  event: unknown;
+  event: unknown; // what a new event is made with
+  patch?: unknown; // the main calendar: only this is written over an event already there
   hash: string;
 };
 
@@ -30,7 +42,9 @@ export type Op = { kind: 'delete'; row: Have } | { kind: 'put'; row: Have; want:
  * What to send Google, most urgent first: removals, then changes to classes still ahead, then new
  * classes (soonest first), then marking finished classes as ended. A class that took place stays in
  * calendars as history; an event nobody wants any more (class cancelled, removed, deleted, moved
- * out of the window, or the person left the batch) goes.
+ * out of the window, or the person left the batch) goes. In a main calendar (MAIN) an event goes only
+ * when its class was cancelled, removed or deleted: nothing else (a batch archived, the admin's
+ * role changing) takes the admin's own events out of their calendar.
  */
 export function plan(want: Want[], have: Have[], now = new Date()): Op[] {
   const haveBy = new Map(have.map((r) => [`${r.classId}:${r.userId}`, r]));
@@ -39,6 +53,7 @@ export function plan(want: Want[], have: Have[], now = new Date()): Op[] {
   for (const row of have) {
     if (wanted.has(`${row.classId}:${row.userId}`)) continue;
     if (row.cls && classEnded(row.cls, now)) continue;
+    if (row.calendarId === MAIN && row.cls && row.cls.status !== 'CANCELLED' && row.cls.status !== 'REMOVED') continue;
     ops.push({ op: { kind: 'delete', row }, rank: 0, at: 0 });
   }
   for (const w of want) {
@@ -65,7 +80,7 @@ export const calendarWiped = (changes: { eventId: string; cancelled: boolean }[]
 
 export type GoogleEdit = { kind: 'cancel' } | { kind: 'move'; to: Date } | { kind: 'restore' } | null;
 
-/** How many days ahead classes are in calendars (syncCalendar's window). */
+/** How many days ahead classes are in calendars (syncCalendar's window; MAIN_WINDOW_DAYS in a main one). */
 // ponytail: a rolling 30-day window; widen it if people want the whole term in their calendar.
 export const WINDOW_DAYS = 30;
 
@@ -83,16 +98,32 @@ export const WINDOW_DAYS = 30;
  *   further ahead). So a scheduled class within the window that comes back deleted was deleted in Google,
  *   whatever order AlmaEd's own delete and its row went in (a push between them, or a crash). Near the
  *   window's end (a day's margin, as the window moves on) a delete is put back instead, never a cancel.
+ *   In a main calendar AlmaEd never deletes a scheduled class's event (plan), so `windowDays` is
+ *   Infinity there: a delete of one, at any distance, is the admin's.
+ * A whole weekly series deleted in Google comes back as one event (the series), which is no class's,
+ * so it cancels nothing; one date of it deleted comes back as that date's own event, so only that class.
  */
 export function googleEdit(
   change: { cancelled: boolean; start: Date | null; stamp: Date | null },
   cls: { status: string; scheduledAt: Date; live: boolean } | null,
   now = new Date(),
+  windowDays = WINDOW_DAYS,
 ): GoogleEdit {
   if (!cls?.live || cls.status !== 'SCHEDULED' || classEnded(cls, now)) return null;
-  if (cls.scheduledAt.getTime() > now.getTime() + (WINDOW_DAYS - 1) * 864e5) return change.cancelled ? { kind: 'restore' } : null;
+  if (cls.scheduledAt.getTime() > now.getTime() + (windowDays - 1) * 864e5) return change.cancelled ? { kind: 'restore' } : null;
   if (change.cancelled) return { kind: 'cancel' };
   if (!change.stamp || change.start?.getTime() === change.stamp.getTime()) return null;
   if (!change.start || change.start <= now) return { kind: 'restore' };
   return change.start.getTime() === cls.scheduledAt.getTime() ? null : { kind: 'move', to: change.start };
+}
+
+/**
+ * The events a full list of a calendar (no sync token, singleEvents off) shows gone: not there, or
+ * there as deleted. A date of a weekly series is only listed on its own once changed or deleted;
+ * otherwise the series stands for it (an instance id is the series id + "_" + its start).
+ */
+export function missingEvents(eventIds: string[], items: { id: string; cancelled: boolean }[]): string[] {
+  const live = new Set(items.filter((e) => !e.cancelled).map((e) => e.id));
+  const deleted = new Set(items.filter((e) => e.cancelled).map((e) => e.id));
+  return eventIds.filter((id) => !live.has(id) && (deleted.has(id) || !live.has(id.replace(/_[^_]*$/, ''))));
 }

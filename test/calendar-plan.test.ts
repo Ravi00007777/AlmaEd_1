@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { WINDOW_DAYS, calendarWiped, googleEdit, plan, type Have, type Want } from '../src/lib/calendar-plan';
+import { MAIN, WINDOW_DAYS, calendarWiped, googleEdit, missingEvents, plan, type Have, type Want } from '../src/lib/calendar-plan';
 import { seal, unseal } from '../src/lib/token-seal';
 
 const now = new Date('2026-10-06T12:00:00Z');
@@ -123,4 +123,48 @@ test('a calendar\'s events all reported deleted at once is not a cancel; a few b
   assert.equal(calendarWiped([del('e1'), del('e2'), del('e3'), del('e4')], ours), true);
   // Only class events count: deleting an admin's own events, or moving classes, doesn't.
   assert.equal(calendarWiped([del('e1'), del('x'), del('y'), del('z'), { eventId: 'e2', cancelled: false }], ours), false);
+});
+
+test('a main calendar loses a class\'s event only when that class is cancelled, removed or deleted', () => {
+  const main = (classId: string, cls: Have['cls']): Have => ({ ...row(classId, cls), calendarId: MAIN });
+  const ops = plan(
+    [],
+    [
+      // Not wanted any more, but still a class: batch archived, past the window, admin's role changed.
+      main('archived', { status: 'SCHEDULED', scheduledAt: at(60 * 24 * 90), batchId: 'b' }),
+      main('cancelled', { status: 'CANCELLED', scheduledAt: at(60), batchId: 'b' }),
+      main('removed', { status: 'REMOVED', scheduledAt: at(60), batchId: 'b' }),
+      main('gone', null),
+    ],
+    now,
+  );
+  assert.deepEqual(kinds(ops), ['delete:cancelled', 'delete:removed', 'delete:gone']);
+});
+
+test('in a main calendar a delete of a class months ahead is the admin\'s: only that class is cancelled', () => {
+  const far = { status: 'SCHEDULED', scheduledAt: at(60 * 24 * 120), live: true };
+  assert.deepEqual(googleEdit({ cancelled: true, start: null, stamp: null }, far, now, Infinity), { kind: 'cancel' });
+  // And a drag months ahead moves it.
+  assert.deepEqual(
+    googleEdit({ cancelled: false, start: at(60 * 24 * 121), stamp: far.scheduledAt }, far, now, Infinity),
+    { kind: 'move', to: at(60 * 24 * 121) },
+  );
+});
+
+test('a full list shows which class events went: one date of a series, a single event, a whole series', () => {
+  const items = [
+    { id: 'series1', cancelled: false }, // a weekly series, its dates not listed one by one
+    { id: 'series1_20261013T120000Z', cancelled: true }, // one date of it deleted
+    { id: 'series1_20261020T130000Z', cancelled: false }, // one date of it moved
+    { id: 'single1', cancelled: false },
+  ];
+  const rows = [
+    'series1_20261006T120000Z', // an untouched date: the series stands for it
+    'series1_20261013T120000Z', // deleted
+    'series1_20261020T130000Z', // moved, still there
+    'single1',
+    'single2', // gone
+    'series2_20261006T120000Z', // its whole series gone
+  ];
+  assert.deepEqual(missingEvents(rows, items), ['series1_20261013T120000Z', 'single2', 'series2_20261006T120000Z']);
 });

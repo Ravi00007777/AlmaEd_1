@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importRows, importTopic, newClassFromGoogle } from '../src/lib/google-import';
+import { adoptable, importRows, importTopic, newClassFromGoogle } from '../src/lib/google-import';
 import type { GoogleEvent } from '../src/lib/google-calendar';
 
 const batches = [
@@ -14,6 +14,7 @@ const ev = (title: string, start: string, more: Partial<GoogleEvent> = {}): Goog
   start: new Date(start),
   end: new Date(new Date(start).getTime() + 3600e3),
   allDay: false,
+  mine: true,
   ...more,
 });
 
@@ -71,4 +72,22 @@ test('a new event in the admin\'s AlmaED calendar becomes a class only when it c
   assert.equal(why({ title: 'AlmaED Class · Asha: Class 5 Maths', start: at, repeating: false }), null);
   assert.equal(why({ title: '✓ Ended · AlmaED Test · Asha', start: at, repeating: false }), null);
   assert.equal(why({ title: '', start: at, repeating: false }), null);
+});
+
+test('a class going into a main calendar takes the event already there for it, never another\'s', () => {
+  const at = '2026-12-01T12:00:00Z';
+  const cls = { id: 'c1', batchId: 'b5', scheduledAt: new Date(at) };
+  const none = new Set<string>();
+  // AlmaEd's own mark for this class wins.
+  assert.equal(adoptable(cls, [ev('Class 5 class', at, { id: 'x' }), ev('AlmaED Class', '2026-12-02T12:00:00Z', { id: 'm', classId: 'c1' })], none, batches), 'm');
+  // Else the admin's own event at that time for that batch.
+  assert.equal(adoptable(cls, [ev('Class 5 - Fractions', at, { id: 'e1' })], none, batches), 'e1');
+  // Not one for a longer batch name, another class's, a taken one, an all-day one, another time,
+  // or one the account was only invited to.
+  assert.equal(adoptable(cls, [ev('Class 5 Maths', at, { id: 'e2' })], none, batches), null);
+  assert.equal(adoptable(cls, [ev('Class 5', at, { id: 'e3', classId: 'other' })], none, batches), null);
+  assert.equal(adoptable(cls, [ev('Class 5', at, { id: 'e4' })], new Set(['e4']), batches), null);
+  assert.equal(adoptable(cls, [ev('Class 5', at, { id: 'e5', allDay: true })], none, batches), null);
+  assert.equal(adoptable(cls, [ev('Class 5', '2026-12-01T13:00:00Z', { id: 'e6' })], none, batches), null);
+  assert.equal(adoptable(cls, [ev('Class 5', at, { id: 'e7', mine: false })], none, batches), null);
 });
