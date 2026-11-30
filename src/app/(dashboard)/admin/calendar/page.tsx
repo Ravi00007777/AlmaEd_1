@@ -14,6 +14,7 @@ import { ConfirmAction } from '@/components/confirm-action';
 import { ExternalLinkIcon, VideoIcon } from '@/components/ui/icons';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { personalCalendarConfigured, personalEvents, type GoogleEvent } from '@/lib/google-calendar';
+import { MAIN } from '@/lib/calendar-plan';
 import { batchEmails, ownEmails, substituteOf } from '@/lib/batch-emails';
 import { cancelClass, setClassTaker, updateClassTopic } from '../batches/actions';
 import { pullMyGoogleCalendar } from './actions';
@@ -24,12 +25,12 @@ type Search = { view?: string; date?: string; week?: string; teacher?: string; b
 
 // What the Google box says after a connect or disconnect (?calendar=).
 const calendarNotes: Record<string, string> = {
-  connected: 'Connected. Classes are being copied into its “AlmaED classes” calendar.',
+  connected: 'Connected. Its main calendar and AlmaEd are being put in step: classes already there are matched, not copied. Use Import classes from it for the rest.',
   failed: 'Could not connect. Try again, and sign in with the account you typed.',
   'wrong-account': 'Not connected: you signed in to Google with a different account than the one typed. Connect again and choose that account.',
-  scope: 'Google was not allowed to add the AlmaED calendar. Connect again and tick every box.',
+  scope: 'Google was not allowed to change the calendar’s events. Connect again and tick every box.',
   'not-configured': 'Google Calendar is not set up on the server yet (GOOGLE_CLIENT_ID/SECRET and GOOGLE_TOKEN_KEY).',
-  disconnected: 'Disconnected. The “AlmaED classes” calendar was removed from that account.',
+  disconnected: 'Disconnected: AlmaEd no longer changes that account’s calendar. Events in its main calendar stay as they are.',
 };
 
 // Every batch class, test and demo class of a day, week or month, filtered by teacher or batch, plus
@@ -92,7 +93,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       where: { status: 'SCHEDULED', scheduledAt: { gte: new Date(), lt: new Date(Date.now() + 30 * 864e5) }, batch: { archivedAt: null } },
       select: { id: true, scheduledAt: true, takenById: true, batchId: true, takenBy: { select: { name: true } }, batch: { select: { name: true, teacherId: true, teacher: { select: { name: true } } } } },
     }),
-    prisma.googleConnection.findUnique({ where: { userId: me }, select: { email: true } }),
+    prisma.googleConnection.findUnique({ where: { userId: me }, select: { email: true, calendarId: true } }),
   ]);
   const clashes = conflicts(upcoming);
   // null: can't read them (permission not given, or Google trouble); the box says so.
@@ -102,6 +103,10 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
         return null;
       })
     : [];
+  // In a main calendar the classes' own events are there too: shown once, as the classes.
+  const main = connection?.calendarId === MAIN;
+  const linked = main ? new Set((await prisma.calendarEvent.findMany({ where: { userId: me }, select: { eventId: true } })).map((r) => r.eventId)) : null;
+  const ownEvents = (google ?? []).filter((e) => !linked || (!e.classId && !linked.has(e.id)));
   const now = new Date();
 
   const classPanel = (c: (typeof classes)[number]) => {
@@ -256,7 +261,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       cancelled: d.status === 'CANCELLED',
     })),
     // The connected account's own events, only without a filter (they belong to no teacher or batch).
-    ...(teacher || batch ? [] : (google ?? [])).map((e) => ({
+    ...(teacher || batch ? [] : ownEvents).map((e) => ({
       id: `g-${e.id}`,
       start: e.start.getTime(),
       end: e.end.getTime(),
@@ -282,9 +287,11 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
         <CardHeader>
           <CardTitle>Google Calendar</CardTitle>
           <CardDescription>
-            {connection
-              ? `Connected: ${connection.email}. Changes go both ways within seconds: every class is in its “AlmaED classes” calendar, and moving or deleting a class there moves or cancels it here (the teacher and students are told). A new event you add there with a batch name in its title becomes a class (why one wasn’t is in Activity). Its own events show below.`
-              : 'Type the Google account to connect, then sign in to it with Google to prove it’s yours. Every class goes into an “AlmaED classes” calendar there, moving or deleting one there changes it here, and its own events show beside the classes.'}
+            {connection && main
+              ? `Connected: ${connection.email}, its main calendar. Changes go both ways within seconds: a class added, moved or cancelled here is added, moved or deleted there (only that date, never a whole series), and moving or deleting a class there moves or cancels it here (the teacher and students are told). Classes already in it, and new ones you add there: Import classes from it (each keeps its own event, its title, notes and guests). Its other events show below.`
+              : connection
+                ? `Connected: ${connection.email}, in a separate “AlmaED classes” calendar there (the older way). To keep the classes in its main calendar, where your schedule is, press Switch account with the same email.`
+                : 'Type the Google account to connect, then sign in to it with Google to prove it’s yours. Its main calendar and AlmaEd then stay in step both ways: Import brings in the classes already there, classes added here go there, and cancelling one class deletes only that date.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">

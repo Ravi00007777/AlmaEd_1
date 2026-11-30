@@ -20,9 +20,16 @@ const DAYS = 365;
 export async function GoogleImportCard({ userId, email, batches }: { userId: string; email: string; batches: { id: string; name: string }[] }) {
   let rows: ImportRow[] | null = null;
   let error: string | null = null;
+  // Events the account was invited to (not its own) can't be moved or deleted from it, so a class
+  // made from one gets its own event beside it.
+  const own = new Set<string>();
   try {
     const events = await personalEvents(userId, new Date(), new Date(Date.now() + DAYS * 864e5));
-    if (events) rows = importRows(events, batches);
+    // Events that already are classes' (AlmaEd's, or linked by an earlier import) aren't listed.
+    const linked = new Set((await prisma.calendarEvent.findMany({ where: { userId }, select: { eventId: true } })).map((r) => r.eventId));
+    const open = events?.filter((e) => !e.classId && !linked.has(e.id));
+    for (const e of open ?? []) if (e.mine) own.add(e.id);
+    if (open) rows = importRows(open, batches);
     else error = 'Can’t read this account’s events. Connect again and allow AlmaEd to see your calendar events.';
   } catch (err) {
     console.error('[google-import]', err);
@@ -76,6 +83,7 @@ export async function GoogleImportCard({ userId, email, batches }: { userId: str
                           <input type="hidden" name={`at-${i}`} value={r.scheduledAt.toISOString()} />
                           <input type="hidden" name={`title-${i}`} value={r.title} />
                           {r.meetLink && <input type="hidden" name={`meet-${i}`} value={r.meetLink} />}
+                          {own.has(r.eventId) && <input type="hidden" name={`event-${i}`} value={r.eventId} />}
                         </td>
                         <td className="whitespace-nowrap pr-3">
                           {formatIstDayLabel(r.scheduledAt)}, {formatIstTime(r.scheduledAt)}

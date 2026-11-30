@@ -19,7 +19,8 @@ export async function GET(request: NextRequest) {
   try {
     if (personal) {
       // An admin's typed-in email must be the account they signed in to.
-      await connectPersonal(code, url.origin, session.user.id, request.cookies.get('gcal_email')?.value);
+      // An admin's is synced in its main calendar, where the classes already are.
+      await connectPersonal(code, url.origin, session.user.id, request.cookies.get('gcal_email')?.value, session.user.role === 'ADMIN');
       // Their classes go in right away rather than on the next cron run (an admin's: the soonest
       // 60 events now, the rest over the next runs).
       await syncCalendar({ userId: session.user.id, budget: 60 }).catch((err) => console.error('[google-calendar] first sync:', err));

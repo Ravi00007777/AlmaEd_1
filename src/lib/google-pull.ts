@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { calendarChanges, personalCalendarConfigured, watchCalendar, type GoogleChange } from '@/lib/google-calendar';
-import { calendarWiped, googleEdit } from '@/lib/calendar-plan';
+import { MAIN, calendarWiped, googleEdit } from '@/lib/calendar-plan';
 import { moveClass } from '@/lib/class-move';
 import { clashProblem } from '@/lib/class-clash';
 import { classesChanged } from '@/lib/classes-changed';
@@ -14,7 +14,8 @@ import { newClassFromGoogle } from '@/lib/google-import';
  * Google → AlmaEd: an admin moving or deleting a class in their "AlmaED classes" calendar moves or
  * cancels it here, as Admin → Calendar would: the teacher and students get the updated invite or
  * the cancellation, and every other calendar follows. A new event they add there with a batch name in
- * its title becomes a class (addFromGoogle). A move AlmaEd wouldn't make (into the past,
+ * its title becomes a class (addFromGoogle), except in a main calendar, which has the admin's own
+ * events too: those come in with the import. A move AlmaEd wouldn't make (into the past,
  * onto a clash, all-day) is put back. Only admins' calendars: a teacher or student editing theirs
  * changes nothing. Runs when Google says the calendar changed (/api/google-calendar/push), when
  * admin opens or comes back to the calendar, and from the cron. Returns how many classes changed.
@@ -27,6 +28,9 @@ export async function pullGoogleChanges(userId: string) {
     return null;
   });
   if (!changes?.length) return 0;
+  // A main calendar (the account's own, MAIN): AlmaEd never deletes a scheduled class's event there,
+  // so a delete at any distance ahead is the admin's (googleEdit's window is unbounded).
+  const main = (await prisma.googleConnection.findUnique({ where: { userId }, select: { calendarId: true } }))?.calendarId === MAIN;
 
   const rows = await prisma.calendarEvent.findMany({ where: { userId, eventId: { in: changes.map((c) => c.eventId) } } });
   const touched = new Set<string>();
@@ -46,7 +50,7 @@ export async function pullGoogleChanges(userId: string) {
       where: { id: row.classId },
       select: { id: true, batchId: true, slotId: true, status: true, scheduledAt: true, takenById: true, batch: { select: { archivedAt: true, teacherId: true } } },
     });
-    const edit = googleEdit(change, cls && { ...cls, live: !cls.batch.archivedAt });
+    const edit = googleEdit(change, cls && { ...cls, live: !cls.batch.archivedAt }, new Date(), main ? Infinity : undefined);
     if (!edit || !cls) continue;
     touched.add(cls.batchId);
 
@@ -81,7 +85,7 @@ export async function pullGoogleChanges(userId: string) {
     changed++;
   }
   if (keptClasses) await logActivity('class', `Not cancelled: ${keptClasses} classes were deleted together in Google Calendar, which is the calendar going, not classes being cancelled. Cancel any that should be from AlmaEd.`);
-  if (fresh.length) changed += await addFromGoogle(userId, fresh, touched);
+  if (fresh.length && !main) changed += await addFromGoogle(userId, fresh, touched);
   for (const batchId of touched) {
     await classesChanged(batchId);
     revalidatePath(`/admin/batches/${batchId}`);

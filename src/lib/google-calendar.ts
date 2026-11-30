@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
-import { WINDOW_DAYS, plan, type Have, type Op, type Want } from '@/lib/calendar-plan';
+import { MAIN, MAIN_WINDOW_DAYS, WINDOW_DAYS, missingEvents, plan, type Have, type Op, type Want } from '@/lib/calendar-plan';
+import { adoptable } from '@/lib/google-import';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { seal, sealKeySet, unseal } from '@/lib/token-seal';
 import type { InviteMethod } from '@/lib/ics';
@@ -15,7 +16,8 @@ import type { InviteMethod } from '@/lib/ics';
 //   "AlmaED classes" calendar gets every batch's classes, and its own events (read-only scope) show
 //   on the admin calendar beside them. Changes go both ways there: moving or deleting a class's
 //   event in that calendar moves or cancels the class in AlmaEd (calendarChanges, watchCalendar;
-//   applied by lib/google-pull.ts).
+//   applied by lib/google-pull.ts). Since 2026-11-30 that is the account's main calendar (MAIN in
+//   calendar-plan.ts), where its classes already were: those events are the classes' own.
 //
 // Kept in sync by syncCalendar(), which the cron route runs every 15 minutes: it compares the
 // classes of the next few weeks with the events already sent, so every way a class changes
@@ -31,8 +33,9 @@ const SCOPES = 'openid email https://www.googleapis.com/auth/calendar https://ww
 // A teacher or student only lets AlmaEd manage the calendar it makes in their account.
 const APP_CREATED = 'https://www.googleapis.com/auth/calendar.app.created';
 export const PERSONAL_SCOPES = `openid email ${APP_CREATED}`;
-// An admin's calendar account also lets AlmaEd read its events, to show them on the admin calendar.
-export const EVENTS_READ = 'https://www.googleapis.com/auth/calendar.events.readonly';
+// An admin's calendar account lets AlmaEd read and change the events of its main calendar, where the
+// classes are kept. Events only: it can't delete or clear a calendar.
+export const EVENTS = 'https://www.googleapis.com/auth/calendar.events';
 const TOKEN_KEY = 'googleCalendarRefreshToken';
 const EMAIL_KEY = 'googleCalendarEmail';
 const API = 'https://www.googleapis.com/calendar/v3';
@@ -116,21 +119,24 @@ export class WrongAccountError extends Error {}
  * expectEmail: the account admin typed in. Google's sign-in is the proof they own it (password, 2FA),
  * so no code is emailed; picking a different account there connects nothing.
  */
-export async function connectPersonal(code: string, origin: string, userId: string, expectEmail?: string) {
+// main: an admin's account, synced in its main calendar (MAIN); no calendar is made.
+export async function connectPersonal(code: string, origin: string, userId: string, expectEmail?: string, main = false) {
   const t = await token({ code, grant_type: 'authorization_code', redirect_uri: callbackUrl(origin) });
   // Not revoked: that account may be connected already (the AlmaEd account, say), and revoking
   // would end that connection too.
   if (expectEmail && emailOf(t.id_token).toLowerCase() !== expectEmail.toLowerCase()) throw new WrongAccountError();
-  if (!t.scope?.split(' ').includes(APP_CREATED)) throw new CalendarScopeError();
+  if (!t.scope?.split(' ').includes(main ? EVENTS : APP_CREATED)) throw new CalendarScopeError();
   if (!t.refresh_token) throw new Error('Google did not return a refresh token. Try connecting again.');
   await disconnectPersonal(userId);
-  const made = await call(t.access_token, 'POST', '/calendars', {
-    summary: 'AlmaED classes',
-    timeZone: 'Asia/Kolkata',
-    description: 'Your AlmaED classes. Updates automatically; disconnect from your AlmaED dashboard.',
-  });
+  const made = main
+    ? null
+    : await call(t.access_token, 'POST', '/calendars', {
+        summary: 'AlmaED classes',
+        timeZone: 'Asia/Kolkata',
+        description: 'Your AlmaED classes. Updates automatically; disconnect from your AlmaED dashboard.',
+      });
   await prisma.googleConnection.create({
-    data: { userId, email: emailOf(t.id_token), refreshToken: seal(t.refresh_token), calendarId: made!.id },
+    data: { userId, email: emailOf(t.id_token), refreshToken: seal(t.refresh_token), calendarId: main ? MAIN : made!.id },
   });
   personalCache.set(userId, { value: t.access_token, until: Date.now() + 50 * 60e3 });
 }
@@ -167,8 +173,9 @@ async function dropConnection(userId: string) {
 }
 
 /**
- * Disconnect: deletes the "AlmaED classes" calendar from their Google account, hands the access
- * back to Google, and forgets the connection. Google trouble doesn't stop the disconnect.
+ * Disconnect: deletes the "AlmaED classes" calendar from their Google account and forgets the
+ * connection. Google trouble doesn't stop the disconnect. A main calendar (MAIN) is left exactly as
+ * it is, every event in it included: AlmaEd just stops keeping it in step.
  */
 // Never revoked: Google's revoke ends everything this app may do in that Google account, so it
 // would also cut the AlmaEd account's connection (emails, batch calendars) or the YouTube channel
@@ -189,7 +196,7 @@ export async function disconnectPersonal(userId: string) {
     return null;
   });
   await dropConnection(userId);
-  if (!access || !row.calendarId) return;
+  if (!access || !row.calendarId || row.calendarId === MAIN) return;
   await call(access, 'DELETE', `/calendars/${encodeURIComponent(row.calendarId)}`).catch((err) =>
     console.error('[google-calendar] disconnect, calendar left in Google:', err),
   );
@@ -278,7 +285,9 @@ async function call(access: string, method: string, path: string, body?: unknown
   return res.status === 204 ? null : ((await res.json()) as { id: string });
 }
 
-export type GoogleEvent = { id: string; title: string; start: Date; end: Date; allDay: boolean; location?: string; meet?: string; link?: string; description?: string };
+// classId: the class AlmaEd marked the event as (a main calendar's class events). mine: the account's
+// own event, which it may move or delete (not one it was only invited to).
+export type GoogleEvent = { id: string; title: string; start: Date; end: Date; allDay: boolean; location?: string; meet?: string; link?: string; description?: string; classId?: string; mine: boolean };
 type GoogleItem = {
   id: string;
   status?: string;
@@ -291,7 +300,10 @@ type GoogleItem = {
   end?: { dateTime?: string; date?: string };
   recurrence?: string[]; // a repeating event
   recurringEventId?: string; // one date of a repeating event
-  extendedProperties?: { private?: { almaedStart?: string } };
+  organizer?: { self?: boolean }; // self: their own event (one they were invited to can't be moved by them)
+  // AlmaEd's marks: the start it last wrote, the class (a main calendar's events), and that AlmaEd
+  // made the event (rather than taking one that was the admin's own).
+  extendedProperties?: { private?: { almaedStart?: string; almaedClass?: string; almaedMade?: string } };
 };
 // An all-day event has a date only; it is shown from midnight IST.
 const when = (t?: { dateTime?: string; date?: string }) => new Date(t?.dateTime ?? `${t?.date}T00:00:00+05:30`);
@@ -327,11 +339,37 @@ export async function personalEvents(userId: string, from: Date, to: Date): Prom
         link: e.htmlLink,
         // Google keeps a little HTML in descriptions; the panel shows plain text.
         description: e.description?.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim() || undefined,
+        classId: e.extendedProperties?.private?.almaedClass,
+        mine: e.organizer ? e.organizer.self === true : true, // invited: the organizer is someone else
       }));
   } catch (err) {
     if (err instanceof CalendarReconnectError) return null;
     throw err;
   }
+}
+
+/**
+ * Import from an admin's main calendar: the class keeps that very event (no copy is made). If AlmaEd
+ * had already made its own event for the class there, it goes, after the class has moved over to the
+ * admin's (so its deletion coming back finds no class). An event already some class's, or one the
+ * account was only invited to, isn't taken. Returns whether the class now has that event.
+ */
+export async function linkMainEvent(userId: string, classId: string, event: { id: string; mine: boolean }) {
+  const conn = await prisma.googleConnection.findUnique({ where: { userId }, select: { calendarId: true } });
+  if (conn?.calendarId !== MAIN || !event.mine) return false;
+  const row = await prisma.calendarEvent.findUnique({ where: { classId_userId: { classId, userId } } });
+  if (row?.eventId === event.id) return true;
+  if (await prisma.calendarEvent.findFirst({ where: { userId, eventId: event.id }, select: { id: true } })) return false;
+  const access = await personalToken(userId);
+  if (!access) return false;
+  const path = (id: string) => `/calendars/${MAIN}/events/${encodeURIComponent(id)}`;
+  const had = row ? ((await call(access, 'GET', path(row.eventId))) as unknown as GoogleItem | null) : null;
+  // The class already has one of the admin's own events: it keeps that one.
+  if (had && had.status !== 'cancelled' && !had.extendedProperties?.private?.almaedMade) return false;
+  if (row) await prisma.calendarEvent.update({ where: { id: row.id }, data: { eventId: event.id, calendarId: MAIN, hash: '' } });
+  else await prisma.calendarEvent.create({ data: { classId, userId, calendarId: MAIN, eventId: event.id, hash: '' } });
+  if (had && had.status !== 'cancelled') await call(access, 'DELETE', `${path(had.id)}?sendUpdates=none`).catch((err) => console.error('[google-calendar] import, copy left:', err));
+  return true;
 }
 
 const stampOf = (e: GoogleItem) => {
@@ -384,8 +422,9 @@ export async function calendarChanges(userId: string): Promise<GoogleChange[] | 
     await prisma.appSetting.upsert({ where: { key }, create: { key, value: next }, update: { value: next } });
     // The full list: a class event not in it went in Google while nobody looked. That is put back (a
     // blank hash makes the next push write it), never taken as a cancel.
-    const live = items.filter((e) => e.status !== 'cancelled').map((e) => e.id);
-    await prisma.calendarEvent.updateMany({ where: { userId, calendarId: conn.calendarId, eventId: { notIn: live } }, data: { hash: '' } });
+    const rows = await prisma.calendarEvent.findMany({ where: { userId, calendarId: conn.calendarId }, select: { eventId: true } });
+    const gone = missingEvents(rows.map((r) => r.eventId), items.map((e) => ({ id: e.id, cancelled: e.status === 'cancelled' })));
+    if (gone.length) await prisma.calendarEvent.updateMany({ where: { userId, calendarId: conn.calendarId, eventId: { in: gone } }, data: { hash: '' } });
     return [];
   }
   const { count } = await prisma.appSetting.updateMany({ where: { key, value: had }, data: { value: next } });
@@ -510,6 +549,8 @@ export async function syncCalendar({
     ? new Set((await prisma.user.findMany({ where: { role: 'ADMIN', isActive: true, id: { in: connections.map((c) => c.userId) } }, select: { id: true } })).map((u) => u.id))
     : new Set<string>();
   if (!admin && connections.length === 0) return adminPaused ? { paused } : { skipped: 'not connected' };
+  // An admin's main calendar holds the whole imported year, so its classes are read that far ahead.
+  const ahead = connections.some((c) => c.calendarId === MAIN && admins.has(c.userId)) ? MAIN_WINDOW_DAYS : WINDOW_DAYS;
 
   let calls = 0;
   const done = { removed: 0, updated: 0, added: 0, pending: 0 };
@@ -531,7 +572,7 @@ export async function syncCalendar({
       classes: {
         where: {
           status: { in: ['SCHEDULED', 'COMPLETED'] },
-          scheduledAt: { gte: new Date(now.getTime() - ENDED_DAYS * 24 * 3600e3), lte: new Date(now.getTime() + WINDOW_DAYS * 24 * 3600e3) },
+          scheduledAt: { gte: new Date(now.getTime() - ENDED_DAYS * 24 * 3600e3), lte: new Date(now.getTime() + ahead * 24 * 3600e3) },
         },
         orderBy: { scheduledAt: 'asc' },
         select: { id: true, scheduledAt: true, status: true, topic: true, meetLink: true },
@@ -573,7 +614,19 @@ export async function syncCalendar({
       const ended = classEnded(c, now);
       const event = eventFor(c, batch, studentNames, ended);
       const hash = hashOf(event);
+      const near = c.scheduledAt.getTime() <= now.getTime() + WINDOW_DAYS * 24 * 3600e3;
       for (const [uid, calendarId] of targets) {
+        if (calendarId === MAIN) {
+          // An admin's main calendar: a new event is made in AlmaEd's format, marked with its class;
+          // after that only its time is written (patch), so an event that was the admin's own keeps
+          // its title, notes and guests. The marks tell AlmaEd's writes apart (googleEdit).
+          const marks = { almaedStart: c.scheduledAt.toISOString(), almaedClass: c.id };
+          const patch = { start: event.start, end: event.end, extendedProperties: { private: marks }, status: 'confirmed' };
+          const made = { ...event, extendedProperties: { private: { ...marks, almaedMade: '1' } } };
+          want.push({ key: `${c.id}:${uid}`, classId: c.id, batchId: batch.id, userId: uid, calendarId, scheduledAt: c.scheduledAt, ended, event: made, patch, hash: hashOf(patch) });
+          continue;
+        }
+        if (!near) continue;
         // Admins' calendars sync back: the start AlmaEd writes rides along, so a drag there is told
         // from AlmaEd's own write exactly (googleEdit). Others' events stay as they were.
         const own = admins.has(uid) ? { ...event, extendedProperties: { private: { almaedStart: c.scheduledAt.toISOString() } } } : null;
@@ -604,6 +657,23 @@ export async function syncCalendar({
     return tokens.get(uid)!;
   };
   const goneCalendars = new Set<string>();
+  // A main calendar's events over the sync's span, read once a run, only when a class is new there.
+  const listed = new Map<string, GoogleEvent[]>();
+  const mainEvents = async (uid: string) => {
+    if (!listed.has(uid)) {
+      listed.set(uid, (await personalEvents(uid, new Date(now.getTime() - ENDED_DAYS * 864e5), new Date(now.getTime() + MAIN_WINDOW_DAYS * 864e5))) ?? []);
+    }
+    return listed.get(uid)!;
+  };
+  // Events already some class's (every row, not just this run's batch).
+  const taken = new Map<string, Set<string>>();
+  const takenIn = async (uid: string) => {
+    if (!taken.has(uid)) taken.set(uid, new Set((await prisma.calendarEvent.findMany({ where: { userId: uid }, select: { eventId: true } })).map((r) => r.eventId)));
+    return taken.get(uid)!;
+  };
+  // Every batch, not just this run's, so a title is matched against all their names.
+  let batchNames: { id: string; name: string }[] | null = null;
+  const allBatches = async () => (batchNames ??= await prisma.batch.findMany({ where: { archivedAt: null }, select: { id: true, name: true } }));
   const events = (cal: string, id = '') => `/calendars/${encodeURIComponent(cal)}/events${id ? `/${encodeURIComponent(id)}` : ''}?sendUpdates=none`;
 
   // A calendar deleted on Google's side. A batch calendar is made again on the next run; a person
@@ -617,7 +687,13 @@ export async function syncCalendar({
 
   const apply = async (op: Op, access: string | null) => {
     if (op.kind === 'delete') {
-      if (access && op.row.calendarId) await call(access, 'DELETE', events(op.row.calendarId, op.row.eventId));
+      // In a main calendar only ever one date's event goes, never a whole weekly series: a row holds
+      // a date's own id, and should one ever hold a series' (it has the repeat rule), it is only forgotten.
+      const series =
+        op.row.calendarId === MAIN &&
+        access &&
+        !!((await call(access, 'GET', `/calendars/${MAIN}/events/${encodeURIComponent(op.row.eventId)}`)) as unknown as GoogleItem | null)?.recurrence?.length;
+      if (access && op.row.calendarId && !series) await call(access, 'DELETE', events(op.row.calendarId, op.row.eventId));
       await prisma.calendarEvent.delete({ where: { id: op.row.id } });
       done.removed++;
       return;
@@ -630,11 +706,26 @@ export async function syncCalendar({
     const elsewhere = !!row?.calendarId && row.calendarId !== w.calendarId;
     if (elsewhere) await call(access, 'DELETE', events(row!.calendarId!, row!.eventId)).catch(() => null);
     // status: an event deleted in Google is only marked cancelled there; confirmed brings it back.
-    // Not part of the hash, so adding it rewrote nothing.
-    if (row && !elsewhere && (await call(access, 'PUT', events(row.calendarId ?? w.calendarId, row.eventId), { ...(w.event as object), status: 'confirmed' }))) {
-      await prisma.calendarEvent.update({ where: { id: row.id }, data: { hash: w.hash } });
-      done.updated++;
-      return;
+    // Not part of the hash, so adding it rewrote nothing. A main calendar's event gets only its patch.
+    if (row && !elsewhere) {
+      const path = events(row.calendarId ?? w.calendarId, row.eventId);
+      if (await (w.patch ? call(access, 'PATCH', path, w.patch) : call(access, 'PUT', path, { ...(w.event as object), status: 'confirmed' }))) {
+        await prisma.calendarEvent.update({ where: { id: row.id }, data: { hash: w.hash } });
+        done.updated++;
+        return;
+      }
+    }
+    // A class new to a main calendar takes the event already there for it (imported, or the
+    // admin's own at that time for that batch) rather than getting a copy beside it.
+    if (!row && w.calendarId === MAIN) {
+      const cls = { id: w.classId, batchId: w.batchId, scheduledAt: w.scheduledAt };
+      const found = adoptable(cls, await mainEvents(w.userId), await takenIn(w.userId), await allBatches());
+      if (found && (await call(access, 'PATCH', events(MAIN, found), w.patch))) {
+        (await takenIn(w.userId)).add(found);
+        await prisma.calendarEvent.create({ data: { classId: w.classId, userId: w.userId, calendarId: MAIN, eventId: found, hash: w.hash } });
+        done.added++;
+        return;
+      }
     }
     // Deleted in Google, or new: (re)create it.
     const made = await call(access, 'POST', events(w.calendarId), w.event);
