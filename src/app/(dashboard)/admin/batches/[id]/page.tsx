@@ -203,7 +203,7 @@ export default async function BatchDetailPage({
           <div>
             <p className="text-sm font-semibold text-ink">Google Calendar and reminder emails</p>
             <p className="text-xs text-ink-subtle">
-              Classes are added to these addresses&rsquo; Google Calendars automatically, and they get reminder emails 4 hours, 1 hour and 10 minutes before each class.
+              Classes are added to these addresses&rsquo; Google Calendars automatically, and they get a reminder email 30 minutes before each class.
               Each address is emailed on its own, so nobody sees the others.
             </p>
           </div>
@@ -212,7 +212,7 @@ export default async function BatchDetailPage({
         <CardContent className="flex flex-wrap items-start justify-between gap-3 border-t border-line pt-4">
           <div className="flex flex-wrap items-start gap-3">
             <SendInvitesForm batchId={batch.id} />
-            {/* WhatsApp reminders 4 hours, 1 hour and 10 minutes before each class, to the teacher and each student group. */}
+            {/* WhatsApp reminder 30 minutes before each class, to the teacher, a substitute and each student group. */}
             <form action={setWaReminders} className="flex flex-col items-start gap-1">
               <input type="hidden" name="batchId" value={batch.id} />
               <input type="hidden" name="on" value={batch.waReminders ? '0' : '1'} />
@@ -221,7 +221,7 @@ export default async function BatchDetailPage({
               </button>
               <p className="text-xs text-ink-muted">
                 {batch.waReminders
-                  ? 'On: WhatsApp reminders 4 hours, 1 hour and 10 minutes before each class, to the teacher and the student groups.'
+                  ? 'On: WhatsApp reminder 30 minutes before each class, to the teacher and the student groups.'
                   : 'Off: no WhatsApp reminders for this batch.'}
               </p>
             </form>

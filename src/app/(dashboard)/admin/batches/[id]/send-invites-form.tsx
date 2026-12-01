@@ -6,7 +6,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { BellIcon } from '@/components/ui/icons';
 
 // One click puts every class of the next 30 days in each person's Google Calendar, without
-// emailing anyone; the reminders 4 hours, 1 hour and 10 minutes before each class are the only emails.
+// emailing anyone; the reminder 30 minutes before each class is the only email.
 export function SendInvitesForm({ batchId }: { batchId: string }) {
   const [state, action] = useFormState<InvitesResult | undefined, FormData>(sendBatchInvites, undefined);
   return (

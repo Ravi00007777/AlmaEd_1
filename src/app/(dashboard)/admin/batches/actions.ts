@@ -329,7 +329,7 @@ export async function addClass(_: unknown, formData: FormData) {
   const clash = await clashProblem(batch.teacherId, null, scheduledAt);
   if (clash) return { error: clash };
 
-  // The teacher and families get a calendar invite (below), then reminder emails 4 hours, 1 hour and 10 minutes before each class.
+  // The teacher and families get a calendar invite (below), then a reminder email 30 minutes before each class.
   const created = await prisma.class.create({ data: { batchId, scheduledAt, topic: topic || null } });
   await logActivity('class', `Added a class: ${(await prisma.batch.findUnique({ where: { id: batchId }, select: { name: true } }))?.name}, ${formatIst(scheduledAt)}`);
   if (meetLink !== batch.meetLink) await prisma.batch.update({ where: { id: batchId }, data: { meetLink } });
@@ -588,7 +588,7 @@ export async function removeClass(formData: FormData) {
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
-/** Admin: turns the batch's WhatsApp class reminders (4 hours, 1 hour and 10 minutes before each class) on or off. */
+/** Admin: turns the batch's WhatsApp class reminders (30 minutes before each class) on or off. */
 export async function setWaReminders(formData: FormData) {
   await requireAdmin();
   const batchId = String(formData.get('batchId') ?? '');
@@ -603,7 +603,7 @@ const pausedMessage = (until: string) =>
 
 /**
  * Admin batch page: put this batch's next 30 days into its people's Google Calendars now (as
- * invitations, no email), instead of waiting for the cron. The reminders 4 hours, 1 hour and 10 minutes before each class are the only emails.
+ * invitations, no email), instead of waiting for the cron. The reminder 30 minutes before each class is the only email.
  */
 export async function sendBatchInvites(_: unknown, formData: FormData): Promise<InvitesResult> {
   await requireAdmin();
