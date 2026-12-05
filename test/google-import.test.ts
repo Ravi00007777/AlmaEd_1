@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adoptable, importRows, importTopic, newClassFromGoogle } from '../src/lib/google-import';
+import { adoptable, guessBatch, importRows, importTopic, newClassFromGoogle } from '../src/lib/google-import';
 import type { GoogleEvent } from '../src/lib/google-calendar';
 
 const batches = [
@@ -90,4 +90,30 @@ test('a class going into a main calendar takes the event already there for it, n
   assert.equal(adoptable(cls, [ev('Class 5', at, { id: 'e5', allDay: true })], none, batches), null);
   assert.equal(adoptable(cls, [ev('Class 5', '2026-12-01T13:00:00Z', { id: 'e6' })], none, batches), null);
   assert.equal(adoptable(cls, [ev('Class 5', at, { id: 'e7', mine: false })], none, batches), null);
+});
+
+test('a batch is guessed from the names in the title when the event is titled another way', () => {
+  // AlmaEd's real batch names and the titles in the admin's own calendar, 5 Dec 2026.
+  const real = [
+    { id: 'chem', name: 'AlmaED- Class 12th-Chemistry (CBSE NCERT +NEET)(Neellakya s/o Manjil Sir)' },
+    { id: 'phy', name: 'AlmaED- Class 12th-Physics (CBSE NCERT +NEET)(Neellakya s/o Manjil Sir)' },
+    { id: 'adi', name: "AlmaED-Adidev S/O pramada ma'am JEE Maths." },
+    { id: 'mil', name: 'AlmaED-class 11 Maths JEE+CBSE(Milind s/o Ganapathy Sir)' },
+    { id: 'vs', name: 'VishwasSir' },
+  ];
+  const guess = (title: string) => guessBatch(title, real)?.id ?? null;
+  assert.equal(guess('Class 11 Maths-Milind s/o Ganapathy Sir'), 'mil');
+  assert.equal(guess("Class 11 lecture(Mathematics) (Adidev s/o Pramada Ma'am)"), 'adi');
+  // A letter off in the name still counts; the subject picks between the two batches.
+  assert.equal(guess('Class 12 lecture(PHYSICS) (Neellakhya S/o Manjil Das)'), 'phy');
+  assert.equal(guess('Class 12 lecture(Chemistry) (Neellakhya S/o Manjil Das)'), 'chem');
+  // Another subject or class than the batch's: no guess.
+  assert.equal(guess("Class 11 lecture(Physics) (Adidev s/o Pramada Ma'am)"), null);
+  assert.equal(guess('Class 11 Physics (Neellakhya s/o Manjil)'), null);
+  // Both batches fit equally: no guess. Nobody's name: no guess.
+  assert.equal(guess('Neellakhya doubt session'), null);
+  assert.equal(guess('Class 7th Science Class -Prof.Debi Prosad Sir'), null);
+  assert.equal(guess('Dentist'), null);
+  // Short words must match exactly.
+  assert.equal(guessBatch('Ravi maths', [{ id: 'r', name: 'Ravu Maths' }]), null);
 });

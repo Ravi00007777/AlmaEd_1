@@ -8,15 +8,54 @@ import type { GoogleEvent } from '@/lib/google-calendar';
 //   has the admin's own events too: new events there are brought in with the import.
 // - A class going into an admin's main calendar takes the event already there for it (adoptable).
 
-/** The batch an event is for: the longest batch name its title contains, any case. */
+/**
+ * The batch an event is for: the longest batch name its title contains, any case. Else, since
+ * people title events their own way ("Class 11 Maths-Milind s/o Ganapathy Sir" for the batch
+ * "AlmaED-class 11 Maths JEE+CBSE(Milind s/o Ganapathy Sir)"), the one batch sharing the most name
+ * words with it (a letter off still counts: "Neellakhya" is "Neellakya"), never one for another
+ * subject or class (grade). A tie is no guess.
+ */
 export function guessBatch<B extends { name: string }>(title: string, batches: B[]): B | null {
   const lower = title.toLowerCase();
-  return (
-    batches
-      .filter((b) => b.name.trim())
-      .sort((a, b) => b.name.length - a.name.length)
-      .find((b) => lower.includes(b.name.trim().toLowerCase())) ?? null
-  );
+  const named = batches.filter((b) => b.name.trim());
+  const whole = [...named].sort((a, b) => b.name.length - a.name.length).find((b) => lower.includes(b.name.trim().toLowerCase()));
+  if (whole) return whole;
+
+  const t = parts(title);
+  let best: B | null = null;
+  let bestScore = 0;
+  let tie = false;
+  for (const b of named) {
+    const p = parts(b.name);
+    if (clash(p.subjects, t.subjects) || clash(p.grades, t.grades)) continue;
+    const score = p.names.filter((w) => t.names.some((x) => nearly(w, x))).length;
+    if (score > bestScore) [best, bestScore, tie] = [b, score, false];
+    else if (score && score === bestScore) tie = true;
+  }
+  return tie ? null : best;
+}
+
+// Words that don't tell batches apart.
+const FILLER = new Set('almaed class classes lecture lectures batch online sir maam mam madam prof the and with for jee cbse icse ncert neet'.split(' '));
+const SUBJECT: Record<string, string> = { math: 'maths', maths: 'maths', mathematics: 'maths', physics: 'physics', chemistry: 'chemistry', biology: 'biology', science: 'science', english: 'english' };
+
+// A title's or batch name's name words, subjects and grades ("12th" → 12).
+function parts(text: string) {
+  const words = text.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+  const grades = words.map((w) => /^(\d{1,2})(st|nd|rd|th)?$/.exec(w)?.[1]).filter((g): g is string => !!g);
+  const subjects = words.map((w) => SUBJECT[w]).filter((s): s is string => !!s);
+  const names = words.filter((w) => w.length >= 3 && /^[a-z]+$/.test(w) && !FILLER.has(w) && !SUBJECT[w]);
+  return { names, subjects, grades };
+}
+const clash = (a: string[], b: string[]) => a.length > 0 && b.length > 0 && !a.some((x) => b.includes(x));
+
+// The same word, or one letter added, dropped or changed (5+ letters only, so short words must match).
+function nearly(a: string, b: string) {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
 }
 
 export type ImportRow = { eventId: string; scheduledAt: Date; title: string; batchId: string | null; meetLink: string | null };
