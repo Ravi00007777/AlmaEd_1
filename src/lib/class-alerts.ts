@@ -1,12 +1,11 @@
-// Class reminders by email: 4 hours, an hour and 10 minutes before (the WhatsApp relay sends its
-// own at the same times). Each goes out when the cron run falls inside its window; a missed window
-// is skipped rather than sent late with the wrong wording.
-export const ALERTS = [
-  { kind: '4h', after: 225, upTo: 240, label: 'in about 4 hours' },
-  { kind: '1h', after: 45, upTo: 60, label: 'in about an hour' },
-  { kind: '10m', after: 0, upTo: 10, label: 'in about 10 minutes' },
-] as const;
-export type AlertKind = (typeof ALERTS)[number]['kind'];
+// The class reminder email: one, 30 minutes before (the WhatsApp relay sends its own at the same
+// time). A class first seen inside the window (added or moved late, or a missed cron run) still gets
+// it once before it starts, so the wording gives the minutes actually left.
+export const ALERT_MINUTES = 30;
 
 // The alert due for a class `minutes` away, if any.
-export const alertDue = (minutes: number) => ALERTS.find((a) => minutes > a.after && minutes <= a.upTo) ?? null;
+export function alertDue(minutes: number) {
+  if (!(minutes > 0 && minutes <= ALERT_MINUTES)) return null;
+  const n = Math.max(1, Math.round(minutes));
+  return { kind: '30m', label: `in ${n} minute${n === 1 ? '' : 's'}` };
+}

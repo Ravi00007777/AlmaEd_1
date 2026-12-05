@@ -7,7 +7,7 @@ import { classAlert, lowCredits, lowCreditsFamily, paymentRequest } from '@/lib/
 import { feeReminderDue, MAX_REMINDERS } from '@/lib/fee-reminders';
 import { formatRupees, getUpiId } from '@/lib/upi';
 import { creditBalances, creditRules, LOW_CREDITS } from '@/lib/credits';
-import { alertDue } from '@/lib/class-alerts';
+import { ALERT_MINUTES, alertDue } from '@/lib/class-alerts';
 import { sendWeeklyDigests } from '@/lib/weekly-digest';
 import { makeRevisionCards } from '@/lib/revision-cards';
 import { makeReportDrafts } from '@/lib/report-drafts';
@@ -18,7 +18,7 @@ import { emailTeacherMonthly } from '@/lib/teacher-monthly';
 import { formatIstDay } from '@/lib/ist';
 import { cronAuthorized } from '@/lib/recording-status';
 
-// The class reminder emails, 4 hours, 1 hour and 10 minutes before each class. Call it every 5
+// The class reminder email, 30 minutes before each class (lib/class-alerts.ts). Call it every 5
 // minutes (Supabase pg_cron job almaed-class-alerts) with the CRON_SECRET bearer, like
 // /api/cron/class-reminders. Email only: the WhatsApp relay sends its own reminders; this only
 // tells admins when they stop going out (alertWhatsAppStuck).
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   }
   const now = new Date();
   const classes = await prisma.class.findMany({
-    where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + 24 * 3600e3) }, batch: { archivedAt: null } },
+    where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + ALERT_MINUTES * 60e3) }, batch: { archivedAt: null } },
     include: { location: true, takenBy: true, batch: { include: { teacher: true, students: { include: { student: true } } } } },
   });
 
@@ -55,12 +55,23 @@ export async function GET(request: Request) {
     const t = classAlert(due.label, names, r, cls.batch.teacher.name);
     // The family's email also gives the time where they live, when every student shares one zone.
     const f = classAlert(due.label, names, { ...r, tz: sharedZone(await timeZonesOf(active.map((s) => s.id)), active.map((s) => s.id)) }, undefined, policy);
-    await sendEmails(keep(to.teacher).map((email) => ({ email })), t.subject, t.html);
-    await sendEmails(keep(to.family).map((email) => ({ email })), f.subject, f.html);
+    // sendEmails returns the addresses it couldn't send to.
+    let tried = 0;
+    let failed = 0;
+    const send = async (list: string[], m: { subject: string; html: string }) => {
+      const unique = [...new Set(list)];
+      tried += unique.length;
+      failed += (await sendEmails(unique.map((email) => ({ email })), m.subject, m.html)).length;
+    };
+    await send(keep(to.teacher), t);
+    await send(keep(to.family), f);
     const sub = substituteOf(cls);
-    if (sub) {
-      const s = classAlert(due.label, names, r, sub.name);
-      await sendEmails(keep(ownEmails(sub)).map((email) => ({ email })), s.subject, s.html);
+    if (sub) await send(keep(ownEmails(sub)), classAlert(due.label, names, r, sub.name));
+    // It's the only reminder: when nothing went out (Gmail and Resend both failing), give the claim
+    // back so the next run tries again before the start. Some sent: kept, so nobody gets it twice.
+    if (tried && failed === tried) {
+      await prisma.classAlertSent.deleteMany({ where: { classId: cls.id, kind: due.kind, at: cls.scheduledAt } });
+      continue;
     }
     sent.push(`${cls.id}:${due.kind}`);
   }

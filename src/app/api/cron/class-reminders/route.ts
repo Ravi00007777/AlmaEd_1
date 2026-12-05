@@ -12,8 +12,8 @@ import { pullAllAdmins } from '@/lib/google-pull';
 // Room for the Google Calendar sync's batch of API calls (up to 300 a run).
 export const maxDuration = 300;
 
-// The push to phones goes 30 minutes before. Class reminder emails go 4 hours, an hour and 10
-// minutes before, from the class-alerts cron (src/lib/class-alerts.ts); the 30-minute and 2-minute
+// The push to phones goes 30 minutes before. The class reminder email also goes 30 minutes before,
+// but from the class-alerts cron (src/lib/class-alerts.ts); this route's own 30-minute and 2-minute
 // emails were stopped on 2026-11-24 (templates kept in email-templates.ts).
 const REMIND_BEFORE_MS = 30 * 60 * 1000;
 

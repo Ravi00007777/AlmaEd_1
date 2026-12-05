@@ -840,7 +840,7 @@ model QuizAttempt {
 model ClassAlertSent {
   classId String
   class   Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
-  kind    String // 1d, 1h, 10m
+  kind    String // 30m (email), wa-30m (WhatsApp); older rows 4h, 1h, 10m, wa-4h, wa-1h, wa-10m
   at      DateTime // the class time it was for
   sentAt  DateTime @default(now())
 

@@ -158,7 +158,7 @@ relay reads.
 
 | Feature | Who / where | How it works |
 | --- | --- | --- |
-| Class reminders | Automatic | Email 4 hours, 1 hour and 10 minutes before (class-alerts job, `src/lib/class-alerts.ts`, claimed in `class_alerts_sent` kinds `4h`, `1h`, `10m`); WhatsApp at the same times from the relay for batches with "Send reminders" on (kinds `wa-4h`, `wa-1h`, `wa-10m`); a push 30 minutes before. Families can turn the emails off on **Profile** (`email_optouts`). Teachers' 1-hour and 10-minute emails remind them to start with recording. |
+| Class reminders | Automatic | One email 30 minutes before (class-alerts job, `src/lib/class-alerts.ts`, claimed in `class_alerts_sent` kind `30m`); WhatsApp at the same time from the relay for batches with "Send reminders" on (kind `wa-30m`), to the teacher, a marked substitute and each student group (in the student's own time zone too, when set); a push 30 minutes before. A class added or moved inside the 30 minutes, or missed by a run, still gets it once before the start; when every send for a class fails, the claim is given back and the next run tries again. Families can turn the email off on **Profile** (`email_optouts`). The teacher's email reminds them to start with recording. |
 | Push notifications | Student and teacher home pages → Get notifications on this device | Like Wise's push notifications, free (Web Push, `web-push`): the 30-minute class reminder (students tap to join the Meet, teachers go to their Classes page) and doubt messages (the student hears of the teacher's reply, the teacher of a new doubt). VAPID keys are made on first use in app_settings `push.vapid`; devices in `push_subscriptions` (`src/lib/push.ts`, `public/push-sw.js`). On iPhone the site must be added to the Home Screen first. |
 | Welcome email | When a batch is created | To the family and the teacher; admin can add a note (Admin → Agreements). |
 | Agreements | Admin → Agreements | Separate student and teacher agreements. Each person clicks "I agree" on their home page; a new version asks again. Also holds the cancellation policy shown in reminder emails (`src/lib/agreement-actions.ts`). |
@@ -213,7 +213,7 @@ few hours); a red run with `401` means its `CRON_SECRET` repo secret doesn't mat
 **4. Reminder emails went out.** Supabase → project → SQL Editor, run:
 
 ```sql
--- Classes of the last 24 hours: which reminders went (4h/1h/10m = email, wa-… = WhatsApp).
+-- Classes of the last 24 hours: which reminders went (30m = email, wa-30m = WhatsApp).
 select b.name as batch,
        c."scheduledAt" at time zone 'UTC' at time zone 'Asia/Kolkata' as class_time,
        (select string_agg(a.kind, ', ' order by a.kind) from class_alerts_sent a where a."classId" = c.id) as reminders_sent,
@@ -223,10 +223,9 @@ where c.status = 'SCHEDULED' and c."scheduledAt" between now() - interval '24 ho
 order by c."scheduledAt";
 ```
 
-Good: every row's `reminders_sent` has `10m`, `1h` and `4h` (`4h` is missing for a class added
-less than 4 hours ahead). None of them → the jobs aren't running (step 3) or email isn't connected
-(step 6). Where `whatsapp_on` is true, it should also have `wa-10m`, `wa-1h`, `wa-4h`; none → the
-relay is down (step 5).
+Good: every row's `reminders_sent` has `30m` (classes before 2026-12-01: `4h`, `1h`, `10m`). None →
+the jobs aren't running (step 3) or email isn't connected (step 6). Where `whatsapp_on` is true, it
+should also have `wa-30m`; none → the relay is down (step 5).
 
 **5. The WhatsApp relay is alive.** It runs on the free Oracle server `almaed-relay` (Hyderabad;
 its public IP is on the instance's page in the Oracle Cloud console), as two systemd services:
