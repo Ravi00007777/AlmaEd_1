@@ -13,7 +13,7 @@ import { makeRevisionCards } from '@/lib/revision-cards';
 import { makeReportDrafts } from '@/lib/report-drafts';
 import { nudgeMissingNotes } from '@/lib/notes-nudge';
 import { analyseTranscripts } from '@/lib/meet-notes';
-import { alertLateClasses, alertWhatsAppStuck, emailAdminClassReports } from '@/lib/class-reports';
+import { alertLateClasses, alertMissedReminders, alertWhatsAppStuck, emailAdminClassReports } from '@/lib/class-reports';
 import { emailTeacherMonthly } from '@/lib/teacher-monthly';
 import { formatIstDay } from '@/lib/ist';
 import { cronAuthorized } from '@/lib/recording-status';
@@ -120,6 +120,8 @@ export async function GET(request: Request) {
   sent.push(...(await alertLateClasses(now)));
   // Admins hear when WhatsApp reminders or doubt replies didn't go out (the relay is down).
   sent.push(...(await alertWhatsAppStuck(now)));
+  // Admins hear about any class that started without its reminder, found up to 2 days later.
+  sent.push(...(await alertMissedReminders(now)));
   // Sunday evening: each family's weekly email, a batch of students per run.
   sent.push(...(await sendWeeklyDigests(now)));
   // Mornings: teachers hear about yesterday's classes still missing class notes.

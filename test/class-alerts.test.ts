@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alertDue } from '../src/lib/class-alerts';
+import { alertDue, missedChannels } from '../src/lib/class-alerts';
 
 test('alertDue: one alert from 30 minutes out until the start, with the real minutes left', () => {
   assert.equal(alertDue(4 * 60), null);
@@ -12,4 +12,20 @@ test('alertDue: one alert from 30 minutes out until the start, with the real min
   assert.equal(alertDue(0.2)?.label, 'in 1 minute');
   assert.equal(alertDue(0), null);
   assert.equal(alertDue(-5), null);
+});
+
+test('missedChannels: email always, WhatsApp only with Send reminders on, for the class time', () => {
+  const at = new Date('2026-12-03T13:30:00Z');
+  const createdAt = new Date('2026-09-30T00:00:00Z');
+  const base = { scheduledAt: at, createdAt, whatsapp: true };
+  // AdarshT, 3 Dec 19:00 IST: nothing went out.
+  assert.deepEqual(missedChannels({ ...base, sent: [] }), ['email', 'WhatsApp']);
+  assert.deepEqual(missedChannels({ ...base, sent: [{ kind: '30m', at }, { kind: 'wa-30m', at }] }), []);
+  // Older kinds count; "notes" or "report" claims are not reminders.
+  assert.deepEqual(missedChannels({ ...base, sent: [{ kind: '10m', at }, { kind: 'wa-10m', at }, { kind: 'notes', at }] }), []);
+  assert.deepEqual(missedChannels({ ...base, whatsapp: false, sent: [{ kind: 'notes', at }] }), ['email']);
+  // A claim for the old time of a moved class doesn't count.
+  assert.deepEqual(missedChannels({ ...base, sent: [{ kind: '30m', at: new Date(at.getTime() - 3600e3) }, { kind: 'wa-30m', at }] }), ['email']);
+  // Added 3 minutes before the start: never due one.
+  assert.deepEqual(missedChannels({ ...base, createdAt: new Date(at.getTime() - 3 * 60e3), sent: [] }), []);
 });

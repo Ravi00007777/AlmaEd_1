@@ -566,6 +566,23 @@ export function whatsappStuck(classes: { batch: string; teacher: string; at: Dat
   };
 }
 
+/** To admins: classes that started with their reminder never sent (alertMissedReminders). */
+export function missedReminders(classes: { batch: string; teacher: string; at: Date; missed: string[] }[], link: string) {
+  const details: [string, string][] = classes.map((c) => [esc(c.batch), `${esc(c.teacher)} · ${istDate(c.at)}, ${istTime(c.at)} (IST): no ${c.missed.join(' or ')} reminder`]);
+  return {
+    subject: `Class reminder not sent: ${classes.length} class${classes.length === 1 ? '' : 'es'}`,
+    html: layout(
+      'Hello,',
+      [
+        'These classes started without their 30-minute reminder, so the teacher and family may not have been told.',
+        'If it was a real class, check with the family. If several are listed, email or the WhatsApp relay may be down. Classes cancelled at the time and brought back later also show here.',
+        `<a href="${link}">Open the calendar</a>. Each class is reported once.`,
+      ],
+      details,
+    ),
+  };
+}
+
 /** To the family after the class report (when admin has turned it on): what was taught. No teacher tips. */
 export function classSummaryFamily(students: string[], at: Date, a: { summary: string; topics: string[]; homework: string; engagement: string }) {
   return {

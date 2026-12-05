@@ -9,3 +9,20 @@ export function alertDue(minutes: number) {
   const n = Math.max(1, Math.round(minutes));
   return { kind: '30m', label: `in ${n} minute${n === 1 ? '' : 's'}` };
 }
+
+// Class reminder email kinds in class_alerts_sent: 30m now, 4h/1h/10m before 2026-12-05.
+const EMAIL_KINDS = ['30m', '10m', '1h', '4h'];
+
+/**
+ * The class reminders that never went out for a class that has started: 'email', and 'WhatsApp'
+ * when the batch's "Send reminders" is on (the relay's wa-* kinds). Only claims for the class's
+ * current time count. A class added under 5 minutes before its start was never due one.
+ */
+export function missedChannels(c: { scheduledAt: Date; createdAt: Date; whatsapp: boolean; sent: { kind: string; at: Date }[] }) {
+  if (c.scheduledAt.getTime() - c.createdAt.getTime() < 5 * 60e3) return [];
+  const got = (is: (kind: string) => boolean) => c.sent.some((s) => is(s.kind) && s.at.getTime() === c.scheduledAt.getTime());
+  const missed: ('email' | 'WhatsApp')[] = [];
+  if (!got((k) => EMAIL_KINDS.includes(k))) missed.push('email');
+  if (c.whatsapp && !got((k) => k.startsWith('wa-'))) missed.push('WhatsApp');
+  return missed;
+}

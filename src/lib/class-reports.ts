@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
-import { classCritical, classReportsAdmin, classSummaryFamily, lateClasses, whatsappStuck } from '@/lib/email-templates';
+import { classCritical, classReportsAdmin, classSummaryFamily, lateClasses, missedReminders, whatsappStuck } from '@/lib/email-templates';
+import { missedChannels } from '@/lib/class-alerts';
 import { batchEmails } from '@/lib/batch-emails';
 import { startOfTodayIst } from '@/lib/ist';
 import { MEASURES, type Analysis, type Measure } from '@/lib/meet-notes';
@@ -130,6 +131,52 @@ export async function alertWhatsAppStuck(now = new Date()) {
   const m = whatsappStuck(missed.map((c) => ({ batch: c.batch.name, teacher: c.batch.teacher.name, at: c.scheduledAt })), unsent);
   await sendEmails(await admins(), m.subject, m.html);
   return ['whatsapp-stuck'];
+}
+
+/**
+ * The safety net for the one class reminder: classes that started 1-48 hours ago (not cancelled,
+ * batch not removed) with no reminder email, or no WhatsApp when "Send reminders" is on. Looked at
+ * after the fact on purpose: a class hidden from the reminder jobs at the time (AdarshT on
+ * 2026-12-03, cancelled then put back with no trace) is still found once it's back. Each class is
+ * reported once (class_alerts_sent kind "missed"), given back if the email to admins fails.
+ */
+export async function alertMissedReminders(now = new Date()) {
+  const classes = await prisma.class
+    .findMany({
+      where: {
+        status: { in: ['SCHEDULED', 'COMPLETED'] },
+        scheduledAt: { gte: new Date(now.getTime() - 48 * 3600e3), lte: new Date(now.getTime() - 3600e3) },
+        batch: { archivedAt: null },
+        alertsSent: { none: { kind: 'missed' } },
+      },
+      select: {
+        id: true,
+        scheduledAt: true,
+        createdAt: true,
+        alertsSent: { select: { kind: true, at: true } },
+        batch: { select: { name: true, waReminders: true, teacher: { select: { name: true, isActive: true } } } },
+      },
+    })
+    .catch((err) => {
+      console.error('[missed-reminders]', err); // never stop the alerts after it in the same cron
+      return [];
+    });
+  const found = [];
+  for (const c of classes) {
+    const missed = missedChannels({ ...c, whatsapp: c.batch.waReminders && c.batch.teacher.isActive, sent: c.alertsSent });
+    if (!missed.length) continue;
+    const { count } = await prisma.classAlertSent.createMany({ data: [{ classId: c.id, kind: 'missed', at: c.scheduledAt }], skipDuplicates: true });
+    if (count === 1) found.push({ id: c.id, at: c.scheduledAt, batch: c.batch.name, teacher: c.batch.teacher.name, missed });
+  }
+  if (!found.length) return [];
+  const to = await admins();
+  const m = missedReminders(found, `${site()}/admin/calendar`);
+  const failed = await sendEmails(to, m.subject, m.html);
+  if (failed.length && failed.length === new Set(to.flatMap((a) => [a.email, ...a.altEmails])).size) {
+    await prisma.classAlertSent.deleteMany({ where: { kind: 'missed', classId: { in: found.map((c) => c.id) } } });
+    return [];
+  }
+  return found.map((c) => `${c.id}:missed`);
 }
 
 /** Analysed classes (Meet notes) with their batch and teacher, newest first. */
