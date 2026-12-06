@@ -135,9 +135,9 @@ export async function alertWhatsAppStuck(now = new Date()) {
 
 /**
  * The safety net for the one class reminder: classes that started 1-48 hours ago (not cancelled,
- * batch not removed) with no reminder email, or no WhatsApp when "Send reminders" is on. Looked at
- * after the fact on purpose: a class hidden from the reminder jobs at the time (AdarshT on
- * 2026-12-03, cancelled then put back with no trace) is still found once it's back. Each class is
+ * batch not removed) with no reminder email, or no WhatsApp when "Send reminders" is on. Email has
+ * no other watch (alertWhatsAppStuck covers WhatsApp), and the email retry gives up at the start.
+ * Looking back 2 days also catches a class cancelled at the time and put back later. Each class is
  * reported once (class_alerts_sent kind "missed"), given back if the email to admins fails.
  */
 export async function alertMissedReminders(now = new Date()) {

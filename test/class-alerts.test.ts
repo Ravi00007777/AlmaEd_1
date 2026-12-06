@@ -18,7 +18,7 @@ test('missedChannels: email always, WhatsApp only with Send reminders on, for th
   const at = new Date('2026-12-03T13:30:00Z');
   const createdAt = new Date('2026-09-30T00:00:00Z');
   const base = { scheduledAt: at, createdAt, whatsapp: true };
-  // AdarshT, 3 Dec 19:00 IST: nothing went out.
+  // Nothing went out.
   assert.deepEqual(missedChannels({ ...base, sent: [] }), ['email', 'WhatsApp']);
   assert.deepEqual(missedChannels({ ...base, sent: [{ kind: '30m', at }, { kind: 'wa-30m', at }] }), []);
   // Older kinds count; "notes" or "report" claims are not reminders.
