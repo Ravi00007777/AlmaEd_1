@@ -26,7 +26,7 @@ export async function requestReschedule(formData: FormData) {
   const role = session?.user.role;
   if (role !== 'STUDENT' && role !== 'TEACHER') return;
   const userId = session!.user.id;
-  const path = role === 'STUDENT' ? '/student' : '/teacher/reschedule';
+  const path = role === 'STUDENT' ? '/student/reschedule' : '/teacher/reschedule';
   const when = String(formData.get('newAt') ?? '');
   const to = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when) ? new Date(`${when}:00+05:30`) : new Date(NaN);
   const reason = String(formData.get('reason') ?? '').trim().slice(0, 300) || null;

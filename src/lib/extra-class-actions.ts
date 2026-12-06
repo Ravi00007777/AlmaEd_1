@@ -25,12 +25,12 @@ export async function requestExtraClass(formData: FormData) {
     where: { id: String(formData.get('batchId') ?? ''), archivedAt: null, students: { some: { studentId }, every: { studentId } } },
     select: { id: true, name: true, teacherId: true, teacher: { select: { email: true, altEmails: true } } },
   });
-  if (!batch) return back('/student', 'That batch can’t take extra classes here.');
+  if (!batch) return back('/student/reschedule', 'That batch can’t take extra classes here.');
   const at = new Date(String(formData.get('at') ?? ''));
-  if (!(await teacherSlots(batch.teacherId)).some((s) => s.getTime() === at.getTime())) return back('/student', 'That time is no longer free. Pick another.');
+  if (!(await teacherSlots(batch.teacherId)).some((s) => s.getTime() === at.getTime())) return back('/student/reschedule', 'That time is no longer free. Pick another.');
   const problem = await clashProblem(batch.teacherId, null, at);
-  if (problem) return back('/student', problem);
-  if (await prisma.classBooking.count({ where: { studentId, status: 'PENDING' } }) >= 3) return back('/student', 'You already have 3 requests waiting.');
+  if (problem) return back('/student/reschedule', problem);
+  if (await prisma.classBooking.count({ where: { studentId, status: 'PENDING' } }) >= 3) return back('/student/reschedule', 'You already have 3 requests waiting.');
 
   const note = String(formData.get('note') ?? '').trim().slice(0, 300) || null;
   await prisma.classBooking.create({ data: { batchId: batch.id, studentId, at, note } });
@@ -40,7 +40,7 @@ export async function requestExtraClass(formData: FormData) {
   const a = extraClassRequested(session.user.name ?? 'A student', batch.name, at, note, `${base()}/admin/reschedules`);
   await Promise.all([sendEmails([batch.teacher], t.subject, t.html), sendEmails(admins, a.subject, a.html)]);
   revalidatePath('/student');
-  back('/student', 'Request sent. You’ll get an email once your teacher confirms.');
+  back('/student/reschedule', 'Request sent. You’ll get an email once your teacher confirms.');
 }
 
 /** The batch's teacher or admin: approve (adds a one-off class) or decline. */
