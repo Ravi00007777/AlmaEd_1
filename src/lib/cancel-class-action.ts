@@ -11,7 +11,7 @@ import { formatIst } from '@/lib/ist';
 import { classCancelledByStudent } from '@/lib/email-templates';
 import { logActivity, classLabel } from '@/lib/activity';
 
-const back = (msg: string) => redirect(`/student?reschedule=${encodeURIComponent(msg)}`);
+const back = (msg: string) => redirect(`/student/reschedule?reschedule=${encodeURIComponent(msg)}`);
 
 /**
  * A student cancels an upcoming class of their own 1:1 batch, with admin's notice (Admin →

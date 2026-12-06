@@ -19,9 +19,6 @@ import { BookOpenIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { ClassNotesCard } from '@/components/class-notes-card';
 import { LeaderboardCard } from '@/components/leaderboard-card';
 import { ProgressReportsCard } from '@/components/progress-reports-card';
-import { RescheduleApprovals, RescheduleNotice, RescheduleRequestCard } from '@/components/reschedule';
-import { CancelClassCard } from '@/components/cancel-class-card';
-import { ExtraClassCard } from '@/components/extra-class';
 import { StudentDetailsNudge } from '@/components/student-details-card';
 import { OnboardingCard } from '@/components/onboarding-card';
 import { AgreementCard } from '@/components/agreement-card';
@@ -30,7 +27,7 @@ import { navItems } from '@/lib/nav';
 import { count, Workspace, type Task } from '@/components/workspace';
 import { AreaStat } from '@/components/area-card';
 
-export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; reschedule?: string } }) {
+export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
   const session = await auth();
   const studentId = session!.user.id;
   const tz = (await timeZonesOf([studentId])).get(studentId);
@@ -112,7 +109,7 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
       <div className="mb-4">
         <PushButton publicKey={(await vapidKeys()).publicKey} />
       </div>
-      <Workspace tiles={navItems('STUDENT', ['/student/ai-class', '/student/quizzes', '/student/courses', '/student/payments', '/student/profile'])} tasks={tasks} />
+      <Workspace tiles={navItems('STUDENT', ['/student/reschedule', '/student/ai-class', '/student/quizzes', '/student/courses', '/student/payments', '/student/profile'])} tasks={tasks} />
       {memberships.length > 0 && (
         <div className="my-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <AreaStat label="Classes, next 7 days" value={next7} href="/student#classes" />
@@ -134,11 +131,6 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
             <ChevronRightIcon className="h-4 w-4" />
           </span>
         </Link>
-      )}
-      {searchParams.reschedule && (
-        <div className="mb-4">
-          <RescheduleNotice message={searchParams.reschedule} />
-        </div>
       )}
       {memberships.length === 0 ? (
         <Card>
@@ -194,18 +186,6 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
       )}
       {memberships.length > 0 && <ClassNotesCard batchIds={memberships.map((m) => m.batch.id)} />}
       <ProgressReportsCard studentId={studentId} />
-      {memberships.length > 0 && (
-        <div className="mt-4">
-          {/* The teacher's requests to move a class: renders nothing when there are none. */}
-          <RescheduleApprovals where={{ studentId, requestedByRole: 'TEACHER' }} viewer={{ role: 'STUDENT', id: studentId }} title="Your teacher asks to move a class" />
-          <RescheduleRequestCard
-            userId={studentId}
-            classes={memberships.flatMap(({ batch }) => batch.classes.map((c) => ({ id: c.id, scheduledAt: c.scheduledAt, batchName: batch.name })))}
-          />
-          <CancelClassCard studentId={studentId} />
-          <ExtraClassCard studentId={studentId} />
-        </div>
-      )}
       {toRate && (
         <Card className="mt-4">
           <CardContent>
