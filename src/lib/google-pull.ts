@@ -1,21 +1,21 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { calendarChanges, personalCalendarConfigured, watchCalendar, type GoogleChange } from '@/lib/google-calendar';
+import { calendarChanges, linkMainEvent, personalCalendarConfigured, personalEvents, watchCalendar, type GoogleChange } from '@/lib/google-calendar';
 import { MAIN, calendarWiped, googleEdit } from '@/lib/calendar-plan';
 import { moveClass } from '@/lib/class-move';
-import { clashProblem } from '@/lib/class-clash';
+import { clashProblem, clashesFor } from '@/lib/class-clash';
 import { classesChanged } from '@/lib/classes-changed';
 import { sendClassInvite } from '@/lib/class-invite';
 import { classLabel, logActivity } from '@/lib/activity';
 import { formatIst } from '@/lib/ist';
-import { newClassFromGoogle } from '@/lib/google-import';
+import { importTopic, mainEventBatch, newClassFromGoogle } from '@/lib/google-import';
 
 /**
  * Google → AlmaEd: an admin moving or deleting a class in their "AlmaED classes" calendar moves or
  * cancels it here, as Admin → Calendar would: the teacher and students get the updated invite or
  * the cancellation, and every other calendar follows. A new event they add there with a batch name in
- * its title becomes a class (addFromGoogle), except in a main calendar, which has the admin's own
- * events too: those come in with the import. A move AlmaEd wouldn't make (into the past,
+ * its title becomes a class (addFromGoogle); in a main calendar, a new or changed event that is a
+ * class's, and a repeating one ending or going cancels its dates (fromMain). A move AlmaEd wouldn't make (into the past,
  * onto a clash, all-day) is put back. Only admins' calendars: a teacher or student editing theirs
  * changes nothing. Runs when Google says the calendar changed (/api/google-calendar/push), when
  * admin opens or comes back to the calendar, and from the cron. Returns how many classes changed.
@@ -23,6 +23,38 @@ import { newClassFromGoogle } from '@/lib/google-import';
 export async function pullGoogleChanges(userId: string) {
   const admin = await prisma.user.findFirst({ where: { id: userId, role: 'ADMIN', isActive: true }, select: { id: true } });
   if (!admin || !personalCalendarConfigured()) return 0;
+  return alone(`googlePull:${userId}`, () => pull(userId));
+}
+
+/**
+ * One pull at a time per admin: two at once (Google calling twice, the cron) bringing in the same
+ * new events would make each class twice. A pull that finds one running asks it to look again when
+ * done, so no change waits for the next cron. The lease runs out by itself if a pull dies.
+ */
+async function alone(key: string, fn: () => Promise<number>) {
+  const again = `${key}:again`;
+  const until = String(Date.now() + 280e3);
+  const got =
+    (await prisma.appSetting.updateMany({ where: { key, value: { lt: String(Date.now()) } }, data: { value: until } })).count > 0 ||
+    (await prisma.appSetting.create({ data: { key, value: until } }).then(() => true, () => false));
+  if (!got) {
+    await prisma.appSetting.upsert({ where: { key: again }, create: { key: again, value: '1' }, update: { value: '1' } });
+    return 0;
+  }
+  let changed = 0;
+  try {
+    for (let round = 0; round < 5; round++) {
+      await prisma.appSetting.deleteMany({ where: { key: again } });
+      changed += await fn();
+      if (!(await prisma.appSetting.count({ where: { key: again } }))) break;
+    }
+  } finally {
+    await prisma.appSetting.updateMany({ where: { key, value: until }, data: { value: '0' } });
+  }
+  return changed;
+}
+
+async function pull(userId: string) {
   const changes = await calendarChanges(userId).catch((err) => {
     console.error('[google-calendar] pull:', err);
     return null;
@@ -35,6 +67,7 @@ export async function pullGoogleChanges(userId: string) {
   const rows = await prisma.calendarEvent.findMany({ where: { userId, eventId: { in: changes.map((c) => c.eventId) } } });
   const touched = new Set<string>();
   const fresh: GoogleChange[] = [];
+  const others: GoogleChange[] = [];
   let changed = 0;
   // A whole calendar's events reported deleted is the calendar going, never a cancel (calendarWiped).
   const wiped = calendarWiped(changes, new Set(rows.map((r) => r.eventId)));
@@ -42,8 +75,10 @@ export async function pullGoogleChanges(userId: string) {
   for (const change of changes) {
     const row = rows.find((r) => r.eventId === change.eventId);
     if (!row) {
-      // Not a class's event: one admin made there themselves, which may become a class (below).
+      // Not a class's event: one admin made there themselves, which may become a class (below), or
+      // in a main calendar a repeating one whose dates are classes.
       if (!change.cancelled) fresh.push(change);
+      others.push(change);
       continue;
     }
     const cls = await prisma.class.findUnique({
@@ -86,6 +121,7 @@ export async function pullGoogleChanges(userId: string) {
   }
   if (keptClasses) await logActivity('class', `Not cancelled: ${keptClasses} classes were deleted together in Google Calendar, which is the calendar going, not classes being cancelled. Cancel any that should be from AlmaEd.`);
   if (fresh.length && !main) changed += await addFromGoogle(userId, fresh, touched);
+  if (others.length && main) changed += await fromMain(userId, others, touched);
   for (const batchId of touched) {
     await classesChanged(batchId);
     revalidatePath(`/admin/batches/${batchId}`);
@@ -131,6 +167,130 @@ async function addFromGoogle(userId: string, events: GoogleChange[], touched: Se
     added++;
   }
   return added;
+}
+
+// How far ahead a main calendar's events become classes, as the import.
+// ponytail: a repeating event's dates past a year come in when it next changes; top them up from the cron if series run longer.
+export const IMPORT_DAYS = 365;
+
+/**
+ * Changed events in an admin's main calendar that aren't a class's own:
+ * - A repeating one ended or deleted there: its dates that were classes and are gone from Google now
+ *   are cancelled (Google reports only the series, not each date). Quietly, with one Activity line:
+ *   an email per date would be dozens. One date deleted comes back as that date's own event (above).
+ * - A new or changed one that is a class's (mainEventBatch: video link or AlmaEd people on it, batch
+ *   from the title or from the guests' emails), every date of a repeating one, the next IMPORT_DAYS:
+ *   each becomes a class keeping that very event, as the import does (classFromEvent), unless the
+ *   teacher has another class within the hour. No email, as the import: the reminders and the
+ *   teacher's and families' calendars carry it. Only the account's own events: one it was invited to
+ *   can't be kept in step, so that one goes to Activity to import by hand.
+ */
+async function fromMain(userId: string, changes: GoogleChange[], touched: Set<string>) {
+  const now = new Date();
+  const end = new Date(now.getTime() + IMPORT_DAYS * 864e5);
+  const events = await personalEvents(userId, now, end);
+  if (!events) return 0;
+  const ids = new Set(changes.map((c) => c.eventId));
+  const live = new Set(events.map((e) => e.id));
+  let changed = 0;
+
+  // An instance's id is its series' id + "_" + its start (missingEvents in calendar-plan.ts).
+  const dates = await prisma.calendarEvent.findMany({
+    where: { userId, calendarId: MAIN, OR: [...ids].map((id) => ({ eventId: { startsWith: `${id}_` } })) },
+    select: { eventId: true, classId: true },
+  });
+  const gone = await prisma.class.findMany({
+    where: {
+      id: { in: dates.filter((d) => !live.has(d.eventId)).map((d) => d.classId) },
+      status: 'SCHEDULED',
+      // A day's margin at the window's end, where a date may be just past what was listed.
+      scheduledAt: { gt: now, lt: new Date(end.getTime() - 864e5) },
+    },
+    select: { id: true, batchId: true, batch: { select: { name: true } } },
+  });
+  for (const batchId of new Set(gone.map((c) => c.batchId))) {
+    const these = gone.filter((c) => c.batchId === batchId);
+    const { count } = await prisma.class.updateMany({ where: { id: { in: these.map((c) => c.id) }, status: 'SCHEDULED' }, data: { status: 'CANCELLED' } });
+    if (!count) continue;
+    await logActivity('class', `Cancelled ${count} class${count === 1 ? '' : 'es'} of ${these[0]!.batch.name}: their repeating event was ended or deleted in Google Calendar`);
+    touched.add(batchId);
+    changed += count;
+  }
+
+  const linked = new Set((await prisma.calendarEvent.findMany({ where: { userId }, select: { eventId: true } })).map((r) => r.eventId));
+  const batches = (
+    await prisma.batch.findMany({
+      where: { archivedAt: null },
+      select: {
+        id: true,
+        name: true,
+        meetLink: true,
+        teacherId: true,
+        teacher: { select: { email: true, altEmails: true } },
+        students: { select: { student: { select: { email: true, altEmails: true } } } },
+      },
+    })
+  ).map((b) => ({ ...b, emails: [b.teacher.email, ...b.teacher.altEmails, ...b.students.flatMap((s) => [s.student.email, ...s.student.altEmails])] }));
+  const added = new Map<string, number>();
+  const notAdded = new Map<string, number>();
+  for (const e of events) {
+    if (!(ids.has(e.id) || (e.series && ids.has(e.series))) || e.allDay || e.classId || linked.has(e.id) || e.start <= now) continue;
+    const pick = mainEventBatch(e, batches);
+    if (!pick) continue;
+    const why =
+      'why' in pick
+        ? pick.why
+        : !e.mine
+          ? 'you were invited to it, so import it by hand on Admin → Calendar'
+          : await classFromEvent(userId, pick.batch, e.start, { title: e.title, meet: e.meet, eventId: e.id }, pick.batch.teacherId).then((r) => {
+              if (r === 'added') added.set(pick.batch.name, (added.get(pick.batch.name) ?? 0) + 1);
+              if (r !== 'clash') touched.add(pick.batch.id);
+              return r === 'clash' ? `${pick.batch.name}: the teacher has another class within an hour` : null;
+            });
+    if (why) notAdded.set(`"${e.title.slice(0, 80)}" (${why})`, (notAdded.get(`"${e.title.slice(0, 80)}" (${why})`) ?? 0) + 1);
+  }
+  for (const [name, n] of added) await logActivity('class', `Added ${n} class${n === 1 ? '' : 'es'} to ${name} from Google Calendar`);
+  for (const [what, n] of notAdded) await logActivity('class', `Not added from Google Calendar: ${what}${n > 1 ? `, ${n} dates` : ''}`);
+  return changed + [...added.values()].reduce((a, b) => a + b, 0);
+}
+
+/**
+ * An event in an admin's main calendar becoming a class in `batch` at `at`: the import, and new
+ * events there by themselves (fromMain). The class keeps that very event (linkMainEvent), so moving
+ * or cancelling either moves or cancels both and no copy is made. A class already at that time in
+ * that batch is kept (a cancelled or removed one comes back, as with the sheet), so nothing is ever
+ * added twice. clashFor: a teacher, to add nothing within an hour of their other classes.
+ */
+export async function classFromEvent(
+  userId: string,
+  batch: { id: string; name: string; meetLink: string },
+  at: Date,
+  e: { title: string; meet?: string | null; eventId?: string },
+  clashFor?: string,
+): Promise<'added' | 'linked' | 'kept' | 'clash'> {
+  const link = (e.meet ?? '').trim().slice(0, 300);
+  const data = {
+    topic: importTopic(e.title.slice(0, 300), batch.name),
+    meetLink: /^https:\/\/\S+$/.test(link) && link !== batch.meetLink ? link : null,
+  };
+  const take = (classId: string) => (e.eventId ? linkMainEvent(userId, classId, { id: e.eventId, mine: true }) : Promise.resolve(false));
+  const existing = await prisma.class.findFirst({ where: { batchId: batch.id, scheduledAt: at }, select: { id: true, status: true } });
+  if (!existing) {
+    if (clashFor && (await clashesFor(clashFor, null, at)).length) return 'clash';
+    await take((await prisma.class.create({ data: { batchId: batch.id, scheduledAt: at, ...data } })).id);
+    return 'added';
+  }
+  if (existing.status === 'CANCELLED' || existing.status === 'REMOVED') {
+    if (clashFor && (await clashesFor(clashFor, existing.id, at)).length) return 'clash';
+    await prisma.class.update({
+      where: { id: existing.id },
+      data: { ...data, status: 'SCHEDULED', reminderSentAt: null, teacherWaRemindedAt: null, lastCallSentAt: null, lastCallWaAt: null },
+    });
+    await take(existing.id);
+    return 'added';
+  }
+  // Already a class: it only takes this event, in place of any copy AlmaEd made for it.
+  return existing.status === 'SCHEDULED' && (await take(existing.id)) ? 'linked' : 'kept';
 }
 
 /** Cron: keeps each admin's calendar watched, and catches any change a Google call missed. */

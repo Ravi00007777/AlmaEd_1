@@ -287,7 +287,8 @@ async function call(access: string, method: string, path: string, body?: unknown
 
 // classId: the class AlmaEd marked the event as (a main calendar's class events). mine: the account's
 // own event, which it may move or delete (not one it was only invited to).
-export type GoogleEvent = { id: string; title: string; start: Date; end: Date; allDay: boolean; location?: string; meet?: string; link?: string; description?: string; classId?: string; mine: boolean };
+// emails: its guests' and whoever made it (not the account's own). series: the repeating event it is one date of.
+export type GoogleEvent = { id: string; title: string; start: Date; end: Date; allDay: boolean; location?: string; meet?: string; link?: string; description?: string; classId?: string; mine: boolean; emails?: string[]; series?: string };
 type GoogleItem = {
   id: string;
   status?: string;
@@ -300,7 +301,9 @@ type GoogleItem = {
   end?: { dateTime?: string; date?: string };
   recurrence?: string[]; // a repeating event
   recurringEventId?: string; // one date of a repeating event
-  organizer?: { self?: boolean }; // self: their own event (one they were invited to can't be moved by them)
+  organizer?: { self?: boolean; email?: string }; // self: their own event (one they were invited to can't be moved by them)
+  creator?: { self?: boolean; email?: string };
+  attendees?: { self?: boolean; email?: string }[];
   // AlmaEd's marks: the start it last wrote, the class (a main calendar's events), and that AlmaEd
   // made the event (rather than taking one that was the admin's own).
   extendedProperties?: { private?: { almaedStart?: string; almaedClass?: string; almaedMade?: string } };
@@ -341,6 +344,8 @@ export async function personalEvents(userId: string, from: Date, to: Date): Prom
         description: e.description?.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim() || undefined,
         classId: e.extendedProperties?.private?.almaedClass,
         mine: e.organizer ? e.organizer.self === true : true, // invited: the organizer is someone else
+        emails: [...new Set([e.organizer, e.creator, ...(e.attendees ?? [])].flatMap((p) => (p?.email && !p.self ? [p.email.toLowerCase()] : [])))],
+        series: e.recurringEventId,
       }));
   } catch (err) {
     if (err instanceof CalendarReconnectError) return null;

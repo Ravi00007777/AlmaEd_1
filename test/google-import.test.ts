@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adoptable, guessBatch, importRows, importTopic, newClassFromGoogle } from '../src/lib/google-import';
+import { adoptable, guessBatch, importRows, importTopic, mainEventBatch, newClassFromGoogle } from '../src/lib/google-import';
 import type { GoogleEvent } from '../src/lib/google-calendar';
 
 const batches = [
@@ -116,4 +116,33 @@ test('a batch is guessed from the names in the title when the event is titled an
   assert.equal(guess('Dentist'), null);
   // Short words must match exactly.
   assert.equal(guessBatch('Ravi maths', [{ id: 'r', name: 'Ravu Maths' }]), null);
+});
+
+test('an event in a main calendar is a class by its title, else by the people on it', () => {
+  const people = [
+    { id: 'am', name: "AlmaED-Adidev S/O pramada ma'am JEE Maths.", emails: ['rishabh@x.com', 'adidev@x.com', 'pramada@x.com'] },
+    { id: 'ap', name: "AlmaED-class 11 Physics (Adidev S/O pramada ma'am)", emails: ['rishabh@x.com', 'adidev@x.com'] },
+    { id: 'mm', name: 'AlmaED-class 11 Maths JEE+CBSE(Milind s/o Ganapathy Sir)', emails: ['Rishabh@x.com', 'milind@x.com'] },
+    { id: 'np', name: 'Neellakhya Class 12 Physics', emails: ['shownok@x.com', 'neel@x.com'] },
+  ];
+  const meet = 'https://meet.google.com/abc-defg-hij';
+  const pick = (e: Parameters<typeof mainEventBatch>[0]) => {
+    const r = mainEventBatch(e, people);
+    return r && ('batch' in r ? r.batch.id : r.why);
+  };
+  // The title names a batch: that one, whoever is invited.
+  assert.equal(pick({ title: 'Class 11 Maths-Milind s/o Ganapathy Sir', meet }), 'mm');
+  assert.equal(pick({ title: 'Neellakhya physics', emails: ['someone@else.com'], location: 'https://us06web.zoom.us/j/123' }), 'np');
+  // No batch in the title: the teacher's and student's emails decide, the subject narrowing it.
+  assert.equal(pick({ title: 'Physics', emails: ['rishabh@x.com', 'adidev@x.com'] }), 'ap');
+  assert.equal(pick({ title: 'JEE class', emails: ['RISHABH@x.com', 'pramada@x.com'] }), 'am');
+  assert.equal(pick({ title: 'Doubt class', emails: ['shownok@x.com'] }), 'np');
+  // The teacher alone, with three batches: no guess.
+  assert.match(String(pick({ title: 'Class', emails: ['rishabh@x.com'], meet })), /more than one batch/);
+  assert.match(String(pick({ title: 'Class 7 Science', meet })), /no batch name/);
+  // The admin's own events (no video link, nobody from AlmaEd) are passed over quietly.
+  assert.equal(pick({ title: 'Dinner with Milind' }), null);
+  assert.equal(pick({ title: 'Dentist', emails: ['doctor@clinic.com'] }), null);
+  assert.equal(pick({ title: 'AlmaED Class · Asha: Class 5 Maths', meet }), null);
+  assert.equal(pick({ title: 'Call', location: 'https://evil.com/meet.google.com/x' }), null);
 });

@@ -4,8 +4,9 @@ import type { GoogleEvent } from '@/lib/google-calendar';
 // - Admin → Calendar → "Import classes from Google": events already in the admin's main calendar
 //   (personalEvents), picked by hand (google-import-card.tsx, importGoogleClasses).
 // - A new event the admin adds in their "AlmaED classes" calendar becomes a class by itself
-//   (newClassFromGoogle, run by pullGoogleChanges in google-pull.ts). Not in a main calendar, which
-//   has the admin's own events too: new events there are brought in with the import.
+//   (newClassFromGoogle, run by pullGoogleChanges in google-pull.ts).
+// - So does a new or changed event in their main calendar, when it is a class's (mainEventBatch):
+//   that calendar has the admin's own events too.
 // - A class going into an admin's main calendar takes the event already there for it (adoptable).
 
 /**
@@ -57,6 +58,32 @@ function nearly(a: string, b: string) {
   while (a[i] === b[i]) i++;
   return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
 }
+
+/**
+ * The batch an event in an admin's main calendar is for, so it becomes a class by itself. That
+ * calendar has the admin's own events too, so only an event with a video link, or someone from
+ * AlmaEd on it, is taken for a class (else null: passed over quietly). Its title decides when it
+ * names a batch (guessBatch). Else the people on it decide: its guests and whoever made it, by
+ * email, against each batch's teacher and students ("Physics" with Rishabh and Adidev invited is
+ * Adidev's Physics batch with Rishabh). The one batch of theirs that fits the title's subject and
+ * class, or the one with the most of them on it; a tie is no batch.
+ */
+export function mainEventBatch<B extends { name: string; emails: string[] }>(
+  e: { title: string; emails?: string[]; meet?: string; location?: string; description?: string },
+  batches: B[],
+): { batch: B } | { why: string } | null {
+  const people = new Set((e.emails ?? []).map((x) => x.toLowerCase()));
+  const theirs = batches.map((b) => ({ b, n: new Set(b.emails.map((x) => x.toLowerCase()).filter((x) => people.has(x))).size })).filter((x) => x.n);
+  if (!e.title || OURS.test(e.title) || (!theirs.length && !VIDEO.test(`${e.meet ?? ''} ${e.location ?? ''} ${e.description ?? ''}`))) return null;
+  const byTitle = guessBatch(e.title, batches);
+  if (byTitle) return { batch: byTitle };
+  const t = parts(e.title);
+  const fit = theirs.filter(({ b }) => !clash(parts(b.name).subjects, t.subjects) && !clash(parts(b.name).grades, t.grades));
+  const top = fit.filter((x) => x.n === Math.max(...fit.map((y) => y.n)));
+  if (top.length === 1) return { batch: top[0]!.b };
+  return { why: fit.length ? 'its title and guests fit more than one batch' : 'no batch name in its title, and no teacher or student of a batch among its guests' };
+}
+const VIDEO = /https:\/\/(meet\.google\.com|([\w-]+\.)*zoom\.us|teams\.microsoft\.com|teams\.live\.com)\//i;
 
 export type ImportRow = { eventId: string; scheduledAt: Date; title: string; batchId: string | null; meetLink: string | null };
 
