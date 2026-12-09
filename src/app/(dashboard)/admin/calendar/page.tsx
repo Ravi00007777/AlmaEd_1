@@ -25,7 +25,7 @@ type Search = { view?: string; date?: string; week?: string; teacher?: string; b
 
 // What the Google box says after a connect or disconnect (?calendar=).
 const calendarNotes: Record<string, string> = {
-  connected: 'Connected. Its main calendar and AlmaEd are being put in step: classes already there are matched, not copied. Use Import classes from it for the rest.',
+  connected: 'Connected. Its main calendar and AlmaEd are being put in step: classes already there are matched, not copied. New class events you add there become classes by themselves; Import classes from it brings in the ones already there.',
   failed: 'Could not connect. Try again, and sign in with the account you typed.',
   'wrong-account': 'Not connected: you signed in to Google with a different account than the one typed. Connect again and choose that account.',
   scope: 'Google was not allowed to change the calendar’s events. Connect again and tick every box.',
