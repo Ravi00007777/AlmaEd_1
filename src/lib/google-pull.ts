@@ -8,7 +8,7 @@ import { classesChanged } from '@/lib/classes-changed';
 import { sendClassInvite } from '@/lib/class-invite';
 import { classLabel, logActivity } from '@/lib/activity';
 import { formatIst } from '@/lib/ist';
-import { importTopic, mainEventBatch, newClassFromGoogle } from '@/lib/google-import';
+import { importTopic, mainEventBatch, newClassFromGoogle, newSeriesDates } from '@/lib/google-import';
 
 /**
  * Google → AlmaEd: an admin moving or deleting a class in their "AlmaED classes" calendar moves or
@@ -169,8 +169,8 @@ async function addFromGoogle(userId: string, events: GoogleChange[], touched: Se
   return added;
 }
 
-// How far ahead a main calendar's events become classes, as the import.
-// ponytail: a repeating event's dates past a year come in when it next changes; top them up from the cron if series run longer.
+// How far ahead a main calendar's events become classes, as the import. A repeating event's later
+// dates come in as they enter the window (rollForward, daily).
 export const IMPORT_DAYS = 365;
 
 /**
@@ -303,6 +303,59 @@ export async function pullAllAdmins(origin: string) {
   for (const { userId } of admins) {
     await watchCalendar(userId, `${origin}/api/google-calendar/push`).catch((err) => console.error('[google-calendar] watch:', err));
     changed += await pullGoogleChanges(userId);
+    changed += await rollForward(userId).catch((err) => {
+      console.error('[google-calendar] roll forward:', err);
+      return 0;
+    });
   }
   return changed;
+}
+
+/**
+ * Cron, once a day (IST): a repeating event's dates coming inside the IMPORT_DAYS window become
+ * classes, in the batch its earlier dates are classes of. Without it a series' dates past the first
+ * import's year only came in when admin next edited the event. Only adds: a time the batch already
+ * has a class at (even a cancelled or removed one) is left alone; no clash check, as the import that
+ * brought the series in; no email, as the import. A failed Google call tries again next run.
+ */
+export async function rollForward(userId: string) {
+  const key = `googleRoll:${userId}`;
+  const today = new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
+  const rolled = async () => (await prisma.appSetting.findUnique({ where: { key } }))?.value === today;
+  if (await rolled()) return 0;
+  return alone(`googlePull:${userId}`, async () => {
+    // A push that came in meanwhile asks the lease to look again: that is a pull, not a second roll.
+    if (await rolled()) return pull(userId);
+    const now = new Date();
+    const events = await personalEvents(userId, now, new Date(now.getTime() + IMPORT_DAYS * 864e5));
+    if (!events) return 0;
+    const rows = await prisma.calendarEvent.findMany({ where: { userId }, select: { eventId: true, classId: true, calendarId: true } });
+    // A date's id is its series' id + "_" + its start (a series split in Google keeps a "_R…" id).
+    const DATE = /_\d{8}(T\d{6}Z)?$/;
+    const dated = rows.filter((r) => r.calendarId === MAIN && DATE.test(r.eventId));
+    const batchOf = new Map(
+      (await prisma.class.findMany({ where: { id: { in: dated.map((r) => r.classId) }, batch: { archivedAt: null } }, select: { id: true, batchId: true } })).map((c) => [c.id, c.batchId]),
+    );
+    const seriesBatch = new Map<string, string>();
+    for (const r of dated) {
+      const batchId = batchOf.get(r.classId);
+      if (batchId) seriesBatch.set(r.eventId.replace(DATE, ''), batchId);
+    }
+    const batches = new Map(
+      (await prisma.batch.findMany({ where: { id: { in: [...new Set(seriesBatch.values())] } }, select: { id: true, name: true, meetLink: true } })).map((b) => [b.id, b]),
+    );
+    const added = new Map<string, number>();
+    for (const { batchId, e } of newSeriesDates(events, seriesBatch, new Set(rows.map((r) => r.eventId)), now)) {
+      const batch = batches.get(batchId);
+      if (!batch || (await prisma.class.findFirst({ where: { batchId, scheduledAt: e.start }, select: { id: true } }))) continue;
+      if ((await classFromEvent(userId, batch, e.start, { title: e.title, meet: e.meet, eventId: e.id })) === 'added') added.set(batchId, (added.get(batchId) ?? 0) + 1);
+    }
+    for (const [batchId, n] of added) {
+      await logActivity('class', `Added ${n} class${n === 1 ? '' : 'es'} to ${batches.get(batchId)!.name} from Google Calendar (new dates of its repeating event)`);
+      await classesChanged(batchId);
+      revalidatePath(`/admin/batches/${batchId}`);
+    }
+    await prisma.appSetting.upsert({ where: { key }, create: { key, value: today }, update: { value: today } });
+    return [...added.values()].reduce((a, b) => a + b, 0);
+  });
 }

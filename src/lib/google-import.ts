@@ -155,3 +155,15 @@ export function adoptable(
     free.find((e) => !e.classId && !e.allDay && e.start.getTime() === at && guessBatch(e.title, batches)?.id === cls.batchId)
   )?.id ?? null;
 }
+
+/**
+ * The daily roll-forward (rollForward in google-pull.ts): dates of an admin's repeating events whose
+ * earlier dates are classes, now inside the import window and kept by no class yet. Each comes with
+ * the batch its series' classes are in. Only the account's own, timed, future dates.
+ */
+export function newSeriesDates(events: GoogleEvent[], seriesBatch: Map<string, string>, linked: Set<string>, now: Date) {
+  return events.flatMap((e) => {
+    const batchId = e.series ? seriesBatch.get(e.series) : undefined;
+    return batchId && e.mine && !e.allDay && !e.classId && !linked.has(e.id) && e.start > now ? [{ batchId, e }] : [];
+  });
+}
