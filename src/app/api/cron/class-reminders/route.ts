@@ -44,7 +44,8 @@ export async function GET(request: Request) {
       status: 'SCHEDULED',
       scheduledAt: { gt: now, lte: soon },
       reminderSentAt: null,
-      batch: { archivedAt: null },
+      // The batch's Stop reminders stops the push too.
+      batch: { archivedAt: null, waReminders: true },
     },
     include: CLASS_INCLUDE,
   });

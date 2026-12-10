@@ -135,7 +135,7 @@ export async function alertWhatsAppStuck(now = new Date()) {
 
 /**
  * The safety net for the one class reminder: classes that started 1-48 hours ago (not cancelled,
- * batch not removed) with no reminder email, or no WhatsApp when "Send reminders" is on. Email has
+ * batch not removed, "Send reminders" on) with no reminder email or no WhatsApp. Email has
  * no other watch (alertWhatsAppStuck covers WhatsApp), and the email retry gives up at the start.
  * Looking back 2 days also catches a class cancelled at the time and put back later. Each class is
  * reported once (class_alerts_sent kind "missed"), given back if the email to admins fails.
@@ -146,7 +146,7 @@ export async function alertMissedReminders(now = new Date()) {
       where: {
         status: { in: ['SCHEDULED', 'COMPLETED'] },
         scheduledAt: { gte: new Date(now.getTime() - 48 * 3600e3), lte: new Date(now.getTime() - 3600e3) },
-        batch: { archivedAt: null },
+        batch: { archivedAt: null, waReminders: true },
         alertsSent: { none: { kind: 'missed' } },
       },
       select: {
@@ -154,7 +154,7 @@ export async function alertMissedReminders(now = new Date()) {
         scheduledAt: true,
         createdAt: true,
         alertsSent: { select: { kind: true, at: true } },
-        batch: { select: { name: true, waReminders: true, teacher: { select: { name: true, isActive: true } } } },
+        batch: { select: { name: true, teacher: { select: { name: true, isActive: true } } } },
       },
     })
     .catch((err) => {
@@ -163,7 +163,7 @@ export async function alertMissedReminders(now = new Date()) {
     });
   const found = [];
   for (const c of classes) {
-    const missed = missedChannels({ ...c, whatsapp: c.batch.waReminders && c.batch.teacher.isActive, sent: c.alertsSent });
+    const missed = missedChannels({ ...c, whatsapp: c.batch.teacher.isActive, sent: c.alertsSent });
     if (!missed.length) continue;
     const { count } = await prisma.classAlertSent.createMany({ data: [{ classId: c.id, kind: 'missed', at: c.scheduledAt }], skipDuplicates: true });
     if (count === 1) found.push({ id: c.id, at: c.scheduledAt, batch: c.batch.name, teacher: c.batch.teacher.name, missed });
