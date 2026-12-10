@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { DEMO_INCLUDE, demoPeople } from '@/lib/demo';
 import { formatIstDayLabel, formatIstTime, startOfTodayIst } from '@/lib/ist';
+import { Fold } from '@/components/ui/fold';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
@@ -54,7 +55,7 @@ export default async function DemosPage() {
             <CardTitle>
               Requests from the website <span className="font-normal text-ink-subtle">({requests.length})</span>
             </CardTitle>
-            <CardDescription>Asked for on the public /book page or a booking link. Book the demo below, then mark the request done.</CardDescription>
+            <CardDescription>Asked for on the public /book page or a booking link. Book the demo with Schedule a demo below, then mark the request done.</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col divide-y divide-line text-sm">
@@ -84,87 +85,6 @@ export default async function DemosPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Booking links</CardTitle>
-          <CardDescription>
-            Public booking pages with their own title and length, such as a parent consultation or a JEE demo. Families pick from the chosen teachers&rsquo; free times; each request goes to
-            one of them in turn and lands in the list above.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 text-sm">
-          {links.length > 0 && (
-            <ul className="flex flex-col divide-y divide-line">
-              {links.map((l) => (
-                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span className="min-w-0">
-                    <span className={`font-medium ${l.active ? 'text-ink' : 'text-ink-subtle line-through'}`}>{l.title}</span>
-                    <span className="text-ink-muted">
-                      {' '}
-                      · {l.minutes} min · {l.teacherIds.length ? l.teacherIds.map((id) => teacherName.get(id) ?? 'removed teacher').join(', ') : 'any teacher'}
-                    </span>
-                    <span className="block break-all text-xs text-ink-subtle">
-                      {site}/book?link={l.slug}
-                    </span>
-                  </span>
-                  <form action={toggleBookingLink}>
-                    <input type="hidden" name="id" value={l.id} />
-                    <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-                      {l.active ? 'Turn off' : 'Turn on'}
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          )}
-          <form action={createBookingLink} className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="flex min-w-48 flex-1 flex-col gap-1">
-                Title
-                <Input name="title" required minLength={3} maxLength={80} placeholder="e.g. Parent consultation" />
-              </label>
-              <label className="flex flex-col gap-1">
-                Length
-                <Select name="minutes" defaultValue="30">
-                  {[15, 30, 45, 60].map((m) => (
-                    <option key={m} value={m}>
-                      {m} minutes
-                    </option>
-                  ))}
-                </Select>
-              </label>
-            </div>
-            <label className="flex flex-col gap-1">
-              Description (optional)
-              <Input name="description" maxLength={500} placeholder="What the family gets from it" />
-            </label>
-            <fieldset className="flex flex-col gap-1">
-              <legend className="mb-1">Teachers (none ticked = any teacher)</legend>
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {realTeachers.map((t) => (
-                  <label key={t.id} className="flex items-center gap-1.5">
-                    <input type="checkbox" name="teacherIds" value={t.id} />
-                    {t.name}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <div>
-              <SubmitButton>Create link</SubmitButton>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Schedule a demo</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ScheduleDemoForm teachers={teachers.map((t) => ({ id: t.id, name: t.name }))} students={students} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
           <CardTitle>
             Upcoming <span className="font-normal text-ink-subtle">({upcoming.length})</span>
           </CardTitle>
@@ -178,48 +98,105 @@ export default async function DemosPage() {
         </CardContent>
       </Card>
 
+      <Fold title="Schedule a demo">
+        <ScheduleDemoForm teachers={teachers.map((t) => ({ id: t.id, name: t.name }))} students={students} />
+      </Fold>
+
       {past.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Past and cancelled</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DemoTable demos={past} past />
-          </CardContent>
-        </Card>
+        <Fold title={<>Past and cancelled <span className="font-normal text-ink-subtle">({past.length})</span></>}>
+          <DemoTable demos={past} past />
+        </Fold>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Demo teachers</CardTitle>
-          <CardDescription>Only for demo classes: no login, and not listed with your teachers or batches.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          {teachers.length > 0 && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>WhatsApp</TableHead>
-                  <TableHead className="text-right">Demos</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {teachers.map((t) => (
-                  <TableRow key={t.id}>
-                    <TableCell className="font-medium text-ink">{t.name}</TableCell>
-                    <TableCell>{t.email ?? '—'}</TableCell>
-                    <TableCell>{t.phone ?? '—'}</TableCell>
-                    <TableCell className="text-right tabular-nums">{t._count.demos}</TableCell>
-                  </TableRow>
+      <Fold title="Booking links" description={<>Public booking pages with their own title and length, such as a parent consultation or a JEE demo. Families pick from the chosen teachers&rsquo; free times; each request goes to one of them in turn and lands in Requests at the top.</>}>
+        {links.length > 0 && (
+          <ul className="flex flex-col divide-y divide-line">
+            {links.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0">
+                  <span className={`font-medium ${l.active ? 'text-ink' : 'text-ink-subtle line-through'}`}>{l.title}</span>
+                  <span className="text-ink-muted">
+                    {' '}
+                    · {l.minutes} min · {l.teacherIds.length ? l.teacherIds.map((id) => teacherName.get(id) ?? 'removed teacher').join(', ') : 'any teacher'}
+                  </span>
+                  <span className="block break-all text-xs text-ink-subtle">
+                    {site}/book?link={l.slug}
+                  </span>
+                </span>
+                <form action={toggleBookingLink}>
+                  <input type="hidden" name="id" value={l.id} />
+                  <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                    {l.active ? 'Turn off' : 'Turn on'}
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form action={createBookingLink} className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex min-w-48 flex-1 flex-col gap-1">
+              Title
+              <Input name="title" required minLength={3} maxLength={80} placeholder="e.g. Parent consultation" />
+            </label>
+            <label className="flex flex-col gap-1">
+              Length
+              <Select name="minutes" defaultValue="30">
+                {[15, 30, 45, 60].map((m) => (
+                  <option key={m} value={m}>
+                    {m} minutes
+                  </option>
                 ))}
-              </TableBody>
-            </Table>
-          )}
-          <DemoTeacherForm />
-        </CardContent>
-      </Card>
+              </Select>
+            </label>
+          </div>
+          <label className="flex flex-col gap-1">
+            Description (optional)
+            <Input name="description" maxLength={500} placeholder="What the family gets from it" />
+          </label>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1">Teachers (none ticked = any teacher)</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {realTeachers.map((t) => (
+                <label key={t.id} className="flex items-center gap-1.5">
+                  <input type="checkbox" name="teacherIds" value={t.id} />
+                  {t.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div>
+            <SubmitButton>Create link</SubmitButton>
+          </div>
+        </form>
+      </Fold>
+
+      <Fold title="Demo teachers" description={<>Only for demo classes: no login, and not listed with your teachers or batches.</>}>
+        {teachers.length > 0 && (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>WhatsApp</TableHead>
+                <TableHead className="text-right">Demos</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {teachers.map((t) => (
+                <TableRow key={t.id}>
+                  <TableCell className="font-medium text-ink">{t.name}</TableCell>
+                  <TableCell>{t.email ?? '—'}</TableCell>
+                  <TableCell>{t.phone ?? '—'}</TableCell>
+                  <TableCell className="text-right tabular-nums">{t._count.demos}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        <DemoTeacherForm />
+      </Fold>
+
     </div>
   );
 }

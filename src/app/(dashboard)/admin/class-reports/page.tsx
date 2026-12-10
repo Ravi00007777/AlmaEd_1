@@ -5,6 +5,7 @@ import { TeacherScorecards } from '@/components/teacher-scorecards';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Fold } from '@/components/ui/fold';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { SubmitButton } from '@/components/form';
 import { reviewClassReport, saveAiSettings, setFamilySummary } from './actions';
@@ -174,62 +175,50 @@ export default async function ClassReportsPage() {
           </Card>
         ))
       )}
-      <Card>
-        <CardHeader>
-          <CardTitle>AI settings</CardTitle>
-          <CardDescription>How the AI class report is written and what it fills in. Applies to reports made from now on.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={saveAiSettings} className="flex flex-col gap-3 text-sm">
-            <label className="flex flex-col gap-1">
-              Your instructions for the class report (optional)
-              <textarea
-                name="reportPrompt"
-                maxLength={1000}
-                defaultValue={ai.reportPrompt}
-                placeholder="e.g. Note whether the teacher gave a real-life example. Check that homework was set for board exam students."
-                className="min-h-20 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-primary-500 focus:outline-none"
-              />
-            </label>
-            <label className="flex items-start gap-2">
-              <input type="checkbox" name="autoTitles" defaultChecked={ai.autoTitles} className="mt-1" />
-              <span>
-                Name each class from its report
-                <span className="block text-xs text-ink-subtle">A class without a topic gets one, e.g. &ldquo;Fractions, Decimals&rdquo;. Topics you typed are never changed.</span>
+
+      <Fold title="AI settings" description={<>How the AI class report is written and what it fills in. Applies to reports made from now on.</>}>
+        <form action={saveAiSettings} className="flex flex-col gap-3 text-sm">
+          <label className="flex flex-col gap-1">
+            Your instructions for the class report (optional)
+            <textarea
+              name="reportPrompt"
+              maxLength={1000}
+              defaultValue={ai.reportPrompt}
+              placeholder="e.g. Note whether the teacher gave a real-life example. Check that homework was set for board exam students."
+              className="min-h-20 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-primary-500 focus:outline-none"
+            />
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="autoTitles" defaultChecked={ai.autoTitles} className="mt-1" />
+            <span>
+              Name each class from its report
+              <span className="block text-xs text-ink-subtle">A class without a topic gets one, e.g. &ldquo;Fractions, Decimals&rdquo;. Topics you typed are never changed.</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="shareNotes" defaultChecked={ai.shareNotes} className="mt-1" />
+            <span>
+              Share the report with the student as class notes
+              <span className="block text-xs text-ink-subtle">
+                When the teacher wrote no notes, the summary and homework appear under &ldquo;From your teachers&rdquo;, and revision questions are made from them. Never the tips or flags. Turn on only once families have agreed to AI notes.
               </span>
-            </label>
-            <label className="flex items-start gap-2">
-              <input type="checkbox" name="shareNotes" defaultChecked={ai.shareNotes} className="mt-1" />
-              <span>
-                Share the report with the student as class notes
-                <span className="block text-xs text-ink-subtle">
-                  When the teacher wrote no notes, the summary and homework appear under &ldquo;From your teachers&rdquo;, and revision questions are made from them. Never the tips or flags. Turn on only once families have agreed to AI notes.
-                </span>
-              </span>
-            </label>
-            <div>
-              <SubmitButton>Save</SubmitButton>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Class summary to families</CardTitle>
-          <CardDescription>
-            After each class report, email the family a short summary: what was taught, homework and how the child took part. Never the teacher&rsquo;s tips or flags. Turn on only once families have agreed to AI notes of their classes.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={setFamilySummary} className="flex items-center gap-3 text-sm">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" name="on" defaultChecked={familyOn} />
-              Email families a class summary
-            </label>
+            </span>
+          </label>
+          <div>
             <SubmitButton>Save</SubmitButton>
-          </form>
-        </CardContent>
-      </Card>
+          </div>
+        </form>
+      </Fold>
+
+      <Fold title="Class summary to families" description={<>After each class report, email the family a short summary: what was taught, homework and how the child took part. Never the teacher&rsquo;s tips or flags. Turn on only once families have agreed to AI notes of their classes.</>}>
+        <form action={setFamilySummary} className="flex items-center gap-3 text-sm">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="on" defaultChecked={familyOn} />
+            Email families a class summary
+          </label>
+          <SubmitButton>Save</SubmitButton>
+        </form>
+      </Fold>
     </div>
   );
 }

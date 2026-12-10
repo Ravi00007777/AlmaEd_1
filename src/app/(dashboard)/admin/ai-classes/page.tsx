@@ -9,6 +9,7 @@ import { MASTERED, SECURE } from '@/lib/ai-classes/mastery';
 import { BANKS } from '@/lib/ai-classes/questions';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Fold } from '@/components/ui/fold';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { approveSummary, createCohort, decideSeat, draftSummaries, toggleCohort } from './actions';
@@ -205,51 +206,37 @@ export default async function AiClassesAdminPage({ searchParams }: { searchParam
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Weekly parent summaries</CardTitle>
-          <CardDescription>Drafted from this week&apos;s numbers only (no doubt text). Edit and approve; then share it with the parent yourself.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <form action={draftSummaries}>
-            <button className="rounded-md border border-line px-3 py-1.5 text-sm font-medium">Draft this week&apos;s summaries</button>
+      <Fold title="Weekly parent summaries" description={<>Drafted from this week&apos;s numbers only (no doubt text). Edit and approve; then share it with the parent yourself.</>}>
+        <form action={draftSummaries}>
+          <button className="rounded-md border border-line px-3 py-1.5 text-sm font-medium">Draft this week&apos;s summaries</button>
+        </form>
+        {summaries.map((s) => (
+          <form key={s.id} action={approveSummary} className="space-y-2">
+            <input type="hidden" name="id" value={s.id} />
+            <p className="text-sm font-medium text-ink">
+              {name(s.studentId)} <Badge variant={s.status === 'approved' ? 'success' : 'neutral'}>{s.status}</Badge>
+            </p>
+            <textarea name="text" defaultValue={s.text} rows={3} maxLength={2000} className="w-full rounded-md border border-line p-2 text-sm" />
+            <button className="rounded-md border border-line px-3 py-1.5 text-sm font-medium">{s.status === 'approved' ? 'Save' : 'Approve'}</button>
           </form>
-          {summaries.map((s) => (
-            <form key={s.id} action={approveSummary} className="space-y-2">
-              <input type="hidden" name="id" value={s.id} />
-              <p className="text-sm font-medium text-ink">
-                {name(s.studentId)} <Badge variant={s.status === 'approved' ? 'success' : 'neutral'}>{s.status}</Badge>
-              </p>
-              <textarea name="text" defaultValue={s.text} rows={3} maxLength={2000} className="w-full rounded-md border border-line p-2 text-sm" />
-              <button className="rounded-md border border-line px-3 py-1.5 text-sm font-medium">{s.status === 'approved' ? 'Save' : 'Approve'}</button>
-            </form>
-          ))}
-        </CardContent>
-      </Card>
+        ))}
+      </Fold>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Content review</CardTitle>
-          <CardDescription>
-            Lesson beats and practice questions written by AI. <Badge variant="warning">Needs teacher review</Badge> until a teacher checks them and sets reviewStatus to approved in content/{LESSON}.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          <p>
-            Beats awaiting review: <span className="font-medium">{draftBeats}</span> of {lesson.beats.length}. Questions awaiting review: <span className="font-medium">{draftQuestions.length}</span> of {bank.questions.length}.
-          </p>
-          <details>
-            <summary className="cursor-pointer text-ink-muted">Show questions</summary>
-            <ul className="mt-2 space-y-1">
-              {draftQuestions.map((q) => (
-                <li key={q.id}>
-                  <span className="font-mono text-xs text-ink-subtle">{q.id}</span> {q.prompt} <span className="text-ink-muted">→ {q.answer}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </CardContent>
-      </Card>
+      <Fold title="Content review" description={<>Lesson beats and practice questions written by AI. <Badge variant="warning">Needs teacher review</Badge> until a teacher checks them and sets reviewStatus to approved in content/{LESSON}.</>}>
+        <p>
+          Beats awaiting review: <span className="font-medium">{draftBeats}</span> of {lesson.beats.length}. Questions awaiting review: <span className="font-medium">{draftQuestions.length}</span> of {bank.questions.length}.
+        </p>
+        <details>
+          <summary className="cursor-pointer text-ink-muted">Show questions</summary>
+          <ul className="mt-2 space-y-1">
+            {draftQuestions.map((q) => (
+              <li key={q.id}>
+                <span className="font-mono text-xs text-ink-subtle">{q.id}</span> {q.prompt} <span className="text-ink-muted">→ {q.answer}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </Fold>
     </div>
   );
 }

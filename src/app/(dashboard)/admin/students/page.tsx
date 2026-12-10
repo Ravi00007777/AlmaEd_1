@@ -4,7 +4,8 @@ import { getInactiveUserIds } from '@/lib/user-status';
 import { pointWeights, savePointWeights } from '@/lib/leaderboard-points';
 import { ACTIVITY_LABELS } from '@/lib/leaderboard';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
+import { Fold } from '@/components/ui/fold';
 import { Select, SubmitButton } from '@/components/form';
 import { linkSiblings, unlinkSibling } from '@/lib/family-actions';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
@@ -132,69 +133,57 @@ export default async function StudentsPage({ searchParams }: { searchParams: Tab
           )}
         </div>
       </Card>
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Leaderboard points</CardTitle>
-          <CardDescription>What each activity is worth on students’ leaderboard. 0 leaves it out; levels go by the total.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={savePointWeights} className="flex flex-wrap items-end gap-3 text-sm">
-            {(Object.keys(ACTIVITY_LABELS) as (keyof typeof ACTIVITY_LABELS)[]).map((k) => (
-              <label key={k} className="flex flex-col gap-1">
-                {ACTIVITY_LABELS[k]}
-                <input
-                  name={k}
-                  type="number"
-                  min={0}
-                  max={50}
-                  defaultValue={weights[k]}
-                  className="h-9 w-24 rounded-md border border-line-strong bg-surface px-2 text-ink focus:border-primary-500 focus:outline-none"
-                />
-              </label>
-            ))}
-            <SubmitButton>Save</SubmitButton>
-          </form>
-        </CardContent>
-      </Card>
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Families</CardTitle>
-          <CardDescription>Link brothers and sisters: each child’s login then shows the others’ classes and fees on a Family page.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 text-sm">
-          <form action={linkSiblings} className="flex flex-wrap items-end gap-3">
-            {(['a', 'b'] as const).map((k) => (
-              <label key={k} className="flex flex-col gap-1">
-                {k === 'a' ? 'Student' : 'Sibling'}
-                <Select name={k} required defaultValue="">
-                  <option value="" disabled>
-                    Select
-                  </option>
-                  {sorted.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-            ))}
-            <SubmitButton>Link</SubmitButton>
-          </form>
-          {families.filter((f) => f.length > 0).map((f) => (
-            <div key={f[0].familyId} className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-              {f.map((m) => (
-                <form key={m.studentId} action={unlinkSibling} className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1">
-                  <input type="hidden" name="studentId" value={m.studentId} />
-                  <span className="text-ink">{name.get(m.studentId)}</span>
-                  <button type="submit" aria-label={`Unlink ${name.get(m.studentId)}`} className="text-ink-subtle hover:text-danger">
-                    ×
-                  </button>
-                </form>
-              ))}
-            </div>
+      <Fold className="mt-6" title="Leaderboard points" description={<>What each activity is worth on students’ leaderboard. 0 leaves it out; levels go by the total.</>}>
+        <form action={savePointWeights} className="flex flex-wrap items-end gap-3 text-sm">
+          {(Object.keys(ACTIVITY_LABELS) as (keyof typeof ACTIVITY_LABELS)[]).map((k) => (
+            <label key={k} className="flex flex-col gap-1">
+              {ACTIVITY_LABELS[k]}
+              <input
+                name={k}
+                type="number"
+                min={0}
+                max={50}
+                defaultValue={weights[k]}
+                className="h-9 w-24 rounded-md border border-line-strong bg-surface px-2 text-ink focus:border-primary-500 focus:outline-none"
+              />
+            </label>
           ))}
-        </CardContent>
-      </Card>
+          <SubmitButton>Save</SubmitButton>
+        </form>
+      </Fold>
+      <Fold className="mt-6" title="Families" description={<>Link brothers and sisters: each child’s login then shows the others’ classes and fees on a Family page.</>}>
+        <form action={linkSiblings} className="flex flex-wrap items-end gap-3">
+          {(['a', 'b'] as const).map((k) => (
+            <label key={k} className="flex flex-col gap-1">
+              {k === 'a' ? 'Student' : 'Sibling'}
+              <Select name={k} required defaultValue="">
+                <option value="" disabled>
+                  Select
+                </option>
+                {sorted.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          ))}
+          <SubmitButton>Link</SubmitButton>
+        </form>
+        {families.filter((f) => f.length > 0).map((f) => (
+          <div key={f[0].familyId} className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            {f.map((m) => (
+              <form key={m.studentId} action={unlinkSibling} className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1">
+                <input type="hidden" name="studentId" value={m.studentId} />
+                <span className="text-ink">{name.get(m.studentId)}</span>
+                <button type="submit" aria-label={`Unlink ${name.get(m.studentId)}`} className="text-ink-subtle hover:text-danger">
+                  ×
+                </button>
+              </form>
+            ))}
+          </div>
+        ))}
+      </Fold>
     </div>
   );
 }

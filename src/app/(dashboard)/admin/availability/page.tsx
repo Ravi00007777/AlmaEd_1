@@ -7,6 +7,7 @@ import { addHoliday, removeHoliday } from './actions';
 import { CLASS_MINUTES } from '@/lib/class-status';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Fold } from '@/components/ui/fold';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -176,63 +177,51 @@ export default async function AdminAvailabilityPage({ searchParams }: { searchPa
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Holidays</CardTitle>
-            <CardDescription>Days nobody teaches. Classes can’t be moved onto them.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <form action={addHoliday} className="flex flex-wrap items-end gap-3 text-sm">
-              <label className="flex flex-col gap-1">
-                Date
-                <Input type="date" name="date" required />
-              </label>
-              <label className="flex min-w-40 flex-1 flex-col gap-1">
-                Name
-                <Input name="name" required maxLength={80} placeholder="e.g. Diwali" />
-              </label>
-              <SubmitButton>Add</SubmitButton>
-            </form>
-            {holidays.length > 0 && (
-              <ul className="flex flex-col divide-y divide-line border-t border-line text-sm">
-                {holidays.map((h) => (
-                  <li key={h.id} className="flex items-center justify-between py-2">
-                    <span>
-                      <span className="tabular-nums text-ink-muted">{h.date}</span> <span className="font-medium text-ink">{h.name}</span>
-                    </span>
-                    <form action={removeHoliday}>
-                      <input type="hidden" name="id" value={h.id} />
-                      <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-                        Remove
-                      </button>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Teachers’ leave</CardTitle>
-            <CardDescription>Teachers add these on their Availability page.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {leaves.length === 0 ? (
-              <p className="text-sm text-ink-muted">No upcoming leave.</p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-line text-sm">
-                {leaves.map((l) => (
-                  <li key={l.id} className="py-2">
-                    <span className="font-medium text-ink">{l.teacher.name}</span>{' '}
-                    <span className="tabular-nums text-ink-muted">{l.from === l.to ? l.from : `${l.from} to ${l.to}`}</span>
-                    {l.note && <span className="text-ink-subtle"> · {l.note}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+      <Fold title="Holidays" description={<>Days nobody teaches. Classes can’t be moved onto them.</>}>
+        <form action={addHoliday} className="flex flex-wrap items-end gap-3 text-sm">
+          <label className="flex flex-col gap-1">
+            Date
+            <Input type="date" name="date" required />
+          </label>
+          <label className="flex min-w-40 flex-1 flex-col gap-1">
+            Name
+            <Input name="name" required maxLength={80} placeholder="e.g. Diwali" />
+          </label>
+          <SubmitButton>Add</SubmitButton>
+        </form>
+        {holidays.length > 0 && (
+          <ul className="flex flex-col divide-y divide-line border-t border-line text-sm">
+            {holidays.map((h) => (
+              <li key={h.id} className="flex items-center justify-between py-2">
+                <span>
+                  <span className="tabular-nums text-ink-muted">{h.date}</span> <span className="font-medium text-ink">{h.name}</span>
+                </span>
+                <form action={removeHoliday}>
+                  <input type="hidden" name="id" value={h.id} />
+                  <button type="submit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                    Remove
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Fold>
+      <Fold title="Teachers’ leave" description={<>Teachers add these on their Availability page.</>}>
+        {leaves.length === 0 ? (
+          <p className="text-sm text-ink-muted">No upcoming leave.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line text-sm">
+            {leaves.map((l) => (
+              <li key={l.id} className="py-2">
+                <span className="font-medium text-ink">{l.teacher.name}</span>{' '}
+                <span className="tabular-nums text-ink-muted">{l.from === l.to ? l.from : `${l.from} to ${l.to}`}</span>
+                {l.note && <span className="text-ink-subtle"> · {l.note}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Fold>
       </div>
     </div>
   );

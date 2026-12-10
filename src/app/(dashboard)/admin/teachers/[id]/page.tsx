@@ -6,6 +6,7 @@ import { classesByTeacher, monthRange } from '@/lib/payouts';
 import { formatRupees } from '@/lib/upi';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Fold } from '@/components/ui/fold';
 import { Input, SubmitButton } from '@/components/form';
 import { removeTeacher, saveTeacherSubjects } from '../actions';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -108,18 +109,9 @@ export default async function AdminTeacherPage({ params }: { params: { id: strin
           </CardContent>
         </Card>
       )}
-      <Card>
-        <CardHeader>
-          <CardTitle>Meet notes token</CardTitle>
-          <CardDescription>
-            Paste it into the teacher’s AlmaED Meet notes extension (download on Teacher → Classes) so their voice in class gets an AI report. Keep it
-            private; a password reset turns it off.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <input readOnly value={meetNotesToken(teacher.id, teacher.passwordHash)} className="h-9 w-full rounded border border-line bg-canvas px-2 font-mono text-xs text-ink" />
-        </CardContent>
-      </Card>
+      <Fold title="Meet notes token" description={<>Paste it into the teacher’s AlmaED Meet notes extension (download on Teacher → Classes) so their voice in class gets an AI report. Keep it private; a password reset turns it off.</>}>
+        <input readOnly value={meetNotesToken(teacher.id, teacher.passwordHash)} className="h-9 w-full rounded border border-line bg-canvas px-2 font-mono text-xs text-ink" />
+      </Fold>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((t) => (
           <Card key={t.label}>
