@@ -21,14 +21,15 @@ import { cronAuthorized } from '@/lib/recording-status';
 // The class reminder email, 30 minutes before each class (lib/class-alerts.ts). Call it every 5
 // minutes (Supabase pg_cron job almaed-class-alerts) with the CRON_SECRET bearer, like
 // /api/cron/class-reminders. Email only: the WhatsApp relay sends its own reminders; this only
-// tells admins when they stop going out (alertWhatsAppStuck).
+// tells admins when they stop going out (alertWhatsAppStuck). A batch's Stop reminders
+// (`Batch.waReminders` off) stops both.
 export async function GET(request: Request) {
   if (!cronAuthorized(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const now = new Date();
   const classes = await prisma.class.findMany({
-    where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + ALERT_MINUTES * 60e3) }, batch: { archivedAt: null } },
+    where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + ALERT_MINUTES * 60e3) }, batch: { archivedAt: null, waReminders: true } },
     include: { location: true, takenBy: true, batch: { include: { teacher: true, students: { include: { student: true } } } } },
   });
 

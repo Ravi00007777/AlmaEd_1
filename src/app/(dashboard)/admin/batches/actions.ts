@@ -76,6 +76,7 @@ export async function createBatch(_: unknown, formData: FormData) {
       teacherId,
       meetLink,
       scheduleNote,
+      waReminders: true,
       students: { create: studentIds.map((studentId) => ({ studentId })) },
     },
   });
@@ -589,7 +590,7 @@ export async function removeClass(formData: FormData) {
   revalidatePath(`/admin/batches/${batchId}`);
 }
 
-/** Admin: turns the batch's WhatsApp class reminders (30 minutes before each class) on or off. */
+/** Admin: turns the batch's class reminders (email, WhatsApp and app push, 30 minutes before each class) on or off. */
 export async function setWaReminders(formData: FormData) {
   await requireAdmin();
   const batchId = String(formData.get('batchId') ?? '');
