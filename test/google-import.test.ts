@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adoptable, guessBatch, importRows, importTopic, mainEventBatch, newClassFromGoogle } from '../src/lib/google-import';
+import { adoptable, guessBatch, importRows, importTopic, mainEventBatch, newClassFromGoogle, newSeriesDates } from '../src/lib/google-import';
 import type { GoogleEvent } from '../src/lib/google-calendar';
 
 const batches = [
@@ -145,4 +145,21 @@ test('an event in a main calendar is a class by its title, else by the people on
   assert.equal(pick({ title: 'Dentist', emails: ['doctor@clinic.com'] }), null);
   assert.equal(pick({ title: 'AlmaED Class · Asha: Class 5 Maths', meet }), null);
   assert.equal(pick({ title: 'Call', location: 'https://evil.com/meet.google.com/x' }), null);
+});
+
+test('newSeriesDates: only new, own, timed, future dates of a series whose dates are classes', () => {
+  const now = new Date('2027-12-01T00:00:00Z');
+  const at = (id: string, start: string, more: Partial<GoogleEvent> = {}) => ev(id, start, { id, series: id.replace(/_\d{8}T\d{6}Z$/, ''), mine: true, ...more });
+  const events = [
+    at('maths_20271209T003000Z', '2027-12-09T00:30:00Z'), // new date of a known series: added
+    at('maths_20271208T003000Z', '2027-12-08T00:30:00Z'), // already a class's event
+    at('maths_20271130T003000Z', '2027-11-30T00:30:00Z'), // in the past
+    at('maths_20271210T003000Z', '2027-12-10T00:30:00Z', { allDay: true }),
+    at('maths_20271211T003000Z', '2027-12-11T00:30:00Z', { mine: false }), // only invited
+    at('maths_20271212T003000Z', '2027-12-12T00:30:00Z', { classId: 'c9' }), // AlmaEd's own mark
+    at('yoga_20271209T003000Z', '2027-12-09T00:30:00Z'), // a series that is no batch's
+    ev('one-off', '2027-12-09T10:00:00Z', { mine: true }), // not repeating
+  ];
+  const got = newSeriesDates(events, new Map([['maths', 'b5m']]), new Set(['maths_20271208T003000Z']), now);
+  assert.deepEqual(got.map((x) => [x.batchId, x.e.id]), [['b5m', 'maths_20271209T003000Z']]);
 });
