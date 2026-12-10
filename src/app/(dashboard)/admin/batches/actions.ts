@@ -22,6 +22,7 @@ import { WEEKDAYS } from '@/lib/weekly-occurrences';
 import { parseSchedule, sheetCsvUrl } from '@/lib/schedule-sheet';
 import { classLabel, logActivity } from '@/lib/activity';
 import { formatIst } from '@/lib/ist';
+import { quietCancel } from '@/lib/class-alerts';
 
 async function requireAdmin() {
   const session = await auth();
@@ -489,8 +490,8 @@ export async function cancelClass(formData: FormData) {
   if (!parsed.success) return;
 
   const { classId, batchId } = parsed.data;
-  // Only a still-scheduled class flips. The teacher and families get a cancellation that takes it
-  // off their calendars, and no reminder.
+  // Only a still-scheduled class flips. No reminder goes; the teacher and families get a cancellation
+  // that takes it off their calendars only within 30 minutes of the start (`quietCancel`).
   const { count } = await prisma.class.updateMany({
     where: { id: classId, batchId, status: 'SCHEDULED' },
     data: { status: 'CANCELLED' },
@@ -503,9 +504,9 @@ export async function cancelClass(formData: FormData) {
 }
 
 /**
- * Admin: undo a cancel, for a class still ahead. The teacher and families were sent a cancellation,
- * so they get the class's invite again, and its reminders go out as usual. Clash rules apply, as
- * for adding a class.
+ * Admin: undo a cancel, for a class still ahead. Its reminders go out as usual. Within 30 minutes
+ * of the start the teacher and families get its invite again (they may have had a cancellation);
+ * earlier, nobody heard, so nothing is sent. Clash rules apply, as for adding a class.
  */
 export async function restoreClass(formData: FormData) {
   await requireAdmin();
@@ -526,7 +527,7 @@ export async function restoreClass(formData: FormData) {
   if (!count) return;
   await logActivity('class', `Restored ${await classLabel(classId)}`);
   await classesChanged(batchId);
-  await sendClassInvite(classId, 'new');
+  if (!quietCancel(cls.scheduledAt)) await sendClassInvite(classId, 'new');
   revalidatePath(`/admin/batches/${batchId}`);
 }
 

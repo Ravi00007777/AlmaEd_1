@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alertDue, missedChannels } from '../src/lib/class-alerts';
+import { alertDue, missedChannels, quietCancel } from '../src/lib/class-alerts';
 
 test('alertDue: one alert from 30 minutes out until the start, with the real minutes left', () => {
   assert.equal(alertDue(4 * 60), null);
@@ -28,4 +28,13 @@ test('missedChannels: email always, WhatsApp only with Send reminders on, for th
   assert.deepEqual(missedChannels({ ...base, sent: [{ kind: '30m', at: new Date(at.getTime() - 3600e3) }, { kind: 'wa-30m', at }] }), ['email']);
   // Added 3 minutes before the start: never due one.
   assert.deepEqual(missedChannels({ ...base, createdAt: new Date(at.getTime() - 3 * 60e3), sent: [] }), []);
+});
+
+test('quietCancel: a cancel more than 30 minutes ahead sends nothing, closer in it is told', () => {
+  const at = new Date('2026-12-10T00:30:00Z');
+  const before = (min: number) => new Date(at.getTime() - min * 60e3);
+  assert.equal(quietCancel(at, before(24 * 60)), true);
+  assert.equal(quietCancel(at, before(31)), true);
+  assert.equal(quietCancel(at, before(30)), false);
+  assert.equal(quietCancel(at, before(5)), false);
 });

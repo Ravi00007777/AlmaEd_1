@@ -10,6 +10,12 @@ export function alertDue(minutes: number) {
   return { kind: '30m', label: `in ${n} minute${n === 1 ? '' : 's'}` };
 }
 
+// A class cancelled (or brought back) more than 30 minutes ahead goes quietly: its reminder hasn't
+// gone out, so nobody is told. Closer in, the reminder may have, so the teacher and families hear.
+export function quietCancel(at: Date, now = new Date()) {
+  return at.getTime() - now.getTime() > ALERT_MINUTES * 60e3;
+}
+
 // Class reminder email kinds in class_alerts_sent: 30m now, 4h/1h/10m before 2026-12-05.
 const EMAIL_KINDS = ['30m', '10m', '1h', '4h'];
 
