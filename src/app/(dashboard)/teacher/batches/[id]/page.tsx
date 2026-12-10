@@ -11,6 +11,7 @@ import { getDoubtThread, getDoubtCounts } from '@/lib/doubts';
 import { DoubtChat } from '@/components/doubt-chat';
 import { DoubtStudentPicker } from '@/components/doubt-student-picker';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { PageTabs, pickTab } from '@/components/ui/fold';
 import { Avatar } from '@/components/ui/avatar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ClassRow } from '@/components/class-row';
@@ -18,12 +19,20 @@ import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, UsersIcon, CalendarIcon, ChevronLeftIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
 import { startOfTodayIst } from '@/lib/ist';
 
+// One part of the batch at a time.
+const TABS = [
+  { id: 'classes', label: 'Classes and students' },
+  { id: 'assignments', label: 'Assignments' },
+  { id: 'doubts', label: 'Doubts' },
+  { id: 'discussion', label: 'Discussion' },
+] as const;
+
 export default async function TeacherBatchPage({
   params,
   searchParams,
 }: {
   params: { id: string };
-  searchParams: { student?: string };
+  searchParams: { student?: string; tab?: string };
 }) {
   const session = await auth();
 
@@ -47,6 +56,8 @@ export default async function TeacherBatchPage({
   const doubtCounts = co ? {} : await getDoubtCounts(batch.id);
   const doubtMessages = !co && selectedStudentId ? await getDoubtThread(batch.id, selectedStudentId) : [];
 
+  // The doubt picker's ?student= links land on Doubts.
+  const tab = pickTab(TABS, searchParams.tab, searchParams.student ? 'doubts' : 'classes');
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -80,105 +91,112 @@ export default async function TeacherBatchPage({
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Classes</CardTitle>
-          </CardHeader>
-          <CardContent className="pt-2 sm:pt-3">
-            {batch.classes.length === 0 ? (
-              <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes yet" description="Classes appear here once admin schedules them." />
-            ) : (
-              <ul className="flex flex-col divide-y divide-line">
-                {batch.classes.map((cls) => (
-                  <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} showStatus />
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+      <PageTabs tabs={TABS.filter((x) => x.id !== 'doubts' || !co)} current={tab} href={(id) => `/teacher/batches/${batch.id}?tab=${id}`} />
+      {tab === 'classes' && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>Classes</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-2 sm:pt-3">
+              {batch.classes.length === 0 ? (
+                <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes yet" description="Classes appear here once admin schedules them." />
+              ) : (
+                <ul className="flex flex-col divide-y divide-line">
+                  {batch.classes.map((cls) => (
+                    <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} showStatus />
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
 
-        <Card className="self-start">
+          <Card className="self-start">
+            <CardHeader>
+              <CardTitle>
+                Students <span className="font-normal text-ink-subtle">({batch.students.length})</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {batch.students.length === 0 ? (
+                <EmptyState icon={<UsersIcon className="h-8 w-8" />} title="No students yet" />
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {batch.students.map((m) => (
+                    <li key={m.id} className="flex items-center gap-3 text-sm">
+                      <Avatar name={m.student.name} image={m.student.image} />
+                      <span className="font-medium text-ink">{m.student.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+      {tab === 'assignments' && (
+        <>
+          {/* Uploading resources is hidden for now: assignments go through the batch's Drive folder
+              (set by admin). Put <UploadResourceForm batchId={batch.id} /> back here to restore it. */}
+          <Card>
+            <CardHeader className="sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Assignments</CardTitle>
+                <CardDescription>
+                  {batch.driveLink
+                    ? 'Share assignments and notes, and collect submissions, in this batch’s docs.'
+                    : 'The admin hasn’t added this batch’s assignment and notes docs yet.'}
+                </CardDescription>
+              </div>
+              {batch.driveLink && (
+                <a href={batch.driveLink} target="_blank" rel="noreferrer" className={buttonVariants({ size: 'sm', className: 'mt-2 flex-none self-start sm:mt-0' })}>
+                  <BookOpenIcon className="h-4 w-4" />
+                  Open docs
+                  <ExternalLinkIcon className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </CardHeader>
+            <CardContent>
+              <ResourcesTable resources={resources} />
+            </CardContent>
+          </Card>
+          <TeacherHomeworkCard batchId={batch.id} />
+        </>
+      )}
+      {tab === 'doubts' && !co && (
+        <Card>
           <CardHeader>
-            <CardTitle>
-              Students <span className="font-normal text-ink-subtle">({batch.students.length})</span>
-            </CardTitle>
+            <CardTitle>Doubts</CardTitle>
+            <CardDescription>Private questions from each student. Pick a student to read and reply.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-4">
             {batch.students.length === 0 ? (
               <EmptyState icon={<UsersIcon className="h-8 w-8" />} title="No students yet" />
             ) : (
-              <ul className="flex flex-col gap-3">
-                {batch.students.map((m) => (
-                  <li key={m.id} className="flex items-center gap-3 text-sm">
-                    <Avatar name={m.student.name} image={m.student.image} />
-                    <span className="font-medium text-ink">{m.student.name}</span>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <DoubtStudentPicker
+                  basePath={`/teacher/batches/${batch.id}`}
+                  students={batch.students.map((m) => ({ id: m.student.id, name: m.student.name }))}
+                  selectedStudentId={selectedStudentId!}
+                  counts={doubtCounts}
+                />
+                <DoubtChat
+                  viewer="teacher"
+                  batchId={batch.id}
+                  studentId={selectedStudentId!}
+                  currentUserId={session!.user.id}
+                  messages={doubtMessages}
+                  readOnly={false}
+                  allowAttachments={false}
+                />
+              </>
             )}
           </CardContent>
         </Card>
-      </div>
-
-      {/* Uploading resources is hidden for now: assignments go through the batch's Drive folder
-          (set by admin). Put <UploadResourceForm batchId={batch.id} /> back here to restore it. */}
-      <Card>
-        <CardHeader className="sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-          <div className="flex flex-col gap-1">
-            <CardTitle>Assignments</CardTitle>
-            <CardDescription>
-              {batch.driveLink
-                ? 'Share assignments and notes, and collect submissions, in this batch’s docs.'
-                : 'The admin hasn’t added this batch’s assignment and notes docs yet.'}
-            </CardDescription>
-          </div>
-          {batch.driveLink && (
-            <a href={batch.driveLink} target="_blank" rel="noreferrer" className={buttonVariants({ size: 'sm', className: 'mt-2 flex-none self-start sm:mt-0' })}>
-              <BookOpenIcon className="h-4 w-4" />
-              Open docs
-              <ExternalLinkIcon className="h-3.5 w-3.5" />
-            </a>
-          )}
-        </CardHeader>
-        <CardContent>
-          <ResourcesTable resources={resources} />
-        </CardContent>
-      </Card>
-      <TeacherHomeworkCard batchId={batch.id} />
-
-      {!co && (
-      <Card>
-        <CardHeader>
-          <CardTitle>Doubts</CardTitle>
-          <CardDescription>Private questions from each student. Pick a student to read and reply.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {batch.students.length === 0 ? (
-            <EmptyState icon={<UsersIcon className="h-8 w-8" />} title="No students yet" />
-          ) : (
-            <>
-              <DoubtStudentPicker
-                basePath={`/teacher/batches/${batch.id}`}
-                students={batch.students.map((m) => ({ id: m.student.id, name: m.student.name }))}
-                selectedStudentId={selectedStudentId!}
-                counts={doubtCounts}
-              />
-              <DoubtChat
-                viewer="teacher"
-                batchId={batch.id}
-                studentId={selectedStudentId!}
-                currentUserId={session!.user.id}
-                messages={doubtMessages}
-                readOnly={false}
-                allowAttachments={false}
-              />
-            </>
-          )}
-        </CardContent>
-      </Card>
       )}
-      <BatchDiscussion batchId={batch.id} userId={session!.user.id} isTeacher={true} />
+      {tab === 'discussion' && (
+        <BatchDiscussion batchId={batch.id} userId={session!.user.id} isTeacher={true} />
+      )}
     </div>
   );
 }

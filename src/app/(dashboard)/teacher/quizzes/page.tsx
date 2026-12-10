@@ -9,6 +9,7 @@ import { QuestionBank } from '@/components/question-bank';
 import { teacherRestrictions } from '@/lib/teacher-restrictions';
 import { OmrTeacher } from '@/components/omr-teacher';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Fold } from '@/components/ui/fold';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
 
@@ -37,56 +38,48 @@ export default async function TeacherQuizzesPage({ searchParams }: { searchParam
       <PageHeader title="Quizzes" description="Post a short quiz to a batch. Students attempt it once and see their score and the right answers." />
       {searchParams.msg && <p className="rounded-md border border-line bg-surface-muted px-3 py-2 text-sm text-ink">{searchParams.msg.slice(0, 300)}</p>}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>New quiz</CardTitle>
-          <CardDescription>
-            One question per block: a line starting <code>Q:</code>, then its options starting with <code>-</code>. Mark the right option with <code>*</code> instead.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {locked ? (
-            <p className="text-sm text-ink-muted">Quizzes are switched off by admin.</p>
-          ) : batches.length === 0 ? (
-            <p className="text-sm text-ink-muted">You have no batches yet.</p>
-          ) : (
-            <form action={createQuiz} className="flex flex-col gap-3 text-sm">
-              <AiQuizDraft />
-              <QuestionBank questions={[...bank.values()]} />
-              <div className="flex flex-wrap gap-3">
-                <label className="flex flex-col gap-1">
-                  Batch
-                  <Select name="batchId" required>
-                    {batches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label className="flex min-w-60 flex-1 flex-col gap-1">
-                  Title
-                  <Input name="title" required maxLength={120} placeholder="e.g. Fractions: adding" />
-                </label>
-              </div>
+      <Fold title="New quiz" description={<>One question per block: a line starting <code>Q:</code>, then its options starting with <code>-</code>. Mark the right option with <code>*</code> instead.</>}>
+        {locked ? (
+          <p className="text-sm text-ink-muted">Quizzes are switched off by admin.</p>
+        ) : batches.length === 0 ? (
+          <p className="text-sm text-ink-muted">You have no batches yet.</p>
+        ) : (
+          <form action={createQuiz} className="flex flex-col gap-3 text-sm">
+            <AiQuizDraft />
+            <QuestionBank questions={[...bank.values()]} />
+            <div className="flex flex-wrap gap-3">
               <label className="flex flex-col gap-1">
-                Questions
-                <textarea
-                  id="quiz-questions"
-                  name="questions"
-                  required
-                  rows={10}
-                  placeholder={EXAMPLE}
-                  className="rounded border border-line bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-primary-500 focus:outline-none placeholder:text-ink-subtle"
-                />
+                Batch
+                <Select name="batchId" required>
+                  {batches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </Select>
               </label>
-              <div>
-                <SubmitButton>Post quiz</SubmitButton>
-              </div>
-            </form>
-          )}
-        </CardContent>
-      </Card>
+              <label className="flex min-w-60 flex-1 flex-col gap-1">
+                Title
+                <Input name="title" required maxLength={120} placeholder="e.g. Fractions: adding" />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1">
+              Questions
+              <textarea
+                id="quiz-questions"
+                name="questions"
+                required
+                rows={10}
+                placeholder={EXAMPLE}
+                className="rounded border border-line bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-primary-500 focus:outline-none placeholder:text-ink-subtle"
+              />
+            </label>
+            <div>
+              <SubmitButton>Post quiz</SubmitButton>
+            </div>
+          </form>
+        )}
+      </Fold>
 
       <OmrTeacher batches={batches} locked={locked} />
 

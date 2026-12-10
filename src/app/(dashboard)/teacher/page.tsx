@@ -11,7 +11,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { teachesBatch } from '@/lib/co-teacher';
 import { OnboardingCard } from '@/components/onboarding-card';
 import { AgreementCard } from '@/components/agreement-card';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { Fold } from '@/components/ui/fold';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { addCreditPack } from '@/lib/credit-actions';
 import { creditBalances } from '@/lib/credits';
@@ -136,36 +137,30 @@ export default async function TeacherHomePage({ searchParams }: { searchParams: 
         </div>
       )}
       {credits && (
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Class credits</CardTitle>
-            <CardDescription>Add a pack of prepaid classes for one of your students, or a minus number to take credits off (e.g. −1 for a late cancellation). Each class that ends uses one.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <form action={addCreditPack} className="flex flex-wrap items-end gap-3 text-sm">
-              <label className="flex flex-col gap-1">
-                Student
-                <Select name="studentId" required>
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                      {credits.has(s.id) ? ` (${credits.get(s.id)!.left} left)` : ''}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <label className="flex flex-col gap-1">
-                Classes
-                <Input name="classes" type="number" min={-50} max={500} required defaultValue={12} className="w-24" />
-              </label>
-              <label className="flex min-w-40 flex-1 flex-col gap-1">
-                Note (optional)
-                <Input name="note" maxLength={200} placeholder="e.g. paid Nov fees" />
-              </label>
-              <SubmitButton>Add</SubmitButton>
-            </form>
-          </CardContent>
-        </Card>
+        <Fold className="mt-6" title="Class credits" description={<>Add a pack of prepaid classes for one of your students, or a minus number to take credits off (e.g. −1 for a late cancellation). Each class that ends uses one.</>}>
+          <form action={addCreditPack} className="flex flex-wrap items-end gap-3 text-sm">
+            <label className="flex flex-col gap-1">
+              Student
+              <Select name="studentId" required>
+                {students.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                    {credits.has(s.id) ? ` (${credits.get(s.id)!.left} left)` : ''}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className="flex flex-col gap-1">
+              Classes
+              <Input name="classes" type="number" min={-50} max={500} required defaultValue={12} className="w-24" />
+            </label>
+            <label className="flex min-w-40 flex-1 flex-col gap-1">
+              Note (optional)
+              <Input name="note" maxLength={200} placeholder="e.g. paid Nov fees" />
+            </label>
+            <SubmitButton>Add</SubmitButton>
+          </form>
+        </Fold>
       )}
       <div className="mt-6">
         <MyCalendarCard userId={teacherId} result={searchParams.calendar} />
