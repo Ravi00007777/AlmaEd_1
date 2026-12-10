@@ -4,6 +4,7 @@ import { yt, youtubeChannel, youtubeConfigured } from '@/lib/recordings';
 import { checkRecording, retryRecording, rotateTeacherStream } from './actions';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Fold } from '@/components/ui/fold';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
@@ -82,41 +83,11 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
 
       {searchParams.msg && <p className="rounded-md border border-line bg-surface-muted px-3 py-2 text-sm text-ink">{searchParams.msg.slice(0, 300)}</p>}
 
-      <Card>
-        <CardHeader className="sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-          <div className="flex flex-col gap-1">
-            <CardTitle>YouTube connection</CardTitle>
-            <CardDescription>
-              {channel ? (
-                <>
-                  Connected to <span className="font-medium text-ink">{channel}</span>
-                </>
-              ) : (
-                'Not connected. Connect the AlmaEd channel (not a personal one) once.'
-              )}
-            </CardDescription>
-          </div>
-          {youtubeConfigured() ? (
-            <a href="/api/admin/youtube/connect" className={buttonVariants({ size: 'sm', variant: channel ? 'secondary' : 'primary', className: 'mt-2 flex-none self-start sm:mt-0' })}>
-              {channel ? 'Reconnect' : 'Connect'}
-            </a>
-          ) : (
-            <p className="text-sm text-ink-subtle">Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_TOKEN_KEY first.</p>
-          )}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 text-sm">
-          {channel && !tokenWorks && (
-            <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 font-medium text-danger">
-              The YouTube connection no longer works, so classes can’t be recorded. Click Reconnect.
-            </p>
-          )}
-          {searchParams.youtube === 'failed' && <p className="text-danger">Connecting failed. Try again, and allow YouTube access.</p>}
-          <p className="text-ink-subtle">
-            Recordings are always Unlisted: only people with the link can watch, and the site only shows it to the class’s teacher, its students
-            and admin. “Made for kids” is set by the YT_MADE_FOR_KIDS setting in Vercel (now: {process.env.YT_MADE_FOR_KIDS ?? 'not set, so recording is off'}).
-          </p>
-        </CardContent>
-      </Card>
+      {(channel && !tokenWorks) || searchParams.youtube === 'failed' ? (
+        <a href="#youtube" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
+          {searchParams.youtube === 'failed' ? 'Connecting YouTube failed. Try again, and allow YouTube access.' : 'The YouTube connection no longer works, so classes can’t be recorded. Reconnect it below.'}
+        </a>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -255,41 +226,6 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
 
       <Card>
         <CardHeader>
-          <CardTitle>Teacher streams</CardTitle>
-          <CardDescription>
-            Each teacher’s OBS server and stream key, to set up OBS on their computer for them (made the first time it’s shown). Rotate one if it
-            may have leaked.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {teachers.length === 0 ? (
-            <p className="text-sm text-ink-subtle">No active teachers.</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-line text-sm">
-              {teachers.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
-                  <span className="font-medium text-ink">{t.name}</span>
-                  <div className="flex flex-wrap items-start gap-2">
-                    <ObsSetup teacherId={t.id} />
-                    {streamIds.has(t.id) && (
-                      <ConfirmAction
-                        action={rotateTeacherStream}
-                        fields={{ teacherId: t.id }}
-                        label="Rotate key"
-                        question="Their old key stops working. Rotate?"
-                        confirmLabel="Rotate"
-                      />
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
           <CardTitle>
             Not recorded <span className="font-normal text-ink-subtle">(last 7 days: {unrecorded.length})</span>
           </CardTitle>
@@ -312,6 +248,51 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
           )}
         </CardContent>
       </Card>
+
+      <Fold title="Teacher streams" description={<>Each teacher’s OBS server and stream key, to set up OBS on their computer for them (made the first time it’s shown). Rotate one if it may have leaked.</>}>
+        {teachers.length === 0 ? (
+          <p className="text-sm text-ink-subtle">No active teachers.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line text-sm">
+            {teachers.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                <span className="font-medium text-ink">{t.name}</span>
+                <div className="flex flex-wrap items-start gap-2">
+                  <ObsSetup teacherId={t.id} />
+                  {streamIds.has(t.id) && (
+                    <ConfirmAction
+                      action={rotateTeacherStream}
+                      fields={{ teacherId: t.id }}
+                      label="Rotate key"
+                      question="Their old key stops working. Rotate?"
+                      confirmLabel="Rotate"
+                    />
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Fold>
+
+      <Fold
+        id="youtube"
+        open={!channel || !tokenWorks || searchParams.youtube === 'failed'}
+        title="YouTube connection"
+        description={channel ? <>Connected to <span className="font-medium text-ink">{channel}</span></> : 'Not connected. Connect the AlmaEd channel (not a personal one) once.'}
+      >
+        {youtubeConfigured() ? (
+          <a href="/api/admin/youtube/connect" className={buttonVariants({ size: 'sm', variant: channel ? 'secondary' : 'primary', className: 'self-start' })}>
+            {channel ? 'Reconnect' : 'Connect'}
+          </a>
+        ) : (
+          <p className="text-sm text-ink-subtle">Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_TOKEN_KEY first.</p>
+        )}
+        <p className="text-sm text-ink-subtle">
+          Recordings are always Unlisted: only people with the link can watch, and the site only shows it to the class’s teacher, its students
+          and admin. “Made for kids” is set by the YT_MADE_FOR_KIDS setting in Vercel (now: {process.env.YT_MADE_FOR_KIDS ?? 'not set, so recording is off'}).
+        </p>
+      </Fold>
     </div>
   );
 }

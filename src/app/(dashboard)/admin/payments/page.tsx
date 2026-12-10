@@ -4,7 +4,8 @@ import { getInactiveUserIds } from '@/lib/user-status';
 import { NewPaymentForm } from './new-payment-form';
 import { markPaymentStatus } from './actions';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { Fold } from '@/components/ui/fold';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Badge, PaymentStatusBadge } from '@/components/ui/badge';
@@ -54,48 +55,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Tab
     <div className="flex flex-col gap-6">
       <div>
         <PageHeader title="Payments" description="Parents pay by UPI outside the app, then you mark the payment received here." />
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>UPI ID shown to parents</CardTitle>
-            <CardDescription>On their Fees page and in every payment email, with a button that opens their UPI app.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <UpiIdForm upiId={upiId} />
-          </CardContent>
-        </Card>
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>On every fee receipt</CardTitle>
-            <CardDescription>Printed on the receipts parents open from their Fees page. Leave a box empty to leave it off.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form action={setReceiptDetails} className="grid gap-3 sm:grid-cols-2">
-              <Field label="Address">
-                <Input name="address" maxLength={300} defaultValue={receipt.address} />
-              </Field>
-              <Field label="GSTIN (15 characters, if registered)">
-                <Input name="gstin" maxLength={15} defaultValue={receipt.gstin} />
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label="Footer note (e.g. refund terms)">
-                  <Input name="footer" maxLength={500} defaultValue={receipt.footer} />
-                </Field>
-              </div>
-              <div>
-                <SubmitButton>Save</SubmitButton>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Request a payment</CardTitle>
-            <CardDescription>The parent is emailed the amount and how to pay, and it appears on their Fees page. Send it again from the row below.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <NewPaymentForm students={students} teachers={teachers} />
-          </CardContent>
-        </Card>
+      <Fold title="Request a payment" description={<>The parent is emailed the amount and how to pay, and it appears on their Fees page. Send it again from the row below.</>}>
+        <NewPaymentForm students={students} teachers={teachers} />
+      </Fold>
       </div>
 
       <Card>
@@ -207,6 +169,29 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Tab
           )}
         </div>
       </Card>
+
+      <Fold title="UPI ID shown to parents" description={<>On their Fees page and in every payment email, with a button that opens their UPI app.</>}>
+        <UpiIdForm upiId={upiId} />
+      </Fold>
+
+      <Fold title="On every fee receipt" description={<>Printed on the receipts parents open from their Fees page. Leave a box empty to leave it off.</>}>
+        <form action={setReceiptDetails} className="grid gap-3 sm:grid-cols-2">
+          <Field label="Address">
+            <Input name="address" maxLength={300} defaultValue={receipt.address} />
+          </Field>
+          <Field label="GSTIN (15 characters, if registered)">
+            <Input name="gstin" maxLength={15} defaultValue={receipt.gstin} />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Footer note (e.g. refund terms)">
+              <Input name="footer" maxLength={500} defaultValue={receipt.footer} />
+            </Field>
+          </div>
+          <div>
+            <SubmitButton>Save</SubmitButton>
+          </div>
+        </form>
+      </Fold>
     </div>
   );
 }

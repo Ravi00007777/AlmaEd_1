@@ -32,18 +32,19 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Badge, ClassStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
+import { Fold, PageTabs, pickTab } from '@/components/ui/fold';
 import { UsersIcon, CalendarIcon, ChevronLeftIcon, ChevronDownIcon, PlusIcon, VideoIcon } from '@/components/ui/icons';
 
 // One part of the batch at a time, so the page stays short: Classes first, the rarely changed setup last.
 const TABS = [
-  ['classes', 'Classes'],
-  ['students', 'Students'],
-  ['attendance', 'Attendance'],
-  ['resources', 'Resources'],
-  ['doubts', 'Doubts'],
-  ['settings', 'Settings'],
+  { id: 'classes', label: 'Classes' },
+  { id: 'students', label: 'Students' },
+  { id: 'attendance', label: 'Attendance' },
+  { id: 'resources', label: 'Resources' },
+  { id: 'doubts', label: 'Doubts' },
+  { id: 'settings', label: 'Settings' },
 ] as const;
-type Tab = (typeof TABS)[number][0];
+type Tab = (typeof TABS)[number]['id'];
 
 // Upcoming classes listed before "Show all": a year of daily classes is hundreds of rows.
 const FIRST_CLASSES = 20;
@@ -61,7 +62,7 @@ export default async function BatchDetailPage({
   searchParams: { tab?: string; all?: string; student?: string; clash?: string };
 }) {
   // The doubt picker links with ?student= only, so that lands on Doubts.
-  const tab: Tab = TABS.some(([id]) => id === searchParams.tab) ? (searchParams.tab as Tab) : searchParams.student ? 'doubts' : 'classes';
+  const tab = pickTab(TABS, searchParams.tab, searchParams.student ? 'doubts' : 'classes');
   const showAll = searchParams.all === '1';
 
   // Keeps the next few weeks of weekly classes in place whenever admin looks at the batch.
@@ -217,22 +218,7 @@ export default async function BatchDetailPage({
         </CardContent>
       </Card>
 
-      <nav aria-label="Batch sections" className="flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map(([id, label]) => (
-          <Link
-            key={id}
-            href={tabHref(id)}
-            aria-current={tab === id ? 'page' : undefined}
-            className={cn(
-              '-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
-              tab === id ? 'border-primary-600 text-ink' : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink',
-            )}
-          >
-            {label}
-            {counts[id] !== undefined && <span className="rounded-full bg-surface-muted px-1.5 text-xs tabular-nums text-ink-subtle">{counts[id]}</span>}
-          </Link>
-        ))}
-      </nav>
+      <PageTabs tabs={TABS.map((x) => ({ ...x, count: counts[x.id] }))} current={tab} href={(id) => tabHref(id as Tab)} />
 
       {tab === 'classes' && (
         <>
@@ -350,19 +336,10 @@ export default async function BatchDetailPage({
             </CardContent>
           </Card>
 
-          <Card>
-            <details className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-semibold text-ink sm:p-5 [&::-webkit-details-marker]:hidden">
-                <PlusIcon className="h-4 w-4 text-primary-600" aria-hidden="true" />
-                Add an extra (one-off) class
-                <ChevronDownIcon className="ml-auto h-4 w-4 text-ink-subtle transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <CardContent className="pt-0">
-                {/* keyed on the link so both forms show the new one after either changes it */}
-                <AddClassForm key={batch.meetLink} batchId={batch.id} meetLink={batch.meetLink} />
-              </CardContent>
-            </details>
-          </Card>
+          <Fold title={<span className="inline-flex items-center gap-2"><PlusIcon className="h-4 w-4 text-primary-600" aria-hidden="true" />Add an extra (one-off) class</span>}>
+            {/* keyed on the link so both forms show the new one after either changes it */}
+            <AddClassForm key={batch.meetLink} batchId={batch.id} meetLink={batch.meetLink} />
+          </Fold>
         </>
       )}
 

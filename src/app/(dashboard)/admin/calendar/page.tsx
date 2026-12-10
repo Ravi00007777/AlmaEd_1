@@ -9,9 +9,11 @@ import { calendarRange, DAY, inputValue, type CalendarView } from '@/lib/calenda
 import Link from 'next/link';
 import { conflicts } from '@/lib/class-conflicts';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription } from '@/components/ui/card';
 import { ConfirmAction } from '@/components/confirm-action';
 import { ExternalLinkIcon, VideoIcon } from '@/components/ui/icons';
+import { Fold } from '@/components/ui/fold';
+import { cn } from '@/components/ui/cn';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { personalCalendarConfigured, personalEvents, type GoogleEvent } from '@/lib/google-calendar';
 import { MAIN } from '@/lib/calendar-plan';
@@ -280,83 +282,36 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       ? undefined
       : `Imported ${imported} class${imported === 1 ? '' : 'es'}.${notAdded ? ` ${notAdded} not added: already in AlmaEd, in the past, or no batch picked.` : ''}`);
 
+  // The Google box opens by itself when there's something to do or read there.
+  const googleOpen = !connection || !!note || google === null || !main;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader title="Calendar" description="Every class, test and demo. Click a class for its details, an empty time to add a class, or drag a class to move it." />
-      <Card>
-        <CardHeader>
-          <CardTitle>Google Calendar</CardTitle>
-          <CardDescription>
-            {connection && main
-              ? `Connected: ${connection.email}, its main calendar. Changes go both ways within seconds: a class added, moved or cancelled here is added, moved or deleted there (only that date, never a whole series), and moving or deleting a class there moves or cancels it here (the teacher and students are told of a move, and of a cancel within 30 minutes of the start). Classes already in it, and new ones you add there: Import classes from it (each keeps its own event, its title, notes and guests). Its other events show below.`
-              : connection
-                ? `Connected: ${connection.email}, in a separate “AlmaED classes” calendar there (the older way). To keep the classes in its main calendar, where your schedule is, press Switch account with the same email.`
-                : 'Type the Google account to connect, then sign in to it with Google to prove it’s yours. Its main calendar and AlmaEd then stay in step both ways: Import brings in the classes already there, classes added here go there, and cancelling one class deletes only that date.'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {note && <p className="text-sm font-medium text-ink">{note}</p>}
-          {personalCalendarConfigured() ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <form action="/api/google-calendar/connect" method="post" className="flex flex-wrap items-center gap-2">
-                <Input name="email" type="email" required placeholder="name@gmail.com" defaultValue={connection?.email} aria-label="Google account email" className="w-72" />
-                <button type="submit" className={buttonVariants()}>
-                  {connection ? 'Switch account' : 'Connect'}
-                </button>
-              </form>
-              {connection && google !== null && searchParams.import !== '1' && (
-                <Link href="/admin/calendar?import=1" className={buttonVariants({ variant: 'secondary' })}>
-                  Import classes from it
-                </Link>
-              )}
-              {connection && (
-                <form action="/api/google-calendar/disconnect" method="post">
-                  <button type="submit" className={buttonVariants({ variant: 'ghost' })}>
-                    Disconnect
-                  </button>
-                </form>
-              )}
-            </div>
-          ) : (
-            !note && <p className="text-sm text-ink-subtle">{calendarNotes['not-configured']}</p>
-          )}
-          {connection && google === null && (
-            <p className="text-sm text-warning">Can’t read this account’s events. Connect again and allow AlmaEd to see your calendar events.</p>
-          )}
-        </CardContent>
-      </Card>
+
+      {/* At a glance: is Google in step, and does any teacher have two classes at once. */}
+      <div className="-mt-1 flex flex-wrap items-center gap-2 text-sm">
+        <a href="#google" className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1', connection && google !== null ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning')}>
+          <span className={cn('h-2 w-2 rounded-full', connection && google !== null ? 'bg-success' : 'bg-warning')} aria-hidden="true" />
+          {!connection ? 'Google Calendar not connected' : google === null ? 'Google Calendar needs reconnecting' : 'Google Calendar in sync'}
+        </a>
+        <a href="#clashes" className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1', clashes.length ? 'bg-warning-soft text-warning' : 'bg-surface-muted text-ink-muted')}>
+          {clashes.length ? `${clashes.length} clash${clashes.length === 1 ? '' : 'es'} in the next 30 days` : 'No clashes in the next 30 days'}
+        </a>
+      </div>
+      {note && <p className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium text-ink">{note}</p>}
+
       {connection && searchParams.import === '1' && <GoogleImportCard userId={me} email={connection.email} batches={batches} />}
-      {clashes.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Clashes in the next 30 days</CardTitle>
-            <CardDescription>The same teacher has two classes within an hour. Move or reassign one from its batch.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col divide-y divide-line text-sm">
-              {clashes.map(([a, b]) => (
-                <li key={`${a.id}-${b.id}`} className="flex flex-col gap-1 py-2.5">
-                  <span className="font-medium text-warning">{a.takenBy?.name ?? a.batch.teacher.name}</span>
-                  {[a, b].map((c) => (
-                    <Link key={c.id} href={`/admin/batches/${c.batchId}`} className="text-ink-muted hover:text-ink hover:underline">
-                      {formatIstDayLabel(c.scheduledAt)}, {formatIstTime(c.scheduledAt)} · {c.batch.name}
-                    </Link>
-                  ))}
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+
       <Card>
-        <CardContent className="flex flex-col gap-5 pt-6">
+        <CardContent className="flex flex-col gap-5">
           <form className="flex flex-wrap items-end gap-3 text-sm">
             <input type="hidden" name="view" value={view} />
             <input type="hidden" name="date" value={range.ymd} />
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
               Teacher
               <Select name="teacher" defaultValue={teacher ?? ''}>
-                <option value="">All</option>
+                <option value="">All teachers</option>
                 {teachers.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -364,10 +319,10 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
                 ))}
               </Select>
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
               Batch
               <Select name="batch" defaultValue={batch ?? ''}>
-                <option value="">All</option>
+                <option value="">All batches</option>
                 {batches.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -376,12 +331,81 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
               </Select>
             </label>
             <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
-              Filter
+              Show
             </button>
+            {(teacher || batch) && (
+              <Link href={`/admin/calendar?view=${view}&date=${range.ymd}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                Clear
+              </Link>
+            )}
           </form>
           <Calendar view={view} ymd={range.ymd} events={events} query={{ teacher, batch }} batches={batches} pull={connection ? pullMyGoogleCalendar : undefined} />
         </CardContent>
       </Card>
+
+      <Fold
+        id="clashes"
+        open={clashes.length > 0 && clashes.length <= 3}
+        title={<>Clashes in the next 30 days {clashes.length > 0 && <span className="font-normal text-warning">({clashes.length})</span>}</>}
+        description="The same teacher has two classes within an hour. Move or reassign one from its batch."
+      >
+        {clashes.length === 0 ? (
+          <p className="text-sm text-ink-subtle">None. Every teacher has at most one class at a time.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line text-sm">
+            {clashes.map(([a, b]) => (
+              <li key={`${a.id}-${b.id}`} className="flex flex-col gap-1 py-2.5">
+                <span className="font-medium text-warning">{a.takenBy?.name ?? a.batch.teacher.name}</span>
+                {[a, b].map((c) => (
+                  <Link key={c.id} href={`/admin/batches/${c.batchId}`} className="text-ink-muted hover:text-ink hover:underline">
+                    {formatIstDayLabel(c.scheduledAt)}, {formatIstTime(c.scheduledAt)} · {c.batch.name}
+                  </Link>
+                ))}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Fold>
+
+      <Fold
+        id="google"
+        open={googleOpen}
+        title="Google Calendar"
+        description={`${connection ? `Connected to ${connection.email}${main ? ', its main calendar' : ', “AlmaED classes” calendar'}.` : 'Not connected.'} Connect, import or disconnect here.`}
+      >
+        <CardDescription>
+          {connection && main
+            ? 'Changes go both ways within seconds: a class added, moved or cancelled here is added, moved or deleted there (only that date, never a whole series), and moving or deleting a class there moves or cancels it here (the teacher and students are told of a move, and of a cancel within 30 minutes of the start). New class events you add there become classes by themselves. Its other events show in the calendar above.'
+            : connection
+              ? 'This is the older way: a separate “AlmaED classes” calendar. To keep the classes in its main calendar, where your schedule is, press Switch account with the same email.'
+              : 'Type the Google account to connect, then sign in to it with Google to prove it’s yours. Its main calendar and AlmaEd then stay in step both ways: Import brings in the classes already there, classes added here go there, and cancelling one class deletes only that date.'}
+        </CardDescription>
+        {personalCalendarConfigured() ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <form action="/api/google-calendar/connect" method="post" className="flex flex-wrap items-center gap-2">
+              <Input name="email" type="email" required placeholder="name@gmail.com" defaultValue={connection?.email} aria-label="Google account email" className="w-72" />
+              <button type="submit" className={buttonVariants()}>
+                {connection ? 'Switch account' : 'Connect'}
+              </button>
+            </form>
+            {connection && google !== null && searchParams.import !== '1' && (
+              <Link href="/admin/calendar?import=1" className={buttonVariants({ variant: 'secondary' })}>
+                Import classes from it
+              </Link>
+            )}
+            {connection && (
+              <form action="/api/google-calendar/disconnect" method="post">
+                <button type="submit" className={buttonVariants({ variant: 'ghost' })}>
+                  Disconnect
+                </button>
+              </form>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-ink-subtle">{calendarNotes['not-configured']}</p>
+        )}
+        {connection && google === null && <p className="text-sm text-warning">Can’t read this account’s events. Connect again and allow AlmaEd to see your calendar events.</p>}
+      </Fold>
     </div>
   );
 }

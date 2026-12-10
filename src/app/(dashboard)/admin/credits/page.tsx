@@ -5,6 +5,7 @@ import { addCreditPack, saveCreditRules } from '@/lib/credit-actions';
 import { formatIstDay } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Fold } from '@/components/ui/fold';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -53,40 +54,6 @@ export default async function AdminCreditsPage() {
           </form>
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Credit rules</CardTitle>
-          <CardDescription>When an ended class uses a credit. Changing a rule recounts every balance.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={saveCreditRules} className="flex flex-col gap-3 text-sm">
-            <label className="flex items-start gap-2">
-              <input type="checkbox" name="chargeAbsent" defaultChecked={rules.chargeAbsent} className="mt-1" />
-              <span>
-                Charge a student who was marked absent
-                <span className="block text-xs text-ink-subtle">Off: a class the teacher marked them absent in doesn&rsquo;t use a credit.</span>
-              </span>
-            </label>
-            <label className="flex items-start gap-2">
-              <input type="checkbox" name="chargeNotStarted" defaultChecked={rules.chargeNotStarted} className="mt-1" />
-              <span>
-                Charge an online class the teacher never started
-                <span className="block text-xs text-ink-subtle">Off: a class nobody started with &ldquo;Start class and recording&rdquo; doesn&rsquo;t use a credit.</span>
-              </span>
-            </label>
-            <label className="flex items-start gap-2">
-              <input type="checkbox" name="familyAlert" defaultChecked={rules.familyAlert} className="mt-1" />
-              <span>
-                Email the family when {LOW_CREDITS} classes are left
-                <span className="block text-xs text-ink-subtle">A renewal reminder, once per pack. You are always emailed.</span>
-              </span>
-            </label>
-            <div>
-              <SubmitButton>Save rules</SubmitButton>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
       {rows.length > 0 && (
         <Card>
           <CardContent className="overflow-x-auto pt-4">
@@ -121,6 +88,35 @@ export default async function AdminCreditsPage() {
           </CardContent>
         </Card>
       )}
+
+      <Fold title="Credit rules" description={<>When an ended class uses a credit. Changing a rule recounts every balance.</>}>
+        <form action={saveCreditRules} className="flex flex-col gap-3 text-sm">
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="chargeAbsent" defaultChecked={rules.chargeAbsent} className="mt-1" />
+            <span>
+              Charge a student who was marked absent
+              <span className="block text-xs text-ink-subtle">Off: a class the teacher marked them absent in doesn&rsquo;t use a credit.</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="chargeNotStarted" defaultChecked={rules.chargeNotStarted} className="mt-1" />
+            <span>
+              Charge an online class the teacher never started
+              <span className="block text-xs text-ink-subtle">Off: a class nobody started with &ldquo;Start class and recording&rdquo; doesn&rsquo;t use a credit.</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="familyAlert" defaultChecked={rules.familyAlert} className="mt-1" />
+            <span>
+              Email the family when {LOW_CREDITS} classes are left
+              <span className="block text-xs text-ink-subtle">A renewal reminder, once per pack. You are always emailed.</span>
+            </span>
+          </label>
+          <div>
+            <SubmitButton>Save rules</SubmitButton>
+          </div>
+        </form>
+      </Fold>
     </div>
   );
 }
