@@ -5,6 +5,7 @@ import { classInvite } from '@/lib/ics';
 import { classInviteEmail, type InviteKind } from '@/lib/email-templates';
 import { connectedEmail } from '@/lib/google-calendar';
 import { CLASS_MINUTES } from '@/lib/class-status';
+import { quietCancel } from '@/lib/class-alerts';
 
 // What a one-off change to a class sends, like Google Calendar: a calendar invite to the batch's
 // teacher and family addresses (the ones its reminders go to) and a substitute taking it, one email each. A new or moved class
@@ -40,6 +41,8 @@ export async function sendClassInvite(classId: string, kind: InviteKind, was?: D
       },
     });
     if (!c) return;
+    // A whole class cancelled early: nothing (a substitute taken off, `only`, is still told).
+    if (kind === 'cancelled' && !only && quietCancel(c.scheduledAt)) return;
     const link = c.meetLink ?? c.batch.meetLink;
     const place = c.location?.address ?? null;
     const isTest = c.topic?.startsWith('Test:') ?? false;

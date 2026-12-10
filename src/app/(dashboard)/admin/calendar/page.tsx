@@ -199,7 +199,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
               action={cancelClass}
               fields={{ classId: c.id, batchId: c.batchId }}
               label="Cancel class"
-              question="Cancel this class? The teacher and students get a cancellation, and it comes off their calendars."
+              question="Cancel this class? No reminder goes out. The teacher and students get a cancellation only if it starts within 30 minutes."
               confirmLabel="Yes, cancel"
             />
           </div>
@@ -288,7 +288,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
           <CardTitle>Google Calendar</CardTitle>
           <CardDescription>
             {connection && main
-              ? `Connected: ${connection.email}, its main calendar. Changes go both ways within seconds: a class added, moved or cancelled here is added, moved or deleted there (only that date, never a whole series), and moving or deleting a class there moves or cancels it here (the teacher and students are told). Classes already in it, and new ones you add there: Import classes from it (each keeps its own event, its title, notes and guests). Its other events show below.`
+              ? `Connected: ${connection.email}, its main calendar. Changes go both ways within seconds: a class added, moved or cancelled here is added, moved or deleted there (only that date, never a whole series), and moving or deleting a class there moves or cancels it here (the teacher and students are told of a move, and of a cancel within 30 minutes of the start). Classes already in it, and new ones you add there: Import classes from it (each keeps its own event, its title, notes and guests). Its other events show below.`
               : connection
                 ? `Connected: ${connection.email}, in a separate “AlmaED classes” calendar there (the older way). To keep the classes in its main calendar, where your schedule is, press Switch account with the same email.`
                 : 'Type the Google account to connect, then sign in to it with Google to prove it’s yours. Its main calendar and AlmaEd then stay in step both ways: Import brings in the classes already there, classes added here go there, and cancelling one class deletes only that date.'}
