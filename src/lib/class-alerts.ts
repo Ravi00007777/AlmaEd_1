@@ -10,14 +10,39 @@ export function alertDue(minutes: number) {
   return { kind: '30m', label: `in ${n} minute${n === 1 ? '' : 's'}` };
 }
 
+// A morning class (starting before noon, IST) also gets a reminder the evening before, from 8:30 pm
+// (so it's there before 9), sent late until 11 pm if a run was missed or the class was added then.
+// Kind 'night' for the email, 'wa-night' for the relay's WhatsApp. ponytail: fixed times; make them
+// settings if admin ever wants to change them.
+export const NIGHT_FROM = '20:30';
+export const NIGHT_TO = '23:00';
+const ist = (d: Date) => new Date(d.getTime() + 330 * 60e3).toISOString(); // "YYYY-MM-DDTHH:MM…" in IST
+
+/** Whether it's 8:30-11 pm IST, when the evening-before reminders go. */
+export function nightWindow(now = new Date()) {
+  const time = ist(now).slice(11, 16);
+  return time >= NIGHT_FROM && time < NIGHT_TO;
+}
+
+/** Whether `at` (a class) gets its evening-before reminder now: tomorrow before noon, and it's 8:30-11 pm, IST. */
+export function nightDue(at: Date, now = new Date()) {
+  if (!nightWindow(now)) return false;
+  const tomorrow = ist(new Date(now.getTime() + 864e5)).slice(0, 10);
+  const a = ist(at);
+  return a.slice(0, 10) === tomorrow && a.slice(11, 16) < '12:00';
+}
+
 // A class cancelled (or brought back) more than 30 minutes ahead goes quietly: its reminder hasn't
 // gone out, so nobody is told. Closer in, the reminder may have, so the teacher and families hear.
 export function quietCancel(at: Date, now = new Date()) {
   return at.getTime() - now.getTime() > ALERT_MINUTES * 60e3;
 }
 
-// Class reminder email kinds in class_alerts_sent: 30m now, 4h/1h/10m before 2026-12-05.
+// The before-the-class reminder kinds in class_alerts_sent: 30m now, 4h/1h/10m before 2026-12-05;
+// the relay's are wa-*. The evening-before ones (night, wa-night) don't count: they aren't the one
+// that says the class is starting.
 const EMAIL_KINDS = ['30m', '10m', '1h', '4h'];
+export const WA_KINDS = EMAIL_KINDS.map((k) => `wa-${k}`);
 
 /**
  * The class reminders that never went out for a class that has started: 'email', and 'WhatsApp'
@@ -29,6 +54,6 @@ export function missedChannels(c: { scheduledAt: Date; createdAt: Date; whatsapp
   const got = (is: (kind: string) => boolean) => c.sent.some((s) => is(s.kind) && s.at.getTime() === c.scheduledAt.getTime());
   const missed: ('email' | 'WhatsApp')[] = [];
   if (!got((k) => EMAIL_KINDS.includes(k))) missed.push('email');
-  if (c.whatsapp && !got((k) => k.startsWith('wa-'))) missed.push('WhatsApp');
+  if (c.whatsapp && !got((k) => WA_KINDS.includes(k))) missed.push('WhatsApp');
   return missed;
 }

@@ -7,7 +7,7 @@ import { classAlert, lowCredits, lowCreditsFamily, paymentRequest } from '@/lib/
 import { feeReminderDue, MAX_REMINDERS } from '@/lib/fee-reminders';
 import { formatRupees, getUpiId } from '@/lib/upi';
 import { creditBalances, creditRules, LOW_CREDITS } from '@/lib/credits';
-import { ALERT_MINUTES, alertDue } from '@/lib/class-alerts';
+import { ALERT_MINUTES, alertDue, nightDue, nightWindow } from '@/lib/class-alerts';
 import { sendWeeklyDigests } from '@/lib/weekly-digest';
 import { makeRevisionCards } from '@/lib/revision-cards';
 import { makeReportDrafts } from '@/lib/report-drafts';
@@ -21,17 +21,26 @@ import { cronAuthorized } from '@/lib/recording-status';
 // The class reminder email, 30 minutes before each class (lib/class-alerts.ts). Call it every 5
 // minutes (Supabase pg_cron job almaed-class-alerts) with the CRON_SECRET bearer, like
 // /api/cron/class-reminders. Email only: the WhatsApp relay sends its own reminders; this only
-// tells admins when they stop going out (alertWhatsAppStuck). A batch's Stop reminders
-// (`Batch.waReminders` off) stops both.
+// tells admins when they stop going out (alertWhatsAppStuck). A morning class also gets one the
+// evening before (nightDue, kind 'night'). A batch's Stop reminders (`Batch.waReminders` off) stops both.
 export async function GET(request: Request) {
   if (!cronAuthorized(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const now = new Date();
-  const classes = await prisma.class.findMany({
-    where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + ALERT_MINUTES * 60e3) }, batch: { archivedAt: null, waReminders: true } },
-    include: { location: true, takenBy: true, batch: { include: { teacher: true, students: { include: { student: true } } } } },
-  });
+  const include = { location: true, takenBy: true, batch: { include: { teacher: true, students: { include: { student: true } } } } } as const;
+  const upcoming = (within: number) =>
+    prisma.class.findMany({ where: { status: 'SCHEDULED', scheduledAt: { gt: now, lte: new Date(now.getTime() + within) }, batch: { archivedAt: null, waReminders: true } }, include });
+  // The one 30 minutes before, and in the evening the one for tomorrow morning's classes.
+  const jobs = [
+    ...(await upcoming(ALERT_MINUTES * 60e3)).flatMap((cls) => {
+      const due = alertDue((cls.scheduledAt.getTime() - now.getTime()) / 60e3);
+      return due ? [{ cls, ...due }] : [];
+    }),
+    ...(nightWindow(now)
+      ? (await upcoming(16 * 3600e3)).filter((cls) => nightDue(cls.scheduledAt, now)).map((cls) => ({ cls, kind: 'night', label: 'tomorrow' }))
+      : []),
+  ];
 
   // People who turned these extra reminders off on their profile. ponytail: matched by address, so
   // emails admin typed on a batch page for someone else still get them.
@@ -42,9 +51,7 @@ export async function GET(request: Request) {
   // Admin's cancellation policy (Admin → Agreement), at the foot of the family's reminders.
   const policy = (await prisma.appSetting.findUnique({ where: { key: 'email.cancellationPolicy' } }))?.value ?? null;
   const sent: string[] = [];
-  for (const cls of classes) {
-    const due = alertDue((cls.scheduledAt.getTime() - now.getTime()) / 60e3);
-    if (!due) continue;
+  for (const { cls, ...due } of jobs) {
     // Claimed first, so two runs can't both send it.
     const claimed = await prisma.classAlertSent.createMany({ data: [{ classId: cls.id, kind: due.kind, at: cls.scheduledAt }], skipDuplicates: true });
     if (claimed.count !== 1) continue;

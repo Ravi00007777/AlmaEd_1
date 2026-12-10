@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { classCritical, classReportsAdmin, classSummaryFamily, lateClasses, missedReminders, whatsappStuck } from '@/lib/email-templates';
-import { missedChannels } from '@/lib/class-alerts';
+import { missedChannels, WA_KINDS } from '@/lib/class-alerts';
 import { batchEmails } from '@/lib/batch-emails';
 import { startOfTodayIst } from '@/lib/ist';
 import { MEASURES, type Analysis, type Measure } from '@/lib/meet-notes';
@@ -104,7 +104,7 @@ export async function alertWhatsAppStuck(now = new Date()) {
         scheduledAt: { gte: new Date(now.getTime() - 60 * 60e3), lte: new Date(now.getTime() - 5 * 60e3) },
         teacherWaRemindedAt: null,
         lastCallWaAt: null,
-        alertsSent: { none: { kind: { startsWith: 'wa-' } } },
+        alertsSent: { none: { kind: { in: WA_KINDS } } },
         batch: { waReminders: true, archivedAt: null, teacher: { isActive: true } },
       },
       select: { scheduledAt: true, createdAt: true, batch: { select: { name: true, teacher: { select: { name: true } } } } },
