@@ -14,6 +14,7 @@ import { PushButton } from '@/components/push-button';
 import { vapidKeys } from '@/lib/push';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
+import { PageTabs, pickTab } from '@/components/ui/fold';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BookOpenIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { ClassNotesCard } from '@/components/class-notes-card';
@@ -27,7 +28,15 @@ import { navItems } from '@/lib/nav';
 import { count, Workspace, type Task } from '@/components/workspace';
 import { AreaStat } from '@/components/area-card';
 
-export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
+// The home page shows one part at a time: classes first.
+const TABS = [
+  { id: 'classes', label: 'My classes' },
+  { id: 'notes', label: 'Notes and reports' },
+  { id: 'badges', label: 'Badges and points' },
+  { id: 'calendar', label: 'Google Calendar' },
+] as const;
+
+export default async function StudentHomePage({ searchParams }: { searchParams: { calendar?: string; tab?: string } }) {
   const session = await auth();
   const studentId = session!.user.id;
   const tz = (await timeZonesOf([studentId])).get(studentId);
@@ -103,6 +112,8 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
     .flatMap(({ batch }) => batch.classes.slice(0, 1).map((cls) => ({ cls, batch })))
     .sort((a, b) => a.cls.scheduledAt.getTime() - b.cls.scheduledAt.getTime())[0];
 
+  // Coming back from connecting Google Calendar lands on its tab.
+  const tab = pickTab(TABS, searchParams.tab, searchParams.calendar ? 'calendar' : 'classes');
   return (
     <div>
       <PageHeader title={greeting(session?.user.name)} description="Your batches and upcoming classes. Times are in IST." />
@@ -132,62 +143,8 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
           </span>
         </Link>
       )}
-      {memberships.length === 0 ? (
-        <Card>
-          <div className="p-5">
-            <EmptyState
-              icon={<BookOpenIcon className="h-8 w-8" />}
-              title="No batch assigned yet"
-              description="Your admin will add you to a batch soon."
-            />
-          </div>
-        </Card>
-      ) : (
-        <div id="classes" className="flex scroll-mt-20 flex-col gap-4">
-          {next && (
-            <NextClassCard
-              scheduledAt={next.cls.scheduledAt}
-              meetLink={next.cls.meetLink ?? next.batch.meetLink}
-              detail={`${next.batch.name} with ${next.batch.teacher.name}${next.cls.topic ? ` · ${next.cls.topic}` : ''}`}
-              tz={tz}
-            />
-          )}
-          {memberships.map(({ batch }) => (
-            <Card key={batch.id}>
-              <CardContent className="flex flex-col gap-3">
-                <Link href={`/student/batches/${batch.id}`} className="group flex items-center justify-between gap-3">
-                  <span>
-                    <span className="block text-base font-semibold tracking-tight text-ink transition-colors group-hover:text-primary-600">
-                      {batch.name}
-                    </span>
-                    <span className="text-sm text-ink-subtle">
-                      with {batch.teacher.name}
-                      {attendanceIn(batch.id) && ` · ${attendanceIn(batch.id)}`}
-                    </span>
-                  </span>
-                  <span className="flex flex-none items-center gap-1 text-sm font-medium text-primary-600">
-                    Assignments & doubts
-                    <ChevronRightIcon className="h-4 w-4" />
-                  </span>
-                </Link>
-                {batch.classes.length === 0 ? (
-                  <p className="rounded-md border border-dashed border-line bg-canvas px-3 py-3 text-center text-sm text-ink-subtle">No upcoming classes scheduled.</p>
-                ) : (
-                  <ul className="-mb-2 flex flex-col divide-y divide-line border-t border-line">
-                    {batch.classes.map((cls) => (
-                      <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} tz={tz} />
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-      {memberships.length > 0 && <ClassNotesCard batchIds={memberships.map((m) => m.batch.id)} />}
-      <ProgressReportsCard studentId={studentId} />
       {toRate && (
-        <Card className="mt-4">
+        <Card className="mb-4">
           <CardContent>
             {/* One tap on a star saves it; the comment box is optional. */}
             <form action={rateClass} className="flex flex-col gap-2">
@@ -223,30 +180,102 @@ export default async function StudentHomePage({ searchParams }: { searchParams: 
           </CardContent>
         </Card>
       )}
-      {memberships.length > 0 && <LeaderboardCard studentId={studentId} batchIds={memberships.map((m) => m.batch.id)} />}
-      <Card className="mt-4">
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-sm font-semibold text-ink">
-            My badges <span className="font-normal text-ink-subtle">({myBadges.filter((b) => b.earned).length} of {myBadges.length})</span>
-          </p>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {myBadges.map((b) => (
-              <li
-                key={b.id}
-                title={b.hint}
-                className={`flex flex-col items-center gap-1 rounded-md border border-line p-3 text-center ${b.earned ? 'bg-canvas' : 'opacity-40 grayscale'}`}
-              >
-                <span className="text-2xl" aria-hidden>{b.emoji}</span>
-                <span className="text-xs font-medium text-ink">{b.name}</span>
-                <span className="text-[11px] text-ink-subtle">{b.earned ? 'Earned' : b.hint}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-      <div className="mt-6">
-        <MyCalendarCard userId={studentId} result={searchParams.calendar} />
+      <div className="mb-4">
+        <PageTabs tabs={TABS} current={tab} href={(id) => `/student?tab=${id}`} />
       </div>
+      {tab === 'classes' && (
+        <>
+          {memberships.length === 0 ? (
+            <Card>
+              <div className="p-5">
+                <EmptyState
+                  icon={<BookOpenIcon className="h-8 w-8" />}
+                  title="No batch assigned yet"
+                  description="Your admin will add you to a batch soon."
+                />
+              </div>
+            </Card>
+          ) : (
+            <div id="classes" className="flex scroll-mt-20 flex-col gap-4">
+              {next && (
+                <NextClassCard
+                  scheduledAt={next.cls.scheduledAt}
+                  meetLink={next.cls.meetLink ?? next.batch.meetLink}
+                  detail={`${next.batch.name} with ${next.batch.teacher.name}${next.cls.topic ? ` · ${next.cls.topic}` : ''}`}
+                  tz={tz}
+                />
+              )}
+              {memberships.map(({ batch }) => (
+                <Card key={batch.id}>
+                  <CardContent className="flex flex-col gap-3">
+                    <Link href={`/student/batches/${batch.id}`} className="group flex items-center justify-between gap-3">
+                      <span>
+                        <span className="block text-base font-semibold tracking-tight text-ink transition-colors group-hover:text-primary-600">
+                          {batch.name}
+                        </span>
+                        <span className="text-sm text-ink-subtle">
+                          with {batch.teacher.name}
+                          {attendanceIn(batch.id) && ` · ${attendanceIn(batch.id)}`}
+                        </span>
+                      </span>
+                      <span className="flex flex-none items-center gap-1 text-sm font-medium text-primary-600">
+                        Assignments & doubts
+                        <ChevronRightIcon className="h-4 w-4" />
+                      </span>
+                    </Link>
+                    {batch.classes.length === 0 ? (
+                      <p className="rounded-md border border-dashed border-line bg-canvas px-3 py-3 text-center text-sm text-ink-subtle">No upcoming classes scheduled.</p>
+                    ) : (
+                      <ul className="-mb-2 flex flex-col divide-y divide-line border-t border-line">
+                        {batch.classes.map((cls) => (
+                          <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} tz={tz} />
+                        ))}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {tab === 'notes' && (
+        <>
+          <p className="text-sm text-ink-subtle">What your teachers wrote after each class, and your progress reports.</p>
+          {memberships.length > 0 && <ClassNotesCard batchIds={memberships.map((m) => m.batch.id)} />}
+          <ProgressReportsCard studentId={studentId} />
+        </>
+      )}
+      {tab === 'badges' && (
+        <>
+          {memberships.length > 0 && <LeaderboardCard studentId={studentId} batchIds={memberships.map((m) => m.batch.id)} />}
+          <Card className="mt-4">
+            <CardContent className="flex flex-col gap-3">
+              <p className="text-sm font-semibold text-ink">
+                My badges <span className="font-normal text-ink-subtle">({myBadges.filter((b) => b.earned).length} of {myBadges.length})</span>
+              </p>
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {myBadges.map((b) => (
+                  <li
+                    key={b.id}
+                    title={b.hint}
+                    className={`flex flex-col items-center gap-1 rounded-md border border-line p-3 text-center ${b.earned ? 'bg-canvas' : 'opacity-40 grayscale'}`}
+                  >
+                    <span className="text-2xl" aria-hidden>{b.emoji}</span>
+                    <span className="text-xs font-medium text-ink">{b.name}</span>
+                    <span className="text-[11px] text-ink-subtle">{b.earned ? 'Earned' : b.hint}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </>
+      )}
+      {tab === 'calendar' && (
+        <div>
+          <MyCalendarCard userId={studentId} result={searchParams.calendar} />
+        </div>
+      )}
     </div>
   );
 }

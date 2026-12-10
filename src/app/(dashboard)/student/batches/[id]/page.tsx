@@ -10,6 +10,7 @@ import { attachResourceDueDates } from '@/lib/resource-due-dates';
 import { getDoubtThread } from '@/lib/doubts';
 import { DoubtChat } from '@/components/doubt-chat';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { PageTabs, pickTab } from '@/components/ui/fold';
 import { EmptyState } from '@/components/ui/empty-state';
 import { timeZonesOf } from '@/lib/time-zone';
 import { ClassRow } from '@/components/class-row';
@@ -18,7 +19,16 @@ import { BookOpenIcon, CalendarIcon, ChevronLeftIcon, VideoIcon, ExternalLinkIco
 import { formatIstDayLabel, formatIstTime, startOfTodayIst } from '@/lib/ist';
 import { ClassPlayer } from '@/components/class-player';
 
-export default async function StudentBatchPage({ params }: { params: { id: string } }) {
+// One part of the batch at a time.
+const TABS = [
+  { id: 'classes', label: 'Classes' },
+  { id: 'assignments', label: 'Assignments' },
+  { id: 'doubts', label: 'Ask a doubt' },
+  { id: 'recordings', label: 'Recordings' },
+  { id: 'discussion', label: 'Discussion' },
+] as const;
+
+export default async function StudentBatchPage({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string } }) {
   const session = await auth();
   const studentId = session!.user.id;
   const tz = (await timeZonesOf([studentId])).get(studentId);
@@ -49,6 +59,7 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
     take: 20,
   });
 
+  const tab = pickTab(TABS, searchParams.tab);
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -92,74 +103,82 @@ export default async function StudentBatchPage({ params }: { params: { id: strin
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Classes</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-2 sm:pt-3">
-          {batch.classes.length === 0 ? (
-            <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes yet" description="Classes appear here once your admin schedules them." />
-          ) : (
-            <ul className="flex flex-col divide-y divide-line">
-              {batch.classes.map((cls) => (
-                <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} showStatus tz={tz} />
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-
-      {recordings.length > 0 && (
+      <PageTabs tabs={TABS.filter((x) => x.id !== 'recordings' || recordings.length > 0)} current={tab} href={(id) => `/student/batches/${batch.id}?tab=${id}`} />
+      {tab === 'classes' && (
         <Card>
           <CardHeader>
-            <CardTitle>Recordings</CardTitle>
-            <CardDescription>Watch your earlier classes again. Only you, your teacher and admin can see them.</CardDescription>
+            <CardTitle>Classes</CardTitle>
           </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col divide-y divide-line">
-              {recordings.map((r) => (
-                <li key={r.classId} className="flex flex-col gap-2 py-3 text-sm">
-                  <span className="flex flex-wrap items-baseline gap-2">
-                    <span className="font-medium text-ink">{formatIstDayLabel(r.scheduledAt)}</span>
-                    <span className="text-ink-subtle">{formatIstTime(r.scheduledAt)} IST</span>
-                    {r.class?.topic && <span className="text-ink-muted">{r.class.topic}</span>}
-                  </span>
-                  <ClassPlayer classId={r.classId!} />
-                </li>
-              ))}
-            </ul>
+          <CardContent className="pt-2 sm:pt-3">
+            {batch.classes.length === 0 ? (
+              <EmptyState icon={<CalendarIcon className="h-8 w-8" />} title="No classes yet" description="Classes appear here once your admin schedules them." />
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {batch.classes.map((cls) => (
+                  <ClassRow key={cls.id} cls={cls} batchMeetLink={batch.meetLink} place={cls.location?.address} showStatus tz={tz} />
+                ))}
+              </ul>
+            )}
           </CardContent>
         </Card>
       )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Assignments and tests</CardTitle>
-          <CardDescription>Shared by your teacher. Newest first.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ResourcesTable resources={resources} />
-        </CardContent>
-      </Card>
-      <StudentHomeworkCard batchId={batch.id} studentId={studentId} />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Doubts</CardTitle>
-          <CardDescription>Ask your teacher privately. Only you, your teacher and admin can see this.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DoubtChat
-            viewer="student"
-            batchId={batch.id}
-            studentId={studentId}
-            currentUserId={studentId}
-            messages={doubtMessages}
-            readOnly={false}
-          />
-        </CardContent>
-      </Card>
-      <BatchDiscussion batchId={batch.id} userId={studentId} isTeacher={false} />
+      {tab === 'assignments' && (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>Assignments and tests</CardTitle>
+              <CardDescription>Shared by your teacher. Newest first.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResourcesTable resources={resources} />
+            </CardContent>
+          </Card>
+          <StudentHomeworkCard batchId={batch.id} studentId={studentId} />
+        </>
+      )}
+      {tab === 'doubts' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Doubts</CardTitle>
+            <CardDescription>Ask your teacher privately. Only you, your teacher and admin can see this.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DoubtChat
+              viewer="student"
+              batchId={batch.id}
+              studentId={studentId}
+              currentUserId={studentId}
+              messages={doubtMessages}
+              readOnly={false}
+            />
+          </CardContent>
+        </Card>
+      )}
+      {tab === 'recordings' && recordings.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Recordings</CardTitle>
+              <CardDescription>Watch your earlier classes again. Only you, your teacher and admin can see them.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="flex flex-col divide-y divide-line">
+                {recordings.map((r) => (
+                  <li key={r.classId} className="flex flex-col gap-2 py-3 text-sm">
+                    <span className="flex flex-wrap items-baseline gap-2">
+                      <span className="font-medium text-ink">{formatIstDayLabel(r.scheduledAt)}</span>
+                      <span className="text-ink-subtle">{formatIstTime(r.scheduledAt)} IST</span>
+                      {r.class?.topic && <span className="text-ink-muted">{r.class.topic}</span>}
+                    </span>
+                    <ClassPlayer classId={r.classId!} />
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+      )}
+      {tab === 'discussion' && (
+        <BatchDiscussion batchId={batch.id} userId={studentId} isTeacher={false} />
+      )}
     </div>
   );
 }

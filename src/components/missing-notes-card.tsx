@@ -28,7 +28,11 @@ export async function MissingNotesCard({ teacherId }: { teacherId?: string }) {
   if (teacherId)
     return (
       <p className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-ink">
-        {classes.length} class{classes.length === 1 ? '' : 'es'} from the last {DAYS} days {classes.length === 1 ? 'has' : 'have'} no notes yet. Add what you covered and the homework under Attendance below.
+        {classes.length} class{classes.length === 1 ? '' : 'es'} from the last {DAYS} days {classes.length === 1 ? 'has' : 'have'} no notes yet. Add what you covered and the homework on the{' '}
+        <Link href="/teacher/classes?tab=attendance" className="font-medium text-primary-600 hover:underline">
+          Attendance and notes
+        </Link>{' '}
+        tab.
       </p>
     );
 
