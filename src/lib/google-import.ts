@@ -1,4 +1,5 @@
 import type { GoogleEvent } from '@/lib/google-calendar';
+import { formatIstTime } from '@/lib/ist';
 
 // Google events becoming AlmaEd classes. Pure, so it's tested; the callers do the reading and writing:
 // - Admin → Calendar → "Import classes from Google": events already in the admin's main calendar
@@ -166,4 +167,41 @@ export function newSeriesDates(events: GoogleEvent[], seriesBatch: Map<string, s
     const batchId = e.series ? seriesBatch.get(e.series) : undefined;
     return batchId && e.mine && !e.allDay && !e.classId && !linked.has(e.id) && e.start > now ? [{ batchId, e }] : [];
   });
+}
+
+const istDay = (d: Date) => new Date(d.getTime() + 330 * 60e3).toISOString().slice(0, 10);
+
+/**
+ * A repeating event whose time changed in Google (all events, or this and following): its dates get
+ * new ids, so the classes on them look gone and the new dates look new. Each new date takes the gone
+ * class of the same batch on the same day (IST), so that class moves and keeps its topic, notes and
+ * attendance, instead of one being cancelled and another added. The returned function hands out each
+ * gone class once.
+ */
+export function movesByDay(gone: { id: string; batchId: string; scheduledAt: Date }[]) {
+  const left = new Map<string, string[]>();
+  for (const c of gone) {
+    const k = `${c.batchId}|${istDay(c.scheduledAt)}`;
+    left.set(k, [...(left.get(k) ?? []), c.id]);
+  }
+  return (batchId: string, at: Date) => left.get(`${batchId}|${istDay(at)}`)?.shift();
+}
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+
+/**
+ * How a batch's classes repeat, from their dates (IST): "every Tue, Thu and Sat at 9:15 pm", "every
+ * day at 6:00 am", times joined with "; ". Null without dates.
+ */
+export function repeatPattern(dates: Date[]) {
+  const byTime = new Map<string, Set<number>>();
+  for (const d of [...dates].sort((a, b) => a.getTime() - b.getTime())) {
+    const time = formatIstTime(d);
+    byTime.set(time, (byTime.get(time) ?? new Set()).add(new Date(d.getTime() + 330 * 60e3).getUTCDay()));
+  }
+  if (!byTime.size) return null;
+  return [...byTime]
+    .map(([time, days]) => `every ${days.size === 7 ? 'day' : list([1, 2, 3, 4, 5, 6, 0].filter((d) => days.has(d)).map((d) => DAYS[d]!))} at ${time}`)
+    .join('; ');
 }

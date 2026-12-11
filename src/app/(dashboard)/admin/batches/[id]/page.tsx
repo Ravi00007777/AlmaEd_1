@@ -33,6 +33,8 @@ import { Badge, ClassStatusBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
 import { Fold, PageTabs, pickTab } from '@/components/ui/fold';
+import { MAIN } from '@/lib/calendar-plan';
+import { repeatPattern } from '@/lib/google-import';
 import { UsersIcon, CalendarIcon, ChevronLeftIcon, ChevronDownIcon, PlusIcon, VideoIcon } from '@/components/ui/icons';
 
 // One part of the batch at a time, so the page stays short: Classes first, the rarely changed setup last.
@@ -89,6 +91,14 @@ export default async function BatchDetailPage({
 
   const now = new Date();
   const nextClass = batch.classes.find((c) => c.status === 'SCHEDULED' && !classEnded(c, now));
+  // The classes that are dates of a repeating event in the admin's Google Calendar (a date's event id
+  // ends in "_" + its start), and how that repeats: Google is where this batch's schedule is changed.
+  const fromGoogle = new Set(
+    (await prisma.calendarEvent.findMany({ where: { calendarId: MAIN, classId: { in: batch.classes.map((c) => c.id) } }, select: { classId: true, eventId: true } }))
+      .filter((r) => /_\d{8}(T\d{6}Z)?$/.test(r.eventId))
+      .map((r) => r.classId),
+  );
+  const googleRepeats = repeatPattern(batch.classes.filter((c) => c.status === 'SCHEDULED' && fromGoogle.has(c.id)).map((c) => c.scheduledAt));
 
   // Each student's WhatsApp group, as the relay reports it.
   const groups = new Map(
@@ -211,6 +221,11 @@ export default async function BatchDetailPage({
                 {batch.waReminders ? 'Stop' : 'Turn on'}
               </button>
             </form>
+            {googleRepeats && (
+              <Link href={tabHref('settings')} className="inline-flex items-center gap-1.5 rounded-full bg-info-soft px-3 py-1 text-info">
+                Google Calendar: {googleRepeats}
+              </Link>
+            )}
             <Badge variant={batch.autoRecordAt ? 'info' : 'neutral'} className="px-3 py-1 text-sm font-normal">
               {batch.autoRecordAt ? 'Recording automatically' : 'Recording by teacher (OBS)'}
             </Badge>
@@ -577,6 +592,12 @@ export default async function BatchDetailPage({
           <Card>
             <CardHeader>
               <CardTitle>Weekly schedule</CardTitle>
+              {googleRepeats && (
+                <p className="rounded-md border border-info-line bg-info-soft px-3 py-2 text-sm text-ink">
+                  This batch&rsquo;s classes come from your Google Calendar: {googleRepeats} (IST). To change the time or days, change the event there for all events (or this and following); the
+                  classes here move with it. Times added below make extra classes.
+                </p>
+              )}
               <CardDescription>
                 Classes repeat every week at these times, created 4 weeks ahead and rolling forward. Cancel a single week&rsquo;s class on the Classes tab; removing a weekly class removes its
                 upcoming classes.

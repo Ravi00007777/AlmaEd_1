@@ -8,7 +8,7 @@ import { classesChanged } from '@/lib/classes-changed';
 import { sendClassInvite } from '@/lib/class-invite';
 import { classLabel, logActivity } from '@/lib/activity';
 import { formatIst } from '@/lib/ist';
-import { importTopic, mainEventBatch, newClassFromGoogle, newSeriesDates } from '@/lib/google-import';
+import { importTopic, mainEventBatch, movesByDay, newClassFromGoogle, newSeriesDates } from '@/lib/google-import';
 
 /**
  * Google → AlmaEd: an admin moving or deleting a class in their "AlmaED classes" calendar moves or
@@ -206,17 +206,12 @@ async function fromMain(userId: string, changes: GoogleChange[], touched: Set<st
       // A day's margin at the window's end, where a date may be just past what was listed.
       scheduledAt: { gt: now, lt: new Date(end.getTime() - 864e5) },
     },
-    select: { id: true, batchId: true, batch: { select: { name: true } } },
+    select: { id: true, batchId: true, scheduledAt: true, batch: { select: { name: true } } },
   });
-  for (const batchId of new Set(gone.map((c) => c.batchId))) {
-    const these = gone.filter((c) => c.batchId === batchId);
-    const { count } = await prisma.class.updateMany({ where: { id: { in: these.map((c) => c.id) }, status: 'SCHEDULED' }, data: { status: 'CANCELLED' } });
-    if (!count) continue;
-    await logActivity('class', `Cancelled ${count} class${count === 1 ? '' : 'es'} of ${these[0]!.batch.name}: their repeating event was ended or deleted in Google Calendar`);
-    touched.add(batchId);
-    changed += count;
-  }
-
+  // Dates of a series whose time changed come back below under new ids: those classes move.
+  const takeMove = movesByDay(gone);
+  const moved = new Map<string, number>();
+  const movedIds = new Set<string>();
   const linked = new Set((await prisma.calendarEvent.findMany({ where: { userId }, select: { eventId: true } })).map((r) => r.eventId));
   const batches = (
     await prisma.batch.findMany({
@@ -237,6 +232,15 @@ async function fromMain(userId: string, changes: GoogleChange[], touched: Set<st
     if (!(ids.has(e.id) || (e.series && ids.has(e.series))) || e.allDay || e.classId || linked.has(e.id) || e.start <= now) continue;
     const pick = mainEventBatch(e, batches);
     if (!pick) continue;
+    // The same class at its new time, when nothing else of that batch is there already.
+    const moveId = !('why' in pick) && e.mine ? takeMove(pick.batch.id, e.start) : undefined;
+    if (moveId && !(await prisma.class.findFirst({ where: { batchId: pick.batch.id, scheduledAt: e.start }, select: { id: true } }))) {
+      await moveToEvent(userId, moveId, e.start, e.id);
+      movedIds.add(moveId);
+      moved.set(pick.batch.name, (moved.get(pick.batch.name) ?? 0) + 1);
+      touched.add(pick.batch.id);
+      continue;
+    }
     const why =
       'why' in pick
         ? pick.why
@@ -249,9 +253,31 @@ async function fromMain(userId: string, changes: GoogleChange[], touched: Set<st
             });
     if (why) notAdded.set(`"${e.title.slice(0, 80)}" (${why})`, (notAdded.get(`"${e.title.slice(0, 80)}" (${why})`) ?? 0) + 1);
   }
+  for (const [name, n] of moved) await logActivity('class', `Moved ${n} class${n === 1 ? '' : 'es'} of ${name} to their new time in Google Calendar`);
+  // What's left of the gone dates: the repeating event was ended or deleted there.
+  const left = gone.filter((c) => !movedIds.has(c.id));
+  for (const batchId of new Set(left.map((c) => c.batchId))) {
+    const these = left.filter((c) => c.batchId === batchId);
+    const { count } = await prisma.class.updateMany({ where: { id: { in: these.map((c) => c.id) }, status: 'SCHEDULED' }, data: { status: 'CANCELLED' } });
+    if (!count) continue;
+    await logActivity('class', `Cancelled ${count} class${count === 1 ? '' : 'es'} of ${these[0]!.batch.name}: their repeating event was ended or deleted in Google Calendar`);
+    touched.add(batchId);
+    changed += count;
+  }
   for (const [name, n] of added) await logActivity('class', `Added ${n} class${n === 1 ? '' : 'es'} to ${name} from Google Calendar`);
   for (const [what, n] of notAdded) await logActivity('class', `Not added from Google Calendar: ${what}${n > 1 ? `, ${n} dates` : ''}`);
-  return changed + [...added.values()].reduce((a, b) => a + b, 0);
+  return changed + [...added.values(), ...moved.values()].reduce((a, b) => a + b, 0);
+}
+
+/**
+ * A class following its repeating event to a new time in an admin's main calendar: it keeps its id
+ * (topic, notes, attendance) and takes the date's new event. Quiet, as series changes are: no email
+ * per date. Off its weekly slot, which no longer says when it is; its reminders go again for the
+ * new time. A blank hash makes the next push mark the new event as this class's.
+ */
+async function moveToEvent(userId: string, classId: string, at: Date, eventId: string) {
+  await prisma.class.update({ where: { id: classId }, data: { scheduledAt: at, slotId: null, reminderSentAt: null, teacherWaRemindedAt: null, lastCallSentAt: null, lastCallWaAt: null } });
+  await prisma.calendarEvent.updateMany({ where: { classId, userId, calendarId: MAIN }, data: { eventId, hash: '' } });
 }
 
 /**
