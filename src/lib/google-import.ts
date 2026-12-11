@@ -192,13 +192,15 @@ const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1
 
 /**
  * How a batch's classes repeat, from their dates (IST): "every Tue, Thu and Sat at 9:15 pm", "every
- * day at 6:00 am", times joined with "; ". Null without dates.
+ * day at 6:00 am"; several times earliest first, joined with "; ", days Monday first. Null without dates.
  */
 export function repeatPattern(dates: Date[]) {
   const byTime = new Map<string, Set<number>>();
-  for (const d of [...dates].sort((a, b) => a.getTime() - b.getTime())) {
+  const ist = (d: Date) => new Date(d.getTime() + 330 * 60e3);
+  const minute = (d: Date) => ist(d).getUTCHours() * 60 + ist(d).getUTCMinutes();
+  for (const d of [...dates].sort((a, b) => minute(a) - minute(b))) {
     const time = formatIstTime(d);
-    byTime.set(time, (byTime.get(time) ?? new Set()).add(new Date(d.getTime() + 330 * 60e3).getUTCDay()));
+    byTime.set(time, (byTime.get(time) ?? new Set()).add(ist(d).getUTCDay()));
   }
   if (!byTime.size) return null;
   return [...byTime]

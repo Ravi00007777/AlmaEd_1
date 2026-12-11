@@ -183,5 +183,5 @@ test('repeatPattern: how a batch repeats, from its class dates in IST', () => {
   assert.equal(repeatPattern([]), null);
   assert.equal(repeatPattern(['2026-12-15', '2026-12-17', '2026-12-19', '2026-12-22'].map((d) => ist(`${d}T21:15:00`))), 'every Tue, Thu and Sat at 9:15 pm');
   assert.equal(repeatPattern(Array.from({ length: 9 }, (_, i) => ist(`2026-12-${String(11 + i).padStart(2, '0')}T06:00:00`))), 'every day at 6:00 am');
-  assert.equal(repeatPattern([ist('2026-12-16T19:00:00'), ist('2026-12-13T19:30:00'), ist('2026-12-16T19:30:00')]), 'every Wed at 7:00 pm; every Sun and Wed at 7:30 pm');
+  assert.equal(repeatPattern([ist('2026-12-16T19:00:00'), ist('2026-12-13T19:30:00'), ist('2026-12-16T19:30:00')]), 'every Wed at 7:00 pm; every Wed and Sun at 7:30 pm');
 });

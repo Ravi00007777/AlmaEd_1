@@ -233,12 +233,13 @@ async function fromMain(userId: string, changes: GoogleChange[], touched: Set<st
     const pick = mainEventBatch(e, batches);
     if (!pick) continue;
     // The same class at its new time, when nothing else of that batch is there already.
-    const moveId = !('why' in pick) && e.mine ? takeMove(pick.batch.id, e.start) : undefined;
-    if (moveId && !(await prisma.class.findFirst({ where: { batchId: pick.batch.id, scheduledAt: e.start }, select: { id: true } }))) {
+    const to = 'batch' in pick && e.mine ? pick.batch : null;
+    const moveId = to ? takeMove(to.id, e.start) : undefined;
+    if (to && moveId && !(await prisma.class.findFirst({ where: { batchId: to.id, scheduledAt: e.start }, select: { id: true } }))) {
       await moveToEvent(userId, moveId, e.start, e.id);
       movedIds.add(moveId);
-      moved.set(pick.batch.name, (moved.get(pick.batch.name) ?? 0) + 1);
-      touched.add(pick.batch.id);
+      moved.set(to.name, (moved.get(to.name) ?? 0) + 1);
+      touched.add(to.id);
       continue;
     }
     const why =
