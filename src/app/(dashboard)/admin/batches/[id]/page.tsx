@@ -14,7 +14,7 @@ import { BatchEmailsForm } from './batch-emails-form';
 import { batchEmails } from '@/lib/batch-emails';
 import { WeeklySlotForm } from './weekly-slot-form';
 import { SheetSyncForm } from './sheet-sync-form';
-import { addCoTeacher, cancelClass, markClassEnded, removeClass, restoreClass, removeCoTeacher, setClassTaker, removeWeeklySlot, setAutoRecord, setWaReminders, updateClassTopic } from '../actions';
+import { addCoTeacher, cancelClass, changeSeriesTime, markClassEnded, removeClass, restoreClass, removeCoTeacher, setClassTaker, removeWeeklySlot, setAutoRecord, setWaReminders, updateClassTopic } from '../actions';
 import { classEnded } from '@/lib/class-status';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { WEEKDAYS } from '@/lib/weekly-occurrences';
@@ -61,7 +61,7 @@ export default async function BatchDetailPage({
   searchParams,
 }: {
   params: { id: string };
-  searchParams: { tab?: string; all?: string; student?: string; clash?: string };
+  searchParams: { tab?: string; all?: string; student?: string; clash?: string; note?: string };
 }) {
   // The doubt picker links with ?student= only, so that lands on Doubts.
   const tab = pickTab(TABS, searchParams.tab, searchParams.student ? 'doubts' : 'classes');
@@ -93,12 +93,24 @@ export default async function BatchDetailPage({
   const nextClass = batch.classes.find((c) => c.status === 'SCHEDULED' && !classEnded(c, now));
   // The classes that are dates of a repeating event in the admin's Google Calendar (a date's event id
   // ends in "_" + its start), and how that repeats: Google is where this batch's schedule is changed.
-  const fromGoogle = new Set(
+  const DATE = /_\d{8}(T\d{6}Z)?$/;
+  const seriesOf = new Map(
     (await prisma.calendarEvent.findMany({ where: { calendarId: MAIN, classId: { in: batch.classes.map((c) => c.id) } }, select: { classId: true, eventId: true } }))
-      .filter((r) => /_\d{8}(T\d{6}Z)?$/.test(r.eventId))
-      .map((r) => r.classId),
+      .filter((r) => DATE.test(r.eventId))
+      .map((r) => [r.classId, r.eventId.replace(DATE, '')]),
   );
-  const googleRepeats = repeatPattern(batch.classes.filter((c) => c.status === 'SCHEDULED' && fromGoogle.has(c.id)).map((c) => c.scheduledAt));
+  const seriesDates = new Map<string, Date[]>();
+  for (const c of batch.classes) {
+    const s = seriesOf.get(c.id);
+    if (s && c.status === 'SCHEDULED') seriesDates.set(s, [...(seriesDates.get(s) ?? []), c.scheduledAt]);
+  }
+  const googleRepeats = repeatPattern([...seriesDates.values()].flat());
+  // The time most of a series' classes are at, for its "move all" box.
+  const usualTime = (dates: Date[]) => {
+    const n = new Map<string, number>();
+    for (const d of dates) n.set(new Date(d.getTime() + 330 * 60e3).toISOString().slice(11, 16), (n.get(new Date(d.getTime() + 330 * 60e3).toISOString().slice(11, 16)) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+  };
 
   // Each student's WhatsApp group, as the relay reports it.
   const groups = new Map(
@@ -183,6 +195,7 @@ export default async function BatchDetailPage({
         Batches
       </Link>
       {searchParams.clash && <p className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-ink">{searchParams.clash.slice(0, 300)}</p>}
+      {searchParams.note && <p className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink">{searchParams.note.slice(0, 300)}</p>}
 
       {/* The batch at a glance: who, when next, and whether reminders are going out. */}
       <Card>
@@ -594,10 +607,24 @@ export default async function BatchDetailPage({
               <CardTitle>Weekly schedule</CardTitle>
               {googleRepeats && (
                 <p className="rounded-md border border-info-line bg-info-soft px-3 py-2 text-sm text-ink">
-                  This batch&rsquo;s classes come from your Google Calendar: {googleRepeats} (IST). To change the time or days, change the event there for all events (or this and following); the
-                  classes here move with it. Times added below make extra classes.
+                  This batch&rsquo;s classes come from your Google Calendar: {googleRepeats} (IST). Change the time here or in Google (all events) and the other follows; change the days in
+                  Google. Times added under &ldquo;Every … at&rdquo; below make extra classes.
                 </p>
               )}
+              {[...seriesDates].map(([seriesId, dates]) => (
+                // Every upcoming date of this repeating event to a new time of day (changeSeriesTime).
+                <form key={seriesId} action={changeSeriesTime} className="flex flex-wrap items-end gap-2 text-sm">
+                  <input type="hidden" name="batchId" value={batch.id} />
+                  <input type="hidden" name="seriesId" value={seriesId} />
+                  <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
+                    Move all upcoming classes ({repeatPattern(dates)}) to
+                    <input name="time" type="time" required defaultValue={usualTime(dates)} className="h-9 rounded-md border border-line bg-surface px-2.5 text-sm text-ink focus:border-primary-500 focus:outline-none" />
+                  </label>
+                  <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                    Move all
+                  </button>
+                </form>
+              ))}
               <CardDescription>
                 Classes repeat every week at these times, created 4 weeks ahead and rolling forward. Cancel a single week&rsquo;s class on the Classes tab; removing a weekly class removes its
                 upcoming classes.

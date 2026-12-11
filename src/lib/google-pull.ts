@@ -8,7 +8,7 @@ import { classesChanged } from '@/lib/classes-changed';
 import { sendClassInvite } from '@/lib/class-invite';
 import { classLabel, logActivity } from '@/lib/activity';
 import { formatIst } from '@/lib/ist';
-import { importTopic, mainEventBatch, movesByDay, newClassFromGoogle, newSeriesDates } from '@/lib/google-import';
+import { atIstTime, importTopic, mainEventBatch, movesByDay, newClassFromGoogle, newSeriesDates, seriesTimes } from '@/lib/google-import';
 
 /**
  * Google → AlmaEd: an admin moving or deleting a class in their "AlmaED classes" calendar moves or
@@ -360,9 +360,11 @@ export async function rollForward(userId: string) {
     // A date's id is its series' id + "_" + its start (a series split in Google keeps a "_R…" id).
     const DATE = /_\d{8}(T\d{6}Z)?$/;
     const dated = rows.filter((r) => r.calendarId === MAIN && DATE.test(r.eventId));
-    const batchOf = new Map(
-      (await prisma.class.findMany({ where: { id: { in: dated.map((r) => r.classId) }, batch: { archivedAt: null } }, select: { id: true, batchId: true } })).map((c) => [c.id, c.batchId]),
-    );
+    const classes = await prisma.class.findMany({ where: { id: { in: dated.map((r) => r.classId) }, batch: { archivedAt: null } }, select: { id: true, batchId: true, status: true, scheduledAt: true } });
+    const batchOf = new Map(classes.map((c) => [c.id, c.batchId]));
+    // The time each series' upcoming classes are at: AlmaEd's, if admin moved the series here.
+    const seriesOf = new Map(dated.map((r) => [r.classId, r.eventId.replace(DATE, '')]));
+    const timeOf = seriesTimes(classes.filter((c) => c.status === 'SCHEDULED' && c.scheduledAt > now).map((c) => ({ series: seriesOf.get(c.id)!, at: c.scheduledAt })));
     const seriesBatch = new Map<string, string>();
     for (const r of dated) {
       const batchId = batchOf.get(r.classId);
@@ -374,8 +376,11 @@ export async function rollForward(userId: string) {
     const added = new Map<string, number>();
     for (const { batchId, e } of newSeriesDates(events, seriesBatch, new Set(rows.map((r) => r.eventId)), now)) {
       const batch = batches.get(batchId);
-      if (!batch || (await prisma.class.findFirst({ where: { batchId, scheduledAt: e.start }, select: { id: true } }))) continue;
-      if ((await classFromEvent(userId, batch, e.start, { title: e.title, meet: e.meet, eventId: e.id })) === 'added') added.set(batchId, (added.get(batchId) ?? 0) + 1);
+      // A blank hash on the new link makes the next push write this time into the date's event.
+      const time = timeOf(e.series!, e.start);
+      const at = time ? atIstTime(e.start, time) : e.start;
+      if (!batch || (await prisma.class.findFirst({ where: { batchId, scheduledAt: at }, select: { id: true } }))) continue;
+      if ((await classFromEvent(userId, batch, at, { title: e.title, meet: e.meet, eventId: e.id })) === 'added') added.set(batchId, (added.get(batchId) ?? 0) + 1);
     }
     for (const [batchId, n] of added) {
       await logActivity('class', `Added ${n} class${n === 1 ? '' : 'es'} to ${batches.get(batchId)!.name} from Google Calendar (new dates of its repeating event)`);

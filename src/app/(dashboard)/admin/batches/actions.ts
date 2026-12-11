@@ -23,6 +23,8 @@ import { parseSchedule, sheetCsvUrl } from '@/lib/schedule-sheet';
 import { classLabel, logActivity } from '@/lib/activity';
 import { formatIst } from '@/lib/ist';
 import { quietCancel } from '@/lib/class-alerts';
+import { MAIN } from '@/lib/calendar-plan';
+import { atIstTime } from '@/lib/google-import';
 
 async function requireAdmin() {
   const session = await auth();
@@ -685,4 +687,44 @@ export async function removeCoTeacher(formData: FormData) {
   const { count } = await prisma.batchCoTeacher.deleteMany({ where: { batchId, teacherId } });
   if (count) await logActivity('class', `Removed a co-teacher from ${(await prisma.batch.findUnique({ where: { id: batchId }, select: { name: true } }))?.name}`);
   revalidatePath(`/admin/batches/${batchId}`);
+}
+
+/**
+ * Admin: every upcoming class of one of a batch's repeating Google Calendar events to a new time of
+ * day (IST), each on its own date. AlmaEd moves the classes; the sync writes each date's new time into
+ * Google (every date already carries AlmaEd's marks, so changing the series itself in Google could
+ * leave them behind), and its later dates come in at this time (rollForward). Same checks as moving
+ * one class, all before anything moves: nothing else of the batch then, the teacher free. Quiet: no
+ * email per class; the reminders go at the new time.
+ */
+export async function changeSeriesTime(formData: FormData) {
+  await requireAdmin();
+  const batchId = String(formData.get('batchId') ?? '');
+  const seriesId = String(formData.get('seriesId') ?? '');
+  const time = String(formData.get('time') ?? '');
+  const back = (note: string): never => redirect(`/admin/batches/${batchId}?tab=settings&note=${encodeURIComponent(note)}`);
+  if (!seriesId || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) back('Pick the new time.');
+  const rows = await prisma.calendarEvent.findMany({ where: { calendarId: MAIN, eventId: { startsWith: `${seriesId}_` } }, select: { classId: true } });
+  const now = new Date();
+  const classes = await prisma.class.findMany({
+    where: { id: { in: rows.map((r) => r.classId) }, batchId, status: 'SCHEDULED', scheduledAt: { gt: now } },
+    select: { id: true, batchId: true, slotId: true, scheduledAt: true, takenById: true, batch: { select: { name: true, teacherId: true } } },
+    orderBy: { scheduledAt: 'asc' },
+  });
+  const moves = classes.map((c) => ({ c, to: atIstTime(c.scheduledAt, time) })).filter(({ c, to }) => to.getTime() !== c.scheduledAt.getTime() && to > now);
+  if (!moves.length) back('Nothing to move: the upcoming classes are already at that time.');
+  const moving = new Set(moves.map(({ c }) => c.id));
+  for (const { c, to } of moves) {
+    const there = await prisma.class.findFirst({ where: { batchId, scheduledAt: to, status: 'SCHEDULED', id: { notIn: [...moving] } }, select: { id: true } });
+    if (there) back(`Nothing moved: the batch already has a class on ${formatIst(to)}.`);
+    const clash = await clashProblem(c.takenById ?? c.batch.teacherId, c.id, to);
+    if (clash) back(`Nothing moved: ${formatIst(to)}: ${clash}`);
+  }
+  for (const { c, to } of moves) await moveClass(c, to);
+  const name = moves[0]!.c.batch.name;
+  await logActivity('class', `Moved ${moves.length} upcoming classes of ${name} to ${time} IST (every date of its repeating Google Calendar event)`);
+  await classesChanged(batchId);
+  revalidatePath(`/admin/batches/${batchId}`);
+  revalidatePath('/admin/calendar');
+  back(`Moved ${moves.length} upcoming classes to ${time} IST. Google Calendar shows the new times within a few minutes, and the reminders go at the new time.`);
 }
