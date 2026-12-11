@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adoptable, guessBatch, importRows, importTopic, mainEventBatch, newClassFromGoogle, newSeriesDates } from '../src/lib/google-import';
+import { adoptable, guessBatch, importRows, importTopic, mainEventBatch, movesByDay, newClassFromGoogle, newSeriesDates, repeatPattern } from '../src/lib/google-import';
 import type { GoogleEvent } from '../src/lib/google-calendar';
 
 const batches = [
@@ -162,4 +162,26 @@ test('newSeriesDates: only new, own, timed, future dates of a series whose dates
   ];
   const got = newSeriesDates(events, new Map([['maths', 'b5m']]), new Set(['maths_20271208T003000Z']), now);
   assert.deepEqual(got.map((x) => [x.batchId, x.e.id]), [['b5m', 'maths_20271209T003000Z']]);
+});
+
+test('movesByDay: a series moved in Google moves its classes, same batch and day (IST), each once', () => {
+  const ist = (s: string) => new Date(`${s}+05:30`);
+  const take = movesByDay([
+    { id: 'tue', batchId: 'b1', scheduledAt: ist('2026-12-15T21:15:00') },
+    { id: 'thu', batchId: 'b1', scheduledAt: ist('2026-12-17T21:15:00') },
+    { id: 'other', batchId: 'b2', scheduledAt: ist('2026-12-15T21:15:00') },
+  ]);
+  assert.equal(take('b1', ist('2026-12-15T20:00:00')), 'tue'); // 9:15 pm to 8 pm, same day
+  assert.equal(take('b1', ist('2026-12-15T22:00:00')), undefined); // that one's taken
+  assert.equal(take('b1', ist('2026-12-16T21:15:00')), undefined); // another day: a new class
+  assert.equal(take('b2', ist('2026-12-15T07:00:00')), 'other');
+  assert.equal(take('b1', ist('2026-12-17T23:30:00')), 'thu'); // late evening is still that day in IST
+});
+
+test('repeatPattern: how a batch repeats, from its class dates in IST', () => {
+  const ist = (s: string) => new Date(`${s}+05:30`);
+  assert.equal(repeatPattern([]), null);
+  assert.equal(repeatPattern(['2026-12-15', '2026-12-17', '2026-12-19', '2026-12-22'].map((d) => ist(`${d}T21:15:00`))), 'every Tue, Thu and Sat at 9:15 pm');
+  assert.equal(repeatPattern(Array.from({ length: 9 }, (_, i) => ist(`2026-12-${String(11 + i).padStart(2, '0')}T06:00:00`))), 'every day at 6:00 am');
+  assert.equal(repeatPattern([ist('2026-12-16T19:00:00'), ist('2026-12-13T19:30:00'), ist('2026-12-16T19:30:00')]), 'every Wed at 7:00 pm; every Wed and Sun at 7:30 pm');
 });
