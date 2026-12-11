@@ -207,3 +207,28 @@ export function repeatPattern(dates: Date[]) {
     .map(([time, days]) => `every ${days.size === 7 ? 'day' : list([1, 2, 3, 4, 5, 6, 0].filter((d) => days.has(d)).map((d) => DAYS[d]!))} at ${time}`)
     .join('; ');
 }
+
+/** `at`'s date (IST) at the IST time `hhmm` ("20:00"). */
+export function atIstTime(at: Date, hhmm: string) {
+  return new Date(`${istDay(at)}T${hhmm}:00+05:30`);
+}
+
+/**
+ * The IST time ("HH:MM") a repeating event's classes are mostly at, per weekday. When admin moved
+ * every date from AlmaEd (changeSeriesTime), Google's own time for the series is still the old one,
+ * so its dates coming in later (rollForward) are put at this time instead.
+ */
+export function seriesTimes(classes: { series: string; at: Date }[]) {
+  const count = new Map<string, Map<string, number>>();
+  for (const c of classes) {
+    const ist = new Date(c.at.getTime() + 330 * 60e3);
+    const k = `${c.series}|${ist.getUTCDay()}`;
+    const times = count.get(k) ?? new Map<string, number>();
+    const time = ist.toISOString().slice(11, 16);
+    times.set(time, (times.get(time) ?? 0) + 1);
+    count.set(k, times);
+  }
+  const most = new Map<string, string>();
+  for (const [k, times] of count) most.set(k, [...times].sort((a, b) => b[1] - a[1])[0]![0]);
+  return (series: string, at: Date) => most.get(`${series}|${new Date(at.getTime() + 330 * 60e3).getUTCDay()}`);
+}
