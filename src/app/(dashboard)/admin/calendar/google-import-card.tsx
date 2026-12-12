@@ -5,7 +5,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Select, SubmitButton } from '@/components/form';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { personalEvents } from '@/lib/google-calendar';
-import { importRows, type ImportRow } from '@/lib/google-import';
+import { importRows, PAST_DAYS, type ImportRow } from '@/lib/google-import';
 import { importGoogleClasses } from './actions';
 
 // A year ahead, every page. A repeating event comes in as each of its dates (one-off classes).
@@ -17,14 +17,15 @@ const DAYS = 365;
  * events, each with a batch guessed from its title; the ticked ones become classes. See
  * lib/google-import.ts.
  */
-export async function GoogleImportCard({ userId, email, batches }: { userId: string; email: string; batches: { id: string; name: string }[] }) {
+export async function GoogleImportCard({ userId, email, batches, past = false }: { userId: string; email: string; batches: { id: string; name: string }[]; past?: boolean }) {
   let rows: ImportRow[] | null = null;
   let error: string | null = null;
   // Events the account was invited to (not its own) can't be moved or deleted from it, so a class
   // made from one gets its own event beside it.
   const own = new Set<string>();
   try {
-    const events = await personalEvents(userId, new Date(), new Date(Date.now() + DAYS * 864e5));
+    // past: the last PAST_DAYS too, for classes that were only in Google then (or are there twice).
+    const events = await personalEvents(userId, new Date(Date.now() - (past ? PAST_DAYS : 0) * 864e5), new Date(Date.now() + DAYS * 864e5));
     // Events that already are classes' (AlmaEd's, or linked by an earlier import) aren't listed.
     const linked = new Set((await prisma.calendarEvent.findMany({ where: { userId }, select: { eventId: true } })).map((r) => r.eventId));
     const open = events?.filter((e) => !e.classId && !linked.has(e.id));
@@ -50,8 +51,13 @@ export async function GoogleImportCard({ userId, email, batches }: { userId: str
         <div>
           <CardTitle>Import classes from Google</CardTitle>
           <CardDescription>
-            Events in {email} over the next {DAYS} days. Tick the ones that are classes and check each one’s batch (guessed from the event title). Nothing is
-            added until you press Import, and nothing changes in Google.
+            Events in {email} over the next {DAYS} days{past ? ` and the last ${PAST_DAYS}` : ''}. Tick the ones that are classes and check each one’s batch (guessed from the event title). Nothing is
+            added until you press Import. A past one already a class in AlmaEd is joined to it, which removes the double in both calendars.{' '}
+            {!past && (
+              <Link href="/admin/calendar?import=1&past=1" className="font-medium text-primary-600 hover:underline">
+                Show the last {PAST_DAYS} days too
+              </Link>
+            )}
           </CardDescription>
         </div>
         <Link href="/admin/calendar" className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'flex-none' })}>

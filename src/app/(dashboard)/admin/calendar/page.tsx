@@ -23,7 +23,7 @@ import { pullMyGoogleCalendar } from './actions';
 import { GoogleImportCard } from './google-import-card';
 
 // import=1 opens "Import classes from Google"; imported/skipped are what the import did.
-type Search = { view?: string; date?: string; week?: string; teacher?: string; batch?: string; calendar?: string; import?: string; imported?: string; skipped?: string };
+type Search = { view?: string; date?: string; week?: string; teacher?: string; batch?: string; calendar?: string; import?: string; past?: string; imported?: string; skipped?: string };
 
 // What the Google box says after a connect or disconnect (?calendar=).
 const calendarNotes: Record<string, string> = {
@@ -301,7 +301,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       </div>
       {note && <p className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium text-ink">{note}</p>}
 
-      {connection && searchParams.import === '1' && <GoogleImportCard userId={me} email={connection.email} batches={batches} />}
+      {connection && searchParams.import === '1' && <GoogleImportCard userId={me} email={connection.email} batches={batches} past={searchParams.past === '1'} />}
 
       <Card>
         <CardContent className="flex flex-col gap-5">

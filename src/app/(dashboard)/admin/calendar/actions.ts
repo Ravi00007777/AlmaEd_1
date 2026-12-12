@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { PAST_DAYS } from '@/lib/google-import';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { classFromEvent, pullGoogleChanges } from '@/lib/google-pull';
@@ -35,7 +36,8 @@ export async function importGoogleClasses(formData: FormData) {
   for (const i of formData.getAll('pick').map(String).slice(0, 3000)) {
     const batch = batches.get(String(formData.get(`batch-${i}`) ?? ''));
     const at = new Date(String(formData.get(`at-${i}`) ?? ''));
-    if (!batch || Number.isNaN(at.getTime()) || at.getTime() <= Date.now()) {
+    // Past dates too, back to the Import list's window: classes that were only in Google then.
+    if (!batch || Number.isNaN(at.getTime()) || at.getTime() < Date.now() - (PAST_DAYS + 1) * 864e5) {
       skipped++;
       continue;
     }

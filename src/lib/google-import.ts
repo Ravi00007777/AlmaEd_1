@@ -169,6 +169,9 @@ export function newSeriesDates(events: GoogleEvent[], seriesBatch: Map<string, s
   });
 }
 
+// How far back Admin → Calendar → Import can look, for classes that were only in Google then.
+export const PAST_DAYS = 30;
+
 const istDay = (d: Date) => new Date(d.getTime() + 330 * 60e3).toISOString().slice(0, 10);
 
 /**
