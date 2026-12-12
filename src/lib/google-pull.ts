@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { calendarChanges, linkMainEvent, mainEventState, personalCalendarConfigured, personalEvents, watchCalendar, type GoogleChange, type GoogleEvent } from '@/lib/google-calendar';
-import { MAIN, calendarWiped, googleEdit } from '@/lib/calendar-plan';
+import { MAIN, calendarWiped, drift, googleEdit } from '@/lib/calendar-plan';
 import { moveClass } from '@/lib/class-move';
 import { clashProblem, clashesFor } from '@/lib/class-clash';
 import { classesChanged } from '@/lib/classes-changed';
@@ -421,10 +421,9 @@ async function dailyCheck(userId: string, events: GoogleEvent[], now: Date) {
     const change = e
       ? { eventId: r.eventId, cancelled: false, start: e.start, stamp: e.stamp ?? null, title: e.title, meet: e.meet, repeating: Boolean(e.series) }
       : await mainEventState(userId, r.eventId);
-    if (!change || (!change.cancelled && change.start?.getTime() === cls.scheduledAt.getTime())) continue;
-    // Google has what AlmaEd last wrote (or nothing stamped yet): AlmaEd's time is the one to write.
-    if (!change.cancelled && (!change.stamp || change.stamp.getTime() === change.start?.getTime())) rewrite.push(r.id);
-    else differ.push(change);
+    const kind = change ? drift(change, cls.scheduledAt) : 'same';
+    if (kind === 'rewrite') rewrite.push(r.id);
+    if (kind === 'apply') differ.push(change!);
   }
   if (rewrite.length) await prisma.calendarEvent.updateMany({ where: { id: { in: rewrite } }, data: { hash: '' } });
   if (!differ.length) return 0;
