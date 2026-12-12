@@ -13,6 +13,7 @@ import { makeRevisionCards } from '@/lib/revision-cards';
 import { makeReportDrafts } from '@/lib/report-drafts';
 import { nudgeMissingNotes } from '@/lib/notes-nudge';
 import { analyseTranscripts } from '@/lib/meet-notes';
+import { collectGeminiNotes } from '@/lib/gemini-notes';
 import { alertLateClasses, alertMissedReminders, alertWhatsAppStuck, emailAdminClassReports } from '@/lib/class-reports';
 import { emailTeacherMonthly } from '@/lib/teacher-monthly';
 import { formatIstDay } from '@/lib/ist';
@@ -136,6 +137,8 @@ export async function GET(request: Request) {
   sent.push(...(await nudgeMissingNotes(now)));
   // AI revision cards from teachers' new class notes, a few per run.
   sent.push(...(await makeRevisionCards()));
+  // Hourly: AI reports from the Gemini notes Meet attached to each finished class's event.
+  if (now.getUTCMinutes() < 5) sent.push(...(await collectGeminiNotes(now).catch((err) => (console.error('[gemini-notes]', err), []))));
   // AI analysis of classes the Meet notes extension recorded, one per run.
   sent.push(...(await analyseTranscripts(now)));
   // Mornings: admins get yesterday's class reports in one email.

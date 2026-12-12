@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import { authUrl, calendarConfigured, EVENTS, personalCalendarConfigured, PERSONAL_SCOPES } from '@/lib/google-calendar';
+import { authUrl, calendarConfigured, DOCS_READ, EVENTS, personalCalendarConfigured, PERSONAL_SCOPES } from '@/lib/google-calendar';
 import { FREEBUSY } from '@/lib/google-busy';
 
 // Sends the browser to Google. Two kinds of connection: admin connects the AlmaEd account (?for
@@ -34,7 +34,8 @@ async function start(request: Request, personal: boolean, email?: string) {
 
   const state = randomBytes(16).toString('hex');
   // An admin's account is synced in its main calendar (EVENTS: its events, not its calendars).
-  const extra = { TEACHER: ` ${FREEBUSY}`, ADMIN: ` ${EVENTS}`, STUDENT: '' }[session.user.role];
+  // And its Google Docs, to read the Gemini notes attached to its class events (gemini-notes.ts).
+  const extra = { TEACHER: ` ${FREEBUSY}`, ADMIN: ` ${EVENTS} ${DOCS_READ}`, STUDENT: '' }[session.user.role];
   const res = NextResponse.redirect(authUrl(url.origin, state, personal ? PERSONAL_SCOPES + extra : undefined, email), 303);
   const cookie = { httpOnly: true, secure: true, sameSite: 'lax' as const, maxAge: 600, path: '/api/google-calendar' };
   res.cookies.set('gcal_state', state, cookie);

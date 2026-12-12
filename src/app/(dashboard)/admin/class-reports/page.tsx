@@ -10,6 +10,7 @@ import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { SubmitButton } from '@/components/form';
 import { reviewClassReport, saveAiSettings, setFamilySummary } from './actions';
 import { aiSettings } from '@/lib/ai-settings';
+import { PROBLEM_KEY } from '@/lib/gemini-notes';
 import { EmptyState } from '@/components/ui/empty-state';
 import { VideoIcon } from '@/components/ui/icons';
 
@@ -32,12 +33,14 @@ export default async function ClassReportsPage() {
   const toReview = reports.filter((r) => (r.band === 'Critical' || r.band === 'Review') && !r.a.review).length;
   const late = (m: number | null) => (m == null ? null : m <= ON_TIME_MINUTES ? 'Teacher joined on time' : `Teacher joined ${m} min late`);
   const list = (items: string[]) => <ul className="list-disc pl-5">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>;
+  const geminiProblem = (await prisma.appSetting.findUnique({ where: { key: PROBLEM_KEY } }))?.value;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Class reports"
-        description="AI reports of the last 30 days' classes, from the Meet notes extension or Gemini notes the teacher pasted, worst class health first. Admins get yesterday's by email each morning, and Critical ones straight away."
+        description="AI reports of the last 30 days' classes, worst class health first. Each class's report is written by itself from the Notes by Gemini that Google Meet attaches to its event in your Google Calendar (within about an hour of the class). Admins get yesterday's by email each morning, and Critical ones straight away."
       />
+      {geminiProblem && <p className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-ink">Gemini notes can&rsquo;t be read: {geminiProblem}</p>}
       {reports.length > 0 && (
         <Card>
           <CardHeader>
