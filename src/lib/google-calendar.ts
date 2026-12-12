@@ -288,7 +288,7 @@ async function call(access: string, method: string, path: string, body?: unknown
 // classId: the class AlmaEd marked the event as (a main calendar's class events). mine: the account's
 // own event, which it may move or delete (not one it was only invited to).
 // emails: its guests' and whoever made it (not the account's own). series: the repeating event it is one date of.
-export type GoogleEvent = { id: string; title: string; start: Date; end: Date; allDay: boolean; location?: string; meet?: string; link?: string; description?: string; classId?: string; mine: boolean; emails?: string[]; series?: string };
+export type GoogleEvent = { id: string; title: string; start: Date; end: Date; allDay: boolean; location?: string; meet?: string; link?: string; description?: string; classId?: string; mine: boolean; emails?: string[]; series?: string; stamp?: Date };
 type GoogleItem = {
   id: string;
   status?: string;
@@ -346,6 +346,7 @@ export async function personalEvents(userId: string, from: Date, to: Date): Prom
         mine: e.organizer ? e.organizer.self === true : true, // invited: the organizer is someone else
         emails: [...new Set([e.organizer, e.creator, ...(e.attendees ?? [])].flatMap((p) => (p?.email && !p.self ? [p.email.toLowerCase()] : [])))],
         series: e.recurringEventId,
+        stamp: stampOf(e) ?? undefined,
       }));
   } catch (err) {
     if (err instanceof CalendarReconnectError) return null;
@@ -359,6 +360,26 @@ export async function personalEvents(userId: string, from: Date, to: Date): Prom
  * admin's (so its deletion coming back finds no class). An event already some class's, or one the
  * account was only invited to, isn't taken. Returns whether the class now has that event.
  */
+/**
+ * One event of an admin's main calendar as a change would report it (the daily check in google-pull.ts,
+ * for a class's event missing from the list): deleted, or where it starts now. null: can't read it.
+ */
+export async function mainEventState(userId: string, eventId: string): Promise<GoogleChange | null> {
+  const access = await personalToken(userId);
+  if (!access) return null;
+  const e = (await call(access, 'GET', `/calendars/${MAIN}/events/${encodeURIComponent(eventId)}`)) as unknown as GoogleItem | null;
+  // 404/410 (null): gone for good, as a delete.
+  return {
+    eventId,
+    cancelled: !e || e.status === 'cancelled',
+    start: e?.start?.dateTime ? new Date(e.start.dateTime) : null,
+    stamp: e ? stampOf(e) : null,
+    title: e?.summary?.trim() ?? '',
+    meet: e?.hangoutLink,
+    repeating: Boolean(e?.recurringEventId),
+  };
+}
+
 export async function linkMainEvent(userId: string, classId: string, event: { id: string; mine: boolean }) {
   const conn = await prisma.googleConnection.findUnique({ where: { userId }, select: { calendarId: true } });
   if (conn?.calendarId !== MAIN || !event.mine) return false;

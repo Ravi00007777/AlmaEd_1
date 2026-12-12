@@ -127,3 +127,14 @@ export function missingEvents(eventIds: string[], items: { id: string; cancelled
   const deleted = new Set(items.filter((e) => e.cancelled).map((e) => e.id));
   return eventIds.filter((id) => !live.has(id) && (deleted.has(id) || !live.has(id.replace(/_[^_]*$/, ''))));
 }
+
+/**
+ * The daily check (google-pull.ts dailyCheck): a class's event in the admin's main calendar against
+ * the class. 'same': in line. 'rewrite': Google has the time AlmaEd last wrote (or nothing stamped
+ * yet), so AlmaEd's time is written again. 'apply': changed in Google, by the pull's rules (googleEdit).
+ */
+export function drift(change: { cancelled: boolean; start: Date | null; stamp: Date | null }, classAt: Date): 'same' | 'rewrite' | 'apply' {
+  if (!change.cancelled && change.start?.getTime() === classAt.getTime()) return 'same';
+  if (!change.cancelled && (!change.stamp || change.stamp.getTime() === change.start?.getTime())) return 'rewrite';
+  return 'apply';
+}

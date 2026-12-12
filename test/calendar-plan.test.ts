@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { MAIN, WINDOW_DAYS, calendarWiped, googleEdit, missingEvents, plan, type Have, type Want } from '../src/lib/calendar-plan';
+import { MAIN, WINDOW_DAYS, calendarWiped, googleEdit, missingEvents, plan, type Have, type Want, drift } from '../src/lib/calendar-plan';
 import { seal, unseal } from '../src/lib/token-seal';
 
 const now = new Date('2026-10-06T12:00:00Z');
@@ -167,4 +167,14 @@ test('a full list shows which class events went: one date of a series, a single 
     'series2_20261006T120000Z', // its whole series gone
   ];
   assert.deepEqual(missingEvents(rows, items), ['series1_20261013T120000Z', 'single2', 'series2_20261006T120000Z']);
+});
+
+test('drift: the daily check applies only what changed in Google, and rewrites what AlmaEd still has to write', () => {
+  const at = new Date('2026-12-15T15:45:00Z');
+  const later = new Date('2026-12-15T16:30:00Z');
+  assert.equal(drift({ cancelled: false, start: at, stamp: at }, at), 'same');
+  assert.equal(drift({ cancelled: false, start: later, stamp: at }, at), 'apply'); // dragged in Google, missed by the pull
+  assert.equal(drift({ cancelled: true, start: null, stamp: null }, at), 'apply'); // deleted in Google
+  assert.equal(drift({ cancelled: false, start: at, stamp: at }, later), 'rewrite'); // moved in AlmaEd, not written yet
+  assert.equal(drift({ cancelled: false, start: later, stamp: null }, at), 'rewrite'); // never stamped
 });

@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { calendarChanges, linkMainEvent, personalCalendarConfigured, personalEvents, watchCalendar, type GoogleChange } from '@/lib/google-calendar';
-import { MAIN, calendarWiped, googleEdit } from '@/lib/calendar-plan';
+import { calendarChanges, linkMainEvent, mainEventState, personalCalendarConfigured, personalEvents, watchCalendar, type GoogleChange, type GoogleEvent } from '@/lib/google-calendar';
+import { MAIN, calendarWiped, drift, googleEdit } from '@/lib/calendar-plan';
 import { moveClass } from '@/lib/class-move';
 import { clashProblem, clashesFor } from '@/lib/class-clash';
 import { classesChanged } from '@/lib/classes-changed';
@@ -54,11 +54,14 @@ async function alone(key: string, fn: () => Promise<number>) {
   return changed;
 }
 
-async function pull(userId: string) {
-  const changes = await calendarChanges(userId).catch((err) => {
-    console.error('[google-calendar] pull:', err);
-    return null;
-  });
+// `given`: changes to apply instead of Google's list since the last look (the daily check).
+async function pull(userId: string, given?: GoogleChange[]) {
+  const changes =
+    given ??
+    (await calendarChanges(userId).catch((err) => {
+      console.error('[google-calendar] pull:', err);
+      return null;
+    }));
   if (!changes?.length) return 0;
   // A main calendar (the account's own, MAIN): AlmaEd never deletes a scheduled class's event there,
   // so a delete at any distance ahead is the admin's (googleEdit's window is unbounded).
@@ -387,7 +390,44 @@ export async function rollForward(userId: string) {
       await classesChanged(batchId);
       revalidatePath(`/admin/batches/${batchId}`);
     }
+    const fixed = await dailyCheck(userId, events, now);
     await prisma.appSetting.upsert({ where: { key }, create: { key, value: today }, update: { value: today } });
-    return [...added.values()].reduce((a, b) => a + b, 0);
+    return [...added.values()].reduce((a, b) => a + b, fixed);
   });
+}
+
+/**
+ * Once a day (with rollForward): every upcoming class's event in the admin's main calendar, compared
+ * with the class. A change the pull missed (Google moves its sync token on before AlmaEd applies the
+ * changes, so one failing part way loses the rest) is applied now, by the pull's own rules (googleEdit:
+ * a date dragged there moves the class, a deleted one cancels it, too many deleted at once cancels
+ * nothing). Where Google still has the time AlmaEd last wrote but the class has moved since, the next
+ * push writes it again. An event missing from the list is read on its own first: deleted, or moved
+ * outside it. Returns how many classes changed.
+ */
+async function dailyCheck(userId: string, events: GoogleEvent[], now: Date) {
+  const end = new Date(now.getTime() + (IMPORT_DAYS - 1) * 864e5);
+  const rows = await prisma.calendarEvent.findMany({ where: { userId, calendarId: MAIN }, select: { id: true, classId: true, eventId: true } });
+  const classes = new Map(
+    (await prisma.class.findMany({ where: { id: { in: rows.map((r) => r.classId) }, status: 'SCHEDULED', scheduledAt: { gt: now, lt: end } }, select: { id: true, scheduledAt: true } })).map((c) => [c.id, c]),
+  );
+  const byId = new Map(events.map((e) => [e.id, e]));
+  const differ: GoogleChange[] = [];
+  const rewrite: string[] = [];
+  for (const r of rows) {
+    const cls = classes.get(r.classId);
+    if (!cls) continue;
+    const e = byId.get(r.eventId);
+    const change = e
+      ? { eventId: r.eventId, cancelled: false, start: e.start, stamp: e.stamp ?? null, title: e.title, meet: e.meet, repeating: Boolean(e.series) }
+      : await mainEventState(userId, r.eventId);
+    const kind = change ? drift(change, cls.scheduledAt) : 'same';
+    if (kind === 'rewrite') rewrite.push(r.id);
+    if (kind === 'apply') differ.push(change!);
+  }
+  if (rewrite.length) await prisma.calendarEvent.updateMany({ where: { id: { in: rewrite } }, data: { hash: '' } });
+  if (!differ.length) return 0;
+  const changed = await pull(userId, differ);
+  await logActivity('class', `Daily check: ${differ.length} class${differ.length === 1 ? '' : 'es'} differed from Google Calendar (a change the sync missed), ${changed} brought in line`);
+  return changed;
 }
