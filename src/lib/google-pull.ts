@@ -8,7 +8,7 @@ import { classesChanged } from '@/lib/classes-changed';
 import { sendClassInvite } from '@/lib/class-invite';
 import { classLabel, logActivity } from '@/lib/activity';
 import { formatIst } from '@/lib/ist';
-import { atIstTime, importTopic, mainEventBatch, movesByDay, newClassFromGoogle, newSeriesDates, seriesTimes } from '@/lib/google-import';
+import { atIstTime, importTopic, mainEventBatch, movesByDay, newClassFromGoogle, newSeriesDates, seriesKey, seriesTimes } from '@/lib/google-import';
 
 /**
  * Google → AlmaEd: an admin moving or deleting a class in their "AlmaED classes" calendar moves or
@@ -377,14 +377,29 @@ export async function rollForward(userId: string) {
       (await prisma.batch.findMany({ where: { id: { in: [...new Set(seriesBatch.values())] } }, select: { id: true, name: true, meetLink: true } })).map((b) => [b.id, b]),
     );
     const added = new Map<string, number>();
-    for (const { batchId, e } of newSeriesDates(events, seriesBatch, new Set(rows.map((r) => r.eventId)), now)) {
+    const notAdded = new Map<string, number>();
+    const skip = (why: string) => notAdded.set(why, (notAdded.get(why) ?? 0) + 1);
+    for (const { batchId, series, e } of newSeriesDates(events, seriesBatch, new Set(rows.map((r) => r.eventId)), now)) {
       const batch = batches.get(batchId);
       // A blank hash on the new link makes the next push write this time into the date's event.
-      const time = timeOf(e.series!, e.start);
+      const time = timeOf(series, e.start);
       const at = time ? atIstTime(e.start, time) : e.start;
-      if (!batch || (await prisma.class.findFirst({ where: { batchId, scheduledAt: at }, select: { id: true } }))) continue;
-      if ((await classFromEvent(userId, batch, at, { title: e.title, meet: e.meet, eventId: e.id })) === 'added') added.set(batchId, (added.get(batchId) ?? 0) + 1);
+      if (!batch) continue;
+      if (await prisma.class.findFirst({ where: { batchId, scheduledAt: at }, select: { id: true } })) {
+        skip(`${batch.name}: a class is already at ${formatIst(at)}`);
+        continue;
+      }
+      const done = await classFromEvent(userId, batch, at, { title: e.title, meet: e.meet, eventId: e.id });
+      if (done === 'added') added.set(batchId, (added.get(batchId) ?? 0) + 1);
+      else skip(`${batch.name}, ${formatIst(at)}: ${done}`);
     }
+    // Dates of the batches' repeating events that look new but weren't taken: why, so a quiet miss shows.
+    const missed = events.filter((e) => {
+      const s = seriesKey(e);
+      return s && seriesBatch.has(s) && !e.allDay && e.start > now && !rows.some((r) => r.eventId === e.id) && !(e.mine && !e.classId);
+    });
+    for (const e of missed) skip(`"${e.title.slice(0, 60)}" ${formatIst(e.start)}: ${e.mine ? 'marked as another class' : 'you were invited to it'}`);
+    for (const [why, n] of notAdded) await logActivity('class', `Daily check, new date of a repeating event not added: ${why}${n > 1 ? ` (${n})` : ''}`);
     for (const [batchId, n] of added) {
       await logActivity('class', `Added ${n} class${n === 1 ? '' : 'es'} to ${batches.get(batchId)!.name} from Google Calendar (new dates of its repeating event)`);
       await classesChanged(batchId);

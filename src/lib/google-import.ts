@@ -164,10 +164,16 @@ export function adoptable(
  */
 export function newSeriesDates(events: GoogleEvent[], seriesBatch: Map<string, string>, linked: Set<string>, now: Date) {
   return events.flatMap((e) => {
-    const batchId = e.series ? seriesBatch.get(e.series) : undefined;
-    return batchId && e.mine && !e.allDay && !e.classId && !linked.has(e.id) && e.start > now ? [{ batchId, e }] : [];
+    // The series as the classes' links name it (the date's id less its "_" + start), else Google's.
+    const series = seriesKey(e);
+    const batchId = series ? seriesBatch.get(series) : undefined;
+    return batchId && e.mine && !e.allDay && !e.classId && !linked.has(e.id) && e.start > now ? [{ batchId, series: series!, e }] : [];
   });
 }
+
+const DATE_ID = /_\d{8}(T\d{6}Z)?$/;
+/** The repeating event a date belongs to: its id less "_" + its start, as the classes' links are keyed. */
+export const seriesKey = (e: { id: string; series?: string }) => (DATE_ID.test(e.id) ? e.id.replace(DATE_ID, '') : e.series);
 
 // How far back Admin → Calendar → Import can look, for classes that were only in Google then.
 export const PAST_DAYS = 30;

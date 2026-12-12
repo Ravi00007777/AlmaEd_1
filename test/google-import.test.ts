@@ -164,6 +164,12 @@ test('newSeriesDates: only new, own, timed, future dates of a series whose dates
   assert.deepEqual(got.map((x) => [x.batchId, x.e.id]), [['b5m', 'maths_20271209T003000Z']]);
 });
 
+test('newSeriesDates: a date is matched by its id, even when Google names its series differently', () => {
+  const now = new Date('2027-12-01T00:00:00Z');
+  const e = ev('x', '2027-12-10T13:30:00Z', { id: 'llhj_20271210T133000Z', series: 'llhj_R20270101T133000', mine: true });
+  assert.deepEqual(newSeriesDates([e], new Map([['llhj', 'b1']]), new Set(), now).map((x) => [x.batchId, x.series]), [['b1', 'llhj']]);
+});
+
 test('movesByDay: a series moved in Google moves its classes, same batch and day (IST), each once', () => {
   const ist = (s: string) => new Date(`${s}+05:30`);
   const take = movesByDay([
