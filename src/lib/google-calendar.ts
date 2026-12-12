@@ -36,6 +36,9 @@ export const PERSONAL_SCOPES = `openid email ${APP_CREATED}`;
 // An admin's calendar account lets AlmaEd read and change the events of its main calendar, where the
 // classes are kept. Events only: it can't delete or clear a calendar.
 export const EVENTS = 'https://www.googleapis.com/auth/calendar.events';
+// And read Google Docs: the "Notes by Gemini" Meet attaches to a class's event (gemini-notes.ts).
+export const DOCS_READ = 'https://www.googleapis.com/auth/documents.readonly';
+export class GeminiNotesError extends Error {}
 const TOKEN_KEY = 'googleCalendarRefreshToken';
 const EMAIL_KEY = 'googleCalendarEmail';
 const API = 'https://www.googleapis.com/calendar/v3';
@@ -378,6 +381,32 @@ export async function mainEventState(userId: string, eventId: string): Promise<G
     meet: e?.hangoutLink,
     repeating: Boolean(e?.recurringEventId),
   };
+}
+
+/**
+ * The "Notes by Gemini" document Google Meet attached to a class's event in an admin's main calendar
+ * (Gemini's Take notes saves the notes in the meeting organizer's Drive and attaches them to the
+ * event), as the Docs API returns it. null: no notes there (yet), or not connected. Throws
+ * GeminiNotesError when the notes can't be read: the connection is from before Docs were asked for
+ * (connect again), or the Google Docs API is off in the Cloud project.
+ */
+export async function geminiNotesDoc(userId: string, eventId: string): Promise<unknown | null> {
+  const access = await personalToken(userId);
+  if (!access) return null;
+  const e = (await call(access, 'GET', `/calendars/${MAIN}/events/${encodeURIComponent(eventId)}`)) as unknown as {
+    attachments?: { fileId?: string; title?: string; mimeType?: string }[];
+  } | null;
+  const doc = e?.attachments?.find((a) => a.fileId && a.mimeType === 'application/vnd.google-apps.document' && /gemini/i.test(a.title ?? ''));
+  if (!doc) return null;
+  const res = await fetch(`https://docs.googleapis.com/v1/documents/${encodeURIComponent(doc.fileId!)}`, { headers: { Authorization: `Bearer ${access}` }, cache: 'no-store' });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 300);
+    if (/SERVICE_DISABLED|has not been used|is disabled/i.test(detail)) throw new GeminiNotesError('Turn on the Google Docs API in the Google Cloud project that has the sign-in client.');
+    if (res.status === 401 || res.status === 403) throw new GeminiNotesError('Connect Google Calendar again on Admin → Calendar (Switch account, same email) and allow AlmaEd to see your Google Docs.');
+    throw new Error(`Google Docs: HTTP ${res.status} ${detail}`);
+  }
+  return res.json();
 }
 
 export async function linkMainEvent(userId: string, classId: string, event: { id: string; mine: boolean }) {
