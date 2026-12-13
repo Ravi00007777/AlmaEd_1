@@ -4,6 +4,7 @@ import { band, classReports } from '@/lib/class-reports';
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
 import { AreaCard, AreaRow, AreaStat } from '@/components/area-card';
+import { adminWorkspace, liveBatch } from '@/lib/workspace';
 
 // Admin → Teaching: the area's overview. Class reports to review, classes without notes, classes
 // nobody recorded, and batches with nothing scheduled.
@@ -13,15 +14,15 @@ export default async function TeachingOverviewPage() {
   const ended = new Date(now.getTime() - CLASS_MINUTES * 60e3);
   const select = { id: true, scheduledAt: true, batch: { select: { id: true, name: true, teacher: { select: { name: true } } } } };
   const [reports, noNotes, missing, batches] = await Promise.all([
-    classReports({ from: new Date(now.getTime() - 30 * 864e5) }),
+    classReports({ from: new Date(now.getTime() - 30 * 864e5), workspace: adminWorkspace() }),
     prisma.class.findMany({
-      where: { status: { in: ['SCHEDULED', 'COMPLETED'] }, scheduledAt: { gte: week, lt: ended }, note: { is: null }, batch: { archivedAt: null } },
+      where: { status: { in: ['SCHEDULED', 'COMPLETED'] }, scheduledAt: { gte: week, lt: ended }, note: { is: null }, batch: liveBatch() },
       orderBy: { scheduledAt: 'desc' },
       select,
     }),
-    prisma.class.findMany({ where: { scheduledAt: { gte: week }, recording: { status: 'MISSING' } }, orderBy: { scheduledAt: 'desc' }, select }),
+    prisma.class.findMany({ where: { scheduledAt: { gte: week }, recording: { status: 'MISSING' }, batch: liveBatch() }, orderBy: { scheduledAt: 'desc' }, select }),
     prisma.batch.findMany({
-      where: { archivedAt: null },
+      where: liveBatch(),
       select: { id: true, name: true, teacher: { select: { name: true } }, _count: { select: { classes: { where: { status: 'SCHEDULED', scheduledAt: { gt: now } } } } } },
     }),
   ]);

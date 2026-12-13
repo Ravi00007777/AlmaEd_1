@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { RecordingChip } from '@/components/class-player';
 import { VideoIcon } from '@/components/ui/icons';
+import { PLATFORMS, platformOf } from '@/lib/platform';
 
 type Status = 'CREATED' | 'LIVE' | 'RECORDED' | 'MISSING' | 'PRIVACY_WARNING' | null;
 
@@ -56,7 +57,7 @@ export function StartClass({
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={start} disabled={busy || (!started && !consent)}>
           <VideoIcon className="h-4 w-4" />
-          {busy ? 'Starting…' : started ? 'Join Meet' : 'Start class and recording'}
+          {busy ? 'Starting…' : started ? `Join ${PLATFORMS[platformOf({ meetLink })].short}` : 'Start class and recording'}
         </Button>
         <RecordingChip status={status} />
       </div>

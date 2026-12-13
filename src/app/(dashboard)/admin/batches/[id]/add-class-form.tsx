@@ -27,7 +27,7 @@ export function AddClassForm({ batchId, meetLink }: { batchId: string; meetLink:
         type="url"
         defaultValue={meetLink}
         placeholder="https://meet.google.com/..."
-        aria-label="Google Meet link"
+        aria-label="Class link (Google Meet or Zoom)"
         className="w-80"
         required
       />

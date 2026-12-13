@@ -11,6 +11,7 @@ import { Fold } from '@/components/ui/fold';
 import { Input, Select, SubmitButton } from '@/components/form';
 import { buttonVariants } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { liveBatch } from '@/lib/workspace';
 
 type Search = { weekday?: string; time?: string; minutes?: string; subject?: string };
 
@@ -26,11 +27,11 @@ export default async function AdminAvailabilityPage({ searchParams }: { searchPa
   const [teachers, windows, slots, holidays, leaves, upcoming, subjects] = await Promise.all([
     prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     prisma.teacherAvailability.findMany({ orderBy: [{ weekday: 'asc' }, { start: 'asc' }] }),
-    prisma.weeklySlot.findMany({ where: { batch: { archivedAt: null } }, select: { weekday: true, time: true, batch: { select: { teacherId: true } } } }),
+    prisma.weeklySlot.findMany({ where: { batch: liveBatch() }, select: { weekday: true, time: true, batch: { select: { teacherId: true } } } }),
     prisma.holiday.findMany({ where: { date: { gte: today } }, orderBy: { date: 'asc' } }),
     prisma.teacherLeave.findMany({ where: { to: { gte: today } }, include: { teacher: { select: { name: true } } }, orderBy: { from: 'asc' } }),
     prisma.class.findMany({
-      where: { status: 'SCHEDULED', scheduledAt: { gte: new Date(), lt: new Date(Date.now() + 60 * 864e5) }, batch: { archivedAt: null } },
+      where: { status: 'SCHEDULED', scheduledAt: { gte: new Date(), lt: new Date(Date.now() + 60 * 864e5) }, batch: liveBatch() },
       select: { id: true, scheduledAt: true, takenById: true, batchId: true, batch: { select: { name: true, teacherId: true } } },
       orderBy: { scheduledAt: 'asc' },
     }),

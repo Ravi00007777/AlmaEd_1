@@ -25,6 +25,7 @@ import { formatIst } from '@/lib/ist';
 import { quietCancel } from '@/lib/class-alerts';
 import { MAIN } from '@/lib/calendar-plan';
 import { atIstTime } from '@/lib/google-import';
+import { adminWorkspace, WORKSPACES } from '@/lib/workspace';
 
 async function requireAdmin() {
   const session = await auth();
@@ -45,7 +46,7 @@ async function emailBatch(batchId: string, subject: string, html: string) {
 }
 
 // https only: the link is rendered as an href, so javascript: URLs must not pass.
-const meetLinkSchema = z.string().url('Enter a valid Meet link').startsWith('https://', 'Enter a valid Meet link');
+const meetLinkSchema = z.string().url('Enter a valid class link (Google Meet or Zoom)').startsWith('https://', 'Enter a valid class link (Google Meet or Zoom)');
 
 const createBatchSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -79,6 +80,9 @@ export async function createBatch(_: unknown, formData: FormData) {
       meetLink,
       scheduleNote,
       waReminders: true,
+      // Made on the Zoom dashboard: a Zoom batch there (lib/workspace.ts).
+      workspace: adminWorkspace(),
+      platform: WORKSPACES[adminWorkspace()].platform,
       students: { create: studentIds.map((studentId) => ({ studentId })) },
     },
   });
@@ -258,7 +262,7 @@ export async function updateGroupLinks(_: unknown, formData: FormData) {
     await emailBatch(
       batchId,
       `New class link for ${before.name}`,
-      `<p>The Google Meet link for <strong>${before.name}</strong> has changed. Use this link from now on:</p>
+      `<p>The class link for <strong>${before.name}</strong> has changed. Use this link from now on:</p>
        <p><a href="${meetLink}">${meetLink}</a></p>`,
     );
   }
@@ -291,7 +295,7 @@ export async function setMeetLinkForAllClasses(_: unknown, formData: FormData) {
     await emailBatch(
       batchId,
       `New class link for ${before.name}`,
-      `<p>The Google Meet link for <strong>${before.name}</strong> has changed. Use this link for every class from now on:</p>
+      `<p>The class link for <strong>${before.name}</strong> has changed. Use this link for every class from now on:</p>
        <p><a href="${meetLink}">${meetLink}</a></p>`,
     );
   }

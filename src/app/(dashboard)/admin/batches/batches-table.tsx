@@ -4,11 +4,12 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@
 import { formatIstDayLabel, formatIstTime } from '@/lib/ist';
 import { SortHead } from '@/components/table-controls';
 import type { TableParams, TableView } from '@/lib/table-view';
+import { liveBatch } from '@/lib/workspace';
 
 // Active batches with what admin scans for: teacher, size and the next scheduled class.
 export const findBatchesWithNextClass = () =>
   prisma.batch.findMany({
-    where: { archivedAt: null },
+    where: liveBatch(),
     orderBy: { createdAt: 'desc' },
     include: {
       teacher: { select: { name: true } },

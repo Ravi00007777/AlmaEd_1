@@ -6,6 +6,7 @@ import { classInviteEmail, type InviteKind } from '@/lib/email-templates';
 import { connectedEmail } from '@/lib/google-calendar';
 import { CLASS_MINUTES } from '@/lib/class-status';
 import { quietCancel } from '@/lib/class-alerts';
+import { PLATFORMS, platformOf } from '@/lib/platform';
 
 // What a one-off change to a class sends, like Google Calendar: a calendar invite to the batch's
 // teacher and family addresses (the ones its reminders go to) and a substitute taking it, one email each. A new or moved class
@@ -64,7 +65,7 @@ export async function sendClassInvite(classId: string, kind: InviteKind, was?: D
           start: c.scheduledAt,
           minutes: CLASS_MINUTES,
           summary: `AlmaED ${isTest ? 'Test' : 'Class'} · ${c.batch.name}${topic ? `: ${topic}` : ''}`,
-          description: `${topic ? `Topic: ${topic}\n` : ''}${place ? `In person at ${place}` : `Join on Google Meet: ${link}`}\n\nTeam AlmaED`,
+          description: `${topic ? `Topic: ${topic}\n` : ''}${place ? `In person at ${place}` : `Join on ${PLATFORMS[platformOf({ meetLink: link })].name}: ${link}`}\n\nTeam AlmaED`,
           location: place ?? link,
           url: place ? undefined : link,
           organizer,

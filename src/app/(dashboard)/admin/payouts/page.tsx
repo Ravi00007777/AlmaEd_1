@@ -12,6 +12,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { ConfirmAction } from '@/components/confirm-action';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { markPayoutPaid, setPayRate } from './actions';
+import { adminWorkspace, liveBatch } from '@/lib/workspace';
 
 const shift = (ym: string, by: number) => {
   const [y, m] = ym.split('-').map(Number);
@@ -27,7 +28,7 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
     prisma.user.findMany({ where: { role: 'TEACHER' }, select: { id: true, name: true, isActive: true }, orderBy: { name: 'asc' } }),
     prisma.teacherPayRate.findMany(),
     prisma.class.findMany({
-      where: { scheduledAt: { gte: start, lt: end } },
+      where: { scheduledAt: { gte: start, lt: end }, batch: { workspace: adminWorkspace() } },
       select: { status: true, scheduledAt: true, takenById: true, batch: { select: { teacherId: true } }, _count: { select: { attendance: true } } },
     }),
     prisma.teacherPayout.findMany({ where: { month: ym } }),

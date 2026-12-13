@@ -17,6 +17,7 @@ import { meetNotesToken } from '@/lib/meet-notes';
 import { classReports, teacherScorecards } from '@/lib/class-reports';
 import { TeacherScorecards } from '@/components/teacher-scorecards';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { adminWorkspace, liveBatch } from '@/lib/workspace';
 
 const MONTHS = 6;
 
@@ -29,18 +30,18 @@ export default async function AdminTeacherPage({ params }: { params: { id: strin
   const since = monthRange(months[0]).start;
   const [classes, payouts, rate, batches, feedback, subjects, reports] = await Promise.all([
     prisma.class.findMany({
-      where: { scheduledAt: { gte: since }, OR: [{ takenById: teacher.id }, { takenById: null, batch: { teacherId: teacher.id } }] },
+      where: { scheduledAt: { gte: since }, batch: { workspace: adminWorkspace() }, OR: [{ takenById: teacher.id }, { takenById: null, batch: { teacherId: teacher.id } }] },
       select: { status: true, scheduledAt: true, takenById: true, batch: { select: { teacherId: true } } },
     }),
     prisma.teacherPayout.findMany({ where: { teacherId: teacher.id, month: { in: months } }, select: { teacherId: true, month: true, amount: true } }),
     prisma.teacherPayRate.findUnique({ where: { teacherId: teacher.id } }),
-    prisma.batch.count({ where: { teacherId: teacher.id, archivedAt: null } }),
+    prisma.batch.count({ where: { teacherId: teacher.id, ...liveBatch() } }),
     prisma.classFeedback.findMany({
-      where: { createdAt: { gte: since }, class: { OR: [{ takenById: teacher.id }, { takenById: null, batch: { teacherId: teacher.id } }] } },
+      where: { createdAt: { gte: since }, class: { batch: { workspace: adminWorkspace() }, OR: [{ takenById: teacher.id }, { takenById: null, batch: { teacherId: teacher.id } }] } },
       select: { stars: true },
     }),
     subjectsByTeacher().then((m) => m.get(params.id) ?? []),
-    classReports({ from: new Date(Date.now() - 30 * 864e5) }).then((rs) => rs.filter((r) => r.teacherId === params.id)),
+    classReports({ from: new Date(Date.now() - 30 * 864e5), workspace: adminWorkspace() }).then((rs) => rs.filter((r) => r.teacherId === params.id)),
   ]);
   const money = financeByMonth(months, [], payouts, classes, new Map(rate ? [[teacher.id, rate.perClass]] : []));
   const rows = months

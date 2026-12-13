@@ -5,6 +5,7 @@ import { adoptable } from '@/lib/google-import';
 import { CLASS_MINUTES, classEnded } from '@/lib/class-status';
 import { seal, sealKeySet, unseal } from '@/lib/token-seal';
 import type { InviteMethod } from '@/lib/ics';
+import { PLATFORMS, platformOf } from '@/lib/platform';
 
 // Two kinds of Google connection:
 // - The AlmaEd Google account admin connected once: each batch's own calendar on it (admin's
@@ -559,7 +560,7 @@ function eventFor(
     ...(topic ? [`Topic: ${topic}`] : []),
     ...(ended
       ? []
-      : [`Google Meet: ${link}`, 'Please join a few minutes early. For any questions, reply to the reminder email or contact +91 73630 88804.']),
+      : [`${PLATFORMS[platformOf({ meetLink: link })].name}: ${link}`, 'Please join a few minutes early. For any questions, reply to the reminder email or contact +91 73630 88804.']),
     'Warm regards,\nTeam AlmaED',
   ];
   return {

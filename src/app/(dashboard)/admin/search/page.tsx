@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
+import { adminWorkspace, liveBatch } from '@/lib/workspace';
 
 const roleName = { ADMIN: 'Admin', TEACHER: 'Teacher', STUDENT: 'Student' } as const;
 
@@ -23,13 +24,13 @@ export default async function AdminSearchPage({ searchParams }: { searchParams: 
               email: true,
               phone: true,
               role: true,
-              batchMemberships: { where: { batch: { archivedAt: null } }, select: { batch: { select: { id: true, name: true } } } },
-              teachingBatches: { where: { archivedAt: null }, select: { id: true, name: true } },
+              batchMemberships: { where: { batch: liveBatch() }, select: { batch: { select: { id: true, name: true } } } },
+              teachingBatches: { where: liveBatch(), select: { id: true, name: true } },
             },
             orderBy: { name: 'asc' },
             take: 30,
           }),
-          prisma.batch.findMany({ where: { name: like }, select: { id: true, name: true, archivedAt: true }, orderBy: { name: 'asc' }, take: 30 }),
+          prisma.batch.findMany({ where: { name: like, workspace: adminWorkspace() }, select: { id: true, name: true, archivedAt: true }, orderBy: { name: 'asc' }, take: 30 }),
         ]);
 
   return (

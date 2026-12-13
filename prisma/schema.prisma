@@ -143,6 +143,11 @@ model Batch {
   // the batch page. Empty means the accounts' own emails (main + extra) - see lib/batch-emails.ts.
   teacherEmails String[] @default([])
   familyEmails  String[] @default([])
+  // Which admin dashboard the batch belongs to (lib/workspace.ts): 'main' (Google Meet classes) or
+  // 'zoom' (the Zoom dashboard). Each dashboard shows only its own batches and their classes.
+  workspace     String   @default("main")
+  // Where its classes happen: 'google_meet' or 'zoom'. meetLink holds that platform's join link.
+  platform      String   @default("google_meet")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

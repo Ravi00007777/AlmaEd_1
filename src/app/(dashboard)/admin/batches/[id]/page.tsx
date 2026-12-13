@@ -36,6 +36,7 @@ import { Fold, PageTabs, pickTab } from '@/components/ui/fold';
 import { MAIN } from '@/lib/calendar-plan';
 import { repeatPattern } from '@/lib/google-import';
 import { UsersIcon, CalendarIcon, ChevronLeftIcon, ChevronDownIcon, PlusIcon, VideoIcon } from '@/components/ui/icons';
+import { openLabel, platformOf } from '@/lib/platform';
 
 // One part of the batch at a time, so the page stays short: Classes first, the rarely changed setup last.
 const TABS = [
@@ -210,7 +211,7 @@ export default async function BatchDetailPage({
             </div>
             <a href={batch.meetLink} target="_blank" rel="noreferrer" className={buttonVariants({ className: 'flex-none' })}>
               <VideoIcon className="h-4 w-4" />
-              Open Meet
+              {openLabel(platformOf(batch))}
             </a>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">

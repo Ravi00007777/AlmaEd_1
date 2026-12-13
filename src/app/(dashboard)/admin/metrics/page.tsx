@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { growth, payingStudents, weekOf, weeklyMetrics, type Activity } from '@/lib/metrics';
 import { CHECK_LESSON, learningGain } from '@/lib/fraction-check';
+import { liveBatch } from '@/lib/workspace';
 
 // Admin → Metrics: growth, engagement, learning and money, week by week (src/lib/metrics.ts), from
 // rows the site already keeps. Weeks run Monday to Sunday in IST; the current week is still going.
@@ -28,7 +29,7 @@ export default async function MetricsPage() {
     prisma.aiClassSession.findMany({ where: { startedAt: { gte: since } }, select: { studentId: true, startedAt: true } }).catch(() => []),
     prisma.doubtMessage.findMany({ where: { createdAt: { gte: since } }, select: { studentId: true, senderId: true, createdAt: true } }),
     prisma.user.findMany({ where: { role: 'STUDENT', createdAt: { gte: since } }, select: { createdAt: true } }),
-    prisma.class.findMany({ where: { scheduledAt: { gte: since, lte: now }, status: { in: ['SCHEDULED', 'COMPLETED'] }, batch: { archivedAt: null } }, select: { scheduledAt: true } }),
+    prisma.class.findMany({ where: { scheduledAt: { gte: since, lte: now }, status: { in: ['SCHEDULED', 'COMPLETED'] }, batch: liveBatch() }, select: { scheduledAt: true } }),
     prisma.payment.findMany({ where: { status: 'PAID', updatedAt: { gte: paidSince } }, select: { studentId: true, amount: true, parentPaidAt: true, updatedAt: true } }),
     // The Fractions class's before-and-after checks, all time.
     prisma.aiClassAttempt

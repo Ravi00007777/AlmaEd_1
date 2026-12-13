@@ -3,6 +3,7 @@
 // sees who else received it.
 
 import { zoneTime } from '@/lib/ist';
+import { PLATFORMS, platformOf } from '@/lib/platform';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const IST = { timeZone: 'Asia/Kolkata' } as const;
@@ -48,7 +49,7 @@ const startsIn = (at: Date, now: Date) => {
 // A link styled as a button (inline styles: email clients ignore stylesheets), then the plain URL
 // for clients that strip it.
 const meetButton = (link: string) =>
-  `<a href="${esc(link)}" style="display:inline-block;background:#9e2259;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:6px">Join Google Meet</a>`;
+  `<a href="${esc(link)}" style="display:inline-block;background:#9e2259;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:6px">Join ${PLATFORMS[platformOf({ meetLink: link })].name}</a>`;
 
 // No topic: the planned topic often changes on the day, so the reminder says only when and where.
 // (`r.topic` still tells a test from a class: "Test: …".)
@@ -125,13 +126,13 @@ export function studentWelcome(student: string, batch: string, scheduleNote: str
       'Dear Parent,',
       [
         `Thank you for choosing AlmaED. We are delighted to welcome ${name} and look forward to working together.`,
-        `${name}’s classes will be held online on Google Meet. You will receive a reminder by email about 30 minutes before every class, with the link to join.`,
+        `${name}’s classes will be held online on ${PLATFORMS[platformOf({ meetLink: link })].name}. You will receive a reminder by email about 30 minutes before every class, with the link to join.`,
         ...(note ? [esc(note)] : []),
       ],
       [
         ['Batch', esc(batch)],
         ...(scheduleNote ? ([['Schedule', esc(scheduleNote)]] as [string, string][]) : []),
-        ['Google Meet', `<a href="${esc(link)}">${esc(link)}</a>`],
+        [PLATFORMS[platformOf({ meetLink: link })].name, `<a href="${esc(link)}">${esc(link)}</a>`],
       ],
     ),
   };
@@ -144,13 +145,13 @@ export function teacherWelcome(teacher: string, students: string[], batch: strin
     html: layout(
       `Dear ${esc(firstName(teacher))},`,
       [
-        `A new batch${students.length ? ` with ${esc(names(students))}` : ''} has been set up for you. Every class uses the Google Meet link below, and you will receive a reminder about 30 minutes before each one.`,
+        `A new batch${students.length ? ` with ${esc(names(students))}` : ''} has been set up for you. Every class uses the ${PLATFORMS[platformOf({ meetLink: link })].name} link below, and you will receive a reminder about 30 minutes before each one.`,
         'Thank you, and we wish you a great start.',
       ],
       [
         ['Batch', esc(batch)],
         ...(scheduleNote ? ([['Schedule', esc(scheduleNote)]] as [string, string][]) : []),
-        ['Google Meet', `<a href="${esc(link)}">${esc(link)}</a>`],
+        [PLATFORMS[platformOf({ meetLink: link })].name, `<a href="${esc(link)}">${esc(link)}</a>`],
       ],
     ),
   };

@@ -3,6 +3,7 @@ import { CLASS_MINUTES } from '@/lib/class-status';
 import { formatIstDayLabel, formatIstTime, istYmd, startOfTodayIst } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
 import { AreaCard, AreaRow, AreaStat } from '@/components/area-card';
+import { liveBatch } from '@/lib/workspace';
 
 // Admin → Schedule: the area's overview, like the reference app's calendar dashboard. Today's
 // classes, classes still waiting for attendance, requests to decide, and who is away today.
@@ -10,7 +11,7 @@ export default async function ScheduleOverviewPage() {
   const now = new Date();
   const today = startOfTodayIst();
   const ymd = istYmd(now);
-  const live = { status: { in: ['SCHEDULED', 'COMPLETED'] as ('SCHEDULED' | 'COMPLETED')[] }, batch: { archivedAt: null } };
+  const live = { status: { in: ['SCHEDULED', 'COMPLETED'] as ('SCHEDULED' | 'COMPLETED')[] }, batch: liveBatch() };
   const select = { id: true, scheduledAt: true, topic: true, batch: { select: { id: true, name: true, teacher: { select: { name: true } } } } };
   const [todays, unmarked, moves, extras, demos, away] = await Promise.all([
     prisma.class.findMany({ where: { ...live, scheduledAt: { gte: today, lt: new Date(today.getTime() + 864e5) } }, orderBy: { scheduledAt: 'asc' }, select }),

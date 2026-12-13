@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getInactiveUserIds } from '@/lib/user-status';
 import { toCsv } from '@/lib/reports';
 import { istYmd } from '@/lib/ist';
+import { liveBatch } from '@/lib/workspace';
 
 // Admin → Students → Download CSV: every active student, their contacts, batches and details.
 export async function GET() {
@@ -19,7 +20,7 @@ export async function GET() {
       parentPhone: true,
       createdAt: true,
       details: true,
-      batchMemberships: { where: { batch: { archivedAt: null } }, select: { batch: { select: { name: true } } } },
+      batchMemberships: { where: { batch: liveBatch() }, select: { batch: { select: { name: true } } } },
     },
   });
   const inactive = await getInactiveUserIds(all.map((s) => s.id));

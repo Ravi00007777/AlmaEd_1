@@ -6,6 +6,7 @@ import { formatRupees } from '@/lib/upi';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { adminWorkspace, liveBatch } from '@/lib/workspace';
 
 const MONTHS = 6;
 const label = (ym: string) => monthRange(ym).start.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', year: 'numeric' });
@@ -61,7 +62,7 @@ export default async function AdminFinancePage() {
   const [payments, payouts, classes, rates] = await Promise.all([
     prisma.payment.findMany({ where: { createdAt: { gte: since }, status: { in: ['PAID', 'PENDING'] } }, select: { amount: true, status: true, createdAt: true } }),
     prisma.teacherPayout.findMany({ where: { month: { in: months } }, select: { teacherId: true, month: true, amount: true } }),
-    prisma.class.findMany({ where: { scheduledAt: { gte: since } }, select: { status: true, scheduledAt: true, takenById: true, batch: { select: { teacherId: true } } } }),
+    prisma.class.findMany({ where: { scheduledAt: { gte: since }, batch: { workspace: adminWorkspace() } }, select: { status: true, scheduledAt: true, takenById: true, batch: { select: { teacherId: true } } } }),
     prisma.teacherPayRate.findMany(),
   ]);
   const rows = financeByMonth(

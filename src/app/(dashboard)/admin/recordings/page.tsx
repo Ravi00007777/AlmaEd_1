@@ -18,6 +18,7 @@ import { formatIst } from '@/lib/ist';
 import { classEnded } from '@/lib/class-status';
 import { tableView, type TableParams } from '@/lib/table-view';
 import { SortHead, TablePager } from '@/components/table-controls';
+import { adminWorkspace, liveBatch } from '@/lib/workspace';
 
 const STATUSES = ['CREATED', 'LIVE', 'RECORDED', 'MISSING', 'PRIVACY_WARNING'] as const;
 // status, from, to, teacher, youtube, msg; and q, sort, dir, page for the list (lib/table-view.ts).
@@ -30,6 +31,7 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
   const from = dateParam(searchParams.from);
   const to = dateParam(searchParams.to);
   const where: Prisma.ClassRecordingWhereInput = {
+    class: { batch: { workspace: adminWorkspace() } },
     ...(status && { status }),
     ...(searchParams.teacher && { teacherId: searchParams.teacher.slice(0, 40) }),
     ...((from || to) && {
@@ -60,7 +62,7 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
         status: { in: ['SCHEDULED', 'COMPLETED'] },
         recording: null,
         location: null,
-        batch: { archivedAt: null },
+        batch: liveBatch(),
       },
       select: { id: true, status: true, scheduledAt: true, batch: { select: { name: true, teacher: { select: { name: true } } } }, takenBy: { select: { name: true } } },
       orderBy: { scheduledAt: 'desc' },

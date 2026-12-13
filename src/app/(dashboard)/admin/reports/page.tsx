@@ -11,6 +11,7 @@ import { lastMonth, monthLabel, reportDraft } from '@/lib/monthly-report';
 import { AiReportButton } from '@/components/ai-report-button';
 import { reportFacts } from '@/lib/monthly-report-data';
 import { sendReport } from './actions';
+import { liveBatch } from '@/lib/workspace';
 
 // Admin → Reports: each batch student's month (IST) as numbers and a draft for the family, which admin
 // edits and emails. Sent reports are kept, so the page shows who has had theirs.
@@ -20,8 +21,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: { mo
   const month = /^\d{4}-\d{2}$/.test(searchParams.month ?? '') ? searchParams.month! : lastMonth();
 
   const students = await prisma.user.findMany({
-    where: { role: 'STUDENT', isActive: true, batchMemberships: { some: { batch: { archivedAt: null } } } },
-    select: { id: true, name: true, email: true, altEmails: true, batchMemberships: { where: { batch: { archivedAt: null } }, select: { batch: { select: { name: true } } } } },
+    where: { role: 'STUDENT', isActive: true, batchMemberships: { some: { batch: liveBatch() } } },
+    select: { id: true, name: true, email: true, altEmails: true, batchMemberships: { where: { batch: liveBatch() }, select: { batch: { select: { name: true } } } } },
     orderBy: { name: 'asc' },
   });
   const [facts, sent, drafts] = await Promise.all([

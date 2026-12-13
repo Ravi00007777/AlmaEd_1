@@ -25,7 +25,7 @@ export function GroupLinksForm({ batchId, initial }: { batchId: string; initial:
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="batchId" value={batchId} />
-      <Field label="Join classes using this Google Meet link">
+      <Field label="Join classes using this link (Google Meet or Zoom)">
         <Input name="meetLink" type="url" required value={links.meetLink} onChange={set('meetLink')} placeholder="https://meet.google.com/…" />
       </Field>
       <Field label="Class & Assignment Schedule (Google Sheet)">

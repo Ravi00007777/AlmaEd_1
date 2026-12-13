@@ -15,6 +15,7 @@ import { BookOpenIcon, CalendarIcon } from '@/components/ui/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { calendarConfigured, connectedEmail } from '@/lib/google-calendar';
 import { formatRupees } from '@/lib/upi';
+import { adminWorkspace, liveBatch } from '@/lib/workspace';
 
 export default async function AdminHomePage({ searchParams }: { searchParams: { calendar?: string } }) {
   // Fees asked for and not yet received; overdue once a week old.
@@ -22,9 +23,10 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
   const now = new Date();
   const [session, allTeacherIds, allStudentIds, batchCount, due, overdue, moves, extras, demos] = await Promise.all([
     auth(),
-    prisma.user.findMany({ where: { role: 'TEACHER' }, select: { id: true } }),
-    prisma.user.findMany({ where: { role: 'STUDENT' }, select: { id: true } }),
-    prisma.batch.count({ where: { archivedAt: null } }),
+    // The Zoom dashboard counts its own batches' people; the main one everyone, as before.
+    prisma.user.findMany({ where: { role: 'TEACHER', ...(adminWorkspace() === 'zoom' && { teachingBatches: { some: liveBatch() } }) }, select: { id: true } }),
+    prisma.user.findMany({ where: { role: 'STUDENT', ...(adminWorkspace() === 'zoom' && { batchMemberships: { some: { batch: liveBatch() } } }) }, select: { id: true } }),
+    prisma.batch.count({ where: liveBatch() }),
     prisma.payment.aggregate({ where: { status: 'PENDING' }, _count: true, _sum: { amount: true } }),
     prisma.payment.aggregate({ where: { status: 'PENDING', createdAt: { lt: new Date(Date.now() - OVERDUE_DAYS * 864e5) } }, _count: true, _sum: { amount: true } }),
     prisma.rescheduleRequest.count({ where: { status: 'PENDING' } }),
@@ -82,7 +84,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: { 
         ))}
       </Card>
 
-      <MissingNotesCard />
+      <MissingNotesCard workspace={adminWorkspace()} />
 
       {/* Classes go out as Google Calendar invites from this account (see lib/google-calendar.ts). */}
       <Card className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
