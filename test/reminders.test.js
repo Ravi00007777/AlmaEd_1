@@ -165,3 +165,9 @@ test('the evening before a morning class: "is tomorrow", for tomorrow before noo
   assert.match(src, /::date = .*::date \+ 1 AND .*::time < '12:00'/);
   assert.equal(require('../src/reminders').NIGHT.kind, 'wa-night');
 });
+
+test('a Zoom class says Zoom, a Meet class Google Meet', () => {
+  const row = { scheduledAt: new Date(Date.now() + 25 * 60000), students: 'Rohit', teacher: 'Vishwas Rao', meetLink: 'https://us05web.zoom.us/j/81234567890?pwd=abc' };
+  assert.match(teacherText(row), /Join on Zoom: https:\/\/us05web\.zoom\.us\/j\/81234567890/);
+  assert.match(studentText({ ...row, meetLink: 'https://meet.google.com/abc-defg-hij' }, 'Rohit'), /Join on Google Meet: /);
+});
