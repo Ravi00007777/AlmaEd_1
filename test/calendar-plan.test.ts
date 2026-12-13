@@ -123,6 +123,12 @@ test('a calendar\'s events all reported deleted at once is not a cancel; a few b
   assert.equal(calendarWiped([del('e1'), del('e2'), del('e3'), del('e4')], ours), true);
   // Only class events count: deleting an admin's own events, or moving classes, doesn't.
   assert.equal(calendarWiped([del('e1'), del('x'), del('y'), del('z'), { eventId: 'e2', cancelled: false }], ours), false);
+  // 156 dates of one repeating event deleted together: one event ended or deleted, not the calendar going.
+  const dates = Array.from({ length: 156 }, (_, i) => `milind_2027${String(1 + (i % 12)).padStart(2, '0')}${String(1 + (i % 28)).padStart(2, '0')}T143000Z`);
+  assert.equal(calendarWiped(dates.map(del), new Set(dates)), false);
+  // Four repeating events at once still counts as the calendar going.
+  const four = ['a', 'b', 'c', 'd'].map((s) => `${s}_20271210T143000Z`);
+  assert.equal(calendarWiped(four.map(del), new Set(four)), true);
 });
 
 test('a main calendar loses a class\'s event only when that class is cancelled, removed or deleted', () => {

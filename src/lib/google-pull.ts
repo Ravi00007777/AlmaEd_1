@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { calendarChanges, linkMainEvent, mainEventState, personalCalendarConfigured, personalEvents, watchCalendar, type GoogleChange, type GoogleEvent } from '@/lib/google-calendar';
-import { MAIN, calendarWiped, drift, googleEdit } from '@/lib/calendar-plan';
+import { MAIN, calendarWiped, drift, googleEdit, seriesOfEvent } from '@/lib/calendar-plan';
 import { moveClass } from '@/lib/class-move';
 import { clashProblem, clashesFor } from '@/lib/class-clash';
 import { classesChanged } from '@/lib/classes-changed';
@@ -74,6 +74,9 @@ async function pull(userId: string, given?: GoogleChange[]) {
   let changed = 0;
   // A whole calendar's events reported deleted is the calendar going, never a cancel (calendarWiped).
   const wiped = calendarWiped(changes, new Set(rows.map((r) => r.eventId)));
+  // A repeating event's own change in this same look (ended or deleted there): its dates are its,
+  // cancelled together below (fromMain) with one Activity line, not one by one here.
+  const seriesChanged = new Set(changes.filter((c) => !rows.some((r) => r.eventId === c.eventId)).map((c) => c.eventId));
   let keptClasses = 0;
   for (const change of changes) {
     const row = rows.find((r) => r.eventId === change.eventId);
@@ -96,6 +99,7 @@ async function pull(userId: string, given?: GoogleChange[]) {
       keptClasses++;
       continue;
     }
+    if (edit.kind === 'cancel' && main && seriesChanged.has(seriesOfEvent(change.eventId))) continue;
     if (edit.kind === 'cancel') {
       const { count } = await prisma.class.updateMany({ where: { id: cls.id, status: 'SCHEDULED' }, data: { status: 'CANCELLED' } });
       if (!count) continue;
@@ -258,8 +262,15 @@ async function fromMain(userId: string, changes: GoogleChange[], touched: Set<st
     if (why) notAdded.set(`"${e.title.slice(0, 80)}" (${why})`, (notAdded.get(`"${e.title.slice(0, 80)}" (${why})`) ?? 0) + 1);
   }
   for (const [name, n] of moved) await logActivity('class', `Moved ${n} class${n === 1 ? '' : 'es'} of ${name} to their new time in Google Calendar`);
-  // What's left of the gone dates: the repeating event was ended or deleted there.
+  // What's left of the gone dates: the repeating event was ended or deleted there. Many repeating
+  // events at once is the calendar going (as calendarWiped), so none is cancelled.
   const left = gone.filter((c) => !movedIds.has(c.id));
+  const seriesOfClass = new Map(dates.map((d) => [d.classId, seriesOfEvent(d.eventId)]));
+  const goneSeries = new Set(left.map((c) => seriesOfClass.get(c.id)));
+  if (goneSeries.size > 3) {
+    await logActivity('class', `Not cancelled: ${left.length} classes of ${goneSeries.size} repeating events went from Google Calendar together, which is the calendar going, not classes being cancelled. Cancel any that should be from AlmaEd.`);
+    left.length = 0;
+  }
   for (const batchId of new Set(left.map((c) => c.batchId))) {
     const these = left.filter((c) => c.batchId === batchId);
     const { count } = await prisma.class.updateMany({ where: { id: { in: these.map((c) => c.id) }, status: 'SCHEDULED' }, data: { status: 'CANCELLED' } });
@@ -424,7 +435,7 @@ async function dailyCheck(userId: string, events: GoogleEvent[], now: Date) {
   const end = new Date(now.getTime() + (IMPORT_DAYS - 1) * 864e5);
   const rows = await prisma.calendarEvent.findMany({ where: { userId, calendarId: MAIN }, select: { id: true, classId: true, eventId: true } });
   const classes = new Map(
-    (await prisma.class.findMany({ where: { id: { in: rows.map((r) => r.classId) }, status: 'SCHEDULED', scheduledAt: { gt: now, lt: end } }, select: { id: true, scheduledAt: true } })).map((c) => [c.id, c]),
+    (await prisma.class.findMany({ where: { id: { in: rows.map((r) => r.classId) }, status: 'SCHEDULED', scheduledAt: { gt: now, lt: end }, batch: { archivedAt: null } }, select: { id: true, scheduledAt: true } })).map((c) => [c.id, c]),
   );
   const byId = new Map(events.map((e) => [e.id, e]));
   const differ: GoogleChange[] = [];

@@ -70,13 +70,18 @@ export function plan(want: Want[], have: Have[], now = new Date()): Op[] {
   return ops.sort((a, b) => a.rank - b.rank || a.at - b.at).map((o) => o.op);
 }
 
+/** The repeating event a date's event id belongs to (its id less "_" + its start); a one-off's own id. */
+export const seriesOfEvent = (eventId: string) => eventId.replace(/_\d{8}(T\d{6}Z)?$/, '');
+
 /**
- * More class events deleted in one look at Google than an admin deletes by hand: the calendar
- * itself going (deleted in Google, or a disconnect finishing), so none of them cancels its class.
- * ponytail: a fixed 3; an admin who really deletes 4+ classes at once cancels them in AlmaEd.
+ * Class events of more repeating events (or one-off events) deleted in one look at Google than an
+ * admin deletes by hand: the calendar itself going (deleted in Google, or a disconnect finishing), so
+ * none of them cancels its class. Dates of one repeating event count once: that is one event ended
+ * or deleted, which does cancel its classes.
+ * ponytail: a fixed 3; an admin who really deletes 4+ events at once cancels them in AlmaEd.
  */
 export const calendarWiped = (changes: { eventId: string; cancelled: boolean }[], classEvents: Set<string>) =>
-  changes.filter((c) => c.cancelled && classEvents.has(c.eventId)).length > 3;
+  new Set(changes.filter((c) => c.cancelled && classEvents.has(c.eventId)).map((c) => seriesOfEvent(c.eventId))).size > 3;
 
 export type GoogleEdit = { kind: 'cancel' } | { kind: 'move'; to: Date } | { kind: 'restore' } | null;
 
