@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { classFromEvent, pullGoogleChanges } from '@/lib/google-pull';
 import { classesChanged } from '@/lib/classes-changed';
 import { logActivity } from '@/lib/activity';
+import { liveBatch } from '@/lib/workspace';
 
 /** Admin → Calendar opened or back in view: brings in what was changed in their Google Calendar. */
 export async function pullMyGoogleCalendar() {
@@ -28,7 +29,7 @@ export async function importGoogleClasses(formData: FormData) {
   if (session?.user.role !== 'ADMIN') throw new Error('Not authorized.');
   const me = session.user.id;
   const batches = new Map(
-    (await prisma.batch.findMany({ where: { archivedAt: null }, select: { id: true, name: true, meetLink: true } })).map((b) => [b.id, b]),
+    (await prisma.batch.findMany({ where: liveBatch(), select: { id: true, name: true, meetLink: true } })).map((b) => [b.id, b]),
   );
   const touched = new Set<string>();
   let added = 0;

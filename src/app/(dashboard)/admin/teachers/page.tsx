@@ -12,12 +12,13 @@ import { SubmitButton } from '@/components/form';
 import { saveTeacherRestrictions, teacherRestrictions } from '@/lib/teacher-restrictions';
 import { tableView, type TableParams } from '@/lib/table-view';
 import { SortHead, TablePager, TableSearch } from '@/components/table-controls';
+import { liveBatch } from '@/lib/workspace';
 
 export default async function TeachersPage({ searchParams }: { searchParams: TableParams }) {
   const allTeachers = await prisma.user.findMany({
     where: { role: 'TEACHER' },
     orderBy: { createdAt: 'desc' },
-    include: { _count: { select: { teachingBatches: { where: { archivedAt: null } } } } },
+    include: { _count: { select: { teachingBatches: { where: liveBatch() } } } },
   });
 
   const inactiveIds = await getInactiveUserIds(allTeachers.map((t) => t.id));

@@ -18,6 +18,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { BookOpenIcon, CalendarIcon, ChevronLeftIcon, VideoIcon, ExternalLinkIcon } from '@/components/ui/icons';
 import { formatIstDayLabel, formatIstTime, startOfTodayIst } from '@/lib/ist';
 import { ClassPlayer } from '@/components/class-player';
+import { openLabel, platformOf } from '@/lib/platform';
 
 // One part of the batch at a time.
 const TABS = [
@@ -77,7 +78,7 @@ export default async function StudentBatchPage({ params, searchParams }: { param
           </div>
           <a href={batch.meetLink} target="_blank" rel="noreferrer" className={buttonVariants({ className: 'flex-none' })}>
             <VideoIcon className="h-4 w-4" />
-            Open Meet
+            {openLabel(platformOf(batch))}
           </a>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">

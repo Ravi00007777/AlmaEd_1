@@ -10,13 +10,14 @@ import { AltEmailsEditor } from '@/components/alt-emails-editor';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SubmitButton } from '@/components/form';
+import { liveBatch } from '@/lib/workspace';
 
 // Admin → Students → one student. The list keeps one line a student; what admin edits lives here:
 // emails, the parent's number, the private note, and the account actions.
 export default async function AdminStudentPage({ params }: { params: { id: string } }) {
   const student = await prisma.user.findFirst({
     where: { id: params.id, role: 'STUDENT' },
-    include: { details: true, batchMemberships: { where: { batch: { archivedAt: null } }, select: { batch: { select: { id: true, name: true } } } } },
+    include: { details: true, batchMemberships: { where: { batch: liveBatch() }, select: { batch: { select: { id: true, name: true } } } } },
   });
   if (!student) notFound();
   const note = await prisma.studentNote.findUnique({ where: { studentId: student.id } });

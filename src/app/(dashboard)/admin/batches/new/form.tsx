@@ -36,7 +36,7 @@ export function NewBatchForm({
         </Select>
       </Field>
 
-      <Field label="Google Meet link">
+      <Field label="Class link (Google Meet, or Zoom on the Zoom dashboard)">
         <Input name="meetLink" type="url" placeholder="https://meet.google.com/..." required />
       </Field>
 

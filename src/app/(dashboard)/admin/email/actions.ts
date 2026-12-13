@@ -4,6 +4,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { sendEmails } from '@/lib/notify';
 import { announcement } from '@/lib/email-templates';
+import { liveBatch } from '@/lib/workspace';
 
 export type EmailResult = { error?: string; ok?: string } | undefined;
 
@@ -22,7 +23,7 @@ export async function sendAnnouncement(_: EmailResult, formData: FormData): Prom
       : to === 'teachers'
         ? await prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select })
         : to.startsWith('batch:')
-          ? (await prisma.batchStudent.findMany({ where: { batchId: to.slice(6), batch: { archivedAt: null }, student: { isActive: true } }, select: { student: { select } } })).map((m) => m.student)
+          ? (await prisma.batchStudent.findMany({ where: { batchId: to.slice(6), batch: liveBatch(), student: { isActive: true } }, select: { student: { select } } })).map((m) => m.student)
           : [];
   if (!people.length) return { error: 'Nobody to send to.' };
 

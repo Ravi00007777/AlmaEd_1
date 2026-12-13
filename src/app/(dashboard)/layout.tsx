@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { DashboardShell } from '@/components/dashboard-shell';
 import { aiClassesEnabled } from '@/lib/ai-classes/flag';
 import { cookies } from 'next/headers';
+import { adminWorkspace } from '@/lib/workspace';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -24,6 +25,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       trialEndsAt={me?.trialEndsAt?.toISOString() ?? null}
       dark={cookies().get('theme')?.value === 'dark'}
       requests={requests}
+      workspace={session?.user?.role === 'ADMIN' ? adminWorkspace() : 'main'}
     >
       {children}
     </DashboardShell>

@@ -10,7 +10,7 @@ export function MeetLinkAllForm({ batchId }: { batchId: string }) {
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="batchId" value={batchId} />
-      <Field label="New Google Meet link">
+      <Field label="New class link (Google Meet or Zoom)">
         <Input name="meetLink" type="url" required placeholder="https://meet.google.com/…" />
       </Field>
       <div className="flex flex-wrap items-center gap-3">

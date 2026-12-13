@@ -14,6 +14,7 @@ import { makeReportDrafts } from '@/lib/report-drafts';
 import { nudgeMissingNotes } from '@/lib/notes-nudge';
 import { analyseTranscripts } from '@/lib/meet-notes';
 import { collectGeminiNotes } from '@/lib/gemini-notes';
+import { collectZoomNotes } from '@/lib/zoom-notes';
 import { alertLateClasses, alertMissedReminders, alertWhatsAppStuck, emailAdminClassReports } from '@/lib/class-reports';
 import { emailTeacherMonthly } from '@/lib/teacher-monthly';
 import { formatIstDay } from '@/lib/ist';
@@ -139,6 +140,8 @@ export async function GET(request: Request) {
   sent.push(...(await makeRevisionCards()));
   // Hourly: AI reports from the Gemini notes Meet attached to each finished class's event.
   if (now.getUTCMinutes() < 5) sent.push(...(await collectGeminiNotes(now).catch((err) => (console.error('[gemini-notes]', err), []))));
+  // Hourly: the same for the Zoom dashboard's classes, from Zoom's transcripts (zoom-notes.ts).
+  if (now.getUTCMinutes() < 5) sent.push(...(await collectZoomNotes(now).catch((err) => (console.error('[zoom-notes]', err), []))));
   // AI analysis of classes the Meet notes extension recorded, one per run.
   sent.push(...(await analyseTranscripts(now)));
   // Mornings: admins get yesterday's class reports in one email.

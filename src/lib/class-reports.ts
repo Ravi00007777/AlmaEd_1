@@ -180,9 +180,10 @@ export async function alertMissedReminders(now = new Date()) {
 }
 
 /** Analysed classes (Meet notes) with their batch and teacher, newest first. */
-export async function classReports(where: { from: Date; to?: Date }) {
+// workspace: one admin dashboard's classes only (lib/workspace.ts); the cron's email has all.
+export async function classReports(where: { from: Date; to?: Date; workspace?: string }) {
   const classes = await prisma.class.findMany({
-    where: { scheduledAt: { gte: where.from, ...(where.to && { lt: where.to }) } },
+    where: { scheduledAt: { gte: where.from, ...(where.to && { lt: where.to }) }, ...(where.workspace && { batch: { workspace: where.workspace } }) },
     select: { id: true, scheduledAt: true, batch: { select: { name: true } } },
     orderBy: { scheduledAt: 'desc' },
   });

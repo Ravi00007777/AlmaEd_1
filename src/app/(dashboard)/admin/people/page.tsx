@@ -4,6 +4,7 @@ import { getLeads } from '@/lib/leads';
 import { formatIstDayLabel, istYmd } from '@/lib/ist';
 import { PageHeader } from '@/components/ui/page-header';
 import { AreaCard, AreaRow, AreaStat } from '@/components/area-card';
+import { liveBatch } from '@/lib/workspace';
 
 // Admin → People: the area's overview. Leads to call back, students not in a batch yet, teachers
 // without a batch, and who joined this month.
@@ -19,7 +20,7 @@ export default async function PeopleOverviewPage() {
         name: true,
         role: true,
         createdAt: true,
-        _count: { select: { batchMemberships: { where: { batch: { archivedAt: null } } }, teachingBatches: { where: { archivedAt: null } } } },
+        _count: { select: { batchMemberships: { where: { batch: liveBatch() } }, teachingBatches: { where: liveBatch() } } },
       },
     }),
     getLeads(),

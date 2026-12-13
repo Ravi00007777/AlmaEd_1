@@ -21,6 +21,8 @@ import { batchEmails, ownEmails, substituteOf } from '@/lib/batch-emails';
 import { cancelClass, setClassTaker, updateClassTopic } from '../batches/actions';
 import { pullMyGoogleCalendar } from './actions';
 import { GoogleImportCard } from './google-import-card';
+import { adminWorkspace, liveBatch } from '@/lib/workspace';
+import { PLATFORMS, platformOf } from '@/lib/platform';
 
 // import=1 opens "Import classes from Google"; imported/skipped are what the import did.
 type Search = { view?: string; date?: string; week?: string; teacher?: string; batch?: string; calendar?: string; import?: string; past?: string; imported?: string; skipped?: string };
@@ -49,11 +51,13 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   const teacher = searchParams.teacher?.slice(0, 40) || undefined;
   const batch = searchParams.batch?.slice(0, 40) || undefined;
   const me = (await auth())!.user.id;
+  // The Zoom dashboard: only its own batches' classes (no demos, no personal Google events).
+  const zoom = adminWorkspace() === 'zoom';
 
   const where: Prisma.ClassWhereInput = {
     scheduledAt: { gte: start, lt: end },
     status: { not: 'REMOVED' },
-    batch: { archivedAt: null },
+    batch: liveBatch(),
     ...(batch && { batchId: batch }),
     ...(teacher && { OR: [{ batch: { teacherId: teacher } }, { takenById: teacher }] }),
   };
@@ -82,17 +86,17 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
         },
       },
     }),
-    teacher || batch
+    teacher || batch || zoom
       ? []
       : prisma.demoClass.findMany({
           where: { scheduledAt: { gte: start, lt: end } },
           select: { id: true, scheduledAt: true, status: true, studentName: true, student: { select: { name: true } }, teacher: { select: { name: true } } },
         }),
     prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
-    prisma.batch.findMany({ where: { archivedAt: null }, select: { id: true, name: true, meetLink: true }, orderBy: { name: 'asc' } }),
+    prisma.batch.findMany({ where: liveBatch(), select: { id: true, name: true, meetLink: true }, orderBy: { name: 'asc' } }),
     // Next 30 days, any week shown, for the clash list.
     prisma.class.findMany({
-      where: { status: 'SCHEDULED', scheduledAt: { gte: new Date(), lt: new Date(Date.now() + 30 * 864e5) }, batch: { archivedAt: null } },
+      where: { status: 'SCHEDULED', scheduledAt: { gte: new Date(), lt: new Date(Date.now() + 30 * 864e5) }, batch: liveBatch() },
       select: { id: true, scheduledAt: true, takenById: true, batchId: true, takenBy: { select: { name: true } }, batch: { select: { name: true, teacherId: true, teacher: { select: { name: true } } } } },
     }),
     prisma.googleConnection.findUnique({ where: { userId: me }, select: { email: true, calendarId: true } }),
@@ -130,7 +134,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       ['Substitute email', sub && ownEmails(sub).join(', ')],
       ['Student email', emails.family.join(', ') || '—'],
       ['Topic', topic],
-      address ? ['Where', address] : ['Meet', link],
+      address ? ['Where', address] : [PLATFORMS[platformOf({ meetLink: link })].short, link],
     ] as const;
     return (
       <div className="flex flex-col gap-4 text-sm">
@@ -157,7 +161,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
           {c.status === 'SCHEDULED' && !ended && !address && (
             <a href={link} target="_blank" rel="noreferrer" className={buttonVariants({ size: 'sm' })}>
               <VideoIcon className="h-4 w-4" />
-              Join Meet
+              Join {PLATFORMS[platformOf({ meetLink: link })].short}
             </a>
           )}
           <Link href={`/admin/batches/${c.batchId}`} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
@@ -263,7 +267,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       cancelled: d.status === 'CANCELLED',
     })),
     // The connected account's own events, only without a filter (they belong to no teacher or batch).
-    ...(teacher || batch ? [] : ownEvents).map((e) => ({
+    ...(teacher || batch || zoom ? [] : ownEvents).map((e) => ({
       id: `g-${e.id}`,
       start: e.start.getTime(),
       end: e.end.getTime(),

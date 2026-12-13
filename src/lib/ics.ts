@@ -1,3 +1,4 @@
+import { PLATFORMS, platformOf } from '@/lib/platform';
 // A batch's upcoming classes as an iCalendar (.ics) file, so anyone can add them to Google
 // Calendar, Apple Calendar or Outlook without AlmaEd needing access to their account. Each class
 // keeps the same UID, so importing a newer file updates the events instead of duplicating them.
@@ -32,7 +33,7 @@ export function batchCalendar(batchName: string, classes: IcsClass[], minutes = 
       `DTSTART:${stamp(c.scheduledAt)}`,
       `DTEND:${stamp(new Date(c.scheduledAt.getTime() + minutes * 60e3))}`,
       `SUMMARY:${text(summary)}`,
-      `DESCRIPTION:${text(`${c.topic ? `Topic: ${c.topic}\n` : ''}Join on Google Meet: ${c.meetLink}\n\nTeam AlmaED`)}`,
+      `DESCRIPTION:${text(`${c.topic ? `Topic: ${c.topic}\n` : ''}Join on ${PLATFORMS[platformOf({ meetLink: c.meetLink })].name}: ${c.meetLink}\n\nTeam AlmaED`)}`,
       `LOCATION:${text(c.meetLink)}`,
       `URL:${c.meetLink}`,
       // Reminders 3 hours and 30 minutes before. Apple Calendar and Outlook use these; Google

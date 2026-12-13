@@ -40,7 +40,7 @@ export async function collectGeminiNotes(now = new Date()) {
     where: {
       status: { in: ['SCHEDULED', 'COMPLETED'] },
       scheduledAt: { gte: new Date(now.getTime() - LOOK_BACK_MS), lte: new Date(now.getTime() - (CLASS_MINUTES + 5) * 60e3) },
-      batch: { archivedAt: null },
+      batch: { archivedAt: null, platform: { not: 'zoom' } },
     },
     select: { id: true, takenById: true, batch: { select: { teacherId: true } } },
     orderBy: { scheduledAt: 'desc' },

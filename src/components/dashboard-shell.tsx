@@ -10,6 +10,7 @@ import { Logo } from '@/components/ui/logo';
 import { SignOutButton } from '@/components/sign-out-button';
 import { CONTACT_WHATSAPP, TRIAL_HOME, trialDaysLeft } from '@/lib/trial';
 import { navByRole, type NavItem, type NavSection, type Role } from '@/lib/nav';
+import { switchWorkspace } from '@/lib/workspace-actions';
 import { BellIcon, ChevronDownIcon, GridIcon, HomeIcon, MenuIcon, MoonIcon, PlusIcon, SearchIcon, SunIcon, VideoIcon, XIcon } from '@/components/ui/icons';
 
 const roleLabel: Record<Role, string> = { ADMIN: 'Admin', TEACHER: 'Teacher', STUDENT: 'Student' };
@@ -126,6 +127,7 @@ export function DashboardShell({
   trialEndsAt = null,
   dark = false,
   requests = 0,
+  workspace = 'main',
   children,
 }: {
   name: string;
@@ -137,6 +139,8 @@ export function DashboardShell({
   dark?: boolean;
   /** Admin: requests to move a class or add an extra class, waiting (the bell's badge). */
   requests?: number;
+  /** Admin: which dashboard is showing (lib/workspace.ts), for the Switch Dashboard button. */
+  workspace?: 'main' | 'zoom';
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -223,6 +227,21 @@ export function DashboardShell({
           </form>
         )}
         <div className="ml-auto flex items-center gap-2">
+          {role === 'ADMIN' && (
+            // Switch Dashboard: the same button in the same place on both, so it reads as a toggle.
+            <form action={switchWorkspace} className="flex items-center gap-2">
+              {workspace === 'zoom' && (
+                <span className="hidden rounded-full bg-info-soft px-2.5 py-1 text-xs font-medium text-info sm:inline">Zoom dashboard</span>
+              )}
+              <button
+                type="submit"
+                title={workspace === 'zoom' ? 'Back to the main dashboard' : 'Go to the Zoom dashboard'}
+                className="inline-flex h-9 items-center rounded-full border border-line px-3.5 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+              >
+                {workspace === 'zoom' ? 'Switch to main' : 'Switch Dashboard'}
+              </button>
+            </form>
+          )}
           {/* The page's main buttons (PageHeader puts them here on wide screens). */}
           <div id="page-action" className="hidden items-center gap-2 lg:flex" />
           {adds && (

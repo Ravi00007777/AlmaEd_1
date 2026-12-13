@@ -15,12 +15,13 @@ import { buttonVariants } from '@/components/ui/button';
 import { ChevronRightIcon, GraduationCapIcon, PlusIcon } from '@/components/ui/icons';
 import { tableView, type TableParams } from '@/lib/table-view';
 import { SortHead, TablePager, TableSearch } from '@/components/table-controls';
+import { liveBatch } from '@/lib/workspace';
 
 export default async function StudentsPage({ searchParams }: { searchParams: TableParams }) {
   const allStudents = await prisma.user.findMany({
     where: { role: 'STUDENT' },
     orderBy: { createdAt: 'desc' },
-    include: { details: true, _count: { select: { batchMemberships: { where: { batch: { archivedAt: null } } } } } },
+    include: { details: true, _count: { select: { batchMemberships: { where: { batch: liveBatch() } } } } },
   });
 
   const inactiveIds = await getInactiveUserIds(allStudents.map((s) => s.id));
