@@ -231,12 +231,12 @@ export function DashboardShell({
             // Switch Dashboard: the same button in the same place on both, so it reads as a toggle.
             <form action={switchWorkspace} className="flex items-center gap-2">
               {workspace === 'zoom' && (
-                <span className="hidden rounded-full bg-info-soft px-2.5 py-1 text-xs font-medium text-info sm:inline">Zoom dashboard</span>
+                <span className="hidden whitespace-nowrap rounded-full bg-info-soft px-2.5 py-1 text-xs font-medium text-info xl:inline">Zoom dashboard</span>
               )}
               <button
                 type="submit"
                 title={workspace === 'zoom' ? 'Back to the main dashboard' : 'Go to the Zoom dashboard'}
-                className="inline-flex h-9 items-center rounded-full border border-line px-3.5 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+                className="inline-flex h-9 flex-none items-center whitespace-nowrap rounded-full border border-line px-3.5 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
               >
                 {workspace === 'zoom' ? 'Switch to main' : 'Switch Dashboard'}
               </button>

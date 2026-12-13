@@ -27,7 +27,7 @@ export default async function BatchesPage({ searchParams }: { searchParams: Tabl
     <div>
       <PageHeader
         title="Batches"
-        description="Each batch is one teacher, its students and one Meet link."
+        description="Each batch is one teacher, its students and one class link (Google Meet or Zoom)."
         action={
           <Link href="/admin/batches/new" className={buttonVariants({ size: 'sm' })}>
             <PlusIcon className="h-4 w-4" />
