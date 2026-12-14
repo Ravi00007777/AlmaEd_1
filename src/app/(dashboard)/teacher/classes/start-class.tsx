@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { RecordingChip } from '@/components/class-player';
 import { VideoIcon } from '@/components/ui/icons';
 import { PLATFORMS, platformOf } from '@/lib/platform';
+import { OBS_RECORDING } from '@/lib/recording-switch';
 
 type Status = 'CREATED' | 'LIVE' | 'RECORDED' | 'MISSING' | 'PRIVACY_WARNING' | null;
 
@@ -28,7 +29,8 @@ export function StartClass({
   const [consent, setConsent] = useState(consentGiven);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const started = auto || status === 'CREATED' || status === 'LIVE' || status === 'RECORDED';
+  // Recording off (recording-switch.ts): just Join, no consent box and no YouTube broadcast.
+  const started = !OBS_RECORDING || auto || status === 'CREATED' || status === 'LIVE' || status === 'RECORDED';
 
   async function start() {
     window.open(meetLink, '_blank', 'noopener');
@@ -59,7 +61,7 @@ export function StartClass({
           <VideoIcon className="h-4 w-4" />
           {busy ? 'Starting…' : started ? `Join ${PLATFORMS[platformOf({ meetLink })].short}` : 'Start class and recording'}
         </Button>
-        <RecordingChip status={status} />
+        {OBS_RECORDING && <RecordingChip status={status} />}
       </div>
       {auto && <p className="text-sm text-ink-muted">Recorded automatically by the AlmaEd recorder. Just join and teach.</p>}
       {!auto && status === 'CREATED' && <p className="text-sm font-medium text-ink">Now press Start Streaming in OBS.</p>}

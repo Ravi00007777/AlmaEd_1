@@ -19,6 +19,7 @@ import { classEnded } from '@/lib/class-status';
 import { tableView, type TableParams } from '@/lib/table-view';
 import { SortHead, TablePager } from '@/components/table-controls';
 import { adminWorkspace, liveBatch } from '@/lib/workspace';
+import { OBS_RECORDING } from '@/lib/recording-switch';
 
 const STATUSES = ['CREATED', 'LIVE', 'RECORDED', 'MISSING', 'PRIVACY_WARNING'] as const;
 // status, from, to, teacher, youtube, msg; and q, sort, dir, page for the list (lib/table-view.ts).
@@ -81,7 +82,7 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Recordings" description="Every class is streamed from the teacher’s OBS to the AlmaEd YouTube channel as an unlisted video." />
+      <PageHeader title="Recordings" description={OBS_RECORDING ? 'Every class is streamed from the teacher’s OBS to the AlmaEd YouTube channel as an unlisted video.' : 'Class recording with OBS is off: teachers just join their classes. Earlier recordings stay below.'} />
 
       {searchParams.msg && <p className="rounded-md border border-line bg-surface-muted px-3 py-2 text-sm text-ink">{searchParams.msg.slice(0, 300)}</p>}
 
@@ -226,6 +227,7 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
         </CardContent>
       </Card>
 
+      {OBS_RECORDING && (
       <Card>
         <CardHeader>
           <CardTitle>
@@ -250,6 +252,7 @@ export default async function AdminRecordingsPage({ searchParams }: { searchPara
           )}
         </CardContent>
       </Card>
+      )}
 
       <Fold title="Teacher streams" description={<>Each teacher’s OBS server and stream key, to set up OBS on their computer for them (made the first time it’s shown). Rotate one if it may have leaked.</>}>
         {teachers.length === 0 ? (

@@ -6,6 +6,7 @@ import { batchEmails } from '@/lib/batch-emails';
 import { startOfTodayIst } from '@/lib/ist';
 import { MEASURES, type Analysis, type Measure } from '@/lib/meet-notes';
 import { scheduleRules } from '@/lib/reschedule-rules';
+import { OBS_RECORDING } from '@/lib/recording-switch';
 
 const site = () => (process.env.NEXTAUTH_URL || '').replace(/\/$/, '');
 const admins = () => prisma.user.findMany({ where: { role: 'ADMIN', isActive: true }, select: { email: true, altEmails: true } });
@@ -60,6 +61,8 @@ export async function emailFamilySummary(classId: string, a: Analysis) {
  * default, up to 30 past) that nobody started with "Start class and recording": one email to admins.
  */
 export async function alertLateClasses(now = new Date()) {
+  // "Started" means the recording was started: nothing to check with recording off.
+  if (!OBS_RECORDING) return [];
   const { lateAlertMinutes } = await scheduleRules();
   if (!lateAlertMinutes) return [];
   const late = await prisma.class.findMany({
