@@ -37,6 +37,7 @@ import { MAIN } from '@/lib/calendar-plan';
 import { repeatPattern } from '@/lib/google-import';
 import { UsersIcon, CalendarIcon, ChevronLeftIcon, ChevronDownIcon, PlusIcon, VideoIcon } from '@/components/ui/icons';
 import { openLabel, platformOf } from '@/lib/platform';
+import { OBS_RECORDING } from '@/lib/recording-switch';
 
 // One part of the batch at a time, so the page stays short: Classes first, the rarely changed setup last.
 const TABS = [
@@ -241,7 +242,7 @@ export default async function BatchDetailPage({
               </Link>
             )}
             <Badge variant={batch.autoRecordAt ? 'info' : 'neutral'} className="px-3 py-1 text-sm font-normal">
-              {batch.autoRecordAt ? 'Recording automatically' : 'Recording by teacher (OBS)'}
+              {batch.autoRecordAt ? 'Recording automatically' : OBS_RECORDING ? 'Recording by teacher (OBS)' : 'Not recorded'}
             </Badge>
           </div>
         </CardContent>
@@ -560,7 +561,7 @@ export default async function BatchDetailPage({
                 <p className="text-xs text-ink-muted">
                   {batch.autoRecordAt
                     ? 'On: the AlmaEd recorder joins each class as host and streams it to YouTube. Make the Meet links from almaed.recorder@gmail.com.'
-                    : 'Off: teachers record from their Classes page with OBS.'}
+                    : OBS_RECORDING ? 'Off: teachers record from their Classes page with OBS.' : 'Off: classes are not recorded.'}
                 </p>
                 {!batch.autoRecordAt && (
                   <label className="flex items-start gap-2 text-xs text-ink-muted">

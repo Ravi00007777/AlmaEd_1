@@ -4,6 +4,7 @@
 
 import { zoneTime } from '@/lib/ist';
 import { PLATFORMS, platformOf } from '@/lib/platform';
+import { OBS_RECORDING } from '@/lib/recording-switch';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const IST = { timeZone: 'Asia/Kolkata' } as const;
@@ -300,9 +301,11 @@ export function classAlert(when: string, students: string[], r: Reminder, teache
         `This is a reminder that your ${what}${esc(withWho)} is ${day} at <strong>${atTime(r)}</strong>.`,
         r.place ? `It is in person, at <strong>${esc(r.place)}</strong>.` : meetButton(r.link),
         // Teachers' online classes: start from the site so OBS records it to YouTube.
-        ...(teacher && !r.place
+        ...(teacher && !r.place && OBS_RECORDING
           ? [`Please start it from your <a href="${esc((process.env.NEXTAUTH_URL || '').replace(/\/$/, ''))}/teacher/classes">Classes page</a> with <strong>Start class and recording</strong>, and stream from OBS, so the class is recorded for your students.`, `In Meet, click <strong>Take notes</strong> (Gemini) when the class starts: Google emails you AI notes of the class afterwards.`]
-          : []),
+          : teacher && !r.place && platformOf({ meetLink: r.link }) === 'google_meet'
+            ? [`In Meet, click <strong>Take notes</strong> (Gemini) when the class starts: Google emails you AI notes of the class afterwards.`]
+            : []),
         ...(policy ? [`<span style="color:#6b7280;font-size:13px">${esc(policy).replace(/\n/g, '<br>')}</span>`] : []),
       ],
       [],

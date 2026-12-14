@@ -21,6 +21,7 @@ import { CLASS_MINUTES } from '@/lib/class-status';
 import { tableView, type TableParams } from '@/lib/table-view';
 import { SortHead, TablePager, TableSearch } from '@/components/table-controls';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { OBS_RECORDING } from '@/lib/recording-switch';
 
 const WEEK_MS = 7 * 24 * 3600e3;
 
@@ -33,7 +34,7 @@ const TABS = [
   { id: 'attendance', label: 'Attendance and notes' },
   { id: 'past', label: 'Past classes' },
   { id: 'recordings', label: 'Recordings' },
-  { id: 'setup', label: 'OBS and Meet notes setup' },
+  { id: 'setup', label: OBS_RECORDING ? 'OBS and Meet notes setup' : 'Meet notes setup' },
 ] as const;
 
 export default async function TeacherClassesPage({ searchParams }: { searchParams: TableParams }) {
@@ -110,7 +111,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
   const tab = pickTab(TABS, searchParams.tab, searchParams.q || searchParams.sort || searchParams.page || searchParams.notes ? 'past' : 'week');
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Classes" description="Start each class here: Meet opens and the class is recorded from OBS. Times are in IST." />
+      <PageHeader title="Classes" description={OBS_RECORDING ? 'Start each class here: Meet opens and the class is recorded from OBS. Times are in IST.' : 'Join each class here. Times are in IST.'} />
       <RescheduleNotice message={searchParams.reschedule} />
       <PageTabs tabs={TABS} current={tab} href={(id) => `${path}?tab=${id}`} />
       {tab === 'week' && (
@@ -273,6 +274,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
       )}
       {tab === 'setup' && (
         <div className="grid gap-6 lg:grid-cols-2">
+            {OBS_RECORDING && (
             <Card className="self-start">
               <CardHeader>
                 <CardTitle>My OBS setup</CardTitle>
@@ -282,6 +284,7 @@ export default async function TeacherClassesPage({ searchParams }: { searchParam
                 <ObsSetup />
               </CardContent>
             </Card>
+            )}
             <Card className="self-start">
               <CardHeader>
                 <CardTitle>Meet notes (AI class summary)</CardTitle>

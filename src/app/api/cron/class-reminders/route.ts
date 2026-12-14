@@ -8,6 +8,7 @@ import { substituteOf } from '@/lib/batch-emails';
 import { topUpWeeklyClasses } from '@/lib/weekly-classes';
 import { CalendarLimitError, CalendarReconnectError, syncCalendar } from '@/lib/google-calendar';
 import { pullAllAdmins } from '@/lib/google-pull';
+import { OBS_RECORDING } from '@/lib/recording-switch';
 
 // Room for the Google Calendar sync's batch of API calls (up to 300 a run).
 export const maxDuration = 300;
@@ -58,7 +59,7 @@ export async function GET(request: Request) {
     // A push on the devices they turned notifications on in (lib/push.ts): teachers start from
     // their Classes page (so OBS records it), students join the Meet.
     const at = `${istTime(cls.scheduledAt)} IST`;
-    await sendPush([cls.batch.teacherId, ...(sub ? [sub.id] : [])], { title: `Class at ${at}`, body: `${cls.batch.name}: start it from your Classes page`, url: '/teacher/classes' });
+    await sendPush([cls.batch.teacherId, ...(sub ? [sub.id] : [])], OBS_RECORDING ? { title: `Class at ${at}`, body: `${cls.batch.name}: start it from your Classes page`, url: '/teacher/classes' } : { title: `Class at ${at}`, body: `${cls.batch.name}: tap to join`, url: link });
     await sendPush(students.map((s) => s.id), { title: `Class at ${at}`, body: `${cls.batch.name}: tap to join`, url: link });
 
     await prisma.class.update({ where: { id: cls.id }, data: { reminderSentAt: now } });
