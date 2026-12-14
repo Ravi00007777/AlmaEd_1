@@ -623,6 +623,7 @@ export async function syncCalendar({
       name: true,
       meetLink: true,
       googleCalendarId: true,
+      workspace: true,
       teacher: { select: { id: true, isActive: true } },
       students: { select: { student: { select: { id: true, name: true, isActive: true } } } },
       classes: {
@@ -662,7 +663,10 @@ export async function syncCalendar({
     const studentNames = students.map((s) => s.name);
     const targets: [string, string][] = [];
     if (admin && batch.googleCalendarId) targets.push([BATCH_ROW, batch.googleCalendarId]);
-    for (const person of [batch.teacher, ...students, ...[...admins].map((id) => ({ id, isActive: true }))]) {
+    // The Zoom dashboard's classes stay out of admins' own calendars (admin's choice, 2026-12-14):
+    // its batch calendar and its teacher's and students' calendars still get them.
+    const adminTargets = batch.workspace === 'zoom' ? [] : [...admins].map((id) => ({ id, isActive: true }));
+    for (const person of [batch.teacher, ...students, ...adminTargets]) {
       const cal = person.isActive && calendarOf.get(person.id);
       if (cal && (!userId || person.id === userId)) targets.push([person.id, cal]);
     }
@@ -713,6 +717,7 @@ export async function syncCalendar({
     return tokens.get(uid)!;
   };
   const goneCalendars = new Set<string>();
+
   // A main calendar's events over the sync's span, read once a run, only when a class is new there.
   const listed = new Map<string, GoogleEvent[]>();
   const mainEvents = async (uid: string) => {
@@ -731,6 +736,25 @@ export async function syncCalendar({
   let batchNames: { id: string; name: string }[] | null = null;
   const allBatches = async () => (batchNames ??= await prisma.batch.findMany({ where: { archivedAt: null }, select: { id: true, name: true } }));
   const events = (cal: string, id = '') => `/calendars/${encodeURIComponent(cal)}/events${id ? `/${encodeURIComponent(id)}` : ''}?sendUpdates=none`;
+
+  // Zoom dashboard classes already in an admin's main calendar: the row goes first, so Google
+  // reporting the event deleted finds no class to cancel (it was AlmaEd, not the admin); then the
+  // event, only if AlmaEd made it (an admin's own event stays, just no longer a class's).
+  if (!userId && admins.size) {
+    const zoomClasses = (await prisma.class.findMany({ where: { batch: { workspace: 'zoom' }, scheduledAt: { gte: now } }, select: { id: true } })).map((c) => c.id);
+    const zoomRows = zoomClasses.length ? await prisma.calendarEvent.findMany({ where: { calendarId: MAIN, userId: { in: [...admins] }, classId: { in: zoomClasses } } }) : [];
+    for (const r of zoomRows) {
+      if (!spend()) break;
+      await prisma.calendarEvent.delete({ where: { id: r.id } }).catch(() => {});
+      const access = await accessFor(r.userId);
+      if (!access) continue;
+      const e = (await call(access, 'GET', events(MAIN, r.eventId)).catch(() => null)) as unknown as GoogleItem | null;
+      if (e && e.status !== 'cancelled' && e.extendedProperties?.private?.almaedMade && spend()) {
+        await call(access, 'DELETE', events(MAIN, r.eventId)).catch((err) => console.error('[google-calendar] zoom class event left:', err));
+        done.removed++;
+      }
+    }
+  }
 
   // A calendar deleted on Google's side. A batch calendar is made again on the next run; a person
   // deleting their "AlmaED classes" calendar means they don't want it, so that is a disconnect.
