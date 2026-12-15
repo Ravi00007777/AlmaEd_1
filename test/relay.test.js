@@ -60,8 +60,12 @@ const { relay, verifySignature, handleWebhook } = require('../src/relay');
 const sent = [];
 global.fetch = async (url, opts = {}) => {
   if (url.endsWith('/devices')) {
-    return Response.json({ code: 'SUCCESS', results: [
-      { id: 'teacher', jid: '911111111111@s.whatsapp.net' }, { id: 'student', jid: '912222222222@s.whatsapp.net' }] });
+    return Response.json({ code: 'SUCCESS', results: { data: [
+      { id: 'teacher', jid: '911111111111@s.whatsapp.net' }, { id: 'student', jid: '912222222222@s.whatsapp.net' }], pagination: { total: 2 } } });
+  }
+  if (url.includes('/group/participants?')) {
+    return Response.json({ code: 'SUCCESS', results: { group_id: 'g@g.us', name: 'g', pagination: { total: 2 }, data: [
+      { jid: '913333333333@s.whatsapp.net', lid: '7@lid' }, { jid: '', lid: '8@lid' }] } });
   }
   if (url.includes('/statics/media/')) return new Response('PDFDATA');
   const body = opts.body instanceof FormData ? Object.fromEntries(opts.body) : JSON.parse(opts.body);
@@ -233,4 +237,8 @@ test('in the student group, only a message that tags the relay number becomes a 
 
   await groupMessage(STUDENT_GROUP, { id: 't3', participant: S, body: 'sir @912222222222 why is Q3 wrong?' });
   assert.deepEqual(doubts.map((d) => d.body), ['sir why is Q3 wrong?']);
+});
+
+test('group members come from gowa v10 /group/participants (phone JID, else LID)', async () => {
+  assert.deepEqual(await require('../src/gowa').groupParticipants('student', 'g@g.us'), ['913333333333@s.whatsapp.net', '8@lid']);
 });

@@ -22,6 +22,9 @@ async function call(path, { method = 'POST', device, json, form } = {}) {
   return data.results;
 }
 
+// gowa v10 pages lists as { data, pagination }; v9 returned the bare array.
+const rows = (r) => (Array.isArray(r) ? r : r?.data ?? []);
+
 function checkRecipient(jid) {
   // A conversation is carried by a group, so both shapes are valid recipients.
   if (!PHONE_JID.test(jid) && !GROUP_JID.test(jid)) {
@@ -72,9 +75,8 @@ async function renameGroup(device, jid, name) {
 }
 
 async function groupParticipants(device, jid) {
-  const r = await call('/user/my/groups', { method: 'GET', device });
-  const g = (r?.data ?? []).find((x) => x.JID === jid);
-  return (g?.Participants ?? []).map((p) => p.PhoneNumber || p.JID);
+  const r = await call(`/group/participants?group_id=${encodeURIComponent(jid)}`, { method: 'GET', device });
+  return rows(r).map((p) => p.jid || p.lid).filter(Boolean);
 }
 
 async function sendText(device, jid, message) {
@@ -103,7 +105,8 @@ async function fetchMedia(mediaPath) {
 
 const alertAdmin = (text) => sendText(cfg.teacherDevice, cfg.adminJid, `[CRM alert] ${text}`);
 
-// Webhook device_id is the paired account's JID; .env holds gowa device ids. Map one to the other via GET /devices.
+// Webhooks name the device by its gowa id (v10) or, from gowa v9, by the paired account's JID; .env holds
+// gowa device ids. A JID is mapped to its id via GET /devices.
 const userPart = (s) => String(s ?? '').split('@')[0].split(':')[0];
 let deviceUsers = {}; // gowa device id -> JID user part
 
@@ -117,7 +120,7 @@ async function roleOfDevice(deviceId) {
     return null;
   };
   if (match()) return match();
-  const devices = (await call('/devices', { method: 'GET' })) || [];
+  const devices = rows(await call('/devices', { method: 'GET' }));
   deviceUsers = Object.fromEntries(devices.map((d) => [d.id, userPart(d.jid)]));
   return match();
 }
@@ -127,7 +130,7 @@ async function roleOfDevice(deviceId) {
 const ownIdCache = {};
 async function ownIds(device) {
   if (ownIdCache[device]) return ownIdCache[device];
-  const devices = (await call('/devices', { method: 'GET' })) || [];
+  const devices = rows(await call('/devices', { method: 'GET' }));
   const phone = userPart(devices.find((d) => d.id === device)?.jid);
   if (!phone) throw new Error(`gowa has no paired number for device ${device}`);
   const info = await call(`/user/info?phone=${phone}`, { method: 'GET', device });

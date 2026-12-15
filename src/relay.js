@@ -198,7 +198,8 @@ async function relay(deviceId, p) {
 async function handleWebhook(req, res) {
   if (!verifySignature(req.rawBody, req.get('X-Hub-Signature-256'))) return res.sendStatus(401);
 
-  const { event, device_id: deviceId, payload: p } = req.body || {};
+  const { event, device_id, device_jid, payload: p } = req.body || {};
+  const deviceId = device_id || device_jid; // gowa v10 leaves device_id out when it can't map the account
   const chat = String(p?.chat_id || p?.from || '');
   const oneToOne = /@(s\.whatsapp\.net|lid)$/.test(chat);
   const isGroup = /@g\.us$/.test(chat);

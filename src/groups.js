@@ -111,7 +111,9 @@ async function linkExisting(c) {
 // text the site previews to admin (edtech-platform src/lib/group-description.ts).
 function groupDescription(pair) {
   const parts = [];
-  if (pair.meet_link) parts.push(`Join classes using this Google Meet link: ${pair.meet_link}`);
+  // Where the class happens, from its link (as reminders.js and the site's lib/platform.ts).
+  const where = /^https:\/\/([\w-]+\.)*zoom\.us\//i.test(pair.meet_link ?? '') ? 'Zoom' : 'Google Meet';
+  if (pair.meet_link) parts.push(`Join classes using this ${where} link: ${pair.meet_link}`);
   if (pair.schedule_sheet_link) parts.push(`Class&AssignmentSchedule- \n${pair.schedule_sheet_link}`);
   if (pair.drive_link) parts.push(`Assignment and notes docs:\n${pair.drive_link}`);
   return parts.join('\n\n');

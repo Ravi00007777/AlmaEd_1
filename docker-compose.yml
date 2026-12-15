@@ -1,7 +1,7 @@
 services:
   gowa:
     # v9.x is multi-device (v8+). Pinned so an upstream API change can't silently break the relay.
-    image: aldinokemal2104/go-whatsapp-web-multidevice:v9.3.1
+    image: aldinokemal2104/go-whatsapp-web-multidevice:v10.3.0
     restart: unless-stopped
     ports:
       # Bound to loopback: gowa's API must never be reachable from the internet, only from the app.

@@ -54,6 +54,8 @@ const time = (d, timeZone = 'Asia/Kolkata') => new Date(d).toLocaleTimeString('e
 const at = (d, tz) => (tz && tz !== 'Asia/Kolkata' ? `${time(d, tz)} your time (${time(d)} IST)` : `${time(d)} IST`);
 // "Fri 11 Dec", in IST or the student's own zone.
 const day = (d, timeZone = 'Asia/Kolkata') => new Date(d).toLocaleDateString('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
+// Where the class happens, from its link (the AlmaEd site's lib/platform.ts does the same).
+const platform = (link) => (/^https:\/\/([\w-]+\.)*zoom\.us\//i.test(link ?? '') ? 'Zoom' : 'Google Meet');
 const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || '';
 const nameList = (names) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
@@ -73,7 +75,7 @@ function details(row, now, tz, night = false) {
       : ms > 0
         ? `starts in ${Math.max(1, mins)} min, at ${at(row.scheduledAt, tz)}.`
         : `started at ${at(row.scheduledAt, tz)}.`,
-    rest: `Join on Google Meet: ${row.meetLink}`,
+    rest: `Join on ${platform(row.meetLink)}: ${row.meetLink}`,
   };
 }
 
@@ -149,4 +151,4 @@ function start() {
   if (!cfg.appUrl || !cfg.cronSecret) console.warn('[reminders] APP_URL/CRON_SECRET not set: site reminder emails are not triggered from here');
 }
 
-module.exports = { start, remindTeachers, teacherText, studentText, WINDOWS, NIGHT };
+module.exports = { start, remindTeachers, teacherText, studentText, WINDOWS, NIGHT, platform };
