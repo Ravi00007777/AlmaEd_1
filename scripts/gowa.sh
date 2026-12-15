@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
 
-VERSION=9.3.1
+VERSION=10.3.0
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
 BIN=gowa/$OS-$ARCH
