@@ -1,14 +1,16 @@
 // Class reminders.
-// - Every minute, for batches where admin pressed "Send reminders" on the AlmaEd site:
-//   WhatsApp about each class starting within the next 30 minutes, and a last call ("starts in
-//   2 min, please join now") 2 minutes before (late on purpose, so admin
-//   can still move or cancel a class, or add an emergency one, before anyone is told): the
-//   teacher directly (from the teacher-facing number), and every student group of the batch
-//   (from the student-facing number), each greeted by name with the time and Meet link (never the topic). Each
-//   class is claimed before sending, so everyone gets one reminder per class even across restarts.
-// - Every 5 minutes: call the AlmaEd site's reminder job, which emails teacher and students and
-//   rolls weekly classes forward; every minute, its 2-minute last-call emails (?only=last-call). The relay is always on, unlike GitHub's scheduler, which
-//   only fires every few hours.
+// - Every minute, for batches where admin pressed "Send reminders" on the AlmaEd site: WhatsApp
+//   30 minutes before each class (the site emails at the same time): the teacher and a marked
+//   substitute directly (from the teacher-facing number), and every student group of the batch (from
+//   the student-facing number), each greeted by name with the time (also in the student's own time
+//   zone, when set) and Meet link (never the topic). Each reminder is claimed in the site's
+//   class_alerts_sent table (kind wa-30m, with the class time) before sending, so everyone gets it
+//   once even across restarts or overlapping passes, and a moved class is reminded again for its new
+//   time. It's the only reminder, so a class added, moved or missed (server down) inside the 30
+//   minutes still gets it before the start, saying the minutes left; and when every send for a class
+//   fails, the claim is given back so the next pass tries again.
+// - Every 5 minutes: call the AlmaEd site's reminder job (phone pushes, weekly classes, Google
+//   Calendar); Supabase's scheduler calls it too.
 const cfg = require('./config');
 const gowa = require('./gowa');
 const people = require('./people');
@@ -16,34 +18,44 @@ const { toJid } = require('./redact');
 
 const q = (sql, args) => people.pool.query(sql, args);
 
-// Classes starting soon that haven't had this reminder (`col`): admin's "Send reminders" switch on.
-// `from`/`to` are minutes from now: the 30-minute reminder skips a class under 3 minutes away (the
-// last call covers it, so nobody gets both at once).
-const due = (col, from, to) => `
+// WhatsApp reminders: minutes before the class, after `from` and up to `to`. Passes run every minute.
+const WINDOWS = [{ kind: 'wa-30m', from: 0, to: 30 }];
+
+// Classes in a window that haven't had this reminder for their current time: admin's "Send
+// reminders" switch on. `sub`: someone else marked as taking the class (admin's Substitute box).
+const due = ({ kind, from, to }) => `
   SELECT c.id, c."batchId", c."scheduledAt", c.topic,
          COALESCE(c."meetLink", b."meetLink") AS "meetLink", t.name AS teacher, t.phone,
+         sb.name AS sub, sb.phone AS "subPhone",
          (SELECT string_agg(s.name, ',' ORDER BY s.name) FROM "BatchStudent" bs JOIN "User" s ON s.id = bs."studentId"
           WHERE bs."batchId" = b.id AND s."isActive") AS students
   FROM "Class" c JOIN "Batch" b ON b.id = c."batchId" JOIN "User" t ON t.id = b."teacherId"
-  WHERE c.status = 'SCHEDULED' AND c."${col}" IS NULL
+  LEFT JOIN "User" sb ON sb.id = c."takenById" AND sb.id <> b."teacherId" AND sb."isActive"
+  WHERE c.status = 'SCHEDULED'
     AND c."scheduledAt" > now() + interval '${from} minutes' AND c."scheduledAt" <= now() + interval '${to} minutes'
+    AND NOT EXISTS (SELECT 1 FROM class_alerts_sent a WHERE a."classId" = c.id AND a.kind = '${kind}' AND a.at = c."scheduledAt")
     AND t."isActive" AND b."archivedAt" IS NULL AND b."waReminders" -- admin's "Send reminders" switch
   ORDER BY c."scheduledAt" LIMIT 10`;
-const DUE = due('teacherWaRemindedAt', 3, 30);
-const LAST_CALL = due('lastCallWaAt', 0, 2);
+// The claim: one row per class, kind and class time (copied in SQL, so no time zone conversion).
+const CLAIM = `INSERT INTO class_alerts_sent ("classId", kind, at) SELECT id, $2, "scheduledAt" FROM "Class" WHERE id = $1 ON CONFLICT DO NOTHING`;
+// Giving it back, when nothing went out.
+const RELEASE = `DELETE FROM class_alerts_sent WHERE "classId" = $1 AND kind = $2 AND at = (SELECT "scheduledAt" FROM "Class" WHERE id = $1)`;
 
-const time = (d) => new Date(d).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' });
+const time = (d, timeZone = 'Asia/Kolkata') => new Date(d).toLocaleTimeString('en-IN', { timeZone, hour: 'numeric', minute: '2-digit' });
+// "4:30 pm IST", or with a student's own zone (the site's app_settings timeZone:<id>) "6:00 am your time (4:30 pm IST)".
+const at = (d, tz) => (tz && tz !== 'Asia/Kolkata' ? `${time(d, tz)} your time (${time(d)} IST)` : `${time(d)} IST`);
 const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || '';
 const nameList = (names) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
 // The lines both messages share: when, what, and the link. A "Test: ..." topic reads as a test, but
 // the topic itself is never sent: the planned topic often changes on the day.
-function details(row, now) {
-  const mins = Math.max(1, Math.round((new Date(row.scheduledAt).getTime() - now) / 60000));
+function details(row, now, tz) {
+  const ms = new Date(row.scheduledAt).getTime() - now;
+  const mins = Math.round(ms / 60000);
   const isTest = /^Test:/.test(row.topic ?? '');
   return {
     what: isTest ? 'test' : 'class',
-    when: `starts in ${mins} min, at ${time(row.scheduledAt)} IST.`,
+    when: ms > 0 ? `starts in ${Math.max(1, mins)} min, at ${at(row.scheduledAt, tz)}.` : `started at ${at(row.scheduledAt, tz)}.`,
     rest: `Join on Google Meet: ${row.meetLink}`,
   };
 }
@@ -56,58 +68,67 @@ function teacherText(row, now = Date.now(), last = false) {
   return `Hi ${firstName(row.teacher)},\nYour ${d.what}${students ? ` with ${students}` : ''} ${d.when}${last ? ' Please join now.' : ''}\n${d.rest}`;
 }
 
-// To one student's group (student, parent, admin): greets the student by first name.
-function studentText(row, student, now = Date.now(), last = false) {
-  const d = details(row, now);
+// To one student's group (student, parent, admin): greets the student by first name. `tz`: the
+// student's own time zone, if they set one.
+function studentText(row, student, now = Date.now(), last = false, tz = null) {
+  const d = details(row, now, tz);
   const hi = firstName(student);
   return `${hi ? `Hi ${hi}` : 'Hello'},\nYour ${d.what} ${d.when}\n${d.rest}\n${last ? 'Please join now.' : 'Please join a few minutes early.'}\n\nTeam AlmaED`;
 }
 
-// The batch's student groups (student, admin and the relay number), with whose group it is.
+// The batch's student groups (student, admin and the relay number), with whose group it is and
+// that student's time zone.
 const GROUPS_OF_BATCH = `
-  SELECT c."studentGroupJid", s.name AS student FROM "BatchStudent" bs
+  SELECT c."studentGroupJid", s.name AS student,
+         (SELECT value FROM "AppSetting" WHERE key = 'timeZone:' || s.id) AS tz FROM "BatchStudent" bs
   JOIN "Batch" b ON b.id = bs."batchId"
   JOIN "User" s ON s.id = bs."studentId"
   JOIN "WaConversation" c ON c."teacherId" = b."teacherId" AND c."studentId" = bs."studentId"
   WHERE bs."batchId" = $1 AND c."studentGroupJid" IS NOT NULL AND NOT c."removeGroup"`;
 
-// One reminder pass: each due class is claimed (its `col` stamped) before sending, so everyone gets it
-// once even across restarts or overlapping passes.
-async function remind(sql, col, last) {
-  for (const row of (await q(sql)).rows) {
-    const { rowCount } = await q(`UPDATE "Class" SET "${col}" = now() WHERE id = $1 AND "${col}" IS NULL`, [row.id]);
+// One reminder window: each due class is claimed before sending, so everyone gets it once even
+// across restarts or overlapping passes. When every send failed (gowa down, number logged out), the
+// claim is given back and the next pass tries again; some sent, it's kept, so nobody gets it twice.
+async function remind(w) {
+  for (const row of (await q(due(w))).rows) {
+    const { rowCount } = await q(CLAIM, [row.id, w.kind]);
     if (rowCount !== 1) continue; // another pass got it
-    if (row.phone) {
+    let tried = 0;
+    let ok = 0;
+    const send = async (who, device, make) => {
+      tried += 1;
       try {
-        await gowa.sendText(cfg.teacherDevice, toJid(row.phone, cfg.countryCode), teacherText(row, Date.now(), last));
+        const [jid, text] = make();
+        await gowa.sendText(device, jid, text);
+        ok += 1;
       } catch (err) {
-        console.error(`[reminders] teacher reminder for class ${row.id} failed:`, err.message);
+        console.error(`[reminders] ${who} reminder for class ${row.id} failed:`, err.message);
       }
-    }
+    };
+    if (row.phone) await send('teacher', cfg.teacherDevice, () => [toJid(row.phone, cfg.countryCode), teacherText(row)]);
+    if (row.subPhone) await send('substitute', cfg.teacherDevice, () => [toJid(row.subPhone, cfg.countryCode), teacherText({ ...row, teacher: row.sub })]);
     for (const g of (await q(GROUPS_OF_BATCH, [row.batchId])).rows) {
-      await gowa.sendText(cfg.studentDevice, g.studentGroupJid, studentText(row, g.student, Date.now(), last))
-        .catch((err) => console.error(`[reminders] group reminder for class ${row.id} failed:`, err.message));
+      await send('group', cfg.studentDevice, () => [g.studentGroupJid, studentText(row, g.student, Date.now(), false, g.tz)]);
     }
+    if (tried && !ok) await q(RELEASE, [row.id, w.kind]);
   }
 }
-const remindTeachers = () => remind(DUE, 'teacherWaRemindedAt', false);
-// The last call, 2 minutes before: "starts in 2 min, please join now".
-const lastCalls = () => remind(LAST_CALL, 'lastCallWaAt', true);
+// Every window, each pass (the teacher and the student groups).
+const remindTeachers = async () => {
+  for (const w of WINDOWS) await remind(w);
+};
 
-// `only`: 'last-call' asks the site for just its 2-minute reminder emails (every minute, so they're on time).
-async function triggerSiteReminders(only) {
+async function triggerSiteReminders() {
   if (!cfg.appUrl || !cfg.cronSecret) return;
-  const res = await fetch(`${cfg.appUrl}/api/cron/class-reminders${only ? `?only=${only}` : ''}`, { headers: { Authorization: `Bearer ${cfg.cronSecret}` } });
-  if (!res.ok) console.error(`[reminders] site reminder job${only ? ` (${only})` : ''} -> HTTP ${res.status}`);
+  const res = await fetch(`${cfg.appUrl}/api/cron/class-reminders`, { headers: { Authorization: `Bearer ${cfg.cronSecret}` } });
+  if (!res.ok) console.error(`[reminders] site reminder job -> HTTP ${res.status}`);
 }
 
 function start() {
   const every = (ms, fn, what) => setInterval(() => fn().catch((err) => console.error(`[reminders] ${what}:`, err.message)), ms).unref();
-  every(60e3, remindTeachers, 'teacher reminders');
-  every(60e3, lastCalls, 'last-call reminders');
-  every(60e3, () => triggerSiteReminders('last-call'), 'site last-call emails');
-  every(5 * 60e3, () => triggerSiteReminders(), 'site reminder job');
+  every(60e3, remindTeachers, 'WhatsApp reminders');
+  every(5 * 60e3, triggerSiteReminders, 'site reminder job');
   if (!cfg.appUrl || !cfg.cronSecret) console.warn('[reminders] APP_URL/CRON_SECRET not set: site reminder emails are not triggered from here');
 }
 
-module.exports = { start, remindTeachers, lastCalls, teacherText, studentText };
+module.exports = { start, remindTeachers, teacherText, studentText, WINDOWS };
