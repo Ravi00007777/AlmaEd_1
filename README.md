@@ -7,7 +7,7 @@ teacher phone ──► [teacher number] ─┐                    ┌─ [stude
                                     └► gowa ──webhook──► Express ──send (X-Device-Id)──► gowa ─┘
 ```
 
-- **gowa** (`go-whatsapp-web-multidevice` v9.3.1, multi-device) holds both paired accounts in one container.
+- **gowa** (`go-whatsapp-web-multidevice` v10.3.0, multi-device) holds both paired accounts in one container.
 - **Express + better-sqlite3** checks the webhook HMAC, works out who sent the message, redacts it, relays it through the *other* device and writes an audit log.
 - **node-cron** checks every 15 minutes for overdue notes or test results.
 
@@ -55,7 +55,7 @@ Choose one of these. Both use the same `.env`.
 ```bash
 npm run gowa
 ```
-On first run, `scripts/gowa.sh` downloads the official gowa v9.3.1 macOS build into `gowa/` and checks its checksum. It then starts gowa on the port in `GOWA_BASE_URL`, with its webhook pointed at `http://localhost:$PORT/webhook`. WhatsApp sessions are saved in `gowa/storages` (gitignored), so pairing survives restarts.
+On first run, `scripts/gowa.sh` downloads the official gowa v10.3.0 macOS build into `gowa/` and checks its checksum. It then starts gowa on the port in `GOWA_BASE_URL`, with its webhook pointed at `http://localhost:$PORT/webhook`. WhatsApp sessions are saved in `gowa/storages` (gitignored), so pairing survives restarts.
 
 **With Docker:**
 ```bash
