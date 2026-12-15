@@ -152,3 +152,16 @@ test('a student abroad sees their own time and IST; India stays IST only', () =>
   assert.match(studentText(r, 'A', at.getTime() - 30 * 60e3, false, 'Asia/Kolkata'), /starts in 30 min, at 5:00 pm IST\./);
   assert.match(studentText(r, 'A', at.getTime() - 30 * 60e3), /at 5:00 pm IST\./);
 });
+
+test('the evening before a morning class: "is tomorrow", for tomorrow before noon, 8:30-11 pm IST', () => {
+  const row = { scheduledAt: new Date('2026-12-11T00:30:00Z'), students: 'Akash Verma', meetLink: 'https://meet.google.com/abc-defg-hij', teacher: 'Vishwas Rao' };
+  const now = new Date('2026-12-10T15:00:00Z').getTime(); // 8:30 pm IST
+  assert.match(teacherText(row, now, false, true), /^Hi Vishwas,\nYour class with Akash is tomorrow, Fri 11 Dec, at 6:00 am IST\.\nJoin on Google Meet: /);
+  assert.match(studentText(row, 'Akash Verma', now, false, null, true), /^Hi Akash,\nYour class is tomorrow, Fri 11 Dec, at 6:00 am IST\./);
+  // A student in another zone gets their own date: 6 am IST is the evening before in New York.
+  assert.match(studentText(row, 'Akash Verma', now, false, 'America/New_York', true), /Your class is on Thu 10 Dec at 7:30 pm your time \(6:00 am IST\)\./);
+  const src = require('fs').readFileSync(require.resolve('../src/reminders'), 'utf8');
+  assert.match(src, /::time >= '20:30' AND .*::time < '23:00'/);
+  assert.match(src, /::date = .*::date \+ 1 AND .*::time < '12:00'/);
+  assert.equal(require('../src/reminders').NIGHT.kind, 'wa-night');
+});
