@@ -1,0 +1,18 @@
+{
+  "name": "whatsapp-relay-crm",
+  "version": "1.0.0",
+  "description": "WhatsApp relay CRM for a tutoring brokerage (gowa + Express)",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/server.js",
+    "gowa": "sh scripts/gowa.sh"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "pg": "^8.23.0"
+  },
+  "private": true
+}

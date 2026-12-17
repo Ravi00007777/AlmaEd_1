@@ -1,0 +1,28 @@
+services:
+  gowa:
+    # v9.x is multi-device (v8+). Pinned so an upstream API change can't silently break the relay.
+    image: aldinokemal2104/go-whatsapp-web-multidevice:v10.3.0
+    restart: unless-stopped
+    ports:
+      # Bound to loopback: gowa's API must never be reachable from the internet, only from the app.
+      - "127.0.0.1:3002:3000" # host 3002 (3000/3001 taken locally) -> container 3000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - gowa_storages:/app/storages # WhatsApp sessions for both paired devices
+      - gowa_statics:/app/statics # downloaded media + QR codes
+    # ${...} values come from ./.env (same file the Express app reads)
+    command:
+      - rest
+      - --port=3000 # container-internal port; host port is set in "ports" above
+      - --os=Chrome
+      - --basic-auth=${GOWA_BASIC_AUTH}
+      - --webhook=http://host.docker.internal:${PORT:-8080}/webhook
+      - --webhook-secret=${WEBHOOK_SECRET}
+      - --webhook-events=message
+      - --webhook-ignore-jids=@g.us
+      - --auto-download-media=true
+
+volumes:
+  gowa_storages:
+  gowa_statics:
