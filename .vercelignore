@@ -1,0 +1,3 @@
+# Videos made for outside the site (the YC application): kept in the repo, never deployed, so they use no
+# Vercel storage or transfer.
+public/videos/almaed-yc.mp4
