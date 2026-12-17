@@ -33,9 +33,22 @@ export default function PrivacyPage() {
         student can also connect their own Google Calendar: AlmaEd then makes an &ldquo;AlmaED classes&rdquo; calendar in
         it and can manage only that calendar. A teacher who connects also lets AlmaEd see when they are busy or free in
         their main calendar (never the titles or details of their events), so classes are not moved onto those times;
-        this is checked when needed and not stored. Anyone can disconnect from their dashboard. We do not read anyone&rsquo;s
-        mailbox, and data from Google APIs is used only for scheduling classes and class notifications. Students and
-        teachers who sign in with Google share only their name, email address and profile picture with us.
+        this is checked when needed and not stored.
+      </p>
+      <p>
+        An AlmaEd admin can connect a Google account from the admin calendar. AlmaEd then also reads the events in its
+        main calendar (title, time and Meet link) to show them beside the classes, and, only when the admin picks
+        events and presses Import, adds those as classes; the events themselves are never changed. Moving or deleting
+        a class in that account&rsquo;s &ldquo;AlmaED classes&rdquo; calendar moves or cancels it in AlmaEd.
+      </p>
+      <p>
+        Anyone can disconnect from their dashboard. The Google access people give from their dashboard is stored
+        encrypted, and event details are read when needed and not stored. We do not read anyone&rsquo;s mailbox, and data from Google APIs is used only for
+        scheduling classes and class notifications: it is not sold, not used for advertising and not used to train AI
+        models. AlmaEd&rsquo;s use and transfer of information received from Google APIs adheres to the{' '}
+        <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+        including the Limited Use requirements. Students and teachers who sign in with Google share only their name,
+        email address and profile picture with us.
       </p>
 
       <h2>AlmaED Meet notes (Chrome extension)</h2>
