@@ -1,0 +1,14 @@
+{
+  "name": "almaed-recorder",
+  "private": true,
+  "type": "module",
+  "description": "Joins an AlmaEd class on Google Meet as the recorder account and streams it to YouTube.",
+  "scripts": {
+    "login": "node login.mjs",
+    "record": "node record.mjs",
+    "agent": "node agent.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.64.1"
+  }
+}
