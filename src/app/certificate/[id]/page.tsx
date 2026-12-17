@@ -30,7 +30,7 @@ export default async function CertificatePage({ params }: { params: { id: string
         <p className="text-sm text-ink-muted">has completed every lesson of the course</p>
         <p className="text-xl font-semibold text-primary-600">{course.title}</p>
         <p className="text-sm text-ink-muted">on {formatIstDay(finished)}</p>
-        <p className="mt-6 border-t border-line pt-3 text-xs text-ink-subtle">AlmaED · alma-ed-1.vercel.app</p>
+        <p className="mt-6 border-t border-line pt-3 text-xs text-ink-subtle">AlmaED · {new URL(process.env.NEXTAUTH_URL || 'https://alma-ed-1.vercel.app').host}</p>
       </div>
       <div className="flex gap-3 print:hidden">
         <PrintButton />
