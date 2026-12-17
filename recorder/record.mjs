@@ -30,16 +30,18 @@ const options = {
   ignoreDefaultArgs: ['--enable-automation'],
   args: [
     '--disable-blink-features=AutomationControlled',
-    '--use-fake-ui-for-media-stream',
-    '--use-fake-device-for-media-stream',
+    // No camera or microphone at all (Chrome's fake devices would also replace the tab capture with
+    // a test pattern, and a real one must never be used): the recorder only watches and listens.
+    '--deny-permission-prompts',
     '--start-fullscreen',
     '--window-size=1280,720',
     '--autoplay-policy=no-user-gesture-required',
+    '--auto-accept-this-tab-capture', // share this tab without the picker
   ],
   // The browser's sound goes to this class's own sink, which ffmpeg records.
   env: { ...process.env, PULSE_SINK: SINK },
 };
-const contextOptions = { viewport: null, permissions: ['microphone', 'camera', 'notifications'] };
+const contextOptions = { viewport: null, permissions: ['notifications'] };
 const context = process.env.PROFILE_DIR
   ? await chromium.launchPersistentContext(process.env.PROFILE_DIR, { ...options, ...contextOptions })
   : await (await chromium.launch(options)).newContext(contextOptions);
@@ -60,6 +62,9 @@ async function finish(code) {
   log('leaving');
   await page.locator('[aria-label*="leave call" i]').first().click({ timeout: 3000 }).catch(() => {});
   if (ffmpeg) {
+    await page.evaluate(() => window.__almaedRecorder?.stop()).catch(() => {});
+    await sleep(1500);
+    ffmpeg.stdin?.end();
     ffmpeg.kill('SIGINT'); // lets ffmpeg close the stream cleanly, so YouTube ends the broadcast
     await sleep(5000);
   }
@@ -76,7 +81,13 @@ if (START_AT && START_AT - 3 * 60e3 > Date.now()) {
 
 try {
   await page.goto(MEET_URL, { waitUntil: 'domcontentloaded' });
-  await sleep(8000);
+  // Meet can take half a minute to show its join screen on a cold start.
+  await page
+    .getByRole('button', { name: /^(join now|join|ask to join)$/i })
+    .first()
+    .waitFor({ timeout: 60_000 })
+    .catch(() => {});
+  await sleep(2000);
 
   // What the recorder sees, without the link: the site, the tab title, and which join controls show.
   const seen = async (re) => page.getByText(re).first().isVisible().catch(() => false);
@@ -92,6 +103,8 @@ try {
   if (!(await clickIf(/turn off camera/i))) await page.keyboard.press('Control+e');
   await sleep(1000);
 
+  // With no camera or microphone, Meet first asks whether to continue without them.
+  if (await clickIf(/continue without (microphone|camera)/i)) await sleep(1500);
   const joined = (await clickIf(/^join now$/i)) || (await clickIf(/^join$/i));
   const asked = !joined && (await clickIf(/ask to join/i));
   log(joined ? 'joining' : asked ? 'asked to join, waiting for the host to admit' : 'FAILED: no join button found');
@@ -122,19 +135,57 @@ try {
   }
   log('in the call');
 
-  if (RTMP_URL) {
-    ffmpeg = spawn('ffmpeg', [
-      '-loglevel', 'error',
-      '-f', 'x11grab', '-video_size', '1280x720', '-framerate', '30', '-i', process.env.DISPLAY || ':99',
-      '-f', 'pulse', '-i', `${SINK}.monitor`,
-      '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', '2500k', '-maxrate', '2500k', '-bufsize', '5000k',
-      '-pix_fmt', 'yuv420p', '-g', '60', '-c:a', 'aac', '-b:a', '128k', '-ar', '44100',
-      '-f', 'flv', RTMP_URL,
-    ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  // OUTPUT_FILE (tests only) instead of YouTube.
+  const target = RTMP_URL ? ['-f', 'flv', RTMP_URL] : process.env.OUTPUT_FILE ? ['-y', process.env.OUTPUT_FILE] : null;
+  if (target) {
+    const encode = ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', '2500k', '-maxrate', '2500k', '-bufsize', '5000k',
+      '-pix_fmt', 'yuv420p', '-r', '30', '-g', '60', '-c:a', 'aac', '-b:a', '128k', '-ar', '44100'];
+    const tab = (process.env.CAPTURE || 'tab') === 'tab';
+    const input = tab
+      // The Meet tab's own picture and sound, recorded by Chrome and piped in (works on any OS).
+      ? ['-fflags', '+genpts', '-f', 'webm', '-i', 'pipe:0']
+      // Linux only: the virtual screen and this class's sound sink.
+      : ['-f', 'x11grab', '-video_size', '1280x720', '-framerate', '30', '-i', process.env.DISPLAY || ':99', '-f', 'pulse', '-i', `${SINK}.monitor`];
+    ffmpeg = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', ...input, ...encode, ...target], { stdio: [tab ? 'pipe' : 'ignore', 'ignore', 'pipe'] });
     // ffmpeg errors can contain the URL (and so the key): print only that it failed.
     ffmpeg.stderr.on('data', () => {});
+    ffmpeg.stdin?.on('error', () => {});
     ffmpeg.on('exit', (code) => log(`stream stopped (ffmpeg exit ${code})`));
-    log('streaming to YouTube');
+    if (tab) {
+      await page.exposeFunction('__almaedChunk', (b64) => ffmpeg.stdin.writable && ffmpeg.stdin.write(Buffer.from(b64, 'base64')));
+      // Chrome only shares a tab after a real click, so the capture starts from a button Playwright clicks.
+      await page.evaluate(() => {
+        const b = document.createElement('button');
+        b.id = '__almaed_capture';
+        b.textContent = 'rec';
+        b.style.cssText = 'position:fixed;left:0;top:0;width:4px;height:4px;opacity:0.01;z-index:2147483647';
+        b.onclick = async () => {
+          const stream = await navigator.mediaDevices.getDisplayMedia({
+            video: { width: 1280, height: 720, frameRate: 30 },
+            audio: true,
+            preferCurrentTab: true,
+            selfBrowserSurface: 'include',
+          });
+          const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8,opus', videoBitsPerSecond: 3_000_000 });
+          rec.ondataavailable = async (e) => {
+            const bytes = new Uint8Array(await e.data.arrayBuffer());
+            let text = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+            window.__almaedChunk(btoa(text));
+          };
+          rec.start(1000);
+          window.__almaedRecorder = rec;
+          b.remove();
+        };
+        document.body.append(b);
+      });
+      await page.click('#__almaed_capture', { force: true });
+      await sleep(3000);
+      const ok = await page.evaluate(() => window.__almaedRecorder?.state === 'recording');
+      log(ok ? 'recording the Meet tab' : 'FAILED: could not record the Meet tab');
+      if (!ok) await finish(6);
+    }
+    log(RTMP_URL ? 'streaming to YouTube' : 'recording to the test file');
   }
 
   const until = Date.now() + MINUTES * 60e3;
